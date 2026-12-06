@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Well Data Manager</title>
+<style>
+*{box-sizing:border-box}
+:root{--navw:290px}
+:root,[data-theme=dark]{color-scheme:dark;
+ --bg:#14181d;--bar:#0e1216;--bar-tx:#c3ccd6;--panel:#1a1f25;--panel2:#1f252c;--card:#1b2128;--card2:#222930;--line:#2f3943;--line2:#262e36;
+ --tx:#d9e0e7;--tx2:#9aa7b4;--tx3:#6f7b89;--acc:#338ced;--acc-bg:rgba(51,140,237,.16);--sel:#1d466d;--hover:rgba(255,255,255,.045);
+ --inp:#11161b;--inp-b:#35404b;--bar-c:#338ced;--shadow:0 12px 40px rgba(0,0,0,.55);--thumb:#0d1115}
+[data-theme=light]{color-scheme:light;
+ --bg:#eef1f4;--bar:#18222d;--bar-tx:#c9d3dd;--panel:#f8fafb;--panel2:#e8edf2;--card:#ffffff;--card2:#f3f6f9;--line:#d3dae1;--line2:#e4e9ee;
+ --tx:#1b2430;--tx2:#566373;--tx3:#8793a1;--acc:#1f6fd1;--acc-bg:rgba(31,111,209,.10);--sel:#d3e5fa;--hover:rgba(0,0,0,.035);
+ --inp:#ffffff;--inp-b:#c4cdd7;--bar-c:#257de0;--shadow:0 12px 40px rgba(20,30,45,.18);--thumb:#e9edf1}
+html,body{height:100%;margin:0}
+body{font:13px/1.45 "Segoe UI",Tahoma,"Noto Sans Arabic",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
+.muted{color:var(--tx2)}.small{font-size:12px}.sp{flex:1}
+.hint{color:var(--tx2);font-size:12px;margin:8px 12px}
+.empty{padding:26px;text-align:center;color:var(--tx2)}
+.empty.sm{padding:14px}
+#app{display:grid;grid-template-rows:46px auto minmax(0,1fr) 26px;height:100vh}
+/* ---------- menubar ---------- */
+.menubar{display:flex;align-items:center;gap:12px;padding:0 10px;background:var(--bar);color:var(--bar-tx);border-bottom:1px solid #000;min-width:0}
+.brand{display:flex;align-items:center;gap:9px;white-space:nowrap;color:#e8eef4!important;text-decoration:none!important}
+.logo{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#1f6fd1,#13a3b6);display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.logo .ic{width:20px;height:20px;color:#fff;stroke-width:2}
+.brand b{font-size:14px;letter-spacing:.3px;display:block}.brand small{display:block;font-size:10.5px;color:#8593a2;margin-top:-1px}
+.menu{display:flex;gap:2px}
+.menu a{color:var(--bar-tx);padding:6px 10px;border-radius:6px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.menu a:hover{background:rgba(255,255,255,.07);text-decoration:none;color:#fff}
+.menu a.on{background:rgba(51,140,237,.25);color:#fff}
+.gs{position:relative;flex:1;max-width:540px;min-width:160px;margin-inline-start:auto}
+.gs input{width:100%;height:31px;border-radius:7px;border:1px solid #2c3742;background:#080b0e;color:#e6ecf2;padding-inline:32px 62px}
+.gs input:focus{border-color:#338ced;outline:none;box-shadow:0 0 0 2px rgba(51,140,237,.25)}
+.gs>.ic{position:absolute;inset-inline-start:10px;top:8px;color:#7d8a98}
+.gs kbd{position:absolute;inset-inline-end:8px;top:6px;font:10.5px/18px Consolas,monospace;color:#7d8a98;border:1px solid #2f3a45;border-radius:4px;padding:0 5px}
+.gres{position:absolute;top:37px;inset-inline:0;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:9px;box-shadow:var(--shadow);max-height:72vh;overflow:auto;z-index:60;display:none}
+.gsec{padding:5px 0;border-bottom:1px solid var(--line2)}
+.gsec h4{margin:0;padding:4px 12px;font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--tx3);font-weight:600}
+.gr{display:flex;align-items:center;gap:10px;padding:6px 12px;cursor:pointer;color:var(--tx)!important;text-decoration:none!important}
+.gr:hover,.gr.act{background:var(--acc-bg)}
+.gr .g1{font-weight:500}.gr .g2{font-size:11.5px;color:var(--tx2)}
+.gall{justify-content:center;font-weight:600;color:var(--acc)!important;padding:9px}
+.gempty{padding:14px;color:var(--tx2);text-align:center}
+.mbtn{background:none;border:1px solid transparent;color:var(--bar-tx);height:31px;min-width:31px;padding:0 7px;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:5px}
+.mbtn:hover{background:rgba(255,255,255,.08)}
+/* ---------- toolbar ---------- */
+.toolbar{display:flex;gap:2px;align-items:center;padding:4px 10px;background:var(--panel2);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tb{display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid transparent;border-radius:5px;background:none;cursor:pointer;color:var(--tx);white-space:nowrap}
+.tb:hover{background:var(--hover);border-color:var(--line)}.tb .ic{color:var(--acc)}
+.tsep{width:1px;height:20px;background:var(--line);margin:0 6px}
+/* ---------- layout ---------- */
+.main{display:grid;grid-template-columns:var(--navw) 5px minmax(0,1fr);min-height:0}
+.main.navhidden{grid-template-columns:0 0 minmax(0,1fr)}.main.navhidden .nav,.main.navhidden .splitter{display:none}
+.nav{display:flex;flex-direction:column;min-height:0;background:var(--panel);min-width:0}
+.ptitle{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--tx2);border-bottom:1px solid var(--line2);font-weight:600}
+.tfilter{padding:8px}.tfilter input{width:100%}
+#tree{flex:1;overflow:auto;padding:2px 0 14px}
+.splitter{cursor:col-resize;background:var(--line2);border-inline:1px solid var(--line)}
+.splitter:hover,.splitter.drag{background:var(--acc)}
+.workspace{overflow:auto;min-width:0;position:relative}
+.crumbs{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;padding:7px 18px;background:var(--bg);border-bottom:1px solid var(--line2);font-size:12px;color:var(--tx2);white-space:nowrap;overflow:hidden}
+.crumbs a{color:var(--tx2)}.crumbs a:hover{color:var(--acc)}.crumbs .cur{color:var(--tx);font-weight:600}
+[dir=rtl] .crumbs .sep,[dir=rtl] .pager .ibtn{transform:scaleX(-1)}
+.tile .tv,.tile .ts,dl.pg dd,.grid td,.hv,.cnt,.vhead .sub span,.an,.ac,.badge,.tl,.crumbs a,.crumbs .cur,.vhead h1,.g1,.g2,.lnk,.hl span,.toast,.tc{unicode-bidi:plaintext}
+[dir=rtl] .tl,[dir=rtl] .vhead h1{text-align:right}
+[dir=rtl] .tile .tv,[dir=rtl] .tile .ts,[dir=rtl] dl.pg dd,[dir=rtl] .grid td{text-align:right}[dir=rtl] .grid td.num{text-align:left}
+#view{padding:16px 18px 48px}
+/* ---------- tree ---------- */
+.tn{display:flex;align-items:center;gap:5px;height:26px;padding-inline-end:8px;cursor:pointer;white-space:nowrap;border-inline-start:2px solid transparent;user-select:none}
+.tn:hover{background:var(--hover)}.tn.sel{background:var(--sel);border-inline-start-color:var(--acc)}
+.tn.l0{padding-inline-start:4px;font-weight:600}.tn.l1{padding-inline-start:20px}.tn.l2{padding-inline-start:38px}
+.tw{width:16px;height:16px;display:grid;place-items:center;flex:none;color:var(--tx3);border-radius:3px}
+.tw:hover{background:var(--hover);color:var(--tx)}
+.tw .ic{width:12px;height:12px;transition:transform .12s}
+[dir=rtl] .tw .ic{transform:scaleX(-1)}
+.tw.open .ic,[dir=rtl] .tw.open .ic{transform:rotate(90deg)}
+.tico{width:15px;height:15px}.tico.company{color:#f2a600}.tico.field{color:#00b894}.tico.well{color:var(--acc)}
+.tl{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.tc{font-size:10.5px;color:var(--tx3);background:var(--card2);border-radius:8px;padding:0 6px;line-height:16px;font-weight:400}
+.tadd{display:none;width:18px;height:18px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--acc);cursor:pointer;line-height:14px;padding:0;font-weight:700}
+.tn:hover .tadd{display:block}
+.tmore{padding:3px 0;padding-inline-start:60px;color:var(--acc);cursor:pointer;font-size:12px}
+.tempty{padding:18px 14px;color:var(--tx2);text-align:center;line-height:2}
+/* ---------- status / severity ---------- */
+.sdot{width:8px;height:8px;border-radius:50%;flex:none;background:#6f7b89}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border-radius:10px;font-size:11.5px;background:var(--card2);border:1px solid var(--line);white-space:nowrap;color:var(--tx);line-height:18px}
+.badge i{width:7px;height:7px;border-radius:50%;background:#6f7b89;flex:none}
+.st-prod i,.sdot.st-prod,.sev-low i{background:#0aac23}
+.st-inj i,.sdot.st-inj{background:#00a888}
+.st-drill i,.sdot.st-drill{background:#338ced}
+.st-plan i,.sdot.st-plan{background:#9887ef}
+.st-comp i,.sdot.st-comp{background:#8ea4b8}
+.st-susp i,.sdot.st-susp,.sev-med i{background:#fbb315}
+.st-wo i,.sdot.st-wo,.sev-high i{background:#f18a59}
+.st-pa i,.sdot.st-pa,.sev-crit i{background:#dc3c3d}
+/* ---------- view pieces ---------- */
+.vhead{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.vicon{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;background:var(--acc-bg);color:var(--acc);flex:none}
+.vicon .ic{width:25px;height:25px}
+.vtitle{min-width:0}
+.vhead h1{margin:0;font-size:20px;font-weight:600;line-height:1.25}
+.vhead .sub{color:var(--tx2);font-size:12.5px;margin-top:3px;display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.vhead .sub .dot{color:var(--tx3)}
+.vact{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--inp-b);background:var(--card2);cursor:pointer;white-space:nowrap;color:var(--tx)}
+.btn:hover{border-color:var(--acc)}.btn:disabled{opacity:.55;cursor:default}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.pri:hover{filter:brightness(1.1)}
+.btn.danger{color:#fff;background:#c4383b;border-color:#c4383b}
+.btn.ghost{background:none;border-color:transparent}.btn.ghost:hover{border-color:var(--line)}
+.btn.sm{height:25px;padding:0 9px;font-size:12px}
+.ibtn{width:27px;height:27px;display:inline-grid;place-items:center;border-radius:5px;border:1px solid transparent;background:none;cursor:pointer;color:var(--tx2);padding:0}
+.ibtn:hover{background:var(--hover);border-color:var(--line);color:var(--tx)}.ibtn.del:hover{color:#e5484d}
+.ibtn:disabled{opacity:.35;cursor:default}
+.rbtns{display:inline-flex;gap:2px;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;border-top:2px solid var(--acc);min-width:0}
+.tile .tl{font-size:11.5px;color:var(--tx2)}
+.tile .tv{font-size:21px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .ts{font-size:11px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .tv.m{font-size:18px}.tile .tv.s{font-size:15px;padding-top:3px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:14px;min-width:0}
+.card>h3,.chead{margin:0;padding:8px 12px;min-height:40px;font-size:12px;font-weight:600;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.5px;color:var(--tx2);flex-wrap:wrap}
+.card>h3 .ic,.chead .ic{color:var(--acc)}
+.chead .btn .ic{color:inherit}
+.cbody{padding:12px}
+.cnt{font-size:10.5px;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:0 6px;color:var(--tx2);font-weight:500;letter-spacing:0;text-transform:none}
+.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.cols-ov{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:0 14px;align-items:start}
+@media(max-width:1150px){.cols2,.cols-ov{grid-template-columns:minmax(0,1fr)}}
+.pgsec{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--acc);font-weight:600;padding:10px 12px 4px}
+dl.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));margin:0}
+dl.pg>div{padding:6px 12px;border-bottom:1px solid var(--line2);min-width:0}
+dl.pg dt{font-size:11px;color:var(--tx2)}dl.pg dd{margin:1px 0 0;font-weight:500;word-break:break-word;white-space:pre-wrap}
+.notes{padding:12px;white-space:pre-wrap;word-break:break-word}
+/* tables */
+.tblwrap{overflow:auto;max-height:72vh}
+table.grid{width:100%;border-collapse:collapse;font-size:12.5px}
+.grid th{position:sticky;top:0;z-index:1;background:var(--card2);text-align:start;font-weight:600;color:var(--tx2);padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none;font-size:11.5px}
+.grid.static th{cursor:default}
+.grid th:hover{color:var(--tx)}.grid th.sorted{color:var(--acc)}
+.grid td{padding:6px 10px;border-bottom:1px solid var(--line2);vertical-align:top;white-space:nowrap}
+.grid tbody tr:hover{background:var(--hover)}.grid tr[data-act]{cursor:pointer}
+.grid .num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid td.wrap{white-space:pre-wrap;min-width:200px;max-width:420px;word-break:break-word}
+.grid td.nowrap{white-space:nowrap}
+.grid .lnk{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.grid.ext td{vertical-align:middle}.grid.ext input,.grid.ext textarea{width:100%}
+.pager{display:flex;align-items:center;gap:6px;padding:7px 12px;color:var(--tx2);font-size:12px;flex-wrap:wrap;border-top:1px solid var(--line2)}
+.pager select{min-height:26px;padding:2px 6px}
+/* filters */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:10px}
+.filters input[type=search]{min-width:240px;flex:1}
+.filters select{max-width:210px}
+.filters input[type=number]{width:145px}
+.fdate{display:flex;align-items:center;gap:6px;color:var(--tx2);font-size:12px}
+.countline{margin:0 2px 8px;color:var(--tx2);font-size:12px}
+/* forms */
+input,select,textarea{background:var(--inp);border:1px solid var(--inp-b);border-radius:5px;padding:5px 8px;min-height:30px;outline:none;color:var(--tx)}
+textarea{resize:vertical;line-height:1.4}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-bg)}
+input[type=checkbox]{min-height:0;width:15px;height:15px;accent-color:var(--acc)}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
+.modal:not(.wide) .fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fld.s2{grid-column:span 2}.fld.s3{grid-column:1/-1}
+.modal:not(.wide) .fld.s2,.modal:not(.wide) .fld.s3{grid-column:1/-1}
+.fl{font-size:11.5px;color:var(--tx2)}.req{color:#e5484d;margin-inline-start:3px}
+.fi{display:flex;align-items:center;gap:6px}
+.fi>input,.fi>select,.fi>textarea{flex:1;width:100%;min-width:0}
+.fld small{color:var(--tx3);font-size:11px}
+.unit{font-size:11px;color:var(--tx3);white-space:nowrap}
+.fsect{grid-column:1/-1;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--acc);border-bottom:1px solid var(--line2);padding:8px 0 3px;font-weight:600}
+.chk{display:flex;align-items:center;gap:7px;cursor:pointer;min-height:30px}
+.invalid{border-color:#e5484d!important;box-shadow:0 0 0 2px rgba(229,72,77,.2)!important}
+@media(max-width:760px){.fgrid,.modal:not(.wide) .fgrid{grid-template-columns:minmax(0,1fr)!important}.fld.s2,.fld.s3{grid-column:1/-1}.menu span,.tb span{display:none}.brand small{display:none}}
+/* modal */
+#modals .mback{position:fixed;inset:0;background:rgba(5,8,12,.62);display:grid;place-items:center;z-index:100;padding:18px}
+.modal{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);width:min(580px,100%);max-height:calc(100vh - 36px);display:flex;flex-direction:column;animation:pop .14s ease-out}
+.modal.wide{width:min(960px,100%)}
+@keyframes pop{from{transform:translateY(6px);opacity:.4}to{transform:none;opacity:1}}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px 11px 16px;border-bottom:1px solid var(--line);font-weight:600;font-size:14px}
+.mbody{padding:14px 16px;overflow:auto}
+.mfoot{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);background:var(--card2);border-radius:0 0 10px 10px}
+.cmsg{line-height:1.6;margin:0 0 6px}
+.colgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px 12px}
+/* toast & tooltip */
+#toasts{position:fixed;bottom:38px;inset-inline-end:16px;display:flex;flex-direction:column;gap:6px;z-index:300}
+.toast{background:var(--card);border:1px solid var(--line);border-inline-start:3px solid #0aac23;padding:9px 14px;border-radius:6px;box-shadow:var(--shadow);max-width:400px;animation:pop .16s}
+.toast.err{border-inline-start-color:#e5484d}
+#tip{position:fixed;pointer-events:none;background:#0a0d11;color:#e8edf2;font-size:12px;padding:5px 8px;border-radius:5px;z-index:400;display:none;max-width:340px;border:1px solid #2c3742;white-space:pre-wrap}
+/* status bar */
+.statusbar{display:flex;align-items:center;gap:16px;padding:0 12px;background:var(--bar);color:#8f9cab;font-size:11.5px;border-top:1px solid #000;white-space:nowrap;overflow:hidden}
+.statusbar .ok{color:#3fcf55}
+/* tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tab{padding:8px 14px;color:var(--tx2);border-bottom:2px solid transparent;white-space:nowrap;display:flex;gap:7px;align-items:center;margin-bottom:-1px}
+.tab:hover{color:var(--tx);text-decoration:none;background:var(--hover)}
+.tab.on{color:var(--tx);border-bottom-color:var(--acc);font-weight:600}
+/* charts (single-series bars) */
+.hbar{display:flex;flex-direction:column;gap:5px;padding:12px}
+.hrow{display:grid;grid-template-columns:minmax(90px,36%) minmax(0,1fr);align-items:center;gap:10px;color:var(--tx);text-decoration:none!important;border-radius:4px;padding:1px 0}
+a.hrow:hover{background:var(--hover)}a.hrow:hover .hl{color:var(--tx)}
+.hl{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx2);display:flex;align-items:center;gap:6px}
+.htrack{display:flex;align-items:center;gap:6px;min-width:0}
+.hfill{height:14px;background:var(--bar-c);border-start-end-radius:4px;border-end-end-radius:4px;flex:none;min-width:2px}
+.hv{font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--tx);white-space:nowrap}
+.vbar{display:flex;align-items:flex-end;gap:2px;padding:12px 12px 8px;overflow-x:auto;direction:ltr}
+.vcol{flex:1 1 0;min-width:22px;display:flex;flex-direction:column;align-items:center}
+.vplot{height:var(--h);width:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--line);padding-top:18px}
+.vfill{width:min(24px,72%);background:var(--bar-c);border-radius:4px 4px 0 0;position:relative;min-height:2px}
+.vv{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:10.5px;padding-bottom:2px;white-space:nowrap;color:var(--tx);font-variant-numeric:tabular-nums}
+.vl{font-size:10.5px;color:var(--tx2);margin-top:4px;white-space:nowrap}
+.vcol:hover .vfill,.hrow:hover .hfill{filter:brightness(1.15)}
+/* attachments */
+.attbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.attgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;padding:12px}
+.att{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card2);display:flex;flex-direction:column;min-width:0}
+.athumb{height:150px;display:grid;place-items:center;background:var(--thumb);cursor:zoom-in;overflow:hidden;position:relative}
+.athumb img{width:100%;height:100%;object-fit:cover}
+.athumb .ic{width:46px;height:46px;color:var(--tx3);stroke-width:1.2}
+.athumb .ext{position:absolute;bottom:8px;font-size:11px;font-weight:700;color:var(--tx2);letter-spacing:1px}
+.ameta{padding:7px 9px;flex:1;min-width:0}
+.an{font-weight:600;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ac{font-size:11px;color:var(--tx2)}.ad{font-size:11.5px;color:var(--tx2);margin-top:3px;word-break:break-word}
+.aact{display:flex;justify-content:flex-end;gap:2px;padding:3px 5px;border-top:1px solid var(--line2)}
+.drop{margin:12px;border:2px dashed var(--inp-b);border-radius:8px;padding:20px;text-align:center;color:var(--tx2);line-height:1.7}
+.drop.over{border-color:var(--acc);background:var(--acc-bg);color:var(--tx)}
+.drop .ic{width:22px;height:22px;color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px}
+.chip{padding:3px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card2);cursor:pointer;font-size:12px;color:var(--tx)}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.mini-thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px}
+.mini-thumbs .athumb{height:84px;border-radius:6px}
+/* lightbox */
+.lb{position:fixed;inset:0;background:rgba(4,6,9,.95);z-index:200;display:flex;flex-direction:column;color:#dde4eb}
+.lbtop{display:flex;align-items:center;gap:4px;padding:8px 12px;background:rgba(0,0,0,.45)}
+.lbt{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbz{font:12px Consolas,monospace;color:#9aa7b4;margin:0 8px}
+.lbtop button{background:none;border:1px solid transparent;color:#dde4eb;height:32px;min-width:32px;border-radius:6px;cursor:pointer;display:grid;place-items:center;font-weight:600}
+.lbtop button:hover{background:rgba(255,255,255,.1)}
+.lbstage{flex:1;overflow:hidden;display:grid;place-items:center;cursor:grab;touch-action:none;position:relative}
+.lbstage.drag{cursor:grabbing}
+.lbstage img{max-width:94%;max-height:94%;transform-origin:center;user-select:none;-webkit-user-drag:none;background:#fff}
+.lbnav{position:absolute;top:50%;width:44px;height:64px;margin-top:-32px;border:0;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;font-size:30px;cursor:pointer;z-index:2}
+.lbnav:hover{background:rgba(255,255,255,.18)}.lbnav.prev{left:12px}.lbnav.next{right:12px}
+.lbcap{padding:8px 14px;color:#aab6c2;text-align:center;font-size:12.5px}
+/* schematic */
+.schem-wrap{padding:10px;background:#fbfcfd;border-radius:0 0 8px 8px}
+.schem{width:100%;height:auto;max-width:460px;display:block;margin:0 auto}
+/* welcome */
+.welcome{max-width:780px;margin:30px auto;text-align:center}
+.welcome .big{width:84px;height:84px;margin:0 auto 14px;border-radius:18px;background:linear-gradient(135deg,#1f6fd1,#13a3b6);display:grid;place-items:center}
+.welcome .big .ic{width:50px;height:50px;color:#fff;stroke-width:1.6}
+.welcome h1{margin:0 0 8px;font-size:24px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0;text-align:start}
+.steps div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.steps b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;margin-inline-end:8px}
+.wl-act{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+@media(max-width:700px){.steps{grid-template-columns:1fr}}
+/* settings */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tx2)}
+.btncol{display:flex;flex-direction:column;gap:8px}
+.btncol hr{border:0;border-top:1px solid var(--line2);width:100%;margin:4px 0}
+.lsel-row{display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.mono{font-family:Consolas,"Courier New",monospace;width:100%}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.tips{line-height:1.9}
+.tips code,.code{font-family:Consolas,monospace;background:var(--card2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px}
+.maptbl td{padding:4px 8px}
+/* report */
+.rbar{display:flex;gap:8px;margin-bottom:14px}
+.report{--card:#fff;--card2:#f3f5f7;--line:#cfd6dd;--line2:#e3e8ec;--tx:#111820;--tx2:#4d5966;--tx3:#87929e;--acc:#1f6fd1;--acc-bg:rgba(31,111,209,.1);--bar-c:#257de0;--hover:transparent;--thumb:#eef1f4;
+ background:#fff;color:#111820;padding:26px 30px;border-radius:8px;max-width:1040px;margin:0 auto}
+.report h1{margin:0;font-size:22px}.report h2{font-size:14px;text-transform:uppercase;letter-spacing:.8px;color:#1f6fd1;border-bottom:2px solid #1f6fd1;padding-bottom:4px;margin:22px 0 8px}
+.rhead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #111820;padding-bottom:10px;gap:20px}
+.report .card{border-color:#d6dce2}.report .tblwrap{max-height:none;overflow:visible}
+.rimgs{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.rimgs figure{margin:0;border:1px solid #d6dce2;border-radius:6px;padding:8px;break-inside:avoid}
+.rimgs img{width:100%;max-height:520px;object-fit:contain;display:block}
+.rimgs figcaption{font-size:11.5px;color:#4d5966;margin-top:5px}
+@media print{
+ :root,[data-theme]{--bg:#fff;--card:#fff;--card2:#f3f5f7;--line:#cfd6dd;--line2:#e3e8ec;--tx:#111;--tx2:#444;--tx3:#888;--acc:#1f6fd1;--hover:transparent;--thumb:#eee}
+ html,body{height:auto;overflow:visible;background:#fff}
+ #app{display:block;height:auto}.main{display:block}
+ .menubar,.toolbar,.nav,.splitter,.statusbar,.crumbs,.noprint,.vact,#toasts,.pager,.rbtns{display:none!important}
+ .workspace{overflow:visible}#view{padding:0}
+ .card,.tile{break-inside:avoid}.tblwrap{max-height:none;overflow:visible}.grid th{position:static}
+ .report{padding:0;max-width:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <symbol id="i-co" viewBox="0 0 24 24"><path d="M3 21h18M5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M15 9h3a1 1 0 0 1 1 1v11M8 8h4M8 12h4M8 16h4"/></symbol>
+  <symbol id="i-field" viewBox="0 0 24 24"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3zM9 4v13M15 7v13"/></symbol>
+  <symbol id="i-well" viewBox="0 0 24 24"><path d="M12 2 6.5 22M12 2l5.5 20M8.4 15.5h7.2M9.7 10h4.6M4 22h16M10.9 6h2.2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6zM14 2v5h5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2 21h20zM12 10v5M12 18v.5"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h14V10"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.5M3.5 12h.5M3.5 18h.5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/></symbol>
+  <symbol id="i-casing" viewBox="0 0 24 24"><path d="M6 2v17l2 3M18 2v17l-2 3M9.5 2v14l1 2M14.5 2v14l-1 2"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V4H3v13h5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="i-cols" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M9 4v16M15 4v16"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-rot" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="m7 9 5 5 5-5"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24"><path d="m7 15 5-5 5 5"/></symbol>
+ </defs>
+</svg>
+
+<div id="app">
+ <header class="menubar">
+  <button class="mbtn" data-act="nav-toggle" data-ttip="Show / hide navigator"><svg class="ic"><use href="#i-menu"/></svg></button>
+  <a class="brand" href="#/home"><span class="logo"><svg class="ic"><use href="#i-well"/></svg></span><span><b data-t="Well Data Manager">Well Data Manager</b><small data-t="Oil &amp; Gas Well Information System">Oil &amp; Gas Well Information System</small></span></a>
+  <nav class="menu">
+   <a href="#/home" data-m="home"><svg class="ic"><use href="#i-home"/></svg><span data-t="Dashboard">Dashboard</span></a>
+   <a href="#/wells" data-m="wells"><svg class="ic"><use href="#i-list"/></svg><span data-t="Wells">Wells</span></a>
+   <a href="#/npt" data-m="npt"><svg class="ic"><use href="#i-clock"/></svg><span data-t="NPT">NPT</span></a>
+   <a href="#/problems" data-m="problems"><svg class="ic"><use href="#i-warn"/></svg><span data-t="Problems">Problems</span></a>
+   <a href="#/settings" data-m="settings"><svg class="ic"><use href="#i-gear"/></svg><span data-t="Settings">Settings</span></a>
+  </nav>
+  <div class="gs"><svg class="ic"><use href="#i-search"/></svg><input id="gs" type="search" autocomplete="off" spellcheck="false" data-tph="Search wells, fields, companies, NPT, problems…"><kbd>Ctrl K</kbd><div id="gres" class="gres"></div></div>
+  <button class="mbtn" data-act="lang" data-ttip="Language / اللغة"><svg class="ic"><use href="#i-globe"/></svg><span id="langlbl">ع</span></button>
+  <button class="mbtn" data-act="theme" data-ttip="Light / dark theme"><svg class="ic"><use href="#i-sun"/></svg></button>
+ </header>
+ <div class="toolbar">
+  <button class="tb" data-act="add-company"><svg class="ic"><use href="#i-co"/></svg><span data-t="New Company">New Company</span></button>
+  <button class="tb" data-act="add-field"><svg class="ic"><use href="#i-field"/></svg><span data-t="New Field">New Field</span></button>
+  <button class="tb" data-act="add-well"><svg class="ic"><use href="#i-well"/></svg><span data-t="New Well">New Well</span></button>
+  <span class="tsep"></span>
+  <button class="tb" data-act="import-csv"><svg class="ic"><use href="#i-up"/></svg><span data-t="Import Wells (CSV)">Import Wells (CSV)</span></button>
+  <button class="tb" data-act="export-wells"><svg class="ic"><use href="#i-down"/></svg><span data-t="Export Wells (CSV)">Export Wells (CSV)</span></button>
+  <span class="tsep"></span>
+  <button class="tb" data-act="backup"><svg class="ic"><use href="#i-db"/></svg><span data-t="Backup">Backup</span></button>
+  <button class="tb" data-act="restore"><svg class="ic"><use href="#i-up"/></svg><span data-t="Restore">Restore</span></button>
+  <span class="tsep"></span>
+  <button class="tb" data-act="print"><svg class="ic"><use href="#i-print"/></svg><span data-t="Print / Report">Print / Report</span></button>
+ </div>
+ <div class="main">
+  <aside class="nav">
+   <div class="ptitle"><span class="sp" data-t="Project Navigator">Project Navigator</span>
+    <button class="ibtn" data-act="tree-expand" data-ttip="Expand all"><svg class="ic"><use href="#i-expand"/></svg></button>
+    <button class="ibtn" data-act="tree-collapse" data-ttip="Collapse all"><svg class="ic"><use href="#i-collapse"/></svg></button>
+    <button class="ibtn" data-act="add-company" data-ttip="New Company"><svg class="ic"><use href="#i-plus"/></svg></button>
+   </div>
+   <div class="tfilter"><input id="tf" type="search" autocomplete="off" data-tph="Filter companies, fields, wells…"></div>
+   <div id="tree"></div>
+  </aside>
+  <div class="splitter" id="split"></div>
+  <section class="workspace" id="ws"><div class="crumbs" id="crumbs"></div><div id="view"></div></section>
+ </div>
+ <footer class="statusbar"><span class="ok">● <span data-t="Local database">Local database</span></span><span id="sb-c"></span><span id="sb-s"></span><span class="sp"></span><span id="sb-t"></span><span>v1.0</span></footer>
+</div>
+<div id="modals"></div><div id="toasts"></div><div id="tip"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Well Data Manager — single-file, offline oil & gas well database.
+   Storage: IndexedDB (in this browser). Hierarchy: Company → Field → Well.
+   ===================================================================== */
+
+/* ---------------- Arabic dictionary (English text is the key) ---------------- */
+const AR={
+'Well Data Manager':'نظام إدارة بيانات الآبار','Oil & Gas Well Information System':'نظام معلومات آبار النفط والغاز',
+'Dashboard':'لوحة المعلومات','Wells':'الآبار','NPT':'الوقت غير المنتج NPT','Problems':'المشاكل','Settings':'الإعدادات',
+'Search wells, fields, companies, NPT, problems…':'ابحث عن بئر، حقل، شركة، NPT، مشكلة…',
+'Show / hide navigator':'إظهار / إخفاء المتصفح','Light / dark theme':'الوضع الفاتح / الداكن',
+'New Company':'شركة جديدة','New Field':'حقل جديد','New Well':'بئر جديد','Import Wells (CSV)':'استيراد آبار (CSV)','Export Wells (CSV)':'تصدير الآبار (CSV)',
+'Backup':'نسخة احتياطية','Restore':'استرجاع','Print / Report':'طباعة / تقرير','Project Navigator':'مستكشف المشروع','Expand all':'توسيع الكل','Collapse all':'طي الكل',
+'Filter companies, fields, wells…':'تصفية الشركات والحقول والآبار…','Local database':'قاعدة بيانات محلية',
+'Home':'الرئيسية','Companies':'الشركات','Fields':'الحقول','Storage':'التخزين','Saved':'تم الحفظ','Ready':'جاهز',
+'Cancel':'إلغاء','Save':'حفظ','Delete':'حذف','Edit':'تعديل','Confirm':'تأكيد','Type':'النوع','Type the word':'اكتب كلمة','To':'إلى','to confirm':'للتأكيد',
+'Please fill the required fields':'يرجى ملء الحقول المطلوبة','Error':'خطأ','Yes':'نعم','No':'لا',
+'Record not found. It may have been deleted.':'السجل غير موجود، ربما تم حذفه.','Go to dashboard':'الذهاب للوحة المعلومات',
+'No records':'لا توجد سجلات','No data':'لا توجد بيانات','of':'من','Page':'صفحة','per page':'لكل صفحة',
+'Add field':'إضافة حقل','Add well':'إضافة بئر','Show more':'عرض المزيد','No companies yet':'لا توجد شركات بعد','Add Company':'إضافة شركة','No matches':'لا توجد نتائج',
+'Company Name':'اسم الشركة','Short Name / Code':'الاسم المختصر / الرمز','Country':'الدولة','Contact Person':'الشخص المسؤول','Phone':'الهاتف','Email':'البريد الإلكتروني','Address':'العنوان','Notes':'ملاحظات',
+'Field Name':'اسم الحقل','Company':'الشركة','Field Type':'نوع الحقل','Location / Governorate':'الموقع / المحافظة','Block / Contract Area':'الرقعة / منطقة العقد','Discovery Year':'سنة الاكتشاف','Main Reservoirs':'المكامن الرئيسية','Operator / Partners':'المشغل / الشركاء',
+'Custom Fields':'حقول مخصصة','Identification':'التعريف','Well Name':'اسم البئر','Well Code / UWI':'رمز البئر / UWI','Field':'الحقل','Status':'الحالة','Purpose':'الغرض','Target Formation':'التكوين المستهدف',
+'Drilling':'الحفر','Trajectory':'مسار البئر','Drilling Type':'نوع الحفر','Drilling Method':'طريقة الحفر','Rig':'برج الحفر (Rig)','Drilling Contractor':'مقاول الحفر','Mud Type':'نوع سائل الحفر',
+'Dates':'التواريخ','Spud Date':'تاريخ بدء الحفر (Spud)','TD / Rig Release Date':'تاريخ الوصول للعمق / تحرير البرج','Completion Date':'تاريخ الإكمال',
+'Depths & Elevations':'الأعماق والارتفاعات','Planned TD':'العمق المخطط','Actual TD (MD)':'العمق الفعلي (MD)','TVD':'العمق العمودي TVD','KB / RT Elevation':'ارتفاع KB / RT','Ground Level Elevation':'ارتفاع سطح الأرض','Max Inclination':'أقصى ميلان',
+'Location':'الموقع','Latitude':'خط العرض','Longitude':'خط الطول','Easting (X)':'الإحداثي الشرقي (X)','Northing (Y)':'الإحداثي الشمالي (Y)',
+'String Type':'نوع العمود','OD (in)':'القطر الخارجي OD (إنج)','Hole Size (in)':'قطر الحفرة (إنج)','Weight (ppf)':'الوزن (ppf)','Grade':'الدرجة Grade','Connection':'نوع الوصلة',
+'Top Depth (MD)':'عمق القمة (MD)','Shoe Depth (MD)':'عمق الحذاء Shoe (MD)','Top of Cement (MD)':'قمة الإسمنت TOC (MD)','Run Date':'تاريخ الإنزال','Cement Volume':'حجم الإسمنت',
+'0 for casing; hanger depth for liners':'0 للبطانة السطحية؛ عمق المعلّق (Hanger) للـ Liner',
+'Date':'التاريخ','Duration':'المدة','NPT Category':'تصنيف NPT','Operation Phase':'مرحلة العمل','Responsible Party':'الجهة المسؤولة','Hole Section':'قطاع الحفرة','Depth (MD)':'العمق (MD)','Estimated Cost':'الكلفة التقديرية',
+'Description':'الوصف','Root Cause':'السبب الجذري','Action Taken / Recovery':'الإجراء المتخذ / المعالجة',
+'Problem Type':'نوع المشكلة','Severity':'الخطورة','Formation':'التكوين','Cause':'السبب','Solution / Action Taken':'الحل / الإجراء المتخذ','Lessons Learned':'الدروس المستفادة',
+'Field Label':'اسم الحقل المخصص','Applies To':'يطبق على','Data Type':'نوع البيانات','Unit (optional)':'الوحدة (اختياري)','Dropdown options (one per line)':'خيارات القائمة (خيار بكل سطر)',
+'Text':'نص','Number':'رقم','Dropdown list':'قائمة منسدلة','Long text':'نص طويل','Yes / No':'نعم / لا',
+'Edit Company':'تعديل الشركة','A company with this name already exists':'توجد شركة بنفس الاسم','Company saved':'تم حفظ الشركة',
+'Add a company first':'أضف شركة أولاً','Edit Field':'تعديل الحقل','A field with this name already exists in this company':'يوجد حقل بنفس الاسم في هذه الشركة','Field saved':'تم حفظ الحقل',
+'Add a field first':'أضف حقلاً أولاً','Edit Well':'تعديل البئر','A well with this name already exists in this field. Save anyway?':'يوجد بئر بنفس الاسم في هذا الحقل. هل تريد الحفظ على أي حال؟','Well saved':'تم حفظ البئر',
+'copy':'نسخة','Well duplicated (with casing program)':'تم نسخ البئر (مع برنامج البطانات)',
+'This will also delete':'سيتم أيضاً حذف','fields':'حقول','wells':'آبار','NPT records':'سجلات NPT','problems':'مشاكل','attachments':'مرفقات','casing strings':'أعمدة بطانة','This cannot be undone.':'لا يمكن التراجع عن هذا.','Deleted':'تم الحذف',
+'Delete this record?':'حذف هذا السجل؟','Add':'إضافة','Casing / Liner String':'عمود بطانة / Liner','NPT Record':'سجل NPT','Problem':'مشكلة',
+'Shoe depth must be deeper than top depth':'يجب أن يكون عمق الحذاء أعمق من عمق القمة','Invalid OD — use e.g. 13-3/8 or 13.375':'قطر غير صحيح — اكتب مثلاً 13-3/8 أو 13.375',
+'Property Name':'اسم الخاصية','Value':'القيمة','Add Property':'إضافة خاصية','Property added':'تمت إضافة الخاصية',
+'Uploading…':'جارِ الرفع…','file(s) uploaded':'ملف تم رفعه','File not found':'الملف غير موجود','Edit Attachment':'تعديل المرفق','File Name':'اسم الملف','Category':'التصنيف',
+'Table Columns':'أعمدة الجدول','Reset to default':'إعادة للافتراضي','Apply':'تطبيق',
+'Overview':'نظرة عامة','Casing & Liners':'البطانات Casing & Liner','Images & Files':'الصور والملفات','Additional Properties':'خصائص إضافية',
+'Well Report':'تقرير البئر','Duplicate':'نسخ','Total Depth (MD)':'العمق الكلي (MD)','Days (Spud → TD)':'الأيام (Spud ← TD)','of well time':'من وقت البئر','open / total':'مفتوحة / الكل','Attachments':'المرفقات',
+'Well Data':'بيانات البئر','Well Schematic':'مخطط البئر','Open casing program':'فتح برنامج البطانات','Latest NPT':'آخر NPT','Latest Images':'آخر الصور','No NPT recorded':'لا يوجد NPT مسجل','No images yet':'لا توجد صور بعد',
+'Casing & Liner Program':'برنامج البطانات Casing & Liner','Add String':'إضافة عمود','OD':'القطر OD','Hole':'الحفرة','Weight':'الوزن','Top':'القمة','Shoe':'الحذاء','TOC':'قمة الإسمنت',
+'The schematic is drawn automatically from this table. Use fractions like 13-3/8 or decimals like 13.375 for OD and hole sizes.':'يُرسم مخطط البئر تلقائياً من هذا الجدول. استخدم كسور مثل 13-3/8 أو أرقام عشرية مثل 13.375 للأقطار.',
+'Save to Images':'حفظ ضمن الصور','Add casing / liner strings to draw the schematic automatically.':'أضف أعمدة البطانة ليُرسم المخطط تلقائياً.','Schematic saved to images':'تم حفظ المخطط ضمن الصور',
+'Upload':'رفع','Drag & drop images or files here, or paste an image with Ctrl+V':'اسحب الصور أو الملفات وأفلتها هنا، أو الصق صورة بـ Ctrl+V',
+'Well schematics, casing / liner diagrams, logs, reports, photos, PDF…':'مخططات الآبار، مخططات البطانات، المجسات، التقارير، الصور، PDF…','All':'الكل','No files yet':'لا توجد ملفات بعد','View':'عرض','Download':'تنزيل',
+'Events':'الأحداث','Total NPT':'إجمالي NPT','Equivalent days':'ما يعادل أيام','Total cost':'إجمالي الكلفة','NPT % of well time':'نسبة NPT من وقت البئر','NPT Hours by Category':'ساعات NPT حسب التصنيف','NPT Records':'سجلات NPT','Add NPT':'إضافة NPT',
+'Hours':'الساعات','Phase':'المرحلة','Responsible':'المسؤول','Depth':'العمق','Action Taken':'الإجراء المتخذ','Cost':'الكلفة',
+'Total':'الإجمالي','Open':'مفتوحة','High / Critical':'عالية / حرجة','Add Problem':'إضافة مشكلة','Problems by Type':'المشاكل حسب النوع','Solution':'الحل',
+'New Custom Field (all wells)':'حقل مخصص جديد (لكل الآبار)',
+'Use additional properties for information that applies only to this well. To add a field that appears in the form of every well, create a Custom Field.':'استخدم الخصائص الإضافية لمعلومات تخص هذا البئر فقط. لإضافة حقل يظهر في نموذج كل الآبار، أنشئ حقلاً مخصصاً.',
+'Property':'الخاصية','No additional properties yet':'لا توجد خصائص إضافية بعد','Custom field values':'قيم الحقول المخصصة',
+'Back':'رجوع','Print / Save as PDF':'طباعة / حفظ PDF','Generated':'تاريخ الإنشاء','NPT Summary':'ملخص NPT','Images':'الصور',
+'Wells Manager':'إدارة الآبار','Browse, filter and sort all wells':'تصفح وفلترة وترتيب كل الآبار','Columns':'الأعمدة','Export CSV':'تصدير CSV','Import CSV':'استيراد CSV',
+'Search… e.g. status:producing rig:101 year:2021':'بحث… مثال: status:producing rig:101 year:2021','All companies':'كل الشركات','All fields':'كل الحقول','All statuses':'كل الحالات','All trajectories':'كل المسارات','All purposes':'كل الأغراض','All drilling types':'كل أنواع الحفر',
+'Spud year from':'سنة الحفر من','to':'إلى','Reset':'إعادة ضبط','No wells match the filters':'لا توجد آبار مطابقة',
+'Well':'البئر','Well Code':'رمز البئر','Contractor':'المقاول','TD Date':'تاريخ TD','Days':'الأيام','MD':'MD','NPT (hrs)':'NPT (ساعة)','Open Problems':'مشاكل مفتوحة','Last Updated':'آخر تحديث',
+'NPT Analysis':'تحليل NPT','Non-Productive Time across all wells':'الوقت غير المنتج لكل الآبار','Search description, cause, well…':'ابحث في الوصف، السبب، البئر…','All categories':'كل التصنيفات','All parties':'كل الجهات','From':'من','Top 10 Wells by NPT Hours':'أعلى 10 آبار بساعات NPT','NPT Events':'أحداث NPT','Wells affected':'الآبار المتأثرة',
+'Problems & Lessons Learned':'المشاكل والدروس المستفادة','Drilling problems across all wells':'مشاكل الحفر في كل الآبار','All types':'كل الأنواع','All severities':'كل مستويات الخطورة','Problems by Severity':'المشاكل حسب الخطورة','Problem Records':'سجلات المشاكل',
+'Search':'بحث','Search results':'نتائج البحث','Type to search':'اكتب للبحث','No results':'لا توجد نتائج','See all results':'عرض كل النتائج',
+'Overview of all companies, fields and wells':'نظرة عامة على كل الشركات والحقول والآبار','Drilling now':'قيد الحفر','Producing':'منتجة','Wells by Status':'الآبار حسب الحالة','Wells Spudded per Year':'الآبار المحفورة سنوياً','Top Fields by Number of Wells':'أكثر الحقول آباراً','Recently Updated Wells':'آخر الآبار المحدثة','Unspecified':'غير محدد',
+'Welcome to Well Data Manager':'أهلاً بك في نظام إدارة بيانات الآبار',
+'Everything you enter is saved inside this browser on this computer (IndexedDB). Nothing is uploaded to any server.':'كل ما تدخله يُحفظ داخل هذا المتصفح على هذا الحاسوب (IndexedDB). لا يتم رفع أي شيء إلى أي خادم.',
+'Add an oil company':'أضف شركة نفطية','Add its fields':'أضف حقولها','Add wells with dates, drilling type, casing, images, NPT & problems':'أضف الآبار مع التواريخ ونوع الحفر والبطانات والصور وNPT والمشاكل',
+'Add first company':'أضف أول شركة','Import wells from CSV':'استيراد آبار من CSV','Restore a backup':'استرجاع نسخة احتياطية','Load demo data':'تحميل بيانات تجريبية',
+'Tip: export a backup regularly from Settings → Data & Backup.':'نصيحة: صدّر نسخة احتياطية بشكل دوري من الإعدادات ← البيانات والنسخ الاحتياطي.',
+'Company Details':'تفاصيل الشركة','Add Field':'إضافة حقل','No fields yet':'لا توجد حقول بعد','Field Details':'تفاصيل الحقل','Add Well':'إضافة بئر','Filter wells in this field…':'فلترة آبار هذا الحقل…','Avg. days spud → TD':'معدل الأيام Spud ← TD',
+'Preferences, custom fields, dropdown lists, backup and data tools':'التفضيلات، الحقول المخصصة، القوائم، النسخ الاحتياطي وأدوات البيانات','General':'عام','Language':'اللغة','Theme':'المظهر','Dark':'داكن','Light':'فاتح','Depth unit':'وحدة العمق','Meters (m)':'متر (m)','Feet (ft)':'قدم (ft)','Currency':'العملة',
+'The depth unit is used as a label only; values are stored exactly as you enter them.':'وحدة العمق تُستخدم كعنوان فقط؛ القيم تُحفظ كما تدخلها.',
+'Add Custom Field':'إضافة حقل مخصص','Custom fields appear in the forms and detail pages of every well (or field / company). Use them for any extra information you want to track, e.g. API gravity, H2S %, license number…':'الحقول المخصصة تظهر في نماذج وصفحات كل الآبار (أو الحقول / الشركات). استخدمها لأي معلومة إضافية تريد متابعتها، مثل API gravity، نسبة H2S، رقم الرخصة…',
+'Label':'الاسم','Options':'الخيارات','Unit':'الوحدة','No custom fields yet':'لا توجد حقول مخصصة بعد','Edit Custom Field':'تعديل حقل مخصص','Custom field saved':'تم حفظ الحقل المخصص',
+'Delete this custom field? Values already entered stay stored but are hidden.':'حذف هذا الحقل المخصص؟ القيم المدخلة تبقى محفوظة لكنها تُخفى.',
+'Dropdown Lists':'القوائم المنسدلة','One option per line. Changes apply to the forms immediately.':'خيار واحد بكل سطر. التغييرات تُطبق على النماذج مباشرة.','Save List':'حفظ القائمة','Restore Default':'استرجاع الافتراضي','List saved':'تم حفظ القائمة',
+'Data & Backup':'البيانات والنسخ الاحتياطي','Export Full Backup (JSON)':'تصدير نسخة احتياطية كاملة (JSON)','Restore From Backup':'استرجاع من نسخة احتياطية','Import Wells From CSV / Excel':'استيراد آبار من CSV / Excel','Download CSV Template':'تنزيل قالب CSV','Export All Wells (CSV)':'تصدير كل الآبار (CSV)','Export All NPT (CSV)':'تصدير كل NPT (CSV)','Export All Problems (CSV)':'تصدير كل المشاكل (CSV)',
+'Excel: use File → Save As → CSV UTF-8 to import a sheet.':'من Excel: ملف ← حفظ باسم ← CSV UTF-8 ثم استورده.',
+'Demo & Reset':'بيانات تجريبية وإعادة ضبط','Generate Demo Data…':'توليد بيانات تجريبية…','Remove Demo Data':'حذف البيانات التجريبية','Delete ALL Data':'حذف كل البيانات',
+'Search Tips & Shortcuts':'نصائح البحث والاختصارات','Used':'المستخدم','available to this browser':'متاح لهذا المتصفح','Persistent storage':'التخزين الدائم','Enabled':'مفعّل','Not enabled':'غير مفعّل','Request':'طلب','Records':'السجلات','companies':'شركات','images & files':'صور وملفات',
+'Data is saved inside this browser on this computer. Keep using the same browser, and export a backup regularly — clearing browser data deletes it.':'البيانات محفوظة داخل هذا المتصفح على هذا الحاسوب. استمر باستخدام نفس المتصفح، وصدّر نسخة احتياطية بانتظام — مسح بيانات المتصفح يحذفها.',
+'Export Backup':'تصدير نسخة احتياطية','A backup file contains all companies, fields, wells, casing, NPT, problems, settings and (optionally) all images and files.':'ملف النسخة الاحتياطية يحتوي كل الشركات والحقول والآبار والبطانات وNPT والمشاكل والإعدادات و(اختيارياً) كل الصور والملفات.',
+'Include images & files':'تضمين الصور والملفات','Keep backups in a safe place (USB, cloud drive). Restore them from this menu on any computer.':'احفظ النسخ في مكان آمن (فلاش، تخزين سحابي). يمكنك استرجاعها من هذه القائمة على أي حاسوب.',
+'Download Backup':'تنزيل النسخة','Preparing…':'جارِ التحضير…','Backup downloaded':'تم تنزيل النسخة الاحتياطية','Invalid backup file':'ملف نسخة احتياطية غير صالح','Restore Backup':'استرجاع نسخة احتياطية','Backup date':'تاريخ النسخة',
+'Merge: add / update records from the backup and keep existing data.':'دمج: إضافة / تحديث السجلات من النسخة مع الإبقاء على البيانات الحالية.','Replace: delete all current data first, then load the backup.':'استبدال: حذف كل البيانات الحالية أولاً ثم تحميل النسخة.',
+'Merge':'دمج','Replace':'استبدال','All current data will be replaced by the backup. Continue?':'سيتم استبدال كل البيانات الحالية بالنسخة الاحتياطية. متابعة؟','Restoring…':'جارِ الاسترجاع…','Backup restored':'تم استرجاع النسخة',
+'The file has no data rows':'الملف لا يحتوي صفوف بيانات','Import Wells':'استيراد الآبار','rows found':'صف موجود','Column in file':'العمود في الملف','Mapped to':'يرتبط بـ','Additional property':'خاصية إضافية','Ignored':'متجاهل','Custom field':'حقل مخصص',
+'Companies and fields that do not exist are created automatically. Wells that already exist (same name in the same field) are updated.':'الشركات والحقول غير الموجودة تُنشأ تلقائياً. الآبار الموجودة مسبقاً (نفس الاسم بنفس الحقل) يتم تحديثها.',
+'Import':'استيراد','Importing…':'جارِ الاستيراد…','Import finished':'اكتمل الاستيراد','new wells':'آبار جديدة','updated':'محدثة','skipped (no well name)':'متجاهلة (بدون اسم بئر)','new companies':'شركات جديدة','new fields':'حقول جديدة',
+'Unassigned Company':'شركة غير محددة','Unassigned Field':'حقل غير محدد',
+'Generate Demo Data':'توليد بيانات تجريبية','Number of wells':'عدد الآبار','Generate':'توليد','Generating…':'جارِ التوليد…','Demo data created':'تم إنشاء البيانات التجريبية','Demo data removed':'تم حذف البيانات التجريبية','No demo data found':'لا توجد بيانات تجريبية',
+'Delete ALL companies, fields, wells, NPT, problems and images? Settings and lists are kept.':'حذف كل الشركات والحقول والآبار وNPT والمشاكل والصور؟ الإعدادات والقوائم تبقى.','All data deleted':'تم حذف كل البيانات',
+'Persistent storage enabled':'تم تفعيل التخزين الدائم','The browser did not grant persistent storage':'المتصفح لم يمنح التخزين الدائم',
+'Well Status':'حالة البئر','Well Purpose':'غرض البئر','Casing / Liner Type':'نوع البطانة','NPT Responsible Party':'الجهة المسؤولة عن NPT','Problem Status':'حالة المشكلة','Attachment Category':'تصنيف المرفقات','Company Type':'نوع الشركة',
+'Unable to open the local database':'تعذر فتح قاعدة البيانات المحلية','Open the well first, then use Print / Report':'افتح البئر أولاً ثم استخدم طباعة / تقرير',
+'NPT hours':'ساعات NPT','hrs':'ساعة','Edit NPT':'تعديل NPT','Edit Problem':'تعديل المشكلة','Edit Casing String':'تعديل عمود البطانة',
+'Ctrl+K — jump to the search box from anywhere.':'Ctrl+K — للانتقال إلى مربع البحث من أي مكان.',
+'Type any part of a well name, code, rig, formation, contractor, note or custom field value.':'اكتب أي جزء من اسم البئر أو رمزه أو البرج أو التكوين أو المقاول أو الملاحظات أو قيمة حقل مخصص.',
+'Combine words to narrow results; put phrases in quotes, e.g. "stuck pipe".':'اجمع كلمات لتضييق النتائج؛ ضع العبارات بين علامتي تنصيص مثل "stuck pipe".',
+'Filter by property:':'الفلترة حسب الخاصية:','Ctrl+Enter saves a form, Esc closes it. Image viewer: mouse wheel to zoom, drag to pan, ← → for next / previous.':'Ctrl+Enter لحفظ النموذج، Esc لإغلاقه. عارض الصور: عجلة الماوس للتكبير، السحب للتحريك، ← → للتنقل.',
+'Spud':'Spud','Open the full search page':'فتح صفحة البحث الكاملة','Wells only filters apply to the wells list.':'فلاتر الخصائص تُطبق على قائمة الآبار فقط.'
+};
+let LANG='en';
+const t=s=>LANG==='ar'?(AR[s]??s):s;
+
+/* ---------------- default lists ---------------- */
+const DEF_LISTS={
+ wellStatus:['Planned','Drilling','Completed','Producing','Injecting','Suspended','Shut-in','Workover','Plugged & Abandoned'],
+ wellPurpose:['Exploration','Appraisal','Development','Water Injection','Gas Injection','Water Source','Disposal','Observation'],
+ trajectory:['Vertical','Deviated (J-type)','S-type','Horizontal','Multilateral','Extended Reach (ERD)'],
+ drillOp:['New Well','Sidetrack','Re-entry','Deepening','Workover','Recompletion'],
+ drillMethod:['Conventional Rotary','Mud Motor (Steerable)','Rotary Steerable (RSS)','Managed Pressure (MPD)','Underbalanced (UBD)','Coiled Tubing','Casing Drilling'],
+ mudType:['Water Based (WBM)','Oil Based (OBM)','Synthetic Based (SBM)','Polymer','KCl Polymer','Salt Saturated','Air / Foam'],
+ casingType:['Conductor','Surface','Intermediate','Production','Liner','Tie-back','Tubing'],
+ nptCategory:['Stuck Pipe','Lost Circulation','Well Control / Kick','Hole Instability / Tight Hole','Rig Equipment Failure','Downhole Tool Failure (BHA/MWD)','Fishing','Cementing Problem','Casing Running Problem','Logging / Wireline Problem','Waiting on Weather','Waiting on Materials','Waiting on Orders','HSE Incident','Other'],
+ nptParty:['Operator','Drilling Contractor','Service Company','Third Party','Weather / Force Majeure','Unknown'],
+ opPhase:['Rig Move','Drilling','Tripping','Casing','Cementing','Logging','Testing','Completion','Workover','Other'],
+ problemType:['Lost Circulation','Stuck Pipe (Differential)','Stuck Pipe (Mechanical)','Kick / Influx','H2S','Shallow Gas','Hole Collapse / Sloughing Shale','Tight Hole / Overpull','Washout','Bit Balling','Directional Control','Casing Wear / Damage','Poor Cement Job','Equipment Failure','Other'],
+ severity:['Low','Medium','High','Critical'],
+ problemStatus:['Open','Under Monitoring','Resolved'],
+ attCategory:['Well Schematic','Casing / Liner Diagram','Directional Survey','Well Log','Mud Log','Cement Bond Log (CBL)','Daily Drilling Report','Completion Diagram','Photo','Other'],
+ fieldType:['Onshore','Offshore'],
+ companyType:['National Oil Company','International Oil Company','Service Company','Drilling Contractor','Other']
+};
+const LIST_DEFS=[{k:'wellStatus',label:'Well Status'},{k:'wellPurpose',label:'Well Purpose'},{k:'trajectory',label:'Trajectory'},{k:'drillOp',label:'Drilling Type'},{k:'drillMethod',label:'Drilling Method'},{k:'mudType',label:'Mud Type'},{k:'casingType',label:'Casing / Liner Type'},{k:'nptCategory',label:'NPT Category'},{k:'nptParty',label:'NPT Responsible Party'},{k:'opPhase',label:'Operation Phase'},{k:'problemType',label:'Problem Type'},{k:'severity',label:'Severity'},{k:'problemStatus',label:'Problem Status'},{k:'attCategory',label:'Attachment Category'},{k:'fieldType',label:'Field Type'},{k:'companyType',label:'Company Type'}];
+const DEF_COLS=['name','code','company','field','status','trajectory','purpose','rig','spudDate','md','npt','probs'];
+
+/* ---------------- utilities ---------------- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isNum=v=>v!==''&&v!=null&&v!==false&&!isNaN(v);
+const num=v=>isNum(v)?Number(v):null;
+const fmt=(v,d=0)=>isNum(v)?Number(v).toLocaleString('en-US',{maximumFractionDigits:d}):'—';
+const fmtOr=v=>v==null?'':fmt(v);
+const fmtC=v=>isNum(v)&&Math.abs(v)>=1e6?new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:2}).format(v):fmt(v);
+const nowISO=()=>new Date().toISOString();
+const p2=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());};
+const coll=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
+const byName=(a,b)=>coll.compare(a.name||'',b.name||'');
+const sum=a=>a.reduce((s,v)=>s+(+v||0),0);
+const uniq=a=>[...new Set(a.filter(v=>v!=null&&v!==''))].sort(coll.compare);
+const countBy=(arr,fn)=>{const o={};for(const x of arr){const k=fn(x);o[k]=(o[k]||0)+1;}return o;};
+const sumBy=(arr,kf,vf)=>{const o={};for(const x of arr){const k=kf(x);o[k]=(o[k]||0)+vf(x);}return o;};
+const DEBOUNCE=(fn,ms)=>{let h;return(...a)=>{clearTimeout(h);h=setTimeout(()=>fn(...a),ms);};};
+const ic=(n,c='')=>`<svg class="ic ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+function sortBy(arr,get,dir=1){return arr.sort((x,y)=>{const a=get(x),b=get(y);const ea=a==null||a==='',eb=b==null||b==='';if(ea||eb)return ea===eb?0:(ea?1:-1);return dir*(typeof a==='number'&&typeof b==='number'?a-b:coll.compare(String(a),String(b)));});}
+function norm(s){return String(s??'').normalize('NFKD').replace(/[̀-ًͯ-ٰٟـ]/g,'').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).toLowerCase();}
+function frac(s){if(s==null||s==='')return null;if(typeof s==='number')return s;s=String(s).trim().replace(/(["”″]|in(ch(es)?)?)$/i,'').trim();let m=s.match(/^(\d+(?:\.\d+)?)\s*[- ]\s*(\d+)\s*\/\s*(\d+)$/);if(m)return +m[1]+m[2]/m[3];m=s.match(/^(\d+)\s*\/\s*(\d+)$/);if(m)return m[1]/m[2];const n=parseFloat(s);return isNaN(n)?null:n;}
+function daysBetween(a,b){if(!a||!b)return null;const d=(Date.parse(b)-Date.parse(a))/864e5;return isNaN(d)?null:Math.round(d);}
+function fmtBytes(b){if(b==null)return '—';const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1024&&i<u.length-1){b/=1024;i++;}return (i?b.toFixed(1):b)+' '+u[i];}
+function niceStep(raw){if(!(raw>0))return 1;const p=Math.pow(10,Math.floor(Math.log10(raw)));const n=raw/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p;}
+const safeName=s=>String(s||'file').replace(/[\\/:*?"<>|]+/g,'_');
+function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),15000);}
+const dlText=(text,name,type)=>dlBlob(new Blob([text],{type:type+';charset=utf-8'}),name);
+function pickFile(accept,cb,multiple=false){const i=document.createElement('input');i.type='file';if(accept)i.accept=accept;i.multiple=multiple;i.style.display='none';document.body.appendChild(i);i.onchange=()=>{const f=multiple?[...i.files]:i.files[0];i.remove();cb(f);};i.click();}
+const blobToB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(b);});
+function b64ToBlob(b64,type){const bin=atob(b64||'');const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:type||'application/octet-stream'});}
+
+/* ---------------- IndexedDB layer ---------------- */
+const STORES=['companies','fields','wells','casing','npt','problems','attachments','files','meta'];
+const MEM=['companies','fields','wells','casing','npt','problems','attachments'];
+const DB={db:null,
+ open(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('IndexedDB is not available'));const r=indexedDB.open('WellDataManagerDB',1);r.onupgradeneeded=()=>{const db=r.result;for(const s of STORES)if(!db.objectStoreNames.contains(s))db.createObjectStore(s,{keyPath:'id'});};r.onsuccess=()=>{DB.db=r.result;DB.db.onversionchange=()=>DB.db.close();res();};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('Database is blocked by another tab'));});},
+ all(store){return new Promise((res,rej)=>{const q=DB.db.transaction(store).objectStore(store).getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});},
+ get(store,id){return new Promise((res,rej)=>{const q=DB.db.transaction(store).objectStore(store).get(id);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});},
+ write(ops){if(!ops.length)return Promise.resolve();const stores=[...new Set(ops.map(o=>o.store))];return new Promise((res,rej)=>{const tx=DB.db.transaction(stores,'readwrite');for(const o of ops){const st=tx.objectStore(o.store);if(o.clear)st.clear();else if(o.del!=null)st.delete(o.del);else st.put(o.put);}tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Transaction aborted (storage may be full)'));});}
+};
+
+/* ---------------- in-memory state ---------------- */
+const S={};MEM.forEach(k=>S[k]=new Map());
+const META={settings:{lang:'en',theme:'dark',unit:'m',currency:'USD',wellCols:null},lists:{},defs:[]};
+const LST=k=>META.lists[k]||[];
+const U=()=>META.settings.unit||'m';
+const CUR=()=>META.settings.currency||'USD';
+const defsFor=e=>META.defs.filter(d=>d.entity===e);
+
+async function loadAll(){
+ await DB.open();
+ for(const k of MEM){const rows=await DB.all(k);S[k]=new Map(rows.map(r=>[r.id,r]));}
+ for(const m of await DB.all('meta')){if(m.id==='settings')Object.assign(META.settings,m.v||{});if(m.id==='lists')META.lists=m.v||{};if(m.id==='defs')META.defs=m.v||[];}
+ for(const k in DEF_LISTS)if(!Array.isArray(META.lists[k]))META.lists[k]=[...DEF_LISTS[k]];
+ IX=null;
+}
+async function saveMeta(){await DB.write([{store:'meta',put:{id:'settings',v:META.settings}},{store:'meta',put:{id:'lists',v:META.lists}},{store:'meta',put:{id:'defs',v:META.defs}}]);}
+async function save(store,obj){const n=nowISO();if(!obj.id)obj.id=uid();obj.createdAt=obj.createdAt||n;obj.updatedAt=n;await DB.write([{store,put:obj}]);S[store].set(obj.id,obj);IX=null;touched();return obj;}
+async function applyOps(ops){await DB.write(ops);for(const o of ops){if(!S[o.store])continue;if(o.clear)S[o.store].clear();else if(o.del!=null)S[o.store].delete(o.del);else S[o.store].set(o.put.id,o.put);}IX=null;touched();}
+
+/* ---------------- indexes (rebuilt lazily after any change) ---------------- */
+let IX=null;
+const isClosed=s=>/resolv|closed|محلول|مغلق/.test(norm(s||''));
+function ix(){
+ if(IX)return IX;
+ const X={fieldsByCo:new Map(),wellsByField:new Map(),wellsByCo:new Map(),byWell:{casing:new Map(),npt:new Map(),problems:new Map(),attachments:new Map()},nptHrs:new Map(),openProbs:new Map(),hay:new Map(),nhay:new Map(),phay:new Map()};
+ const push=(m,k,v)=>{let a=m.get(k);if(!a)m.set(k,a=[]);a.push(v);};
+ for(const f of S.fields.values())push(X.fieldsByCo,f.companyId,f);
+ for(const a of X.fieldsByCo.values())a.sort(byName);
+ for(const w of S.wells.values()){push(X.wellsByField,w.fieldId,w);const f=S.fields.get(w.fieldId);if(f)push(X.wellsByCo,f.companyId,w);}
+ for(const a of X.wellsByField.values())a.sort(byName);
+ for(const k of ['casing','npt','problems','attachments'])for(const r of S[k].values())push(X.byWell[k],r.wellId,r);
+ for(const r of S.npt.values())X.nptHrs.set(r.wellId,(X.nptHrs.get(r.wellId)||0)+(num(r.hours)||0));
+ for(const r of S.problems.values())if(!isClosed(r.status))X.openProbs.set(r.wellId,(X.openProbs.get(r.wellId)||0)+1);
+ const wdefs=defsFor('well');
+ for(const w of S.wells.values()){
+  const f=S.fields.get(w.fieldId),c=f&&S.companies.get(f.companyId);
+  const parts=[w.name,w.code,w.status,w.purpose,w.trajectory,w.drillOp,w.drillMethod,w.rig,w.contractor,w.formation,w.mudType,w.spudDate,w.tdDate,w.completionDate,w.notes,f&&f.name,c&&c.name];
+  for(const d of wdefs){const v=w.custom&&w.custom[d.id];if(v!=null&&v!==''&&v!==false)parts.push(v===true?d.label:v);}
+  for(const e of (w.extra||[]))parts.push(e.k,e.v);
+  X.hay.set(w.id,norm(parts.filter(v=>v!=null&&v!=='').join(' | ')));
+ }
+ for(const r of S.npt.values()){const w=S.wells.get(r.wellId);X.nhay.set(r.id,norm([r.category,r.description,r.rootCause,r.action,r.party,r.phase,r.holeSection,r.date,w&&w.name,w&&w.code].filter(Boolean).join(' | ')));}
+ for(const r of S.problems.values()){const w=S.wells.get(r.wellId);X.phay.set(r.id,norm([r.type,r.severity,r.status,r.description,r.cause,r.solution,r.lessons,r.formation,r.date,w&&w.name,w&&w.code].filter(Boolean).join(' | ')));}
+ return IX=X;
+}
+const fieldOf=w=>S.fields.get(w.fieldId);
+const coOf=w=>{const f=fieldOf(w);return f?S.companies.get(f.companyId):null;};
+
+/* ---------------- search ---------------- */
+const QKEYS={status:w=>w.status,type:w=>w.trajectory,trajectory:w=>w.trajectory,purpose:w=>w.purpose,rig:w=>w.rig,contractor:w=>w.contractor,field:w=>fieldOf(w)?.name,company:w=>coOf(w)?.name,formation:w=>w.formation,year:w=>(w.spudDate||'').slice(0,4),op:w=>w.drillOp,method:w=>w.drillMethod,mud:w=>w.mudType,code:w=>w.code,name:w=>w.name};
+function parseQ(q){const toks=(q||'').match(/[A-Za-z]+:"[^"]*"|"[^"]*"|\S+/g)||[];const terms=[],props=[];for(const tk of toks){const m=tk.match(/^([A-Za-z]+):(.+)$/);if(m&&QKEYS[m[1].toLowerCase()]){const v=norm(m[2].replace(/"/g,'').trim());if(v)props.push([QKEYS[m[1].toLowerCase()],v]);}else{const v=norm(tk.replace(/"/g,'').trim());if(v)terms.push(v);}}return {terms,props};}
+function matchWell(w,P,hay){for(const x of P.terms)if(!hay.includes(x))return false;for(const [g,v] of P.props)if(!norm(g(w)).includes(v))return false;return true;}
+const emptyQ=P=>!P.terms.length&&!P.props.length;
+const textMatch=(terms,parts)=>{const h=norm(parts.filter(v=>v!=null&&v!=='').join(' | '));return terms.every(x=>h.includes(x));};
+const customText=o=>Object.values(o.custom||{}).filter(v=>typeof v==='string'||typeof v==='number').join(' ');
+
+/* ---------------- class helpers ---------------- */
+function stCls(s){const n=norm(s);if(!n)return 'st-none';if(/produc|منتج/.test(n))return 'st-prod';if(/inject|حقن/.test(n))return 'st-inj';if(/workover|صيانه/.test(n))return 'st-wo';if(/drill|حفر/.test(n))return 'st-drill';if(/plan|مخطط/.test(n))return 'st-plan';if(/abandon|p&a|plug|مهجور/.test(n))return 'st-pa';if(/suspend|shut|معلق|مغلق/.test(n))return 'st-susp';if(/complet|اكمال|مكتمل/.test(n))return 'st-comp';return 'st-other';}
+function sevCls(s){const n=norm(s);if(/crit|حرج/.test(n))return 'sev-crit';if(/high|عالي/.test(n))return 'sev-high';if(/med|متوسط/.test(n))return 'sev-med';if(/low|منخفض/.test(n))return 'sev-low';return 'st-other';}
+function pstCls(s){if(isClosed(s))return 'st-prod';if(/monitor|مراقب/.test(norm(s)))return 'st-susp';return 'st-pa';}
+const badge=(s,cls)=>s?`<span class="badge ${cls||stCls(s)}"><i></i>${esc(s)}</span>`:'<span class="muted">—</span>';
+
+/* ---------------- UI primitives ---------------- */
+function toast(msg,type){const el=document.createElement('div');el.className='toast '+(type||'');el.textContent=msg;$('#toasts').appendChild(el);setTimeout(()=>el.remove(),type==='err'?5200:2800);}
+const ESC=[];const pushEsc=f=>ESC.push(f);const popEsc=f=>{const i=ESC.lastIndexOf(f);if(i>=0)ESC.splice(i,1);};
+function openModal({title,body,foot='',wide=false,onClose}){
+ const el=document.createElement('div');el.className='mback';
+ el.innerHTML=`<div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true"><div class="mhead"><span>${title}</span><button class="ibtn" data-close>${ic('x')}</button></div><div class="mbody">${body}</div>${foot?`<div class="mfoot">${foot}</div>`:''}</div>`;
+ $('#modals').appendChild(el);
+ let closed=false;const close=()=>{if(closed)return;closed=true;el.remove();popEsc(close);onClose&&onClose();};
+ el.addEventListener('click',e=>{if(e.target.closest('[data-close]'))close();});
+ pushEsc(close);
+ return {el,close};
+}
+function confirmBox(msg,{ok='Delete',danger=true,typeWord=null}={}){
+ return new Promise(res=>{let done=false;
+  const m=openModal({title:esc(t('Confirm')),body:`<p class="cmsg">${msg}</p>${typeWord?`<p>${esc(t('Type the word'))} <b class="code">${typeWord}</b> ${esc(t('to confirm'))}</p><input class="cinp" style="width:100%" autocomplete="off">`:''}`,foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn ${danger?'danger':'pri'}" data-ok>${esc(t(ok))}</button>`,onClose:()=>{if(!done)res(false);}});
+  const okb=$('[data-ok]',m.el);const inp=$('.cinp',m.el);
+  if(inp){okb.disabled=true;inp.addEventListener('input',()=>okb.disabled=inp.value.trim()!==typeWord);inp.focus();}else okb.focus();
+  okb.onclick=()=>{done=true;m.close();res(true);};
+ });
+}
+function optsHTML(opts,v){return opts.map(o=>{const ov=typeof o==='object'?o.v:o,ol=typeof o==='object'?o.l:o;return `<option value="${esc(ov)}" ${String(ov)===String(v??'')?'selected':''}>${esc(ol)}</option>`;}).join('');}
+function fieldHTML(f,data){
+ if(f.type==='sect')return `<div class="fsect">${esc(t(f.label))}</div>`;
+ if(f.type==='blank')return '<div></div>';
+ const v=data[f.k];const lbl=f.raw?f.label:t(f.label);const span=f.span?' s'+f.span:'';
+ let input;
+ switch(f.type){
+  case 'select':{let o=f.noEmpty?'':'<option value=""></option>';if(f.groups)o+=f.groups.map(g=>`<optgroup label="${esc(g.label)}">${optsHTML(g.opts,v)}</optgroup>`).join('');else{let opts=f.opts||LST(f.list);if(v!=null&&v!==''&&!opts.some(x=>String(typeof x==='object'?x.v:x)===String(v)))opts=[...opts,v];o+=optsHTML(opts,v);}input=`<select name="${f.k}">${o}</select>`;break;}
+  case 'textarea':input=`<textarea name="${f.k}" rows="${f.rows||3}">${esc(v)}</textarea>`;break;
+  case 'checkbox':input=`<label class="chk"><input type="checkbox" name="${f.k}" ${v?'checked':''}> ${esc(t('Yes'))}</label>`;break;
+  case 'datalist':{const dl='dl'+uid();input=`<input name="${f.k}" value="${esc(v)}" list="${dl}" autocomplete="off" placeholder="${esc(f.ph||'')}"><datalist id="${dl}">${(f.sugg||[]).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`;break;}
+  default:input=`<input name="${f.k}" type="${f.type||'text'}" ${f.type==='number'?'step="any"':''} value="${esc(v)}" placeholder="${esc(f.ph||'')}" autocomplete="off">`;
+ }
+ return `<div class="fld${span}"><span class="fl">${esc(lbl)}${f.req?'<b class="req">*</b>':''}</span><span class="fi">${input}${f.unit?`<span class="unit">${esc(f.unit)}</span>`:''}</span>${f.hint?`<small>${esc(t(f.hint))}</small>`:''}</div>`;
+}
+function formModal({title,fields,data={},wide=false,saveLabel='Save',onSave}){
+ const id='f'+uid();
+ const m=openModal({title,wide,body:`<form id="${id}" class="fgrid" autocomplete="off" novalidate>${fields.map(f=>fieldHTML(f,data)).join('')}</form>`,foot:`<span class="muted small" style="margin-inline-end:auto">Ctrl+Enter</span><button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" data-save>${esc(t(saveLabel))}</button>`});
+ const form=$('#'+id);const first=form.querySelector('input:not([type=checkbox]),select,textarea');first&&first.focus();
+ let busy=false;
+ const submit=async()=>{if(busy)return;const vals={};let bad=null;
+  for(const f of fields){if(!f.k)continue;const el=form.elements[f.k];if(!el)continue;let v;
+   if(f.type==='checkbox')v=el.checked;else if(f.type==='number'){v=el.value.trim()===''?null:Number(el.value);if(v!=null&&isNaN(v))v=null;}else v=el.value.trim();
+   if(f.req&&(v===''||v==null)){bad=bad||el;el.classList.add('invalid');}else el.classList.remove('invalid');vals[f.k]=v;}
+  if(bad){bad.focus();toast(t('Please fill the required fields'),'err');return;}
+  busy=true;try{const r=await onSave(vals);if(r!==false)m.close();}catch(err){console.error(err);toast(err.message||String(err),'err');}finally{busy=false;}
+ };
+ $('[data-save]',m.el).onclick=submit;form.onsubmit=e=>{e.preventDefault();submit();};
+ form.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit();}});
+ return m;
+}
+function cfFields(entity){const defs=defsFor(entity);if(!defs.length)return [];return [{type:'sect',label:'Custom Fields'},...defs.map(d=>({k:'cf_'+d.id,label:d.label,raw:true,type:['select','textarea','checkbox','number','date'].includes(d.type)?d.type:'text',opts:d.type==='select'?(d.options||[]):undefined,unit:d.unit,span:d.type==='textarea'?3:undefined}))];}
+const withCustom=o=>{const r={...o};for(const [k,v] of Object.entries(o.custom||{}))r['cf_'+k]=v;return r;};
+const splitCustom=v=>{const base={},custom={};for(const [k,x] of Object.entries(v)){if(k.startsWith('cf_'))custom[k.slice(3)]=x;else base[k]=x;}return {base,custom};};
+function fmtCustom(d,v){if(v==null||v==='')return '';if(d.type==='checkbox')return v?t('Yes'):t('No');if(d.type==='number')return fmt(v,4)+(d.unit?' '+d.unit:'');return String(v)+(d.unit&&d.type!=='textarea'?' '+d.unit:'');}
+const customPairs=(entity,o)=>defsFor(entity).map(d=>[d.label,fmtCustom(d,o.custom?.[d.id])]);
+
+/* ---------------- render helpers ---------------- */
+function head(icon,title,sub,acts){return `<div class="vhead"><div class="vicon">${ic(icon)}</div><div class="vtitle"><h1>${esc(title)}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div>${acts?`<div class="vact noprint">${acts}</div>`:''}</div>`;}
+function tiles(arr){return `<div class="tiles">${arr.map(([l,v,s])=>`<div class="tile"><div class="tl">${esc(l)}</div><div class="tv ${String(v).length>13?'s':String(v).length>9?'m':''}" title="${esc(v)}">${esc(v)}</div>${s?`<div class="ts">${esc(s)}</div>`:''}</div>`).join('')}</div>`;}
+function propGroups(groups){return groups.filter(g=>g[1].length).map(([title,pairs])=>`${title?`<div class="pgsec">${esc(title)}</div>`:''}<dl class="pg">${pairs.map(([l,v,html])=>`<div><dt>${esc(l)}</dt><dd>${(v===''||v==null)?'<span class="muted">—</span>':html?v:esc(v)}</dd></div>`).join('')}</dl>`).join('');}
+function cell(c,r){const v=c.get(r);return `<td class="${c.num?'num':''} ${c.cls||''}">${c.html?c.html(r):esc(c.fmt?c.fmt(v):(v??''))}</td>`;}
+function simpleTable(cols,rows,rowAttr){return `<div class="tblwrap"><table class="grid static"><thead><tr>${cols.map(c=>`<th class="${c.num?'num':''}">${esc(c.lbl)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr ${rowAttr?rowAttr(r):''}>${cols.map(c=>cell(c,r)).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="empty">${esc(t('No records'))}</td></tr>`}</tbody></table></div>`;}
+const TSTATE={};
+function TS(ctx,def){return TSTATE[ctx]||(TSTATE[ctx]={sort:def||'',dir:1,page:0,size:100});}
+function dataTable({ctx,cols,rows,href,rowAttr,empty='No records',defSort,defDir}){
+ const st=TS(ctx,defSort||cols[0].k);if(!st._i){st._i=1;if(defDir)st.dir=defDir;}
+ const col=cols.find(c=>c.k===st.sort)||cols[0];sortBy(rows,col.get,st.dir);
+ const pages=Math.max(1,Math.ceil(rows.length/st.size));if(st.page>=pages)st.page=pages-1;if(st.page<0)st.page=0;
+ const slice=rows.slice(st.page*st.size,(st.page+1)*st.size);
+ const attr=r=>href?`data-act="go" data-h="${href(r)}"`:rowAttr?rowAttr(r):'';
+ return `<div class="tblwrap"><table class="grid"><thead><tr>${cols.map(c=>`<th data-act="sort" data-ctx="${ctx}" data-k="${c.k}" class="${c.num?'num':''} ${st.sort===c.k?'sorted':''}">${esc(c.lbl)}${st.sort===c.k?(st.dir>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${slice.map(r=>`<tr ${attr(r)}>${cols.map(c=>cell(c,r)).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="empty">${esc(t(empty))}</td></tr>`}</tbody></table></div>${pager(ctx,rows.length,st,pages)}`;
+}
+function pager(ctx,total,st,pages){const from=total?st.page*st.size+1:0,to=Math.min(total,(st.page+1)*st.size);const b=(p,l,dis)=>`<button class="ibtn" ${dis?'disabled':''} data-act="page" data-ctx="${ctx}" data-p="${p}">${l}</button>`;
+ return `<div class="pager"><span>${fmt(from)}–${fmt(to)} ${esc(t('of'))} ${fmt(total)}</span><span class="sp"></span>${pages>1?b(0,'«',st.page===0)+b(st.page-1,'‹',st.page===0)+`<span>${esc(t('Page'))} ${st.page+1} / ${pages}</span>`+b(st.page+1,'›',st.page>=pages-1)+b(pages-1,'»',st.page>=pages-1):''}<select data-chg="psize" data-ctx="${ctx}">${[25,50,100,250,500].map(n=>`<option ${n===st.size?'selected':''}>${n}</option>`).join('')}</select><span>${esc(t('per page'))}</span></div>`;}
+function redraw(ctx){const f=VIEW.tables&&VIEW.tables[ctx];f?f():rerender();}
+const rowBtns=(kind,id)=>`<span class="rbtns"><button class="ibtn" data-act="edit-${kind}" data-id="${id}" data-tip="${esc(t('Edit'))}">${ic('edit')}</button><button class="ibtn del" data-act="del-${kind}" data-id="${id}" data-tip="${esc(t('Delete'))}">${ic('del')}</button></span>`;
+const fText=(k,v,ph)=>`<input type="search" data-k="${k}" value="${esc(v)}" placeholder="${esc(ph)}" autocomplete="off">`;
+const fSel=(k,v,opts,all)=>`<select data-k="${k}"><option value="">${esc(all)}</option>${optsHTML(opts,v)}</select>`;
+const coOpts=()=>[...S.companies.values()].sort(byName).map(c=>({v:c.id,l:c.name}));
+const fieldOpts=co=>[...S.fields.values()].filter(f=>!co||f.companyId===co).sort(byName).map(f=>({v:f.id,l:f.name}));
+const fieldGroups=()=>[...S.companies.values()].sort(byName).map(c=>({label:c.name,opts:(ix().fieldsByCo.get(c.id)||[]).map(f=>({v:f.id,l:f.name}))})).filter(g=>g.opts.length);
+function bindFilters(sel,F,draw){const box=$(sel);if(!box)return;const deb=DEBOUNCE(draw,180);
+ box.querySelectorAll('[data-k]').forEach(el=>{const ev=(el.tagName==='SELECT'||el.type==='date')?'change':'input';
+  el.addEventListener(ev,()=>{F[el.dataset.k]=el.value;if(el.dataset.k==='company'){const fs=box.querySelector('[data-k=field]');if(fs){F.field='';fs.innerHTML=`<option value="">${esc(t('All fields'))}</option>`+optsHTML(fieldOpts(F.company),'');}}(ev==='input'?deb:draw)();});});}
+
+/* ---------------- charts (single-series bars; text in text colours) ---------------- */
+function hbar(items,{d=0,dots=false}={}){
+ if(!items.length)return `<div class="empty sm">${esc(t('No data'))}</div>`;
+ const m=Math.max(...items.map(i=>i.v))||1;
+ return `<div class="hbar">${items.map(i=>{const tag=i.href?'a':'div';const p=Math.max(i.v/m,0.004);return `<${tag} class="hrow" ${i.href?`href="${i.href}"`:''} data-tip="${esc(i.l)}: ${esc(fmt(i.v,d))}"><span class="hl">${dots?`<i class="sdot ${stCls(i.raw??i.l)}"></i>`:''}<span style="overflow:hidden;text-overflow:ellipsis">${esc(i.l)}</span></span><span class="htrack"><span class="hfill" style="width:calc((100% - 60px) * ${p.toFixed(4)})"></span><span class="hv">${esc(fmt(i.v,d))}</span></span></${tag}>`;}).join('')}</div>`;
+}
+function vbar(items,h=150){
+ if(!items.length)return `<div class="empty sm">${esc(t('No data'))}</div>`;
+ const m=Math.max(...items.map(i=>i.v))||1;const all=items.length<=18;
+ return `<div class="vbar" style="--h:${h}px">${items.map((i,k)=>`<div class="vcol" data-tip="${esc(i.l)}: ${fmt(i.v)}"><div class="vplot"><span class="vfill" style="height:${Math.max(i.v/m*100,1).toFixed(2)}%"><span class="vv">${all||i.v===m||k===items.length-1?fmt(i.v):''}</span></span></div><span class="vl">${esc(i.l)}</span></div>`).join('')}</div>`;
+}
+function statusChart(wells,base){
+ const cnt=countBy(wells,w=>w.status||'');const order=LST('wellStatus');
+ const items=Object.entries(cnt).map(([s,v])=>({l:s||t('Unspecified'),raw:s,v,href:s?'#/wells?'+new URLSearchParams({...base,status:s}).toString():null}));
+ items.sort((a,b)=>{const ia=order.indexOf(a.raw),ib=order.indexOf(b.raw);return (ia<0?99:ia)-(ib<0?99:ib)||b.v-a.v;});
+ return hbar(items,{dots:true});
+}
+
+/* ---------------- well schematic (auto-drawn from casing program) ---------------- */
+function schematic(w,strings,H=560){
+ const u=U(),W_=460;
+ const L=strings.map(s=>({s,od:frac(s.od),hole:frac(s.holeSize),top:num(s.top)||0,shoe:num(s.shoe),toc:isNum(s.toc)?+s.toc:null})).filter(x=>x.od>0&&x.shoe>0).sort((a,b)=>b.od-a.od||a.shoe-b.shoe);
+ if(!L.length)return `<div class="empty">${esc(t('Add casing / liner strings to draw the schematic automatically.'))}</div>`;
+ const deepest=Math.max(...L.map(x=>x.shoe));const td=Math.max(num(w.md)||0,deepest);
+ const maxDia=Math.max(...L.map(x=>Math.max(x.od,x.hole||0)));
+ const axR=56,cx=axR+104,half=90,lblX=cx+half+24,y0=30,y1=H-26,wt=2.6;
+ const Y=d=>+(y0+(d/td)*(y1-y0)).toFixed(1),R=d=>Math.max(4,d/maxDia*half);
+ let s=`<rect width="${W_}" height="${H}" fill="#fbfcfd"/><rect x="${cx-half-16}" y="${y0}" width="${2*half+32}" height="${y1-y0}" fill="url(#wdm-rock)"/>`;
+ const step=niceStep(td/7);
+ s+=`<line x1="${axR}" x2="${axR}" y1="${y0}" y2="${y1}" stroke="#9aa6b2"/>`;
+ for(let d=0;d<=td+1e-6;d+=step){const y=Y(d);s+=`<line x1="${axR-4}" x2="${axR}" y1="${y}" y2="${y}" stroke="#9aa6b2"/><text x="${axR-7}" y="${y+3.5}" text-anchor="end" font-size="10" fill="#566373">${fmt(d)}</text>`;}
+ s+=`<text x="${axR-7}" y="${y0-13}" text-anchor="end" font-size="10" font-weight="600" fill="#566373">MD (${esc(u)})</text>`;
+ s+=`<line x1="${cx-half-24}" x2="${cx+half+24}" y1="${y0}" y2="${y0}" stroke="#5b4a32" stroke-width="2"/>`;
+ const deep=L.find(x=>x.shoe===deepest);
+ if(td>deepest){const r=R(deep.od)*0.8;s+=`<rect x="${cx-r}" y="${Y(deepest)}" width="${2*r}" height="${(Y(td)-Y(deepest)).toFixed(1)}" fill="#e3edf6"/><path d="M${cx-r} ${Y(deepest)}V${Y(td)}M${cx+r} ${Y(deepest)}V${Y(td)}" stroke="#7a6446" stroke-width="1.3" stroke-dasharray="4 3" fill="none"/>`;}
+ L.forEach((x,i)=>{
+  const ro=R(x.od),rh=x.hole?Math.max(R(x.hole),ro+3):ro+5;const yt=Y(x.top),yb=Y(x.shoe);
+  s+=`<rect x="${cx-rh}" y="${yt}" width="${2*rh}" height="${(yb-yt).toFixed(1)}" fill="#e3edf6"/>`;
+  if(x.toc!=null&&x.toc<x.shoe){const ct=Math.max(x.toc,x.top);const outer=L.slice(0,i).filter(o=>o.shoe>ct&&o.top<=ct).pop();const segs=[];
+   if(outer){segs.push([ct,Math.min(outer.shoe,x.shoe),R(outer.od)-wt]);if(x.shoe>outer.shoe)segs.push([outer.shoe,x.shoe,rh]);}else segs.push([ct,x.shoe,rh]);
+   for(const [a,b,r2] of segs){if(b<=a||r2<=ro)continue;const ya=Y(a),yb2=Y(b);s+=`<rect x="${cx-r2}" y="${ya}" width="${(r2-ro).toFixed(1)}" height="${(yb2-ya).toFixed(1)}" fill="url(#wdm-cem)"/><rect x="${cx+ro}" y="${ya}" width="${(r2-ro).toFixed(1)}" height="${(yb2-ya).toFixed(1)}" fill="url(#wdm-cem)"/>`;}}
+  s+=`<rect x="${cx-ro}" y="${yt}" width="${wt}" height="${(yb-yt).toFixed(1)}" fill="#3c4650"/><rect x="${cx+ro-wt}" y="${yt}" width="${wt}" height="${(yb-yt).toFixed(1)}" fill="#3c4650"/>`;
+  s+=`<path d="M${cx-ro} ${yb}h-7l7-9zM${cx+ro} ${yb}h7l-7-9z" fill="#3c4650"/>`;
+  if(x.top>0){const outer=L.slice(0,i).filter(o=>o.shoe>x.top&&o.top<=x.top).pop();const rOut=outer?R(outer.od)-wt:ro+6;s+=`<path d="M${cx-rOut} ${yt}L${cx-ro} ${yt+6}M${cx+rOut} ${yt}L${cx+ro} ${yt+6}" stroke="#3c4650" stroke-width="2.2"/>`;}
+ });
+ s+=`<line x1="${cx-half-16}" x2="${cx+half+16}" y1="${Y(td)}" y2="${Y(td)}" stroke="#dc3c3d" stroke-dasharray="5 3"/>`;
+ const items=L.map(x=>({y:Y(x.shoe),x0:cx+R(x.od)+8,t1:`${x.s.od}" ${x.s.type||''}`.trim(),t2:`@ ${fmt(x.shoe)} ${u}`+(x.top>0?`  (${t('Top')} ${fmt(x.top)})`:'')}));
+ items.push({y:Y(td),x0:cx+8,t1:'TD',t2:`${fmt(td)} ${u}`});
+ items.sort((a,b)=>a.y-b.y);const gap=27;
+ items.forEach((it,i)=>it.ly=Math.max(it.y,i?items[i-1].ly+gap:y0+10));
+ for(let i=items.length-1;i>=0;i--){const lim=i===items.length-1?H-16:items[i+1].ly-gap;if(items[i].ly>lim)items[i].ly=lim;}
+ for(const it of items)s+=`<path d="M${it.x0} ${it.y}L${lblX-6} ${it.ly}H${lblX-2}" stroke="#8a96a3" fill="none"/><text x="${lblX}" y="${it.ly-1}" font-size="11" font-weight="600" fill="#1b2430">${esc(it.t1)}</text><text x="${lblX}" y="${it.ly+11}" font-size="9.5" fill="#566373">${esc(it.t2)}</text>`;
+ return `<svg class="schem" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W_} ${H}" width="${W_}" height="${H}" font-family="Segoe UI, Tahoma, Arial, sans-serif" direction="ltr"><defs><pattern id="wdm-cem" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#c9ced3"/><line x1="0" y1="0" x2="0" y2="7" stroke="#8d969f" stroke-width="2"/></pattern><linearGradient id="wdm-rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8dcc3"/><stop offset="1" stop-color="#c8b08a"/></linearGradient></defs>${s}</svg>`;
+}
+
+/* ---------------- forms ---------------- */
+function companyFields(){return [{k:'name',label:'Company Name',req:true,span:2},{k:'code',label:'Short Name / Code'},{k:'type',label:'Type',type:'select',list:'companyType'},{k:'country',label:'Country'},{k:'contact',label:'Contact Person'},{k:'phone',label:'Phone'},{k:'email',label:'Email'},{k:'address',label:'Address'},...cfFields('company'),{k:'notes',label:'Notes',type:'textarea',span:3}];}
+function fieldFields(){return [{k:'name',label:'Field Name',req:true},{k:'companyId',label:'Company',type:'select',req:true,opts:coOpts()},{k:'type',label:'Field Type',type:'select',list:'fieldType'},{k:'location',label:'Location / Governorate'},{k:'block',label:'Block / Contract Area'},{k:'discoveryYear',label:'Discovery Year',type:'number'},{k:'reservoirs',label:'Main Reservoirs',span:2},{k:'operator',label:'Operator / Partners'},...cfFields('field'),{k:'notes',label:'Notes',type:'textarea',span:3}];}
+function wellFields(){const u=U();const sg=k=>uniq([...S.wells.values()].map(w=>w[k]));return [
+ {type:'sect',label:'Identification'},{k:'name',label:'Well Name',req:true},{k:'code',label:'Well Code / UWI'},{k:'fieldId',label:'Field',type:'select',req:true,groups:fieldGroups()},
+ {k:'status',label:'Status',type:'select',list:'wellStatus'},{k:'purpose',label:'Purpose',type:'select',list:'wellPurpose'},{k:'formation',label:'Target Formation',type:'datalist',sugg:sg('formation')},
+ {type:'sect',label:'Drilling'},{k:'trajectory',label:'Trajectory',type:'select',list:'trajectory'},{k:'drillOp',label:'Drilling Type',type:'select',list:'drillOp'},{k:'drillMethod',label:'Drilling Method',type:'select',list:'drillMethod'},
+ {k:'rig',label:'Rig',type:'datalist',sugg:sg('rig')},{k:'contractor',label:'Drilling Contractor',type:'datalist',sugg:sg('contractor')},{k:'mudType',label:'Mud Type',type:'select',list:'mudType'},
+ {type:'sect',label:'Dates'},{k:'spudDate',label:'Spud Date',type:'date'},{k:'tdDate',label:'TD / Rig Release Date',type:'date'},{k:'completionDate',label:'Completion Date',type:'date'},
+ {type:'sect',label:'Depths & Elevations'},{k:'plannedTD',label:'Planned TD',type:'number',unit:u},{k:'md',label:'Actual TD (MD)',type:'number',unit:u},{k:'tvd',label:'TVD',type:'number',unit:u},
+ {k:'kb',label:'KB / RT Elevation',type:'number',unit:u},{k:'gl',label:'Ground Level Elevation',type:'number',unit:u},{k:'maxInc',label:'Max Inclination',type:'number',unit:'°'},
+ {type:'sect',label:'Location'},{k:'lat',label:'Latitude',type:'number'},{k:'lon',label:'Longitude',type:'number'},{k:'x',label:'Easting (X)',type:'number'},{k:'y',label:'Northing (Y)',type:'number'},
+ ...cfFields('well'),{type:'sect',label:'Notes'},{k:'notes',label:'Notes',type:'textarea',span:3}];}
+function casingFields(){const u=U();return [{k:'type',label:'String Type',type:'select',list:'casingType',req:true},{k:'od',label:'OD (in)',req:true,ph:'13-3/8'},{k:'holeSize',label:'Hole Size (in)',ph:'17-1/2'},
+ {k:'weight',label:'Weight (ppf)',type:'number'},{k:'grade',label:'Grade',type:'datalist',sugg:['H40','J55','K55','N80','L80','C90','T95','C95','P110','Q125','X52']},{k:'connection',label:'Connection',type:'datalist',sugg:['BTC','LTC','STC','Premium','Flush joint']},
+ {k:'top',label:'Top Depth (MD)',type:'number',unit:u,hint:'0 for casing; hanger depth for liners'},{k:'shoe',label:'Shoe Depth (MD)',type:'number',unit:u,req:true},{k:'toc',label:'Top of Cement (MD)',type:'number',unit:u},
+ {k:'runDate',label:'Run Date',type:'date'},{k:'cementVol',label:'Cement Volume',ph:'350 bbl'},{k:'notes',label:'Notes',type:'textarea',span:3,rows:2}];}
+function nptFields(){const u=U();return [{k:'date',label:'Date',type:'date',req:true},{k:'hours',label:'Duration',type:'number',unit:t('hrs'),req:true},{k:'category',label:'NPT Category',type:'select',list:'nptCategory',req:true},
+ {k:'phase',label:'Operation Phase',type:'select',list:'opPhase'},{k:'party',label:'Responsible Party',type:'select',list:'nptParty'},{k:'holeSection',label:'Hole Section',ph:'12-1/4"'},
+ {k:'depth',label:'Depth (MD)',type:'number',unit:u},{k:'cost',label:'Estimated Cost',type:'number',unit:CUR()},{type:'blank'},
+ {k:'description',label:'Description',type:'textarea',span:3},{k:'rootCause',label:'Root Cause',type:'textarea',span:3,rows:2},{k:'action',label:'Action Taken / Recovery',type:'textarea',span:3,rows:2}];}
+function probFields(){const u=U();return [{k:'date',label:'Date',type:'date',req:true},{k:'type',label:'Problem Type',type:'select',list:'problemType',req:true},{k:'severity',label:'Severity',type:'select',list:'severity'},
+ {k:'status',label:'Status',type:'select',list:'problemStatus'},{k:'depth',label:'Depth (MD)',type:'number',unit:u},{k:'formation',label:'Formation',type:'datalist',sugg:uniq([...S.wells.values()].map(w=>w.formation).concat([...S.problems.values()].map(p=>p.formation)))},
+ {k:'description',label:'Description',type:'textarea',span:3,req:true},{k:'cause',label:'Cause',type:'textarea',span:3,rows:2},{k:'solution',label:'Solution / Action Taken',type:'textarea',span:3,rows:2},{k:'lessons',label:'Lessons Learned',type:'textarea',span:3,rows:2}];}
+
+/* ---------------- entity editing ---------------- */
+function ctx(){const {parts}=route();const r={co:'',fi:''};if(parts[0]==='company')r.co=parts[1];if(parts[0]==='field'){r.fi=parts[1];r.co=S.fields.get(parts[1])?.companyId||'';}if(parts[0]==='well'||parts[0]==='report'){const w=S.wells.get(parts[1]);if(w){r.fi=w.fieldId;r.co=S.fields.get(w.fieldId)?.companyId||'';}}return r;}
+function editCompany(id){const cur=id?S.companies.get(id):{};if(id&&!cur)return;
+ formModal({title:esc(id?t('Edit Company'):t('New Company')),wide:true,fields:companyFields(),data:withCustom(cur),onSave:async v=>{const {base,custom}=splitCustom(v);
+  if([...S.companies.values()].some(c=>c.id!==id&&norm(c.name)===norm(base.name))){toast(t('A company with this name already exists'),'err');return false;}
+  const o=await save('companies',{...cur,...base,custom:{...(cur.custom||{}),...custom}});toast(t('Company saved'));if(!id){TREE.open.add(o.id);go('#/company/'+o.id);}else rerender();}});}
+function editField(id,presetCo){if(!S.companies.size){toast(t('Add a company first'),'err');return editCompany();}const cur=id?S.fields.get(id):{companyId:presetCo||(S.companies.size===1?[...S.companies.keys()][0]:'')};if(id&&!cur)return;
+ formModal({title:esc(id?t('Edit Field'):t('New Field')),wide:true,fields:fieldFields(),data:withCustom(cur),onSave:async v=>{const {base,custom}=splitCustom(v);
+  if([...S.fields.values()].some(f=>f.id!==id&&f.companyId===base.companyId&&norm(f.name)===norm(base.name))){toast(t('A field with this name already exists in this company'),'err');return false;}
+  const o=await save('fields',{...cur,...base,custom:{...(cur.custom||{}),...custom}});toast(t('Field saved'));TREE.open.add(o.companyId);if(!id)go('#/field/'+o.id);else rerender();}});}
+function editWell(id,presetFi){if(!S.fields.size){toast(t('Add a field first'),'err');return editField(null,ctx().co);}const cur=id?S.wells.get(id):{fieldId:presetFi||(S.fields.size===1?[...S.fields.keys()][0]:''),status:'',drillOp:LST('drillOp')[0]||''};if(id&&!cur)return;
+ formModal({title:esc(id?t('Edit Well')+' — '+cur.name:t('New Well')),wide:true,fields:wellFields(),data:withCustom(cur),onSave:async v=>{const {base,custom}=splitCustom(v);
+  const dup=(ix().wellsByField.get(base.fieldId)||[]).find(x=>x.id!==id&&norm(x.name)===norm(base.name));
+  if(dup&&!(await confirmBox(esc(t('A well with this name already exists in this field. Save anyway?')),{ok:'Save',danger:false})))return false;
+  const o=await save('wells',{...cur,...base,custom:{...(cur.custom||{}),...custom}});toast(t('Well saved'));if(!id)go('#/well/'+o.id);else rerender();}});}
+async function dupWell(id){const w=S.wells.get(id);if(!w)return;const now=nowISO();const nw={...w,id:uid(),name:w.name+' ('+t('copy')+')',createdAt:now,updatedAt:now,extra:(w.extra||[]).map(e=>({...e})),custom:{...(w.custom||{})},demo:undefined};
+ const ops=[{store:'wells',put:nw}];for(const c of ix().byWell.casing.get(id)||[])ops.push({store:'casing',put:{...c,id:uid(),wellId:nw.id,createdAt:now,updatedAt:now}});
+ await applyOps(ops);toast(t('Well duplicated (with casing program)'));go('#/well/'+nw.id);editWell(nw.id);}
+function collectDeletes(kind,id){const X=ix();const ops=[];
+ const addWell=wid=>{for(const k of ['casing','npt','problems'])for(const r of (X.byWell[k].get(wid)||[]))ops.push({store:k,del:r.id});for(const a of (X.byWell.attachments.get(wid)||[])){ops.push({store:'attachments',del:a.id});ops.push({store:'files',del:a.id});}ops.push({store:'wells',del:wid});};
+ const addField=fid=>{for(const w of (X.wellsByField.get(fid)||[]))addWell(w.id);ops.push({store:'fields',del:fid});};
+ if(kind==='well')addWell(id);if(kind==='field')addField(id);if(kind==='company'){for(const f of (X.fieldsByCo.get(id)||[]))addField(f.id);ops.push({store:'companies',del:id});}
+ return ops;}
+async function delEntity(kind,id){const obj=kind==='company'?S.companies.get(id):kind==='field'?S.fields.get(id):S.wells.get(id);if(!obj)return;
+ const ops=collectDeletes(kind,id);const n=s=>ops.filter(o=>o.store===s).length;
+ const parts=[];if(kind==='company')parts.push(n('fields')+' '+t('fields'));if(kind!=='well')parts.push(n('wells')+' '+t('wells'));parts.push(n('casing')+' '+t('casing strings'),n('npt')+' '+t('NPT records'),n('problems')+' '+t('problems'),n('attachments')+' '+t('attachments'));
+ const msg=`${esc(t('Delete'))} <b>${esc(obj.name)}</b>?<br><span class="muted">${esc(t('This will also delete'))}: ${esc(parts.join(', '))}. ${esc(t('This cannot be undone.'))}</span>`;
+ if(!await confirmBox(msg,{typeWord:n('wells')>=10?'DELETE':null}))return;
+ await applyOps(ops);toast(t('Deleted'));
+ if(kind==='well')go('#/field/'+obj.fieldId);else if(kind==='field')go('#/company/'+obj.companyId);else go('#/home');}
+const CHILD={casing:{fields:casingFields,title:'Casing / Liner String'},npt:{fields:nptFields,title:'NPT Record'},problems:{fields:probFields,title:'Problem'}};
+function editChild(store,id,wellId){const cur=id?S[store].get(id):{wellId,...(store==='casing'?{top:0}:{date:today()}),...(store==='problems'?{status:LST('problemStatus')[0]||'',severity:LST('severity')[1]||''}:{})};if(!cur)return;
+ formModal({title:esc((id?t('Edit'):t('Add'))+' — '+t(CHILD[store].title)),wide:true,fields:CHILD[store].fields(),data:cur,onSave:async v=>{
+  if(store==='casing'){if(frac(v.od)==null){toast(t('Invalid OD — use e.g. 13-3/8 or 13.375'),'err');return false;}if(isNum(v.shoe)&&v.shoe<=(num(v.top)||0)){toast(t('Shoe depth must be deeper than top depth'),'err');return false;}}
+  await save(store,{...cur,...v});toast(t('Saved'));rerender();}});}
+async function delChild(store,id){const r=S[store].get(id);if(!r)return;if(!await confirmBox(esc(t('Delete this record?'))+(r.name?` <b>${esc(r.name)}</b>`:'')))return;
+ const ops=[{store,del:id}];if(store==='attachments')ops.push({store:'files',del:id});await applyOps(ops);toast(t('Deleted'));rerender();}
+
+/* ---------------- attachments ---------------- */
+function makeThumb(blob,max=360){return new Promise((res,rej)=>{const url=URL.createObjectURL(blob);const img=new Image();
+ img.onload=()=>{try{const w0=img.naturalWidth||400,h0=img.naturalHeight||400;const s=Math.min(1,max/Math.max(w0,h0));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w0*s));c.height=Math.max(1,Math.round(h0*s));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.78));}catch(e){URL.revokeObjectURL(url);rej(e);}};
+ img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Unsupported image'));};img.src=url;});}
+async function uploadFiles(wellId,files,category){files=[...files].filter(Boolean);if(!files.length)return;toast(t('Uploading…'));const ops=[];
+ for(const f of files){const id=uid();const mime=f.type||'application/octet-stream';let thumb=null;if(mime.startsWith('image/'))thumb=await makeThumb(f).catch(()=>null);
+  const name=f.name||('pasted-'+today()+'.png');
+  ops.push({store:'files',put:{id,blob:f}});ops.push({store:'attachments',put:{id,wellId,name,mime,size:f.size,category:category||'Other',desc:'',thumb,createdAt:nowISO(),updatedAt:nowISO()}});}
+ try{await applyOps(ops);toast(files.length+' '+t('file(s) uploaded'));}catch(e){console.error(e);toast(e.message||String(e),'err');}
+ rerender();}
+function attCard(a){const img=(a.mime||'').startsWith('image/');const ext=(a.name.split('.').pop()||'').slice(0,5).toUpperCase();
+ return `<div class="att"><div class="athumb" data-act="view-att" data-id="${a.id}" data-tip="${esc(a.name)}">${a.thumb?`<img src="${a.thumb}" alt="" loading="lazy">`:`${ic(img?'img':'file')}<span class="ext">${esc(ext)}</span>`}</div><div class="ameta"><div class="an" title="${esc(a.name)}">${esc(a.name)}</div><div class="ac">${esc(a.category||'')} · ${fmtBytes(a.size)} · ${esc((a.createdAt||'').slice(0,10))}</div>${a.desc?`<div class="ad">${esc(a.desc)}</div>`:''}</div><div class="aact"><button class="ibtn" data-act="view-att" data-id="${a.id}" data-tip="${esc(t('View'))}">${ic('eye')}</button><button class="ibtn" data-act="dl-att" data-id="${a.id}" data-tip="${esc(t('Download'))}">${ic('down')}</button><button class="ibtn" data-act="edit-att" data-id="${a.id}" data-tip="${esc(t('Edit'))}">${ic('edit')}</button><button class="ibtn del" data-act="del-att" data-id="${a.id}" data-tip="${esc(t('Delete'))}">${ic('del')}</button></div></div>`;}
+async function viewAtt(id){const a=S.attachments.get(id);if(!a)return;
+ if((a.mime||'').startsWith('image/')){const list=(ix().byWell.attachments.get(a.wellId)||[]).filter(x=>(x.mime||'').startsWith('image/')&&(!ATTF||x.category===ATTF||x.id===id)).sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||''));return lightbox(list,Math.max(0,list.findIndex(x=>x.id===id)));}
+ const rec=await DB.get('files',id);if(!rec){toast(t('File not found'),'err');return;}
+ if(/pdf|text\//.test(a.mime)){const u=URL.createObjectURL(rec.blob);const wnd=window.open(u,'_blank');if(!wnd)dlBlob(rec.blob,a.name);setTimeout(()=>URL.revokeObjectURL(u),120000);}else dlBlob(rec.blob,a.name);}
+async function dlAtt(id){const a=S.attachments.get(id);const rec=await DB.get('files',id);if(!a||!rec){toast(t('File not found'),'err');return;}dlBlob(rec.blob,a.name);}
+function editAtt(id){const a=S.attachments.get(id);if(!a)return;formModal({title:esc(t('Edit Attachment')),fields:[{k:'name',label:'File Name',req:true,span:3},{k:'category',label:'Category',type:'select',list:'attCategory'},{type:'blank'},{k:'desc',label:'Description',type:'textarea',span:3}],data:a,onSave:async v=>{await save('attachments',{...a,...v});toast(t('Saved'));rerender();}});}
+function lightbox(list,idx){if(!list.length)return;
+ const el=document.createElement('div');el.className='lb';
+ el.innerHTML=`<div class="lbtop"><span class="lbt"></span><span class="sp"></span><span class="lbz"></span><button data-z="out">${ic('minus')}</button><button data-z="in">${ic('plus')}</button><button data-z="fit">1:1</button><button data-z="rot">${ic('rot')}</button><button data-z="dl">${ic('down')}</button><button data-z="x">${ic('x')}</button></div><div class="lbstage"><img alt="" draggable="false"></div>${list.length>1?'<button class="lbnav prev">‹</button><button class="lbnav next">›</button>':''}<div class="lbcap"></div>`;
+ document.body.appendChild(el);
+ const img=$('img',el),st=$('.lbstage',el);let sc=1,tx=0,ty=0,rot=0,url=null,cur=null,blob=null,drag=null;
+ const ap=()=>{img.style.transform=`translate(${tx}px,${ty}px) scale(${sc}) rotate(${rot}deg)`;$('.lbz',el).textContent=Math.round(sc*100)+'%';};
+ const show=async i=>{idx=(i+list.length)%list.length;cur=list[idx];const rec=await DB.get('files',cur.id);if(url)URL.revokeObjectURL(url);url=null;blob=rec&&rec.blob;if(blob)url=URL.createObjectURL(blob);img.src=url||cur.thumb||'';sc=1;tx=ty=rot=0;ap();
+  $('.lbt',el).textContent=cur.name;$('.lbcap',el).textContent=[cur.category,cur.desc,fmtBytes(cur.size),(cur.createdAt||'').slice(0,10)].filter(Boolean).join('  ·  ')+(list.length>1?`   (${idx+1} / ${list.length})`:'');};
+ const zoom=f=>{sc=Math.min(20,Math.max(.1,sc*f));ap();};
+ const key=e=>{if(e.key==='ArrowRight')show(idx+1);else if(e.key==='ArrowLeft')show(idx-1);else if(e.key==='+'||e.key==='=')zoom(1.25);else if(e.key==='-')zoom(.8);else return;e.preventDefault();e.stopPropagation();};
+ const close=()=>{el.remove();if(url)URL.revokeObjectURL(url);document.removeEventListener('keydown',key,true);popEsc(close);};
+ document.addEventListener('keydown',key,true);pushEsc(close);
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b){const z=b.dataset.z;if(z==='in')zoom(1.25);if(z==='out')zoom(.8);if(z==='fit'){sc=1;tx=ty=0;ap();}if(z==='rot'){rot=(rot+90)%360;ap();}if(z==='dl'&&blob)dlBlob(blob,cur.name);if(z==='x')close();return;}
+  if(e.target.closest('.prev'))show(idx-1);else if(e.target.closest('.next'))show(idx+1);});
+ st.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15);},{passive:false});
+ st.addEventListener('pointerdown',e=>{drag={x:e.clientX-tx,y:e.clientY-ty};st.setPointerCapture(e.pointerId);st.classList.add('drag');});
+ st.addEventListener('pointermove',e=>{if(!drag)return;tx=e.clientX-drag.x;ty=e.clientY-drag.y;ap();});
+ const end=()=>{drag=null;st.classList.remove('drag');};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
+ show(idx);}
+
+/* ---------------- router ---------------- */
+let VIEW={crumbs:[],tables:{}};
+function route(){const h=location.hash.slice(1)||'/home';const qi=h.indexOf('?');const path=qi<0?h:h.slice(0,qi);return {parts:path.split('/').filter(Boolean),params:new URLSearchParams(qi<0?'':h.slice(qi+1))};}
+function go(h){if(location.hash===h)render();else location.hash=h;}
+function render(keep){const ws=$('#ws');const top=ws.scrollTop;hideGS();(VIEW.urls||[]).forEach(u=>URL.revokeObjectURL(u));
+ const {parts,params}=route();VIEW={crumbs:[],tables:{},urls:[]};let html;
+ try{switch(parts[0]){case 'company':html=viewCompany(parts[1]);break;case 'field':html=viewField(parts[1]);break;case 'well':html=viewWell(parts[1],params);break;case 'report':html=viewReport(parts[1]);break;
+  case 'wells':html=viewWells(params);break;case 'npt':html=viewNPT(params);break;case 'problems':html=viewProblems(params);break;case 'search':html=viewSearch(params);break;case 'settings':html=viewSettings();break;default:html=viewHome();}}
+ catch(e){console.error(e);html=`<div class="empty">${esc(t('Error'))}: ${esc(e.message)}</div>`;}
+ $('#view').innerHTML=html;if(VIEW.after){try{VIEW.after();}catch(e){console.error(e);}}
+ renderCrumbs();renderTree();const m={search:'wells',well:'',field:'',company:'',report:''}[parts[0]];const mk=m!==undefined?m:(parts[0]||'home');$$('.menu a').forEach(a=>a.classList.toggle('on',a.dataset.m===mk));
+ ws.scrollTop=keep?top:0;}
+const rerender=()=>render(true);
+function renderCrumbs(){const c=VIEW.crumbs||[];$('#crumbs').innerHTML=`<a href="#/home">${ic('home')} ${esc(t('Home'))}</a>`+c.map((x,i)=>`<span class="sep">›</span>${x.h&&i<c.length-1?`<a href="${x.h}">${x.i?ic(x.i)+' ':''}${esc(x.l)}</a>`:`<span class="cur">${x.i?ic(x.i)+' ':''}${esc(x.l)}</span>`}`).join('');
+ document.title=(c.length?c[c.length-1].l+' — ':'')+t('Well Data Manager');}
+const notFound=()=>`<div class="empty">${esc(t('Record not found. It may have been deleted.'))} <a href="#/home">${esc(t('Go to dashboard'))}</a></div>`;
+
+/* ---------------- tree navigator ---------------- */
+const TREE={open:new Set(),filter:'',lim:{}};
+try{TREE.open=new Set(JSON.parse(localStorage.getItem('wdm.tree')||'[]'));}catch(e){}
+const saveTree=DEBOUNCE(()=>{try{localStorage.setItem('wdm.tree',JSON.stringify([...TREE.open].slice(-500)));}catch(e){}},400);
+function renderTree(){
+ const X=ix();const {parts}=route();const selId=['company','field','well','report'].includes(parts[0])?parts[1]:'';
+ const q=norm(TREE.filter.trim());let h='';
+ const node=(lvl,kind,id,label,count,open,kids,extra='')=>`<div class="tn l${lvl} ${id===selId?'sel':''}" data-act="go" data-h="#/${kind}/${id}" title="${esc(label)}">${kids?`<span class="tw ${open?'open':''}" data-act="tree-toggle" data-id="${id}">${ic('chev')}</span>`:'<span class="tw"></span>'}${extra}${kind==='well'?'':ic(kind==='company'?'co':'field','tico '+kind)}<span class="tl">${esc(label)}</span>${count!=null?`<span class="tc">${fmt(count)}</span>`:''}${kind==='company'?`<button class="tadd" data-act="add-field" data-co="${id}" data-tip="${esc(t('Add field'))}">+</button>`:kind==='field'?`<button class="tadd" data-act="add-well" data-fi="${id}" data-tip="${esc(t('Add well'))}">+</button>`:''}</div>`;
+ const wellNode=w=>node(2,'well',w.id,w.name,null,false,false,`<i class="sdot ${stCls(w.status)}" data-tip="${esc(w.status||'')}"></i>`);
+ const cos=[...S.companies.values()].sort(byName);
+ if(!cos.length)h=`<div class="tempty">${esc(t('No companies yet'))}<br><button class="btn sm pri" data-act="add-company">${ic('plus')} ${esc(t('Add Company'))}</button></div>`;
+ else if(q){let shown=0;
+  for(const c of cos){const cm=norm(c.name).includes(q);let inner='';
+   for(const f of (X.fieldsByCo.get(c.id)||[])){const fm=norm(f.name).includes(q);const ws=(X.wellsByField.get(f.id)||[]).filter(w=>norm(w.name+' '+(w.code||'')).includes(q));
+    if(!ws.length&&!fm&&!cm)continue;inner+=node(1,'field',f.id,f.name,ws.length||null,true,ws.length>0);const take=ws.slice(0,Math.max(0,300-shown));shown+=take.length;inner+=take.map(wellNode).join('');}
+   if(inner||cm)h+=node(0,'company',c.id,c.name,null,true,!!inner)+inner;}
+  if(!h)h=`<div class="tempty">${esc(t('No matches'))}</div>`;}
+ else for(const c of cos){const fs=X.fieldsByCo.get(c.id)||[];const op=TREE.open.has(c.id);h+=node(0,'company',c.id,c.name,(X.wellsByCo.get(c.id)||[]).length,op,fs.length>0);
+  if(op)for(const f of fs){const ws=X.wellsByField.get(f.id)||[];const fo=TREE.open.has(f.id);h+=node(1,'field',f.id,f.name,ws.length,fo,ws.length>0);
+   if(fo){const lim=TREE.lim[f.id]||200;h+=ws.slice(0,lim).map(wellNode).join('');if(ws.length>lim)h+=`<div class="tmore" data-act="tree-more" data-id="${f.id}">${esc(t('Show more'))} (${fmt(ws.length-lim)})</div>`;}}}
+ const tr=$('#tree');const st=tr.scrollTop;tr.innerHTML=h;tr.scrollTop=st;
+ const sel=$('.tn.sel',tr);if(sel){const r=sel.getBoundingClientRect(),R=tr.getBoundingClientRect();if(r.top<R.top||r.bottom>R.bottom)sel.scrollIntoView({block:'center'});}
+}
+
+/* ---------------- views: home ---------------- */
+function welcome(){return `<div class="welcome"><div class="big">${ic('well')}</div><h1>${esc(t('Welcome to Well Data Manager'))}</h1><p class="muted">${esc(t('Everything you enter is saved inside this browser on this computer (IndexedDB). Nothing is uploaded to any server.'))}</p>
+ <div class="steps"><div><b>1</b>${esc(t('Add an oil company'))}</div><div><b>2</b>${esc(t('Add its fields'))}</div><div><b>3</b>${esc(t('Add wells with dates, drilling type, casing, images, NPT & problems'))}</div></div>
+ <div class="wl-act"><button class="btn pri" data-act="add-company">${ic('plus')} ${esc(t('Add first company'))}</button><button class="btn" data-act="import-csv">${ic('up')} ${esc(t('Import wells from CSV'))}</button><button class="btn" data-act="restore">${ic('db')} ${esc(t('Restore a backup'))}</button><button class="btn" data-act="demo">${esc(t('Load demo data'))}</button></div>
+ <p class="muted small" style="margin-top:22px">${esc(t('Tip: export a backup regularly from Settings → Data & Backup.'))}</p></div>`;}
+function viewHome(){
+ if(!S.companies.size&&!S.wells.size)return welcome();
+ const X=ix();const wells=[...S.wells.values()];const npts=[...S.npt.values()];
+ const totN=sum(npts.map(r=>num(r.hours)||0));const openP=[...S.problems.values()].filter(p=>!isClosed(p.status)).length;
+ const years=countBy(wells.filter(w=>/^\d{4}/.test(w.spudDate||'')),w=>w.spudDate.slice(0,4));
+ const yItems=Object.keys(years).sort().map(y=>({l:y,v:years[y]}));
+ const cItems=Object.entries(sumBy(npts,r=>r.category||t('Unspecified'),r=>num(r.hours)||0)).map(([l,v])=>({l,v,href:'#/npt?category='+encodeURIComponent(l)})).sort((a,b)=>b.v-a.v).slice(0,10);
+ const fItems=[...S.fields.values()].map(f=>({l:f.name,v:(X.wellsByField.get(f.id)||[]).length,href:'#/field/'+f.id})).sort((a,b)=>b.v-a.v).slice(0,10);
+ const recent=[...wells].sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||'')).slice(0,10);
+ return head('home',t('Dashboard'),esc(t('Overview of all companies, fields and wells')),`<button class="btn pri" data-act="add-well">${ic('plus')} ${esc(t('New Well'))}</button><a class="btn" href="#/wells">${ic('list')} ${esc(t('Wells Manager'))}</a>`)+
+ tiles([[t('Companies'),fmt(S.companies.size)],[t('Fields'),fmt(S.fields.size)],[t('Wells'),fmt(wells.length)],[t('Drilling now'),fmt(wells.filter(w=>stCls(w.status)==='st-drill').length)],[t('Producing'),fmt(wells.filter(w=>stCls(w.status)==='st-prod').length)],[t('Total NPT'),fmt(totN,1)+' h',fmt(totN/24,1)+' '+t('Days')],[t('Open Problems'),fmt(openP)],[t('Attachments'),fmt(S.attachments.size)]])+
+ `<div class="cols2"><div class="card"><h3>${ic('chart')} ${esc(t('Wells by Status'))}</h3>${statusChart(wells,{})}</div><div class="card"><h3>${ic('chart')} ${esc(t('Wells Spudded per Year'))}</h3>${vbar(yItems)}</div>
+ <div class="card"><h3>${ic('clock')} ${esc(t('NPT Hours by Category'))}</h3>${hbar(cItems,{d:1})}</div><div class="card"><h3>${ic('field')} ${esc(t('Top Fields by Number of Wells'))}</h3>${hbar(fItems)}</div></div>
+ <div class="card"><div class="chead">${ic('well')} ${esc(t('Recently Updated Wells'))}</div>${simpleTable(wellCols().filter(c=>['name','company','field','status','spudDate','md','npt','updatedAt'].includes(c.k)),recent,w=>`data-act="go" data-h="#/well/${w.id}"`)}</div>`;}
+
+/* ---------------- views: company / field ---------------- */
+function viewCompany(id){const c=S.companies.get(id);if(!c)return notFound();TREE.open.add(id);saveTree();
+ const X=ix();const fields=X.fieldsByCo.get(id)||[];const wells=X.wellsByCo.get(id)||[];VIEW.crumbs=[{l:c.name,i:'co'}];
+ const nptH=sum(wells.map(w=>X.nptHrs.get(w.id)||0)),openP=sum(wells.map(w=>X.openProbs.get(w.id)||0));
+ const fw=f=>X.wellsByField.get(f.id)||[];
+ VIEW.tables.cofields=()=>{$('#cofields').innerHTML=dataTable({ctx:'cofields',rows:[...fields],href:f=>'#/field/'+f.id,empty:'No fields yet',cols:[
+  {k:'name',lbl:t('Field'),get:f=>f.name,html:f=>`<a class="lnk" href="#/field/${f.id}">${ic('field','tico field')} ${esc(f.name)}</a>`},{k:'location',lbl:t('Location'),get:f=>f.location},{k:'type',lbl:t('Field Type'),get:f=>f.type},
+  {k:'wells',lbl:t('Wells'),num:true,get:f=>fw(f).length,fmt:v=>fmt(v)},{k:'prod',lbl:t('Producing'),num:true,get:f=>fw(f).filter(w=>stCls(w.status)==='st-prod').length,fmt:v=>fmt(v)},
+  {k:'drill',lbl:t('Drilling now'),num:true,get:f=>fw(f).filter(w=>stCls(w.status)==='st-drill').length,fmt:v=>fmt(v)},{k:'npt',lbl:t('NPT (hrs)'),num:true,get:f=>sum(fw(f).map(w=>X.nptHrs.get(w.id)||0)),fmt:v=>fmt(v,1)},
+  {k:'open',lbl:t('Open Problems'),num:true,get:f=>sum(fw(f).map(w=>X.openProbs.get(w.id)||0)),fmt:v=>fmt(v)}]});};
+ VIEW.after=()=>VIEW.tables.cofields();
+ const props=[[t('Company Name'),c.name],[t('Short Name / Code'),c.code],[t('Type'),c.type],[t('Country'),c.country],[t('Contact Person'),c.contact],[t('Phone'),c.phone],[t('Email'),c.email],[t('Address'),c.address]];
+ return head('co',c.name,[c.code,c.type,c.country].filter(Boolean).map(esc).join(' <span class="dot">•</span> '),`<button class="btn pri" data-act="add-field" data-co="${id}">${ic('plus')} ${esc(t('Add Field'))}</button><button class="btn" data-act="edit-company" data-id="${id}">${ic('edit')} ${esc(t('Edit'))}</button><button class="btn" data-act="del-company" data-id="${id}">${ic('del')} ${esc(t('Delete'))}</button>`)+
+ tiles([[t('Fields'),fmt(fields.length)],[t('Wells'),fmt(wells.length)],[t('Drilling now'),fmt(wells.filter(w=>stCls(w.status)==='st-drill').length)],[t('Producing'),fmt(wells.filter(w=>stCls(w.status)==='st-prod').length)],[t('Total NPT'),fmt(nptH,1)+' h'],[t('Open Problems'),fmt(openP)]])+
+ `<div class="cols2"><div class="card"><h3>${ic('co')} ${esc(t('Company Details'))}</h3>${propGroups([['',props],[t('Custom Fields'),customPairs('company',c)]])}${c.notes?`<div class="pgsec">${esc(t('Notes'))}</div><div class="notes">${esc(c.notes)}</div>`:''}</div>
+ <div class="card"><h3>${ic('chart')} ${esc(t('Wells by Status'))}</h3>${statusChart(wells,{company:id})}</div></div>
+ <div class="card"><div class="chead">${ic('field')} ${esc(t('Fields'))} <span class="cnt">${fields.length}</span><span class="sp"></span><button class="btn sm pri" data-act="add-field" data-co="${id}">${ic('plus')} ${esc(t('Add Field'))}</button></div><div id="cofields"></div></div>`;}
+function viewField(id){const f=S.fields.get(id);if(!f)return notFound();const c=S.companies.get(f.companyId);TREE.open.add(f.companyId);TREE.open.add(id);saveTree();
+ VIEW.crumbs=[c&&{l:c.name,h:'#/company/'+c.id,i:'co'},{l:f.name,i:'field'}].filter(Boolean);
+ const X=ix();const wells=X.wellsByField.get(id)||[];const nptH=sum(wells.map(w=>X.nptHrs.get(w.id)||0)),openP=sum(wells.map(w=>X.openProbs.get(w.id)||0));
+ const dd=wells.map(w=>daysBetween(w.spudDate,w.tdDate||w.completionDate)).filter(v=>v!=null&&v>=0);
+ const years=countBy(wells.filter(w=>/^\d{4}/.test(w.spudDate||'')),w=>w.spudDate.slice(0,4));
+ const draw=()=>{const P=parseQ(($('#fq')||{}).value||'');const rows=wells.filter(w=>emptyQ(P)||matchWell(w,P,X.hay.get(w.id)||''));$('#fwt').innerHTML=dataTable({ctx:'fw',cols:visibleCols().filter(c=>c.k!=='company'&&c.k!=='field'),rows,href:w=>'#/well/'+w.id,empty:'No wells match the filters'});};
+ VIEW.tables.fw=draw;VIEW.after=()=>{$('#fq').addEventListener('input',DEBOUNCE(()=>{TS('fw').page=0;draw();},160));draw();};
+ const props=[[t('Field Name'),f.name],[t('Company'),c?`<a href="#/company/${c.id}">${esc(c.name)}</a>`:'',true],[t('Field Type'),f.type],[t('Location / Governorate'),f.location],[t('Block / Contract Area'),f.block],[t('Discovery Year'),f.discoveryYear],[t('Main Reservoirs'),f.reservoirs],[t('Operator / Partners'),f.operator]];
+ return head('field',f.name,[c&&`${ic('co')} ${esc(c.name)}`,f.type&&esc(f.type),f.location&&esc(f.location)].filter(Boolean).join(' <span class="dot">•</span> '),`<button class="btn pri" data-act="add-well" data-fi="${id}">${ic('plus')} ${esc(t('Add Well'))}</button><button class="btn" data-act="edit-field" data-id="${id}">${ic('edit')} ${esc(t('Edit'))}</button><button class="btn" data-act="del-field" data-id="${id}">${ic('del')} ${esc(t('Delete'))}</button>`)+
+ tiles([[t('Wells'),fmt(wells.length)],[t('Drilling now'),fmt(wells.filter(w=>stCls(w.status)==='st-drill').length)],[t('Producing'),fmt(wells.filter(w=>stCls(w.status)==='st-prod').length)],[t('Total NPT'),fmt(nptH,1)+' h'],[t('Open Problems'),fmt(openP)],[t('Avg. days spud → TD'),dd.length?fmt(sum(dd)/dd.length,1):'—']])+
+ `<div class="cols2"><div class="card"><h3>${ic('field')} ${esc(t('Field Details'))}</h3>${propGroups([['',props],[t('Custom Fields'),customPairs('field',f)]])}${f.notes?`<div class="pgsec">${esc(t('Notes'))}</div><div class="notes">${esc(f.notes)}</div>`:''}</div>
+ <div class="card"><h3>${ic('chart')} ${esc(t('Wells by Status'))}</h3>${statusChart(wells,{field:id})}<h3 style="border-top:1px solid var(--line2)">${ic('chart')} ${esc(t('Wells Spudded per Year'))}</h3>${vbar(Object.keys(years).sort().map(y=>({l:y,v:years[y]})),110)}</div></div>
+ <div class="card"><div class="chead">${ic('well')} ${esc(t('Wells'))} <span class="cnt">${fmt(wells.length)}</span><span class="sp"></span><input id="fq" type="search" placeholder="${esc(t('Filter wells in this field…'))}" style="min-width:240px;text-transform:none;letter-spacing:0;font-weight:400"><button class="btn sm" data-act="cols">${ic('cols')} ${esc(t('Columns'))}</button><button class="btn sm pri" data-act="add-well" data-fi="${id}">${ic('plus')} ${esc(t('Add Well'))}</button></div><div id="fwt"></div></div>`;}
+
+/* ---------------- wells table columns ---------------- */
+function wellCols(){const X=ix(),u=U();const base=[
+ {k:'name',lbl:t('Well'),always:true,get:w=>w.name,html:w=>`<a class="lnk" href="#/well/${w.id}"><i class="sdot ${stCls(w.status)}"></i>${esc(w.name)}</a>`},
+ {k:'code',lbl:t('Well Code'),get:w=>w.code},{k:'company',lbl:t('Company'),get:w=>coOf(w)?.name},{k:'field',lbl:t('Field'),get:w=>fieldOf(w)?.name},
+ {k:'status',lbl:t('Status'),get:w=>w.status,html:w=>badge(w.status)},{k:'purpose',lbl:t('Purpose'),get:w=>w.purpose},{k:'trajectory',lbl:t('Trajectory'),get:w=>w.trajectory},
+ {k:'drillOp',lbl:t('Drilling Type'),get:w=>w.drillOp},{k:'drillMethod',lbl:t('Drilling Method'),get:w=>w.drillMethod},{k:'rig',lbl:t('Rig'),get:w=>w.rig},{k:'contractor',lbl:t('Contractor'),get:w=>w.contractor},
+ {k:'spudDate',lbl:t('Spud Date'),get:w=>w.spudDate,cls:'nowrap'},{k:'tdDate',lbl:t('TD Date'),get:w=>w.tdDate,cls:'nowrap'},{k:'completionDate',lbl:t('Completion Date'),get:w=>w.completionDate,cls:'nowrap'},
+ {k:'days',lbl:t('Days'),num:true,get:w=>daysBetween(w.spudDate,w.tdDate||w.completionDate),fmt:v=>fmt(v)},
+ {k:'plannedTD',lbl:t('Planned TD')+` (${u})`,num:true,get:w=>num(w.plannedTD),fmt:v=>fmt(v)},{k:'md',lbl:t('MD')+` (${u})`,num:true,get:w=>num(w.md),fmt:v=>fmt(v)},{k:'tvd',lbl:'TVD'+` (${u})`,num:true,get:w=>num(w.tvd),fmt:v=>fmt(v)},
+ {k:'formation',lbl:t('Target Formation'),get:w=>w.formation},{k:'mudType',lbl:t('Mud Type'),get:w=>w.mudType},
+ {k:'npt',lbl:t('NPT (hrs)'),num:true,get:w=>X.nptHrs.get(w.id)||0,fmt:v=>fmt(v,1)},{k:'probs',lbl:t('Problems'),num:true,get:w=>(X.byWell.problems.get(w.id)||[]).length,fmt:v=>fmt(v)},
+ {k:'open',lbl:t('Open Problems'),num:true,get:w=>X.openProbs.get(w.id)||0,fmt:v=>fmt(v)},{k:'atts',lbl:t('Attachments'),num:true,get:w=>(X.byWell.attachments.get(w.id)||[]).length,fmt:v=>fmt(v)},
+ {k:'updatedAt',lbl:t('Last Updated'),get:w=>(w.updatedAt||'').slice(0,10),cls:'nowrap'}];
+ for(const d of defsFor('well'))base.push({k:'cf_'+d.id,lbl:d.label+(d.unit?` (${d.unit})`:''),num:d.type==='number',get:w=>{const v=w.custom?.[d.id];return d.type==='number'?num(v):d.type==='checkbox'?(v?t('Yes'):''):v;},fmt:d.type==='number'?(v=>fmt(v,4)):undefined});
+ return base;}
+function visibleCols(){const keys=META.settings.wellCols||DEF_COLS;return wellCols().filter(c=>c.always||keys.includes(c.k));}
+function colChooser(){const all=wellCols();const cur=META.settings.wellCols||DEF_COLS;
+ const m=openModal({title:esc(t('Table Columns')),body:`<div class="colgrid">${all.map(c=>`<label class="chk"><input type="checkbox" value="${c.k}" ${c.always?'checked disabled':cur.includes(c.k)?'checked':''}> ${esc(c.lbl)}</label>`).join('')}</div>`,
+  foot:`<button class="btn" data-x="def" style="margin-inline-end:auto">${esc(t('Reset to default'))}</button><button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" data-x="ok">${esc(t('Apply'))}</button>`});
+ $('[data-x=ok]',m.el).onclick=async()=>{META.settings.wellCols=$$('input:checked:not(:disabled)',m.el).map(i=>i.value);await saveMeta();m.close();rerender();};
+ $('[data-x=def]',m.el).onclick=async()=>{META.settings.wellCols=null;await saveMeta();m.close();rerender();};}
+
+/* ---------------- views: well ---------------- */
+let ATTF='',LASTW='';
+function viewWell(id,params){const w=S.wells.get(id);if(!w)return notFound();const f=fieldOf(w),c=f&&S.companies.get(f.companyId);
+ if(c)TREE.open.add(c.id);if(f)TREE.open.add(f.id);saveTree();if(LASTW!==id){ATTF='';LASTW=id;}
+ VIEW.crumbs=[c&&{l:c.name,h:'#/company/'+c.id,i:'co'},f&&{l:f.name,h:'#/field/'+f.id,i:'field'},{l:w.name,i:'well'}].filter(Boolean);
+ const X=ix();const cas=X.byWell.casing.get(id)||[],npt=X.byWell.npt.get(id)||[],prob=X.byWell.problems.get(id)||[],att=X.byWell.attachments.get(id)||[];
+ const nptH=X.nptHrs.get(id)||0,openP=X.openProbs.get(id)||0;const tab=params.get('tab')||'overview';
+ const tabs=[['overview','Overview','well',null],['casing','Casing & Liners','casing',cas.length],['attachments','Images & Files','img',att.length],['npt','NPT','clock',nptH?fmt(nptH,1)+' h':null],['problems','Problems','warn',openP?`${openP}/${prob.length}`:prob.length],['extra','Additional Properties','layers',(w.extra||[]).length]];
+ const sub=[badge(w.status),w.code&&`<span>${esc(w.code)}</span>`,w.trajectory&&`<span>${esc(w.trajectory)}</span>`,w.purpose&&`<span>${esc(w.purpose)}</span>`,f&&`<span>${ic('field')} ${esc(f.name)}</span>`,w.spudDate&&`<span>${esc(t('Spud'))}: ${esc(w.spudDate)}</span>`].filter(Boolean).join('<span class="dot">•</span>');
+ const acts=`<button class="btn pri" data-act="edit-well" data-id="${id}">${ic('edit')} ${esc(t('Edit Well'))}</button><a class="btn" href="#/report/${id}">${ic('print')} ${esc(t('Well Report'))}</a><button class="btn" data-act="dup-well" data-id="${id}">${ic('copy')} ${esc(t('Duplicate'))}</button><button class="btn" data-act="del-well" data-id="${id}">${ic('del')} ${esc(t('Delete'))}</button>`;
+ let body;
+ switch(tab){case 'casing':body=wellCasing(w,cas);break;case 'attachments':body=wellAtt(w,att);break;case 'npt':body=wellNPT(w,npt);break;case 'problems':body=wellProblems(w,prob);break;case 'extra':body=wellExtra(w);break;default:body=wellOverview(w,cas,npt,prob,att,nptH,openP);}
+ return head('well',w.name,sub,acts)+`<div class="tabs">${tabs.map(([k,l,i,n])=>`<a class="tab ${k===tab?'on':''}" href="#/well/${id}${k==='overview'?'':'?tab='+k}">${ic(i)} ${esc(t(l))}${n!=null&&n!==0?` <span class="cnt">${esc(n)}</span>`:''}</a>`).join('')}</div>`+body;}
+function wellGroups(w,withExtra=true){const u=U();const f=fieldOf(w),c=coOf(w);const d=v=>isNum(v)?fmt(v,2)+' '+u:'';
+ const g=[[t('Identification'),[[t('Well Name'),w.name],[t('Well Code / UWI'),w.code],[t('Company'),c?`<a href="#/company/${c.id}">${esc(c.name)}</a>`:'',true],[t('Field'),f?`<a href="#/field/${f.id}">${esc(f.name)}</a>`:'',true],[t('Status'),w.status?badge(w.status):'',true],[t('Purpose'),w.purpose],[t('Target Formation'),w.formation]]],
+  [t('Drilling'),[[t('Trajectory'),w.trajectory],[t('Drilling Type'),w.drillOp],[t('Drilling Method'),w.drillMethod],[t('Rig'),w.rig],[t('Drilling Contractor'),w.contractor],[t('Mud Type'),w.mudType]]],
+  [t('Dates'),[[t('Spud Date'),w.spudDate],[t('TD / Rig Release Date'),w.tdDate],[t('Completion Date'),w.completionDate],[t('Days (Spud → TD)'),fmtOr(daysBetween(w.spudDate,w.tdDate||w.completionDate))]]],
+  [t('Depths & Elevations'),[[t('Planned TD'),d(w.plannedTD)],[t('Actual TD (MD)'),d(w.md)],[t('TVD'),d(w.tvd)],[t('KB / RT Elevation'),d(w.kb)],[t('Ground Level Elevation'),d(w.gl)],[t('Max Inclination'),isNum(w.maxInc)?fmt(w.maxInc,2)+'°':'']]],
+  [t('Location'),[[t('Latitude'),w.lat],[t('Longitude'),w.lon],[t('Easting (X)'),w.x],[t('Northing (Y)'),w.y]]],
+  [t('Custom Fields'),customPairs('well',w)]];
+ if(withExtra&&(w.extra||[]).length)g.push([t('Additional Properties'),w.extra.map(e=>[e.k,e.v])]);return g;}
+function wellOverview(w,cas,npt,prob,att,nptH,openP){const u=U();const days=daysBetween(w.spudDate,w.tdDate||w.completionDate);const pct=days>0?nptH/(days*24)*100:null;
+ const imgs=att.filter(a=>a.thumb).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,6);
+ const lastN=[...npt].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5);
+ return tiles([[t('Spud Date'),w.spudDate||'—'],[t('Total Depth (MD)'),isNum(w.md)?fmt(w.md)+' '+u:'—',isNum(w.tvd)?'TVD '+fmt(w.tvd)+' '+u:''],[t('Days (Spud → TD)'),days!=null?fmt(days):'—'],[t('NPT'),fmt(nptH,1)+' h',pct!=null?fmt(pct,1)+'% '+t('of well time'):''],[t('Problems'),`${openP} / ${prob.length}`,t('open / total')],[t('Attachments'),fmt(att.length)]])+
+ `<div class="cols-ov"><div><div class="card"><div class="chead">${ic('well')} ${esc(t('Well Data'))}<span class="sp"></span><button class="btn sm" data-act="edit-well" data-id="${w.id}">${ic('edit')} ${esc(t('Edit'))}</button></div>${propGroups(wellGroups(w))}</div>${w.notes?`<div class="card"><h3>${esc(t('Notes'))}</h3><div class="notes">${esc(w.notes)}</div></div>`:''}</div>
+ <div><div class="card"><div class="chead">${ic('casing')} ${esc(t('Well Schematic'))}<span class="sp"></span><a class="btn sm" href="#/well/${w.id}?tab=casing">${esc(t('Open casing program'))}</a></div><div class="schem-wrap">${schematic(w,cas,440)}</div></div>
+ <div class="card"><div class="chead">${ic('clock')} ${esc(t('Latest NPT'))}</div>${lastN.length?simpleTable([{lbl:t('Date'),get:r=>r.date,cls:'nowrap'},{lbl:t('Category'),get:r=>r.category},{lbl:t('Hours'),num:true,get:r=>num(r.hours),fmt:v=>fmt(v,1)}],lastN,r=>`data-act="edit-npt" data-id="${r.id}"`):`<div class="empty sm">${esc(t('No NPT recorded'))}</div>`}</div>
+ <div class="card"><div class="chead">${ic('img')} ${esc(t('Latest Images'))}<span class="sp"></span><a class="btn sm" href="#/well/${w.id}?tab=attachments">${ic('up')} ${esc(t('Upload'))}</a></div>${imgs.length?`<div class="mini-thumbs">${imgs.map(a=>`<div class="athumb" data-act="view-att" data-id="${a.id}" data-tip="${esc(a.name)}"><img src="${a.thumb}" alt=""></div>`).join('')}</div>`:`<div class="empty sm">${esc(t('No images yet'))}</div>`}</div></div></div>`;}
+function casingCols(u){return [{lbl:t('String Type'),get:r=>r.type},{lbl:t('OD'),get:r=>r.od?r.od+'"':''},{lbl:t('Hole'),get:r=>r.holeSize?r.holeSize+'"':''},{lbl:t('Weight')+' (ppf)',num:true,get:r=>num(r.weight),fmt:v=>fmt(v,2)},{lbl:t('Grade'),get:r=>r.grade},{lbl:t('Connection'),get:r=>r.connection},
+ {lbl:t('Top')+` (${u})`,num:true,get:r=>num(r.top),fmt:v=>fmt(v,1)},{lbl:t('Shoe')+` (${u})`,num:true,get:r=>num(r.shoe),fmt:v=>fmt(v,1)},{lbl:t('TOC')+` (${u})`,num:true,get:r=>num(r.toc),fmt:v=>fmt(v,1)},{lbl:t('Run Date'),get:r=>r.runDate,cls:'nowrap'},{lbl:t('Notes'),get:r=>r.notes,cls:'wrap'}];}
+function wellCasing(w,cas){const u=U();const rows=[...cas].sort((a,b)=>(frac(b.od)||0)-(frac(a.od)||0)||(num(a.shoe)||0)-(num(b.shoe)||0));
+ return `<div class="cols-ov"><div class="card"><div class="chead">${ic('casing')} ${esc(t('Casing & Liner Program'))}<span class="sp"></span><button class="btn sm pri" data-act="add-casing" data-w="${w.id}">${ic('plus')} ${esc(t('Add String'))}</button></div>${simpleTable([...casingCols(u),{lbl:'',get:()=>'',html:r=>rowBtns('casing',r.id)}],rows,r=>`data-act="edit-casing" data-id="${r.id}"`)}<p class="hint">${esc(t('The schematic is drawn automatically from this table. Use fractions like 13-3/8 or decimals like 13.375 for OD and hole sizes.'))}</p></div>
+ <div class="card"><div class="chead">${ic('well')} ${esc(t('Well Schematic'))}<span class="sp"></span>${rows.length?`<button class="btn sm" data-act="schem-dl" data-w="${w.id}">${ic('down')} SVG</button><button class="btn sm" data-act="schem-save" data-w="${w.id}">${ic('img')} ${esc(t('Save to Images'))}</button>`:''}</div><div class="schem-wrap" id="schem">${schematic(w,rows)}</div></div></div>`;}
+function wellAtt(w,att){const cats=LST('attCategory');const used=countBy(att,a=>a.category||'Other');
+ const list=att.filter(a=>!ATTF||a.category===ATTF).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+ VIEW.after=()=>{const dz=$('#drop');['dragenter','dragover'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.add('over');}));['dragleave','drop'].forEach(e=>dz.addEventListener(e,()=>dz.classList.remove('over')));
+  dz.addEventListener('drop',ev=>{ev.preventDefault();uploadFiles(w.id,ev.dataTransfer.files,$('#attCat').value);});dz.addEventListener('click',()=>ACT.upload({dataset:{w:w.id}}));
+  VIEW.onPaste=e=>{const fs=[...(e.clipboardData?.files||[])];if(fs.length){e.preventDefault();uploadFiles(w.id,fs,$('#attCat').value);}};};
+ return `<div class="card"><div class="chead">${ic('img')} ${esc(t('Images & Files'))}<span class="sp"></span><span style="text-transform:none;letter-spacing:0;font-weight:400">${esc(t('Category'))}</span><select id="attCat" style="text-transform:none;letter-spacing:0;font-weight:400">${optsHTML(cats,ATTF||cats[0])}</select><button class="btn sm pri" data-act="upload" data-w="${w.id}">${ic('up')} ${esc(t('Upload'))}</button></div>
+ <div class="drop" id="drop" style="cursor:pointer">${ic('up')} ${esc(t('Drag & drop images or files here, or paste an image with Ctrl+V'))}<br><small>${esc(t('Well schematics, casing / liner diagrams, logs, reports, photos, PDF…'))}</small></div>
+ ${att.length?`<div class="chips"><span class="chip ${ATTF?'':'on'}" data-act="att-filter" data-c="">${esc(t('All'))} (${att.length})</span>${Object.entries(used).map(([c,n])=>`<span class="chip ${ATTF===c?'on':''}" data-act="att-filter" data-c="${esc(c)}">${esc(c)} (${n})</span>`).join('')}</div>`:''}
+ ${list.length?`<div class="attgrid">${list.map(attCard).join('')}</div>`:`<div class="empty">${esc(t('No files yet'))}</div>`}</div>`;}
+function nptCols(withWell){const u=U();const c=[{k:'date',lbl:t('Date'),get:r=>r.date,cls:'nowrap'}];
+ if(withWell)c.push({k:'well',lbl:t('Well'),get:r=>S.wells.get(r.wellId)?.name,html:r=>{const w=S.wells.get(r.wellId);return w?`<a class="lnk" href="#/well/${w.id}?tab=npt">${esc(w.name)}</a>`:'';}},{k:'field',lbl:t('Field'),get:r=>{const w=S.wells.get(r.wellId);return w&&fieldOf(w)?.name;}});
+ c.push({k:'category',lbl:t('Category'),get:r=>r.category},{k:'hours',lbl:t('Hours'),num:true,get:r=>num(r.hours),fmt:v=>fmt(v,1)},{k:'phase',lbl:t('Phase'),get:r=>r.phase},{k:'party',lbl:t('Responsible'),get:r=>r.party},{k:'holeSection',lbl:t('Hole Section'),get:r=>r.holeSection,cls:'nowrap'},
+  {k:'depth',lbl:t('Depth')+` (${u})`,num:true,get:r=>num(r.depth),fmt:v=>fmt(v)},{k:'description',lbl:t('Description'),get:r=>r.description,cls:'wrap'},{k:'rootCause',lbl:t('Root Cause'),get:r=>r.rootCause,cls:'wrap'});
+ if(!withWell)c.push({k:'action',lbl:t('Action Taken'),get:r=>r.action,cls:'wrap'});
+ c.push({k:'cost',lbl:t('Cost')+` (${CUR()})`,num:true,get:r=>num(r.cost),fmt:v=>fmt(v)});
+ if(!withWell)c.push({k:'_a',lbl:'',get:()=>'',html:r=>rowBtns('npt',r.id)});return c;}
+function probCols(withWell){const u=U();const c=[{k:'date',lbl:t('Date'),get:r=>r.date,cls:'nowrap'}];
+ if(withWell)c.push({k:'well',lbl:t('Well'),get:r=>S.wells.get(r.wellId)?.name,html:r=>{const w=S.wells.get(r.wellId);return w?`<a class="lnk" href="#/well/${w.id}?tab=problems">${esc(w.name)}</a>`:'';}},{k:'field',lbl:t('Field'),get:r=>{const w=S.wells.get(r.wellId);return w&&fieldOf(w)?.name;}});
+ const sevOrder=s=>{const i=LST('severity').indexOf(s);return i<0?null:i;};
+ c.push({k:'type',lbl:t('Problem Type'),get:r=>r.type},{k:'severity',lbl:t('Severity'),get:r=>sevOrder(r.severity),html:r=>r.severity?badge(r.severity,sevCls(r.severity)):''},{k:'status',lbl:t('Status'),get:r=>r.status,html:r=>r.status?badge(r.status,pstCls(r.status)):''},
+  {k:'depth',lbl:t('Depth')+` (${u})`,num:true,get:r=>num(r.depth),fmt:v=>fmt(v)},{k:'formation',lbl:t('Formation'),get:r=>r.formation},{k:'description',lbl:t('Description'),get:r=>r.description,cls:'wrap'},{k:'solution',lbl:t('Solution'),get:r=>r.solution,cls:'wrap'});
+ if(!withWell)c.push({k:'lessons',lbl:t('Lessons Learned'),get:r=>r.lessons,cls:'wrap'},{k:'_a',lbl:'',get:()=>'',html:r=>rowBtns('prob',r.id)});return c;}
+function nptTiles(rows,days){const tot=sum(rows.map(r=>num(r.hours)||0)),cost=sum(rows.map(r=>num(r.cost)||0));
+ const arr=[[t('Events'),fmt(rows.length)],[t('Total NPT'),fmt(tot,1)+' h'],[t('Equivalent days'),fmt(tot/24,2)],[t('Total cost'),cost?fmtC(cost)+' '+CUR():'—']];
+ if(days)arr.push([t('NPT % of well time'),fmt(tot/(days*24)*100,1)+'%']);return tiles(arr);}
+function wellNPT(w,npt){const days=daysBetween(w.spudDate,w.tdDate||w.completionDate);
+ const cats=Object.entries(sumBy(npt,r=>r.category||t('Unspecified'),r=>num(r.hours)||0)).map(([l,v])=>({l,v})).sort((a,b)=>b.v-a.v);
+ VIEW.tables.wn=()=>{$('#wnt').innerHTML=dataTable({ctx:'wn',cols:nptCols(false),rows:[...npt],rowAttr:r=>`data-act="edit-npt" data-id="${r.id}"`,defSort:'date',defDir:-1});};VIEW.after=()=>VIEW.tables.wn();
+ return nptTiles(npt,days>0?days:null)+`<div class="card"><div class="chead">${ic('clock')} ${esc(t('NPT Records'))}<span class="sp"></span><button class="btn sm pri" data-act="add-npt" data-w="${w.id}">${ic('plus')} ${esc(t('Add NPT'))}</button></div><div id="wnt"></div></div>
+ ${npt.length?`<div class="card"><h3>${ic('chart')} ${esc(t('NPT Hours by Category'))}</h3>${hbar(cats,{d:1})}</div>`:''}`;}
+function wellProblems(w,prob){const open=prob.filter(p=>!isClosed(p.status)).length;const hi=prob.filter(p=>/sev-(high|crit)/.test(sevCls(p.severity))).length;
+ VIEW.tables.wp=()=>{$('#wpt').innerHTML=dataTable({ctx:'wp',cols:probCols(false),rows:[...prob],rowAttr:r=>`data-act="edit-prob" data-id="${r.id}"`,defSort:'date',defDir:-1});};VIEW.after=()=>VIEW.tables.wp();
+ return tiles([[t('Total'),fmt(prob.length)],[t('Open'),fmt(open)],[t('High / Critical'),fmt(hi)]])+`<div class="card"><div class="chead">${ic('warn')} ${esc(t('Problems & Lessons Learned'))}<span class="sp"></span><button class="btn sm pri" data-act="add-prob" data-w="${w.id}">${ic('plus')} ${esc(t('Add Problem'))}</button></div><div id="wpt"></div></div>`;}
+function wellExtra(w){const ex=w.extra||[];const cp=customPairs('well',w);
+ return `<div class="card"><div class="chead">${ic('layers')} ${esc(t('Additional Properties'))}<span class="sp"></span><button class="btn sm pri" data-act="add-extra" data-w="${w.id}">${ic('plus')} ${esc(t('Add Property'))}</button><button class="btn sm" data-act="add-def" data-e="well">${ic('plus')} ${esc(t('New Custom Field (all wells)'))}</button></div>
+ <p class="hint">${esc(t('Use additional properties for information that applies only to this well. To add a field that appears in the form of every well, create a Custom Field.'))}</p>
+ ${ex.length?`<div class="tblwrap"><table class="grid static ext"><thead><tr><th style="width:32%">${esc(t('Property'))}</th><th>${esc(t('Value'))}</th><th style="width:40px"></th></tr></thead><tbody>${ex.map((e,i)=>`<tr><td><input data-chg="extra" data-w="${w.id}" data-i="${i}" data-p="k" value="${esc(e.k)}"></td><td><textarea data-chg="extra" data-w="${w.id}" data-i="${i}" data-p="v" rows="1">${esc(e.v)}</textarea></td><td><button class="ibtn del" data-act="del-extra" data-w="${w.id}" data-i="${i}" data-tip="${esc(t('Delete'))}">${ic('del')}</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${esc(t('No additional properties yet'))}</div>`}</div>
+ ${cp.length?`<div class="card"><div class="chead">${ic('layers')} ${esc(t('Custom field values'))}<span class="sp"></span><button class="btn sm" data-act="edit-well" data-id="${w.id}">${ic('edit')} ${esc(t('Edit'))}</button></div>${propGroups([['',cp]])}</div>`:''}`;}
+
+/* ---------------- views: printable report ---------------- */
+function viewReport(id){const w=S.wells.get(id);if(!w)return notFound();const f=fieldOf(w),c=coOf(w);const X=ix();const u=U();
+ VIEW.crumbs=[c&&{l:c.name,h:'#/company/'+c.id,i:'co'},f&&{l:f.name,h:'#/field/'+f.id,i:'field'},{l:w.name,h:'#/well/'+id,i:'well'},{l:t('Well Report')}].filter(Boolean);
+ const cas=[...(X.byWell.casing.get(id)||[])].sort((a,b)=>(frac(b.od)||0)-(frac(a.od)||0));const npt=[...(X.byWell.npt.get(id)||[])].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+ const prob=[...(X.byWell.problems.get(id)||[])].sort((a,b)=>(a.date||'').localeCompare(b.date||''));const imgs=(X.byWell.attachments.get(id)||[]).filter(a=>(a.mime||'').startsWith('image/'));
+ const days=daysBetween(w.spudDate,w.tdDate||w.completionDate);
+ VIEW.after=async()=>{for(const im of $$('img[data-full]')){const rec=await DB.get('files',im.dataset.full).catch(()=>null);if(rec&&rec.blob){const url=URL.createObjectURL(rec.blob);VIEW.urls.push(url);im.src=url;}}};
+ const strip=cols=>cols.filter(c=>c.k!=='_a');
+ return `<div class="rbar noprint"><a class="btn" href="#/well/${id}">← ${esc(t('Back'))}</a><button class="btn pri" data-act="do-print">${ic('print')} ${esc(t('Print / Save as PDF'))}</button></div>
+ <div class="report"><div class="rhead"><div><div class="muted small">${esc(t('Well Report'))}</div><h1>${esc(w.name)}</h1><div>${esc([c&&c.name,f&&f.name,w.code].filter(Boolean).join('  ·  '))}</div></div><div class="small muted" style="text-align:end">${esc(t('Generated'))}: ${esc(today())}<br>${esc(t('Well Data Manager'))}</div></div>
+ <h2>${esc(t('Well Data'))}</h2>${propGroups(wellGroups(w))}${w.notes?`<div class="pgsec">${esc(t('Notes'))}</div><div class="notes">${esc(w.notes)}</div>`:''}
+ <h2>${esc(t('Casing & Liner Program'))}</h2><div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:14px;align-items:start">${simpleTable(casingCols(u),cas)}<div>${schematic(w,cas,520)}</div></div>
+ <h2>${esc(t('NPT Summary'))}</h2>${nptTiles(npt,days>0?days:null)}${simpleTable(strip(nptCols(false)),npt)}
+ <h2>${esc(t('Problems & Lessons Learned'))}</h2>${simpleTable(strip(probCols(false)),prob)}
+ ${imgs.length?`<h2>${esc(t('Images'))}</h2><div class="rimgs">${imgs.map(a=>`<figure><img data-full="${a.id}" src="${a.thumb||''}" alt=""><figcaption><b>${esc(a.name)}</b> — ${esc(a.category||'')}${a.desc?' · '+esc(a.desc):''}</figcaption></figure>`).join('')}</div>`:''}</div>`;}
+
+/* ---------------- views: wells manager ---------------- */
+const WF0={q:'',company:'',field:'',status:'',trajectory:'',purpose:'',drillOp:'',y1:'',y2:''};let WF={...WF0};
+function filterWells(F){const X=ix();const P=parseQ(F.q);const has=!emptyQ(P);const out=[];
+ for(const w of S.wells.values()){if(F.field&&w.fieldId!==F.field)continue;if(F.company){const f=S.fields.get(w.fieldId);if(!f||f.companyId!==F.company)continue;}
+  if(F.status&&w.status!==F.status)continue;if(F.trajectory&&w.trajectory!==F.trajectory)continue;if(F.purpose&&w.purpose!==F.purpose)continue;if(F.drillOp&&w.drillOp!==F.drillOp)continue;
+  if(F.y1||F.y2){const y=+(w.spudDate||'').slice(0,4);if(!y)continue;if(F.y1&&y<+F.y1)continue;if(F.y2&&y>+F.y2)continue;}
+  if(has&&!matchWell(w,P,X.hay.get(w.id)||''))continue;out.push(w);}return out;}
+function viewWells(params){VIEW.crumbs=[{l:t('Wells Manager')}];
+ if([...params.keys()].length){WF={...WF0};for(const k of Object.keys(WF0))if(params.get(k))WF[k]=params.get(k);TS('wells').page=0;}
+ const draw=()=>{const rows=filterWells(WF);$('#wcount').textContent=`${fmt(rows.length)} ${t('wells')} ${t('of')} ${fmt(S.wells.size)}`;$('#wt').innerHTML=dataTable({ctx:'wells',cols:visibleCols(),rows,href:w=>'#/well/'+w.id,empty:'No wells match the filters'});};
+ VIEW.tables.wells=draw;VIEW.after=()=>{bindFilters('#wf',WF,()=>{TS('wells').page=0;draw();});draw();};
+ return head('list',t('Wells Manager'),esc(t('Browse, filter and sort all wells')),`<button class="btn pri" data-act="add-well">${ic('plus')} ${esc(t('New Well'))}</button><button class="btn" data-act="cols">${ic('cols')} ${esc(t('Columns'))}</button><button class="btn" data-act="export-wells">${ic('down')} ${esc(t('Export CSV'))}</button><button class="btn" data-act="import-csv">${ic('up')} ${esc(t('Import CSV'))}</button>`)+
+ `<div class="filters" id="wf">${fText('q',WF.q,t('Search… e.g. status:producing rig:101 year:2021'))}${fSel('company',WF.company,coOpts(),t('All companies'))}${fSel('field',WF.field,fieldOpts(WF.company),t('All fields'))}${fSel('status',WF.status,LST('wellStatus'),t('All statuses'))}${fSel('trajectory',WF.trajectory,LST('trajectory'),t('All trajectories'))}${fSel('purpose',WF.purpose,LST('wellPurpose'),t('All purposes'))}${fSel('drillOp',WF.drillOp,LST('drillOp'),t('All drilling types'))}<input type="number" data-k="y1" value="${esc(WF.y1)}" placeholder="${esc(t('Spud year from'))}"><input type="number" data-k="y2" value="${esc(WF.y2)}" placeholder="${esc(t('to'))}"><button class="btn ghost" data-act="wf-reset">${esc(t('Reset'))}</button></div><div class="countline" id="wcount"></div><div class="card"><div id="wt"></div></div>`;}
+
+/* ---------------- views: NPT & problems analysis ---------------- */
+const NF0={q:'',company:'',field:'',category:'',party:'',d1:'',d2:''};let NF={...NF0};
+const PF0={q:'',company:'',field:'',type:'',severity:'',status:'',d1:'',d2:''};let PF={...PF0};
+function inScope(r,F){const w=S.wells.get(r.wellId);if(!w)return false;if(F.field&&w.fieldId!==F.field)return false;if(F.company){const f=S.fields.get(w.fieldId);if(!f||f.companyId!==F.company)return false;}if(F.d1&&(r.date||'')<F.d1)return false;if(F.d2&&(r.date||'')>F.d2)return false;return true;}
+function filteredNPT(){const X=ix();const terms=parseQ(NF.q).terms;return [...S.npt.values()].filter(r=>{if(!inScope(r,NF))return false;if(NF.category&&r.category!==NF.category)return false;if(NF.party&&r.party!==NF.party)return false;const h=X.nhay.get(r.id)||'';return terms.every(x=>h.includes(x));});}
+function filteredProblems(){const X=ix();const terms=parseQ(PF.q).terms;return [...S.problems.values()].filter(r=>{if(!inScope(r,PF))return false;if(PF.type&&r.type!==PF.type)return false;if(PF.severity&&r.severity!==PF.severity)return false;if(PF.status&&r.status!==PF.status)return false;const h=X.phay.get(r.id)||'';return terms.every(x=>h.includes(x));});}
+const dateFilters=F=>`<label class="fdate">${esc(t('From'))} <input type="date" data-k="d1" value="${esc(F.d1)}"></label><label class="fdate">${esc(t('To'))} <input type="date" data-k="d2" value="${esc(F.d2)}"></label>`;
+function viewNPT(params){VIEW.crumbs=[{l:t('NPT Analysis')}];if([...params.keys()].length){NF={...NF0};for(const k of Object.keys(NF0))if(params.get(k))NF[k]=params.get(k);}
+ const draw=()=>{const rows=filteredNPT();const tot=sum(rows.map(r=>num(r.hours)||0));
+  $('#nsum').innerHTML=tiles([[t('Events'),fmt(rows.length)],[t('Total NPT'),fmt(tot,1)+' h'],[t('Equivalent days'),fmt(tot/24,1)],[t('Total cost'),fmtC(sum(rows.map(r=>num(r.cost)||0)))+' '+CUR()],[t('Wells affected'),fmt(new Set(rows.map(r=>r.wellId)).size)]]);
+  $('#nch1').innerHTML=hbar(Object.entries(sumBy(rows,r=>r.category||t('Unspecified'),r=>num(r.hours)||0)).map(([l,v])=>({l,v})).sort((a,b)=>b.v-a.v),{d:1});
+  $('#nch2').innerHTML=hbar(Object.entries(sumBy(rows,r=>r.wellId,r=>num(r.hours)||0)).map(([id,v])=>({l:S.wells.get(id)?.name||'?',v,href:'#/well/'+id+'?tab=npt'})).sort((a,b)=>b.v-a.v).slice(0,10),{d:1});
+  $('#ncnt').textContent=fmt(rows.length);$('#nt').innerHTML=dataTable({ctx:'npt',cols:nptCols(true),rows,href:r=>'#/well/'+r.wellId+'?tab=npt',defSort:'date',defDir:-1});};
+ VIEW.tables.npt=draw;VIEW.after=()=>{bindFilters('#nf',NF,()=>{TS('npt').page=0;draw();});draw();};
+ return head('clock',t('NPT Analysis'),esc(t('Non-Productive Time across all wells')),`<button class="btn" data-act="export-npt">${ic('down')} ${esc(t('Export CSV'))}</button>`)+
+ `<div class="filters" id="nf">${fText('q',NF.q,t('Search description, cause, well…'))}${fSel('company',NF.company,coOpts(),t('All companies'))}${fSel('field',NF.field,fieldOpts(NF.company),t('All fields'))}${fSel('category',NF.category,LST('nptCategory'),t('All categories'))}${fSel('party',NF.party,LST('nptParty'),t('All parties'))}${dateFilters(NF)}<button class="btn ghost" data-act="nf-reset">${esc(t('Reset'))}</button></div>
+ <div id="nsum"></div><div class="cols2"><div class="card"><h3>${ic('chart')} ${esc(t('NPT Hours by Category'))}</h3><div id="nch1"></div></div><div class="card"><h3>${ic('chart')} ${esc(t('Top 10 Wells by NPT Hours'))}</h3><div id="nch2"></div></div></div>
+ <div class="card"><div class="chead">${ic('clock')} ${esc(t('NPT Events'))} <span class="cnt" id="ncnt"></span></div><div id="nt"></div></div>`;}
+function viewProblems(params){VIEW.crumbs=[{l:t('Problems & Lessons Learned')}];if([...params.keys()].length){PF={...PF0};for(const k of Object.keys(PF0))if(params.get(k))PF[k]=params.get(k);}
+ const draw=()=>{const rows=filteredProblems();
+  $('#psum').innerHTML=tiles([[t('Total'),fmt(rows.length)],[t('Open'),fmt(rows.filter(p=>!isClosed(p.status)).length)],[t('High / Critical'),fmt(rows.filter(p=>/sev-(high|crit)/.test(sevCls(p.severity))).length)],[t('Wells affected'),fmt(new Set(rows.map(r=>r.wellId)).size)]]);
+  $('#pch1').innerHTML=hbar(Object.entries(countBy(rows,r=>r.type||t('Unspecified'))).map(([l,v])=>({l,v})).sort((a,b)=>b.v-a.v));
+  const so=LST('severity');$('#pch2').innerHTML=hbar(Object.entries(countBy(rows,r=>r.severity||t('Unspecified'))).map(([l,v])=>({l,v})).sort((a,b)=>(so.indexOf(b.l)-so.indexOf(a.l))));
+  $('#pcnt').textContent=fmt(rows.length);$('#pt').innerHTML=dataTable({ctx:'prob',cols:probCols(true),rows,href:r=>'#/well/'+r.wellId+'?tab=problems',defSort:'date',defDir:-1});};
+ VIEW.tables.prob=draw;VIEW.after=()=>{bindFilters('#pf',PF,()=>{TS('prob').page=0;draw();});draw();};
+ return head('warn',t('Problems & Lessons Learned'),esc(t('Drilling problems across all wells')),`<button class="btn" data-act="export-prob">${ic('down')} ${esc(t('Export CSV'))}</button>`)+
+ `<div class="filters" id="pf">${fText('q',PF.q,t('Search description, cause, well…'))}${fSel('company',PF.company,coOpts(),t('All companies'))}${fSel('field',PF.field,fieldOpts(PF.company),t('All fields'))}${fSel('type',PF.type,LST('problemType'),t('All types'))}${fSel('severity',PF.severity,LST('severity'),t('All severities'))}${fSel('status',PF.status,LST('problemStatus'),t('All statuses'))}${dateFilters(PF)}<button class="btn ghost" data-act="pf-reset">${esc(t('Reset'))}</button></div>
+ <div id="psum"></div><div class="cols2"><div class="card"><h3>${ic('chart')} ${esc(t('Problems by Type'))}</h3><div id="pch1"></div></div><div class="card"><h3>${ic('chart')} ${esc(t('Problems by Severity'))}</h3><div id="pch2"></div></div></div>
+ <div class="card"><div class="chead">${ic('warn')} ${esc(t('Problem Records'))} <span class="cnt" id="pcnt"></span></div><div id="pt"></div></div>`;}
+
+/* ---------------- views: search ---------------- */
+function viewSearch(params){const q=params.get('q')||'';VIEW.crumbs=[{l:t('Search results')}];const P=parseQ(q);const X=ix();
+ const wells=emptyQ(P)?[]:[...S.wells.values()].filter(w=>matchWell(w,P,X.hay.get(w.id)||''));const T=P.terms;
+ const fields=T.length?[...S.fields.values()].filter(f=>textMatch(T,[f.name,f.location,f.block,f.type,f.reservoirs,f.operator,f.notes,customText(f),S.companies.get(f.companyId)?.name])):[];
+ const cos=T.length?[...S.companies.values()].filter(c=>textMatch(T,[c.name,c.code,c.type,c.country,c.contact,c.notes,customText(c)])):[];
+ const npt=T.length?[...S.npt.values()].filter(r=>{const h=X.nhay.get(r.id)||'';return T.every(x=>h.includes(x));}):[];
+ const prob=T.length?[...S.problems.values()].filter(r=>{const h=X.phay.get(r.id)||'';return T.every(x=>h.includes(x));}):[];
+ VIEW.tables.sw=()=>{$('#swt').innerHTML=dataTable({ctx:'sw',cols:visibleCols(),rows:[...wells],href:w=>'#/well/'+w.id});};
+ VIEW.tables.sn=()=>{$('#snt').innerHTML=dataTable({ctx:'sn',cols:nptCols(true),rows:[...npt],href:r=>'#/well/'+r.wellId+'?tab=npt',defSort:'date',defDir:-1});};
+ VIEW.tables.sp=()=>{$('#spt').innerHTML=dataTable({ctx:'sp',cols:probCols(true),rows:[...prob],href:r=>'#/well/'+r.wellId+'?tab=problems',defSort:'date',defDir:-1});};
+ VIEW.after=()=>{const i=$('#sq');i.focus();i.setSelectionRange(i.value.length,i.value.length);i.addEventListener('keydown',e=>{if(e.key==='Enter')go('#/search?q='+encodeURIComponent(i.value.trim()));});if(wells.length)VIEW.tables.sw();if(npt.length)VIEW.tables.sn();if(prob.length)VIEW.tables.sp();};
+ const total=wells.length+fields.length+cos.length+npt.length+prob.length;
+ return head('search',t('Search results'),q?`<span class="code">${esc(q)}</span> — ${fmt(total)} ${esc(t('Records'))}`:esc(t('Type to search')),'')+
+ `<div class="filters"><input id="sq" type="search" value="${esc(q)}" placeholder="${esc(t('Search wells, fields, companies, NPT, problems…'))}" style="flex:1"><button class="btn pri" data-act="search-go">${ic('search')} ${esc(t('Search'))}</button></div>
+ ${q&&!total?`<div class="empty">${esc(t('No results'))}</div>`:''}
+ ${cos.length?`<div class="card"><div class="chead">${ic('co')} ${esc(t('Companies'))} <span class="cnt">${cos.length}</span></div>${simpleTable([{lbl:t('Company'),get:c=>c.name,html:c=>`<a class="lnk" href="#/company/${c.id}">${ic('co','tico company')} ${esc(c.name)}</a>`},{lbl:t('Type'),get:c=>c.type},{lbl:t('Country'),get:c=>c.country},{lbl:t('Fields'),num:true,get:c=>(X.fieldsByCo.get(c.id)||[]).length},{lbl:t('Wells'),num:true,get:c=>(X.wellsByCo.get(c.id)||[]).length}],cos,c=>`data-act="go" data-h="#/company/${c.id}"`)}</div>`:''}
+ ${fields.length?`<div class="card"><div class="chead">${ic('field')} ${esc(t('Fields'))} <span class="cnt">${fields.length}</span></div>${simpleTable([{lbl:t('Field'),get:f=>f.name,html:f=>`<a class="lnk" href="#/field/${f.id}">${ic('field','tico field')} ${esc(f.name)}</a>`},{lbl:t('Company'),get:f=>S.companies.get(f.companyId)?.name},{lbl:t('Location'),get:f=>f.location},{lbl:t('Wells'),num:true,get:f=>(X.wellsByField.get(f.id)||[]).length}],fields,f=>`data-act="go" data-h="#/field/${f.id}"`)}</div>`:''}
+ ${wells.length?`<div class="card"><div class="chead">${ic('well')} ${esc(t('Wells'))} <span class="cnt">${fmt(wells.length)}</span></div><div id="swt"></div></div>`:''}
+ ${npt.length?`<div class="card"><div class="chead">${ic('clock')} ${esc(t('NPT Records'))} <span class="cnt">${fmt(npt.length)}</span></div><div id="snt"></div></div>`:''}
+ ${prob.length?`<div class="card"><div class="chead">${ic('warn')} ${esc(t('Problems'))} <span class="cnt">${fmt(prob.length)}</span></div><div id="spt"></div></div>`:''}`;}
+
+/* ---------------- global search dropdown ---------------- */
+let GSI=-1;
+function hideGS(){const b=$('#gres');if(b)b.style.display='none';GSI=-1;}
+function gsRun(){const q=$('#gs').value;const box=$('#gres');if(!q.trim()){hideGS();return;}
+ const P=parseQ(q);const X=ix();const T=P.terms;const wells=[];let wc=0;
+ for(const w of S.wells.values())if(matchWell(w,P,X.hay.get(w.id)||'')){wc++;if(wells.length<8)wells.push(w);}
+ wells.sort(byName);
+ const item=(h,icn,cls,t1,t2)=>`<a class="gr" href="${h}">${ic(icn,cls)}<span><div class="g1">${esc(t1)}</div>${t2?`<div class="g2">${esc(t2)}</div>`:''}</span></a>`;
+ const sec=(title,arr)=>arr.length?`<div class="gsec"><h4>${esc(title)}</h4>${arr.join('')}</div>`:'';
+ let h=sec(`${t('Wells')} (${fmt(wc)})`,wells.map(w=>item('#/well/'+w.id,'well','tico well',w.name+(w.code?'  ·  '+w.code:''),[coOf(w)?.name,fieldOf(w)?.name,w.status,w.spudDate].filter(Boolean).join('  ·  '))));
+ if(T.length){
+  h+=sec(t('Fields'),[...S.fields.values()].filter(f=>textMatch(T,[f.name,f.location,f.block,f.reservoirs])).slice(0,5).map(f=>item('#/field/'+f.id,'field','tico field',f.name,S.companies.get(f.companyId)?.name)));
+  h+=sec(t('Companies'),[...S.companies.values()].filter(c=>textMatch(T,[c.name,c.code,c.country])).slice(0,5).map(c=>item('#/company/'+c.id,'co','tico company',c.name,c.country)));
+  const nn=[];for(const r of S.npt.values()){const hh=X.nhay.get(r.id)||'';if(T.every(x=>hh.includes(x))){nn.push(r);if(nn.length>=4)break;}}
+  h+=sec('NPT',nn.map(r=>item('#/well/'+r.wellId+'?tab=npt','clock','',`${r.category||''} — ${fmt(r.hours,1)} h`,[S.wells.get(r.wellId)?.name,r.date,(r.description||'').slice(0,70)].filter(Boolean).join('  ·  '))));
+  const pp=[];for(const r of S.problems.values()){const hh=X.phay.get(r.id)||'';if(T.every(x=>hh.includes(x))){pp.push(r);if(pp.length>=4)break;}}
+  h+=sec(t('Problems'),pp.map(r=>item('#/well/'+r.wellId+'?tab=problems','warn','',`${r.type||''}${r.severity?' — '+r.severity:''}`,[S.wells.get(r.wellId)?.name,r.date,(r.description||'').slice(0,70)].filter(Boolean).join('  ·  '))));}
+ if(!h)h=`<div class="gempty">${esc(t('No results'))}</div>`;
+ h+=`<a class="gr gall" href="#/search?q=${encodeURIComponent(q.trim())}">${esc(t('See all results'))} ↵</a>`;
+ box.innerHTML=h;box.style.display='block';GSI=-1;}
+
+/* ---------------- views: settings ---------------- */
+function viewSettings(){VIEW.crumbs=[{l:t('Settings')}];const s=META.settings;const defs=META.defs;
+ const ent={well:t('Wells'),field:t('Fields'),company:t('Companies')};const typ={text:t('Text'),number:t('Number'),date:t('Date'),select:t('Dropdown list'),textarea:t('Long text'),checkbox:t('Yes / No')};
+ VIEW.after=()=>{const ls=$('#lsel');const fill=()=>{$('#ltext').value=(META.lists[ls.value]||[]).join('\n');};ls.onchange=fill;fill();storageInfo();};
+ const sel=(k,opts)=>`<select data-chg="set" data-k="${k}">${opts.map(([v,l])=>`<option value="${v}" ${s[k]===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+ return head('gear',t('Settings'),esc(t('Preferences, custom fields, dropdown lists, backup and data tools')),'')+
+ `<div class="cols2"><div class="card"><h3>${ic('gear')} ${esc(t('General'))}</h3><div class="cbody sgrid">
+  <label>${esc(t('Language'))}${sel('lang',[['en','English'],['ar','العربية']])}</label><label>${esc(t('Theme'))}${sel('theme',[['dark',t('Dark')],['light',t('Light')]])}</label>
+  <label>${esc(t('Depth unit'))}${sel('unit',[['m',t('Meters (m)')],['ft',t('Feet (ft)')]])}</label><label>${esc(t('Currency'))}<input data-chg="set" data-k="currency" value="${esc(s.currency)}"></label></div>
+  <p class="hint">${esc(t('The depth unit is used as a label only; values are stored exactly as you enter them.'))}</p></div>
+  <div class="card"><h3>${ic('db')} ${esc(t('Storage'))}</h3><div class="cbody" id="stinfo">…</div></div></div>
+ <div class="card"><div class="chead">${ic('layers')} ${esc(t('Custom Fields'))} <span class="cnt">${defs.length}</span><span class="sp"></span><button class="btn sm pri" data-act="add-def">${ic('plus')} ${esc(t('Add Custom Field'))}</button></div>
+  <p class="hint">${esc(t('Custom fields appear in the forms and detail pages of every well (or field / company). Use them for any extra information you want to track, e.g. API gravity, H2S %, license number…'))}</p>
+  ${defs.length?simpleTable([{lbl:t('Label'),get:d=>d.label},{lbl:t('Applies To'),get:d=>ent[d.entity]},{lbl:t('Data Type'),get:d=>typ[d.type]||d.type},{lbl:t('Options'),get:d=>(d.options||[]).join(', '),cls:'wrap'},{lbl:t('Unit'),get:d=>d.unit},{lbl:'',get:()=>'',html:d=>rowBtns('def',d.id)}],defs,d=>`data-act="edit-def" data-id="${d.id}"`):`<div class="empty sm">${esc(t('No custom fields yet'))}</div>`}</div>
+ <div class="card"><div class="chead">${ic('list')} ${esc(t('Dropdown Lists'))}</div><div class="cbody"><div class="lsel-row"><select id="lsel">${LIST_DEFS.map(d=>`<option value="${d.k}">${esc(t(d.label))}</option>`).join('')}</select><span class="muted small">${esc(t('One option per line. Changes apply to the forms immediately.'))}</span></div><textarea id="ltext" rows="10" class="mono"></textarea><div class="row"><button class="btn pri" data-act="save-list">${esc(t('Save List'))}</button><button class="btn" data-act="reset-list">${esc(t('Restore Default'))}</button></div></div></div>
+ <div class="cols2"><div class="card"><h3>${ic('db')} ${esc(t('Data & Backup'))}</h3><div class="cbody btncol">
+  <button class="btn pri" data-act="backup">${ic('down')} ${esc(t('Export Full Backup (JSON)'))}</button><button class="btn" data-act="restore">${ic('up')} ${esc(t('Restore From Backup'))}</button><hr>
+  <button class="btn" data-act="import-csv">${ic('up')} ${esc(t('Import Wells From CSV / Excel'))}</button><button class="btn" data-act="csv-template">${ic('down')} ${esc(t('Download CSV Template'))}</button>
+  <button class="btn" data-act="export-wells">${ic('down')} ${esc(t('Export All Wells (CSV)'))}</button><button class="btn" data-act="export-npt">${ic('down')} ${esc(t('Export All NPT (CSV)'))}</button><button class="btn" data-act="export-prob">${ic('down')} ${esc(t('Export All Problems (CSV)'))}</button></div>
+  <p class="hint">${esc(t('Excel: use File → Save As → CSV UTF-8 to import a sheet.'))}</p></div>
+  <div class="card"><h3>${ic('warn')} ${esc(t('Demo & Reset'))}</h3><div class="cbody btncol"><button class="btn" data-act="demo">${esc(t('Generate Demo Data…'))}</button><button class="btn" data-act="clear-demo">${esc(t('Remove Demo Data'))}</button><hr><button class="btn danger" data-act="wipe">${ic('del')} ${esc(t('Delete ALL Data'))}</button></div></div></div>
+ <div class="card"><h3>${ic('search')} ${esc(t('Search Tips & Shortcuts'))}</h3><div class="cbody tips">
+  • ${esc(t('Ctrl+K — jump to the search box from anywhere.'))}<br>• ${esc(t('Type any part of a well name, code, rig, formation, contractor, note or custom field value.'))}<br>
+  • ${esc(t('Combine words to narrow results; put phrases in quotes, e.g. "stuck pipe".'))}<br>
+  • ${esc(t('Filter by property:'))} <code>status:producing</code> <code>field:alpha</code> <code>company:"demo oil"</code> <code>rig:101</code> <code>year:2021</code> <code>type:horizontal</code> <code>purpose:injection</code> <code>formation:mishrif</code> <code>op:sidetrack</code> <code>contractor:xyz</code><br>
+  • ${esc(t('Ctrl+Enter saves a form, Esc closes it. Image viewer: mouse wheel to zoom, drag to pan, ← → for next / previous.'))}</div></div>`;}
+async function storageInfo(){const box=$('#stinfo');if(!box)return;let h='';
+ try{const e=await navigator.storage.estimate();h+=`<div>${esc(t('Used'))}: <b>${fmtBytes(e.usage)}</b> ${esc(t('of'))} ${fmtBytes(e.quota)} ${esc(t('available to this browser'))}</div>`;}catch(e){}
+ let p=false;try{p=await navigator.storage.persisted();}catch(e){}
+ h+=`<div>${esc(t('Persistent storage'))}: <b>${esc(p?t('Enabled'):t('Not enabled'))}</b> ${p?'':`<button class="btn sm" data-act="persist">${esc(t('Request'))}</button>`}</div>`;
+ h+=`<div style="margin-top:6px">${esc(t('Records'))}: ${fmt(S.companies.size)} ${esc(t('companies'))}, ${fmt(S.fields.size)} ${esc(t('fields'))}, ${fmt(S.wells.size)} ${esc(t('wells'))}, ${fmt(S.casing.size)} ${esc(t('casing strings'))}, ${fmt(S.npt.size)} ${esc(t('NPT records'))}, ${fmt(S.problems.size)} ${esc(t('problems'))}, ${fmt(S.attachments.size)} ${esc(t('images & files'))}</div>`;
+ h+=`<p class="muted small">${esc(t('Data is saved inside this browser on this computer. Keep using the same browser, and export a backup regularly — clearing browser data deletes it.'))}</p>`;
+ if($('#stinfo'))$('#stinfo').innerHTML=h;}
+function editDef(id,entity){const cur=id?META.defs.find(d=>d.id===id):{entity:entity||'well',type:'text'};if(!cur)return;
+ formModal({title:esc(id?t('Edit Custom Field'):t('Add Custom Field')),fields:[{k:'label',label:'Field Label',req:true,span:3},{k:'entity',label:'Applies To',type:'select',noEmpty:true,opts:[{v:'well',l:t('Wells')},{v:'field',l:t('Fields')},{v:'company',l:t('Companies')}]},{k:'type',label:'Data Type',type:'select',noEmpty:true,opts:[{v:'text',l:t('Text')},{v:'number',l:t('Number')},{v:'date',l:t('Date')},{v:'select',l:t('Dropdown list')},{v:'textarea',l:t('Long text')},{v:'checkbox',l:t('Yes / No')}]},{k:'unit',label:'Unit (optional)'},{type:'blank'},{k:'options',label:'Dropdown options (one per line)',type:'textarea',span:3,rows:4}],
+  data:{...cur,options:(cur.options||[]).join('\n')},onSave:async v=>{const d={...cur,...v,options:String(v.options||'').split('\n').map(x=>x.trim()).filter(Boolean)};if(!d.id){d.id=uid();META.defs.push(d);}else META.defs[META.defs.findIndex(x=>x.id===d.id)]=d;await saveMeta();IX=null;toast(t('Custom field saved'));rerender();}});}
+
+/* ---------------- CSV import / export ---------------- */
+function parseCSV(text){text=text.replace(/^﻿/,'');const first=text.split(/\r?\n/,1)[0];const delim=[',',';','\t'].map(d=>[d,first.split(d).length]).sort((a,b)=>b[1]-a[1])[0][0];
+ const rows=[];let row=[],cur='',q=false;
+ for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=c;}
+  else if(c==='"')q=true;else if(c===delim){row.push(cur);cur='';}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cur);rows.push(row);row=[];cur='';}else cur+=c;}
+ if(cur!==''||row.length){row.push(cur);rows.push(row);}return rows.filter(r=>r.some(v=>v.trim()!==''));}
+function toCSV(rows){return '﻿'+rows.map(r=>r.map(v=>{v=v==null?'':String(v);return /[",\n\r;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(',')).join('\r\n');}
+const CSV_COLS=[['company','Company',['operator','الشركة','شركة','الشركة النفطية']],['field','Field',['الحقل','حقل','field name']],['name','Well Name',['well','name','البئر','البير','اسم البئر','اسم البير','بئر']],['code','Well Code',['code','uwi','well id','api','رمز البئر','الرمز','كود']],
+ ['status','Status',['well status','الحالة','حالة البئر']],['purpose','Purpose',['الغرض','الهدف']],['trajectory','Trajectory',['well type','type','profile','well profile','المسار','نوع البئر']],['drillOp','Drilling Type',['operation','نوع الحفر']],['drillMethod','Drilling Method',['method','طريقة الحفر']],
+ ['rig','Rig',['rig name','الحفارة','برج الحفر']],['contractor','Contractor',['drilling contractor','المقاول','مقاول الحفر']],['spudDate','Spud Date',['spud','تاريخ الحفر','تاريخ البدء','تاريخ بدء الحفر']],['tdDate','TD Date',['td / rig release date','rig release','تاريخ الوصول للعمق']],['completionDate','Completion Date',['completion','تاريخ الإكمال','تاريخ الاكمال']],
+ ['plannedTD','Planned TD',['planned depth','العمق المخطط']],['md','MD',['td','total depth','actual td','measured depth','العمق','العمق الكلي']],['tvd','TVD',['true vertical depth','العمق العمودي']],['kb','KB Elevation',['kb','rkb','rt']],['gl','GL Elevation',['gl','ground level']],
+ ['lat','Latitude',['lat','خط العرض']],['lon','Longitude',['lon','long','خط الطول']],['x','Easting (X)',['x','easting']],['y','Northing (Y)',['y','northing']],['formation','Target Formation',['formation','reservoir','التكوين','المكمن']],['mudType','Mud Type',['mud','نوع الطين','سائل الحفر']],['maxInc','Max Inclination',['inclination','max inc']],['notes','Notes',['remarks','comments','ملاحظات']]];
+const NUMK=new Set(['plannedTD','md','tvd','kb','gl','lat','lon','x','y','maxInc']),DATEK=new Set(['spudDate','tdDate','completionDate']);
+const LISTK={status:'wellStatus',purpose:'wellPurpose',trajectory:'trajectory',drillOp:'drillOp',drillMethod:'drillMethod',mudType:'mudType'};
+const hk=s=>norm(s).replace(/[\s_\-.()\/#:]+/g,'');
+const IGNORE_H=new Set(['npthours','problems','openproblems','attachments'].map(hk));
+function mapHeaders(hdr){const lut=new Map();for(const [k,l,syn] of CSV_COLS){lut.set(hk(k),k);lut.set(hk(l),k);syn.forEach(s=>lut.set(hk(s),k));}
+ const defs=new Map(defsFor('well').map(d=>[hk(d.label),d.id]));
+ return hdr.map(h=>{const n=hk(h);if(!n)return {kind:'skip'};if(lut.has(n))return {kind:'std',k:lut.get(n)};if(defs.has(n))return {kind:'cf',id:defs.get(n)};if(IGNORE_H.has(n))return {kind:'skip'};return {kind:'extra',k:h.trim()};});}
+function normDate(v){v=String(v||'').trim();if(!v)return '';let m=v.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);if(m)return `${m[1]}-${p2(m[2])}-${p2(m[3])}`;
+ m=v.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);if(m){let d=+m[1],mo=+m[2];if(mo>12&&d<=12)[d,mo]=[mo,d];return `${m[3]}-${p2(mo)}-${p2(d)}`;}
+ if(/^\d{5}(\.\d+)?$/.test(v)){const d=new Date(Math.round((+v-25569)*864e5));return d.toISOString().slice(0,10);}
+ const d=new Date(v);return isNaN(d)?v:`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;}
+function importCSVFlow(){pickFile('.csv,.txt,text/csv',async file=>{if(!file)return;const rows=parseCSV(await file.text());if(rows.length<2){toast(t('The file has no data rows'),'err');return;}
+ const hdr=rows[0].map(h=>h.trim());const map=mapHeaders(hdr);const label=k=>t((CSV_COLS.find(c=>c[0]===k)||[])[1]||k);
+ const mtxt=m=>m.kind==='std'?`<b>${esc(label(m.k))}</b>`:m.kind==='cf'?`${esc(t('Custom field'))}: <b>${esc(META.defs.find(d=>d.id===m.id)?.label)}</b>`:m.kind==='extra'?`<span class="muted">${esc(t('Additional property'))}</span>`:`<span class="muted">${esc(t('Ignored'))}</span>`;
+ const m=openModal({title:esc(t('Import Wells'))+' — '+esc(file.name),wide:true,body:`<p><b>${fmt(rows.length-1)}</b> ${esc(t('rows found'))}. ${esc(t('Companies and fields that do not exist are created automatically. Wells that already exist (same name in the same field) are updated.'))}</p><div class="tblwrap" style="max-height:50vh"><table class="grid static maptbl"><thead><tr><th>${esc(t('Column in file'))}</th><th>${esc(t('Mapped to'))}</th><th>${esc(rows[1].length?'1':'')}</th></tr></thead><tbody>${hdr.map((h,i)=>`<tr><td>${esc(h)}</td><td>${mtxt(map[i])}</td><td class="muted">${esc((rows[1][i]||'').slice(0,40))}</td></tr>`).join('')}</tbody></table></div>`,
+  foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" id="impgo">${ic('up')} ${esc(t('Import'))}</button>`});
+ $('#impgo').onclick=async()=>{$('#impgo').disabled=true;$('#impgo').textContent=t('Importing…');try{const r=await doImportCSV(rows,map);m.close();rerender();
+  openModal({title:esc(t('Import finished')),body:`<p>✔ ${fmt(r.nN)} ${esc(t('new wells'))}<br>✔ ${fmt(r.nU)} ${esc(t('updated'))}<br>✔ ${fmt(r.nC)} ${esc(t('new companies'))}, ${fmt(r.nF)} ${esc(t('new fields'))}${r.skip?`<br>⚠ ${fmt(r.skip)} ${esc(t('skipped (no well name)'))}`:''}</p>`,foot:`<button class="btn pri" data-close>OK</button>`});}catch(e){console.error(e);toast(e.message||String(e),'err');$('#impgo').disabled=false;}};});}
+async function doImportCSV(rows,map){const ops=[];const now=nowISO();
+ const coBy=new Map([...S.companies.values()].map(c=>[norm(c.name),c]));const fiBy=new Map([...S.fields.values()].map(f=>[f.companyId+'|'+norm(f.name),f]));const weBy=new Map([...S.wells.values()].map(w=>[w.fieldId+'|'+norm(w.name),w]));
+ let nC=0,nF=0,nN=0,nU=0,skip=0;const newVals={};
+ for(let i=1;i<rows.length;i++){const r=rows[i];const rec={},custom={},extra=[];
+  map.forEach((m,j)=>{const v=(r[j]??'').trim();if(!v)return;if(m.kind==='std')rec[m.k]=v;else if(m.kind==='cf')custom[m.id]=v;else if(m.kind==='extra')extra.push({k:m.k,v});});
+  if(!rec.name){skip++;continue;}
+  const coName=rec.company||t('Unassigned Company');let co=coBy.get(norm(coName));if(!co){co={id:uid(),name:coName,createdAt:now,updatedAt:now};coBy.set(norm(coName),co);ops.push({store:'companies',put:co});nC++;}
+  const fiName=rec.field||t('Unassigned Field');const fk=co.id+'|'+norm(fiName);let fi=fiBy.get(fk);if(!fi){fi={id:uid(),companyId:co.id,name:fiName,createdAt:now,updatedAt:now};fiBy.set(fk,fi);ops.push({store:'fields',put:fi});nF++;}
+  const data={};for(const [k,v] of Object.entries(rec)){if(k==='company'||k==='field')continue;if(NUMK.has(k)){const n=parseFloat(v.replace(/,/g,''));if(!isNaN(n))data[k]=n;}else if(DATEK.has(k))data[k]=normDate(v);else{data[k]=v;if(LISTK[k])(newVals[LISTK[k]]=newVals[LISTK[k]]||new Set()).add(v);}}
+  const wk=fi.id+'|'+norm(rec.name);let w=weBy.get(wk);
+  if(w){const ex=(w.extra||[]).map(e=>({...e}));for(const e of extra){const o=ex.find(x=>x.k===e.k);if(o)o.v=e.v;else ex.push(e);}w={...w,...data,custom:{...(w.custom||{}),...custom},extra:ex,updatedAt:now};nU++;}
+  else{w={id:uid(),fieldId:fi.id,...data,custom,extra,createdAt:now,updatedAt:now};nN++;}
+  weBy.set(wk,w);ops.push({store:'wells',put:w});}
+ await applyOps(ops);
+ let ch=false;for(const [lk,set] of Object.entries(newVals))for(const v of set)if(!LST(lk).includes(v)){META.lists[lk].push(v);ch=true;}if(ch)await saveMeta();
+ return {nC,nF,nN,nU,skip};}
+function csvTemplate(){const ex={company:'Demo Oil Company',field:'Alpha Field',name:'ALP-001',code:'ALP-001-V',status:'Producing',purpose:'Development',trajectory:'Vertical',drillOp:'New Well',drillMethod:'Conventional Rotary',rig:'Rig-101',contractor:'Demo Drilling Co.',spudDate:'2021-03-15',tdDate:'2021-04-28',completionDate:'2021-05-10',plannedTD:3200,md:3185,tvd:3180,kb:12.5,gl:4.5,lat:'',lon:'',x:'',y:'',formation:'Formation A',mudType:'Water Based (WBM)',maxInc:1.5,notes:'Example row - replace with your data'};
+ dlText(toCSV([CSV_COLS.map(c=>c[1]),CSV_COLS.map(c=>ex[c[0]]??'')]),'Wells_Import_Template.csv','text/csv');}
+function exportWellsCSV(wells){const X=ix();const defs=defsFor('well');const exKeys=uniq(wells.flatMap(w=>(w.extra||[]).map(e=>e.k)));
+ const rows=[[...CSV_COLS.map(c=>c[1]),...defs.map(d=>d.label),...exKeys,'NPT Hours','Problems','Open Problems','Attachments']];
+ for(const w of [...wells].sort(byName)){const f=fieldOf(w),c=coOf(w);rows.push([...CSV_COLS.map(([k])=>k==='company'?c?.name:k==='field'?f?.name:w[k]),...defs.map(d=>w.custom?.[d.id]),...exKeys.map(k=>(w.extra||[]).find(e=>e.k===k)?.v),X.nptHrs.get(w.id)||0,(X.byWell.problems.get(w.id)||[]).length,X.openProbs.get(w.id)||0,(X.byWell.attachments.get(w.id)||[]).length]);}
+ dlText(toCSV(rows),`Wells_${today()}.csv`,'text/csv');}
+function exportNPT(list){const rows=[['Company','Field','Well','Date','Category','Hours','Phase','Responsible Party','Hole Section','Depth','Cost','Description','Root Cause','Action Taken']];
+ for(const r of [...list].sort((a,b)=>(a.date||'').localeCompare(b.date||''))){const w=S.wells.get(r.wellId);rows.push([w&&coOf(w)?.name,w&&fieldOf(w)?.name,w?.name,r.date,r.category,r.hours,r.phase,r.party,r.holeSection,r.depth,r.cost,r.description,r.rootCause,r.action]);}
+ dlText(toCSV(rows),`NPT_${today()}.csv`,'text/csv');}
+function exportProblems(list){const rows=[['Company','Field','Well','Date','Type','Severity','Status','Depth','Formation','Description','Cause','Solution','Lessons Learned']];
+ for(const r of [...list].sort((a,b)=>(a.date||'').localeCompare(b.date||''))){const w=S.wells.get(r.wellId);rows.push([w&&coOf(w)?.name,w&&fieldOf(w)?.name,w?.name,r.date,r.type,r.severity,r.status,r.depth,r.formation,r.description,r.cause,r.solution,r.lessons]);}
+ dlText(toCSV(rows),`Problems_${today()}.csv`,'text/csv');}
+
+/* ---------------- backup / restore ---------------- */
+function backupFlow(){const m=openModal({title:esc(t('Export Backup')),body:`<p>${esc(t('A backup file contains all companies, fields, wells, casing, NPT, problems, settings and (optionally) all images and files.'))}</p><label class="chk"><input type="checkbox" id="bkimg" checked> ${esc(t('Include images & files'))}</label><p class="muted small">${esc(t('Keep backups in a safe place (USB, cloud drive). Restore them from this menu on any computer.'))}</p>`,
+ foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" id="bkgo">${ic('down')} ${esc(t('Download Backup'))}</button>`});
+ $('#bkgo').onclick=async()=>{const b=$('#bkgo');b.disabled=true;b.textContent=t('Preparing…');try{await exportBackup($('#bkimg').checked);m.close();}catch(e){console.error(e);toast(e.message||String(e),'err');b.disabled=false;}};}
+async function exportBackup(inc){const out={app:'WellDataManager',schema:1,exportedAt:nowISO(),meta:{settings:META.settings,lists:META.lists,defs:META.defs},data:{},files:[]};
+ for(const k of MEM)out.data[k]=[...S[k].values()];
+ if(inc)for(const f of await DB.all('files'))if(f.blob)out.files.push({id:f.id,type:f.blob.type,b64:await blobToB64(f.blob)});
+ dlBlob(new Blob([JSON.stringify(out)],{type:'application/json'}),`WellData_Backup_${today()}.json`);toast(t('Backup downloaded'));}
+function restoreFlow(){pickFile('.json,application/json',async file=>{if(!file)return;let data;try{data=JSON.parse(await file.text());}catch(e){data=null;}
+ if(!data||data.app!=='WellDataManager'||!data.data){toast(t('Invalid backup file'),'err');return;}
+ const counts=MEM.map(k=>`${(data.data[k]||[]).length} ${k}`).join(', ')+`, ${(data.files||[]).length} files`;
+ const m=openModal({title:esc(t('Restore Backup')),body:`<p>${esc(t('Backup date'))}: <b>${esc((data.exportedAt||'').slice(0,16).replace('T',' '))}</b></p><p class="muted small">${esc(counts)}</p><p>• ${esc(t('Merge: add / update records from the backup and keep existing data.'))}<br>• ${esc(t('Replace: delete all current data first, then load the backup.'))}</p>`,
+  foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn" id="rsm">${esc(t('Merge'))}</button><button class="btn danger" id="rsr">${esc(t('Replace'))}</button>`});
+ const run=async replace=>{if(replace&&!await confirmBox(esc(t('All current data will be replaced by the backup. Continue?')),{ok:'Replace'}))return;m.close();toast(t('Restoring…'));
+  try{const ops=[];if(replace)for(const k of [...MEM,'files'])ops.push({store:k,clear:true});
+   for(const k of MEM)for(const r of (data.data[k]||[]))if(r&&r.id)ops.push({store:k,put:r});
+   for(const f of (data.files||[]))if(f&&f.id)ops.push({store:'files',put:{id:f.id,blob:b64ToBlob(f.b64,f.type)}});
+   await applyOps(ops);
+   const bm=data.meta||{};
+   if(replace){if(bm.lists)META.lists={...META.lists,...bm.lists};if(Array.isArray(bm.defs))META.defs=bm.defs;if(bm.settings)META.settings={...META.settings,...bm.settings,lang:META.settings.lang};}
+   else{for(const [k,arr] of Object.entries(bm.lists||{})){if(!Array.isArray(arr))continue;META.lists[k]=[...new Set([...(META.lists[k]||[]),...arr])];}for(const d of (bm.defs||[]))if(!META.defs.some(x=>x.id===d.id))META.defs.push(d);}
+   await saveMeta();IX=null;applyChrome();render();toast(t('Backup restored'));}catch(e){console.error(e);toast(e.message||String(e),'err');}};
+ $('#rsm').onclick=()=>run(false);$('#rsr').onclick=()=>run(true);});}
+
+/* ---------------- demo data ---------------- */
+async function genDemo(n){const R=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.random()*(b-a),r5=v=>Math.round(v/5)*5,now=nowISO();const ops=[];const P=o=>({...o,demo:true,createdAt:now,updatedAt:now});
+ const cos=['Demo Northern Oil Co.','Demo Southern Petroleum Co.','Demo Midland Energy Co.'].map((name,i)=>P({id:uid(),name,code:['DNO','DSP','DME'][i],type:'National Oil Company',country:'—'}));cos.forEach(c=>ops.push({store:'companies',put:c}));
+ const names=['Alpha','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India'];
+ const fields=names.map((nm,i)=>P({id:uid(),companyId:cos[i%3].id,name:nm+' Field',type:i===7?'Offshore':'Onshore',location:'Block '+(i+1),discoveryYear:1950+Math.floor(Math.random()*60),reservoirs:R(['Formation A, Formation B','Formation C','Formation A'])}));fields.forEach(f=>ops.push({store:'fields',put:f}));
+ const nowT=Date.now();const ds=d=>{if(d.getTime()>nowT)d=new Date(nowT);return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;};const ctr={};const rigs=['Rig-101','Rig-102','Rig-205','Rig-310','Rig-412','Rig-520'];
+ for(let i=0;i<n;i++){const f=R(fields);ctr[f.id]=(ctr[f.id]||0)+1;const y=2008+Math.floor(Math.random()*19);const sd=new Date(y,Math.floor(Math.random()*12),1+Math.floor(Math.random()*27));if(sd>new Date())sd.setFullYear(y-1);
+  const spud=`${sd.getFullYear()}-${p2(sd.getMonth()+1)}-${p2(sd.getDate())}`;const dur=Math.round(rnd(25,95));const td=new Date(sd.getTime()+dur*864e5);const tdS=ds(td);
+  const recent=(Date.now()-sd.getTime())/864e5<80;const span=Math.max(1,Math.min(dur,(nowT-sd.getTime())/864e5-1));const traj=R(['Vertical','Vertical','Vertical','Deviated (J-type)','S-type','Horizontal']);const md=r5(rnd(1900,4300));
+  const w=P({id:uid(),fieldId:f.id,name:f.name.slice(0,3).toUpperCase()+'-'+String(ctr[f.id]).padStart(3,'0'),code:'W'+String(100000+i),status:recent?'Drilling':R(['Producing','Producing','Producing','Injecting','Completed','Suspended','Shut-in','Plugged & Abandoned','Workover']),
+   purpose:R(['Development','Development','Development','Appraisal','Exploration','Water Injection']),trajectory:traj,drillOp:R(['New Well','New Well','New Well','Sidetrack','Re-entry','Deepening']),drillMethod:traj==='Vertical'?R(['Conventional Rotary','Mud Motor (Steerable)']):R(['Mud Motor (Steerable)','Rotary Steerable (RSS)']),
+   rig:R(rigs),contractor:R(['Demo Drilling Co.','Sample Rigs Ltd.','Example Drilling Services']),spudDate:spud,tdDate:recent?'':tdS,completionDate:recent?'':tdS,plannedTD:r5(md*rnd(.97,1.03)),md:recent?r5(md*.6):md,tvd:traj==='Vertical'?md:r5(md*rnd(.72,.93)),kb:+rnd(8,14).toFixed(1),gl:+rnd(2,6).toFixed(1),maxInc:traj==='Vertical'?+rnd(.5,3).toFixed(1):traj==='Horizontal'?+rnd(86,91).toFixed(1):+rnd(18,55).toFixed(1),
+   formation:R(['Formation A','Formation B','Formation C','Formation D']),mudType:R(['Water Based (WBM)','KCl Polymer','Oil Based (OBM)']),extra:[],custom:{}});
+  ops.push({store:'wells',put:w});
+  const prog=[['Conductor','30','36',0,r5(rnd(40,70)),0,310,'X52'],['Surface','20','26',0,r5(md*.11),0,133,'K55'],['Intermediate','13-3/8','17-1/2',0,r5(md*.4),0,68,'N80'],['Intermediate','9-5/8','12-1/4',0,r5(md*.76),r5(md*.4-200),47,'L80'],['Liner','7','8-1/2',r5(md*.76-150),md,r5(md*.76-150),29,'P110']];
+  for(const [type,od,hole,top,shoe,toc,wt,gr] of prog){if(recent&&shoe>w.md)continue;ops.push({store:'casing',put:P({id:uid(),wellId:w.id,type,od,holeSize:hole,top,shoe,toc,weight:wt,grade:gr,connection:R(['BTC','LTC','Premium']),runDate:spud})});}
+  for(let k=0,K=R([0,0,1,1,2,3,4]);k<K;k++){const cat=R(LST('nptCategory').slice(0,13));const d=new Date(sd.getTime()+rnd(0,span)*864e5);
+   ops.push({store:'npt',put:P({id:uid(),wellId:w.id,date:ds(d),hours:+rnd(1.5,60).toFixed(1),category:cat,phase:R(['Drilling','Tripping','Casing','Cementing','Logging']),party:R(['Drilling Contractor','Service Company','Operator','Third Party']),holeSection:R(['17-1/2"','12-1/4"','8-1/2"']),depth:r5(rnd(300,md)),cost:Math.round(rnd(5,180))*1000,description:cat+' — demo record',rootCause:'Demo root cause',action:'Demo corrective action'})});}
+  for(let k=0,K=R([0,0,0,1,1,2]);k<K;k++){const pt=R(LST('problemType').slice(0,14));const d=new Date(sd.getTime()+rnd(0,span)*864e5);
+   ops.push({store:'problems',put:P({id:uid(),wellId:w.id,date:ds(d),type:pt,severity:R(['Low','Medium','Medium','High','Critical']),status:R(['Resolved','Resolved','Open','Under Monitoring']),depth:r5(rnd(300,md)),formation:R(['Formation A','Formation B','Formation C']),description:pt+' encountered (demo record)',cause:'Demo cause',solution:'Demo solution',lessons:'Demo lesson learned'})});}}
+ await applyOps(ops);}
+async function removeDemo(){const ops=[];for(const k of MEM)for(const r of S[k].values())if(r.demo){ops.push({store:k,del:r.id});if(k==='attachments')ops.push({store:'files',del:r.id});}
+ if(!ops.length){toast(t('No demo data found'));return;}
+ const demoWells=new Set(ops.filter(o=>o.store==='wells').map(o=>o.del));for(const k of ['casing','npt','problems','attachments'])for(const r of S[k].values())if(!r.demo&&demoWells.has(r.wellId)){ops.push({store:k,del:r.id});if(k==='attachments')ops.push({store:'files',del:r.id});}
+ await applyOps(ops);toast(t('Demo data removed'));go('#/home');}
+
+/* ---------------- actions ---------------- */
+const ACT={
+ go:el=>go(el.dataset.h),
+ 'add-company':()=>editCompany(),'edit-company':el=>editCompany(el.dataset.id),'del-company':el=>delEntity('company',el.dataset.id),
+ 'add-field':el=>editField(null,el.dataset.co||ctx().co),'edit-field':el=>editField(el.dataset.id),'del-field':el=>delEntity('field',el.dataset.id),
+ 'add-well':el=>editWell(null,el.dataset.fi||ctx().fi),'edit-well':el=>editWell(el.dataset.id),'del-well':el=>delEntity('well',el.dataset.id),'dup-well':el=>dupWell(el.dataset.id),
+ 'add-casing':el=>editChild('casing',null,el.dataset.w),'edit-casing':el=>editChild('casing',el.dataset.id),'del-casing':el=>delChild('casing',el.dataset.id),
+ 'add-npt':el=>editChild('npt',null,el.dataset.w),'edit-npt':el=>editChild('npt',el.dataset.id),'del-npt':el=>delChild('npt',el.dataset.id),
+ 'add-prob':el=>editChild('problems',null,el.dataset.w),'edit-prob':el=>editChild('problems',el.dataset.id),'del-prob':el=>delChild('problems',el.dataset.id),
+ upload:el=>pickFile('',files=>uploadFiles(el.dataset.w,files,($('#attCat')||{}).value||'Other'),true),
+ 'view-att':el=>viewAtt(el.dataset.id),'dl-att':el=>dlAtt(el.dataset.id),'edit-att':el=>editAtt(el.dataset.id),'del-att':el=>delChild('attachments',el.dataset.id),
+ 'att-filter':el=>{ATTF=el.dataset.c;rerender();},
+ 'add-extra':el=>{const id=el.dataset.w;formModal({title:esc(t('Add Property')),fields:[{k:'k',label:'Property Name',req:true,span:3},{k:'v',label:'Value',type:'textarea',span:3}],onSave:async v=>{const w=S.wells.get(id);await save('wells',{...w,extra:[...(w.extra||[]),{k:v.k,v:v.v}]});toast(t('Property added'));rerender();}});},
+ 'del-extra':async el=>{const w=S.wells.get(el.dataset.w);const i=+el.dataset.i;const e=(w.extra||[])[i];if(!e)return;if(!await confirmBox(esc(t('Delete this record?'))+` <b>${esc(e.k)}</b>`))return;const ex=[...w.extra];ex.splice(i,1);await save('wells',{...w,extra:ex});rerender();},
+ sort:el=>{const s=TS(el.dataset.ctx);if(s.sort===el.dataset.k)s.dir=-s.dir;else{s.sort=el.dataset.k;s.dir=1;}s.page=0;redraw(el.dataset.ctx);},
+ page:el=>{TS(el.dataset.ctx).page=+el.dataset.p;redraw(el.dataset.ctx);},
+ 'tree-toggle':el=>{const id=el.dataset.id;TREE.open.has(id)?TREE.open.delete(id):TREE.open.add(id);saveTree();renderTree();},
+ 'tree-more':el=>{TREE.lim[el.dataset.id]=(TREE.lim[el.dataset.id]||200)+500;renderTree();},
+ 'tree-expand':()=>{for(const c of S.companies.keys())TREE.open.add(c);for(const f of S.fields.keys())TREE.open.add(f);saveTree();renderTree();},
+ 'tree-collapse':()=>{TREE.open.clear();saveTree();renderTree();},
+ 'wf-reset':()=>{WF={...WF0};TS('wells').page=0;go('#/wells');},'nf-reset':()=>{NF={...NF0};go('#/npt');},'pf-reset':()=>{PF={...PF0};go('#/problems');},
+ cols:()=>colChooser(),
+ 'export-wells':()=>exportWellsCSV(route().parts[0]==='wells'?filterWells(WF):[...S.wells.values()]),
+ 'export-npt':()=>exportNPT(route().parts[0]==='npt'?filteredNPT():[...S.npt.values()]),
+ 'export-prob':()=>exportProblems(route().parts[0]==='problems'?filteredProblems():[...S.problems.values()]),
+ 'import-csv':()=>importCSVFlow(),'csv-template':()=>csvTemplate(),backup:()=>backupFlow(),restore:()=>restoreFlow(),
+ demo:()=>formModal({title:esc(t('Generate Demo Data')),fields:[{k:'n',label:'Number of wells',type:'number',req:true,span:3}],data:{n:300},saveLabel:'Generate',onSave:async v=>{const n=Math.min(20000,Math.max(1,Math.round(v.n)));toast(t('Generating…'));await new Promise(r=>setTimeout(r,40));await genDemo(n);toast(t('Demo data created')+' ('+fmt(n)+')');go('#/home');}}),
+ 'clear-demo':()=>removeDemo(),
+ wipe:async()=>{if(!await confirmBox(esc(t('Delete ALL companies, fields, wells, NPT, problems and images? Settings and lists are kept.')),{typeWord:'DELETE'}))return;await applyOps([...MEM,'files'].map(k=>({store:k,clear:true})));toast(t('All data deleted'));go('#/home');},
+ persist:async()=>{let ok=false;try{ok=await navigator.storage.persist();}catch(e){}toast(ok?t('Persistent storage enabled'):t('The browser did not grant persistent storage'),ok?'':'err');storageInfo();},
+ 'add-def':el=>editDef(null,el.dataset.e),'edit-def':el=>editDef(el.dataset.id),
+ 'del-def':async el=>{if(!await confirmBox(esc(t('Delete this custom field? Values already entered stay stored but are hidden.'))))return;META.defs=META.defs.filter(d=>d.id!==el.dataset.id);await saveMeta();IX=null;rerender();},
+ 'save-list':async()=>{const k=$('#lsel').value;META.lists[k]=[...new Set($('#ltext').value.split('\n').map(x=>x.trim()).filter(Boolean))];await saveMeta();toast(t('List saved'));},
+ 'reset-list':async()=>{const k=$('#lsel').value;META.lists[k]=[...DEF_LISTS[k]];$('#ltext').value=META.lists[k].join('\n');await saveMeta();toast(t('List saved'));},
+ print:()=>{const {parts}=route();if(parts[0]==='well')go('#/report/'+parts[1]);else window.print();},
+ 'do-print':()=>window.print(),
+ 'search-go':()=>go('#/search?q='+encodeURIComponent(($('#sq')||{value:''}).value.trim())),
+ 'schem-dl':el=>{const svg=$('#schem svg');if(!svg)return;const w=S.wells.get(el.dataset.w);dlBlob(new Blob([svg.outerHTML],{type:'image/svg+xml'}),safeName((w?.name||'well')+'_schematic')+'.svg');},
+ 'schem-save':async el=>{const svg=$('#schem svg');if(!svg)return;const w=S.wells.get(el.dataset.w);const cat=LST('attCategory').find(c=>/schem/i.test(c))||'Other';
+  await uploadFiles(w.id,[new File([svg.outerHTML],safeName(w.name+'_schematic_'+today())+'.svg',{type:'image/svg+xml'})],cat);toast(t('Schematic saved to images'));},
+ lang:()=>setSetting('lang',META.settings.lang==='ar'?'en':'ar'),
+ theme:()=>setSetting('theme',META.settings.theme==='dark'?'light':'dark'),
+ 'nav-toggle':()=>$('.main').classList.toggle('navhidden')
+};
+const CHG={
+ psize:el=>{const s=TS(el.dataset.ctx);s.size=+el.value;s.page=0;redraw(el.dataset.ctx);},
+ set:el=>setSetting(el.dataset.k,el.value),
+ extra:async el=>{const w=S.wells.get(el.dataset.w);if(!w)return;const ex=(w.extra||[]).map(e=>({...e}));const i=+el.dataset.i;if(!ex[i])return;ex[i][el.dataset.p]=el.value;await save('wells',{...w,extra:ex});toast(t('Saved'));}
+};
+async function setSetting(k,v){META.settings[k]=v;await saveMeta();applyChrome();rerender();}
+function applyChrome(){LANG=META.settings.lang==='ar'?'ar':'en';const de=document.documentElement;de.lang=LANG;de.dir=LANG==='ar'?'rtl':'ltr';de.dataset.theme=META.settings.theme==='light'?'light':'dark';
+ $$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$$('[data-tph]').forEach(e=>e.placeholder=t(e.dataset.tph));$$('[data-ttip]').forEach(e=>e.dataset.tip=t(e.dataset.ttip));
+ $('#langlbl').textContent=LANG==='ar'?'EN':'ع';updateStatus();}
+const updateStatus=DEBOUNCE(async()=>{$('#sb-c').innerHTML=`${esc(t('Companies'))}: <bdi>${fmt(S.companies.size)}</bdi> &nbsp;·&nbsp; ${esc(t('Fields'))}: <bdi>${fmt(S.fields.size)}</bdi> &nbsp;·&nbsp; ${esc(t('Wells'))}: <bdi>${fmt(S.wells.size)}</bdi>`;
+ try{const e=await navigator.storage.estimate();$('#sb-s').innerHTML=`${esc(t('Storage'))}: <bdi>${fmtBytes(e.usage)}</bdi>`;}catch(e){}},250);
+let askedPersist=false;
+function touched(){$('#sb-t').innerHTML=esc(t('Saved'))+' <bdi>'+new Date().toLocaleTimeString()+'</bdi>';updateStatus();if(!askedPersist){askedPersist=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}}}
+
+/* ---------------- events ---------------- */
+function bindEvents(){
+ document.addEventListener('click',e=>{if(!e.target.closest('.gs'))hideGS();const el=e.target.closest('[data-act]');if(!el)return;const fn=ACT[el.dataset.act];if(!fn)return;
+  if(el.dataset.act==='go'&&e.target.closest('a[href]')&&(e.ctrlKey||e.metaKey||e.shiftKey))return;e.preventDefault();e.stopPropagation();fn(el,e);});
+ document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el,e);});
+ window.addEventListener('hashchange',()=>render());
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(ESC.length){e.preventDefault();ESC[ESC.length-1]();}else{hideGS();if(document.activeElement===$('#gs'))$('#gs').blur();}return;}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#gs').focus();$('#gs').select();}});
+ document.addEventListener('paste',e=>{if(VIEW.onPaste&&!ESC.length)VIEW.onPaste(e);});
+ window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
+ const tip=$('#tip');
+ document.addEventListener('mouseover',e=>{const el=e.target.closest('[data-tip]');if(!el||!el.dataset.tip){tip.style.display='none';return;}tip.textContent=el.dataset.tip;tip.style.display='block';});
+ document.addEventListener('mousemove',e=>{if(tip.style.display!=='block')return;tip.style.left=Math.max(4,Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8))+'px';tip.style.top=Math.min(e.clientY+16,innerHeight-tip.offsetHeight-8)+'px';});
+ document.addEventListener('mousedown',()=>tip.style.display='none');
+ const gs=$('#gs');gs.addEventListener('input',DEBOUNCE(gsRun,120));gs.addEventListener('focus',()=>{if(gs.value.trim())gsRun();});
+ gs.addEventListener('keydown',e=>{const items=$$('#gres .gr');if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!items.length)return;e.preventDefault();GSI=(GSI+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items.forEach((x,i)=>x.classList.toggle('act',i===GSI));items[GSI].scrollIntoView({block:'nearest'});}
+  else if(e.key==='Enter'){e.preventDefault();if(GSI>=0&&items[GSI])location.hash=items[GSI].getAttribute('href');else if(gs.value.trim())go('#/search?q='+encodeURIComponent(gs.value.trim()));hideGS();}});
+ $('#tf').addEventListener('input',DEBOUNCE(e=>{TREE.filter=e.target.value;renderTree();},150));
+ const sp=$('#split');let drag=false;
+ sp.addEventListener('pointerdown',e=>{drag=true;sp.setPointerCapture(e.pointerId);sp.classList.add('drag');});
+ sp.addEventListener('pointermove',e=>{if(!drag)return;const w=Math.max(200,Math.min(640,document.dir==='rtl'?innerWidth-e.clientX:e.clientX));document.documentElement.style.setProperty('--navw',w+'px');});
+ sp.addEventListener('pointerup',()=>{drag=false;sp.classList.remove('drag');try{localStorage.setItem('wdm.navw',getComputedStyle(document.documentElement).getPropertyValue('--navw'));}catch(e){}});
+ try{const nw=localStorage.getItem('wdm.navw');if(nw)document.documentElement.style.setProperty('--navw',nw.trim());}catch(e){}
+ if(innerWidth<760)$('.main').classList.add('navhidden');
+}
+async function init(){
+ try{await loadAll();}catch(e){console.error(e);$('#view').innerHTML=`<div class="empty"><b>${esc(t('Unable to open the local database'))}</b><br>${esc(e&&e.message||e)}<br><br>Use Chrome, Edge or Firefox (not a private window).</div>`;bindEvents();return;}
+ applyChrome();bindEvents();render();$('#sb-t').textContent=t('Ready');
+}
+init();
+</script>
+</body>
+</html>
