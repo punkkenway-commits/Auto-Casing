@@ -1,0 +1,79 @@
+{
+  "name": "well-data-manager",
+  "productName": "Well Data Manager",
+  "version": "2.0.0",
+  "description": "Well Data Manager - offline desktop database for oil companies, fields and wells",
+  "main": "main.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "author": {
+    "name": "Well Data Manager"
+  },
+  "scripts": {
+    "sync": "node scripts/sync.js",
+    "start": "node scripts/sync.js && electron .",
+    "icons": "node scripts/make-icons.js",
+    "dist": "node scripts/sync.js && electron-builder --win nsis --x64",
+    "dist:dir": "node scripts/sync.js && electron-builder --win dir --x64"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.welldatamanager.desktop",
+    "productName": "Well Data Manager",
+    "copyright": "Well Data Manager",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "store.js",
+      "renderer/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "compression": "maximum",
+    "publish": null,
+    "electronLanguages": [
+      "en-US",
+      "ar"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "WellDataManager-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Well Data Manager",
+      "uninstallDisplayName": "Well Data Manager",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "multiLanguageInstaller": true,
+      "installerLanguages": [
+        "en_US",
+        "ar_SA"
+      ],
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    }
+  }
+}

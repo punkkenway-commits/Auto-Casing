@@ -3,44 +3,57 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; connect-src data: blob:; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Well Data Manager</title>
 <style>
 *{box-sizing:border-box}
-:root{--navw:290px}
+:root{--navw:280px;--railw:66px;--wco:0px;--wcol:0px}
 :root,[data-theme=dark]{color-scheme:dark;
- --bg:#14181d;--bar:#0e1216;--bar-tx:#c3ccd6;--panel:#1a1f25;--panel2:#1f252c;--card:#1b2128;--card2:#222930;--line:#2f3943;--line2:#262e36;
- --tx:#d9e0e7;--tx2:#9aa7b4;--tx3:#6f7b89;--acc:#338ced;--acc-bg:rgba(51,140,237,.16);--sel:#1d466d;--hover:rgba(255,255,255,.045);
- --inp:#11161b;--inp-b:#35404b;--bar-c:#338ced;--shadow:0 12px 40px rgba(0,0,0,.55);--thumb:#0d1115}
+ --bg:#13171c;--tb:#0a0d11;--tb-tx:#c5ced8;--rail:#0f1318;--panel:#161b21;--panel2:#1b2128;--card:#1a2027;--card2:#20272f;--line:#2b343e;--line2:#232a33;
+ --tx:#dce3ea;--tx2:#9aa6b3;--tx3:#6c7886;--acc:#3a8fe8;--acc-bg:rgba(58,143,232,.15);--sel:#1b4068;--hover:rgba(255,255,255,.045);
+ --inp:#0f1318;--inp-b:#36414c;--bar-c:#3a8fe8;--shadow:0 14px 44px rgba(0,0,0,.6);--thumb:#0d1115;--tab:#0f1318;--sb:#0a0d11;--sb-tx:#8c99a8;--zebra:rgba(255,255,255,.017)}
 [data-theme=light]{color-scheme:light;
- --bg:#eef1f4;--bar:#18222d;--bar-tx:#c9d3dd;--panel:#f8fafb;--panel2:#e8edf2;--card:#ffffff;--card2:#f3f6f9;--line:#d3dae1;--line2:#e4e9ee;
- --tx:#1b2430;--tx2:#566373;--tx3:#8793a1;--acc:#1f6fd1;--acc-bg:rgba(31,111,209,.10);--sel:#d3e5fa;--hover:rgba(0,0,0,.035);
- --inp:#ffffff;--inp-b:#c4cdd7;--bar-c:#257de0;--shadow:0 12px 40px rgba(20,30,45,.18);--thumb:#e9edf1}
+ --bg:#f2f4f7;--tb:#17212c;--tb-tx:#cdd6df;--rail:#e6eaef;--panel:#f9fafb;--panel2:#edf0f4;--card:#ffffff;--card2:#f4f6f9;--line:#d4dae1;--line2:#e5e9ee;
+ --tx:#1b2430;--tx2:#566373;--tx3:#8793a1;--acc:#1f6fd1;--acc-bg:rgba(31,111,209,.10);--sel:#d4e6fb;--hover:rgba(0,0,0,.035);
+ --inp:#ffffff;--inp-b:#c4cdd7;--bar-c:#2b7ddc;--shadow:0 14px 44px rgba(20,30,45,.2);--thumb:#e9edf1;--tab:#e6eaef;--sb:#17212c;--sb-tx:#aab6c3;--zebra:rgba(0,0,0,.02)}
 html,body{height:100%;margin:0}
 body{font:13px/1.45 "Segoe UI",Tahoma,"Noto Sans Arabic",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+*{scrollbar-width:thin;scrollbar-color:rgba(128,140,155,.42) transparent}
+::-webkit-scrollbar{width:11px;height:11px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(128,140,155,.38);border-radius:6px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background-color:rgba(128,140,155,.65)}::-webkit-scrollbar-corner{background:transparent}
 .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
 .muted{color:var(--tx2)}.small{font-size:12px}.sp{flex:1}
 .hint{color:var(--tx2);font-size:12px;margin:8px 12px}
 .empty{padding:26px;text-align:center;color:var(--tx2)}
 .empty.sm{padding:14px}
-#app{display:grid;grid-template-rows:46px auto minmax(0,1fr) 26px;height:100vh}
-/* ---------- menubar ---------- */
-.menubar{display:flex;align-items:center;gap:12px;padding:0 10px;background:var(--bar);color:var(--bar-tx);border-bottom:1px solid #000;min-width:0}
-.brand{display:flex;align-items:center;gap:9px;white-space:nowrap;color:#e8eef4!important;text-decoration:none!important}
-.logo{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#1f6fd1,#13a3b6);display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
-.logo .ic{width:20px;height:20px;color:#fff;stroke-width:2}
-.brand b{font-size:14px;letter-spacing:.3px;display:block}.brand small{display:block;font-size:10.5px;color:#8593a2;margin-top:-1px}
-.menu{display:flex;gap:2px}
-.menu a{color:var(--bar-tx);padding:6px 10px;border-radius:6px;display:flex;gap:6px;align-items:center;white-space:nowrap}
-.menu a:hover{background:rgba(255,255,255,.07);text-decoration:none;color:#fff}
-.menu a.on{background:rgba(51,140,237,.25);color:#fff}
-.gs{position:relative;flex:1;max-width:540px;min-width:160px;margin-inline-start:auto}
-.gs input{width:100%;height:31px;border-radius:7px;border:1px solid #2c3742;background:#080b0e;color:#e6ecf2;padding-inline:32px 62px}
-.gs input:focus{border-color:#338ced;outline:none;box-shadow:0 0 0 2px rgba(51,140,237,.25)}
-.gs>.ic{position:absolute;inset-inline-start:10px;top:8px;color:#7d8a98}
-.gs kbd{position:absolute;inset-inline-end:8px;top:6px;font:10.5px/18px Consolas,monospace;color:#7d8a98;border:1px solid #2f3a45;border-radius:4px;padding:0 5px}
-.gres{position:absolute;top:37px;inset-inline:0;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:9px;box-shadow:var(--shadow);max-height:72vh;overflow:auto;z-index:60;display:none}
+#app{display:grid;grid-template-rows:36px minmax(0,1fr) 24px;height:100vh}
+/* ---------- title bar & menus ---------- */
+.titlebar{display:flex;align-items:center;gap:2px;padding:0 6px;background:var(--tb);color:var(--tb-tx);min-width:0;user-select:none;border-bottom:1px solid #000;position:relative;z-index:30}
+.desktop .titlebar{-webkit-app-region:drag;padding-right:calc(var(--wco) + 8px);padding-left:calc(var(--wcol) + 6px)}
+.desktop .titlebar a,.desktop .titlebar button,.desktop .titlebar input,.desktop .gres,.desktop .mback,.desktop .lb,.desktop #menus,.desktop #splash{-webkit-app-region:no-drag}
+.brand{display:flex;align-items:center;gap:8px;white-space:nowrap;color:#e9eef4!important;text-decoration:none!important;padding-inline:4px 10px;height:30px;border-radius:5px}
+.brand:hover{background:rgba(255,255,255,.06)}
+.logo{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#1f6fd1,#13a3b6);display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);flex:none}
+.logo .ic{width:15px;height:15px;color:#fff;stroke-width:2.2}
+.brand b{font-size:12.5px;font-weight:600;letter-spacing:.2px}
+.menubar{display:flex;align-items:center;gap:1px;margin-inline-end:4px}
+.mm,.tbi{background:none;border:0;color:var(--tb-tx);height:28px;border-radius:5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.mm{padding:0 9px;font-size:12.5px}
+.tbi{min-width:28px;padding:0 6px}
+.mm:hover,.mm.on,.tbi:hover{background:rgba(255,255,255,.1);color:#fff}
+.tbi .ic{width:16px;height:16px}
+[dir=rtl] .tbi.flip .ic{transform:scaleX(-1)}
+.gs{position:relative;flex:1;max-width:560px;min-width:150px;margin-inline:auto}
+.gs input{width:100%;height:26px;min-height:0;border-radius:6px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.06);color:#e6ecf2;padding-inline:30px 58px;font-size:12.5px}
+.gs input::placeholder{color:#8692a0}
+.gs input:focus{border-color:#3a8fe8;background:#05080b;outline:none;box-shadow:0 0 0 2px rgba(58,143,232,.25)}
+.gs>.ic{position:absolute;inset-inline-start:9px;top:5.5px;color:#8692a0;width:15px;height:15px}
+.gs kbd{position:absolute;inset-inline-end:6px;top:4px;font:10px/16px Consolas,monospace;color:#8692a0;border:1px solid rgba(255,255,255,.14);border-radius:4px;padding:0 5px}
+.tbr{display:flex;align-items:center;gap:2px;margin-inline-start:6px}
+.gres{position:absolute;top:31px;inset-inline:0;min-width:380px;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);max-height:72vh;overflow:auto;z-index:60;display:none;user-select:text}
 .gsec{padding:5px 0;border-bottom:1px solid var(--line2)}
 .gsec h4{margin:0;padding:4px 12px;font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--tx3);font-weight:600}
 .gr{display:flex;align-items:center;gap:10px;padding:6px 12px;cursor:pointer;color:var(--tx)!important;text-decoration:none!important}
@@ -48,30 +61,55 @@ a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
 .gr .g1{font-weight:500}.gr .g2{font-size:11.5px;color:var(--tx2)}
 .gall{justify-content:center;font-weight:600;color:var(--acc)!important;padding:9px}
 .gempty{padding:14px;color:var(--tx2);text-align:center}
-.mbtn{background:none;border:1px solid transparent;color:var(--bar-tx);height:31px;min-width:31px;padding:0 7px;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:5px}
-.mbtn:hover{background:rgba(255,255,255,.08)}
-/* ---------- toolbar ---------- */
-.toolbar{display:flex;gap:2px;align-items:center;padding:4px 10px;background:var(--panel2);border-bottom:1px solid var(--line);flex-wrap:wrap}
-.tb{display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid transparent;border-radius:5px;background:none;cursor:pointer;color:var(--tx);white-space:nowrap}
-.tb:hover{background:var(--hover);border-color:var(--line)}.tb .ic{color:var(--acc)}
-.tsep{width:1px;height:20px;background:var(--line);margin:0 6px}
+#menus .mdrop{position:fixed;z-index:150;min-width:236px;max-width:390px;background:var(--card);border:1px solid var(--line);border-radius:7px;box-shadow:var(--shadow);padding:4px;color:var(--tx);animation:pop .09s ease-out}
+.mi{display:flex;align-items:center;gap:9px;height:28px;padding-inline:8px 12px;border-radius:4px;cursor:default;white-space:nowrap;font-size:12.5px}
+.mi>.ic,.mi>.mck{width:16px;height:16px;flex:none;color:var(--tx2)}
+.mi .ml{flex:1}
+.mi .mk{color:var(--tx3);font-size:11.5px;margin-inline-start:26px;direction:ltr;unicode-bidi:isolate}
+.mi.act:not(.dis){background:var(--acc);color:#fff}.mi.act:not(.dis)>.ic,.mi.act:not(.dis) .mk,.mi.act:not(.dis)>.mck{color:#fff}
+.mi.dis{opacity:.42}
+.msep{height:1px;background:var(--line2);margin:4px 6px}
 /* ---------- layout ---------- */
-.main{display:grid;grid-template-columns:var(--navw) 5px minmax(0,1fr);min-height:0}
-.main.navhidden{grid-template-columns:0 0 minmax(0,1fr)}.main.navhidden .nav,.main.navhidden .splitter{display:none}
-.nav{display:flex;flex-direction:column;min-height:0;background:var(--panel);min-width:0}
-.ptitle{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--tx2);border-bottom:1px solid var(--line2);font-weight:600}
-.tfilter{padding:8px}.tfilter input{width:100%}
+.main{display:grid;grid-template-columns:var(--railw) var(--navw) 4px minmax(0,1fr);min-height:0}
+.main.navhidden{grid-template-columns:var(--railw) 0 0 minmax(0,1fr)}.main.navhidden .nav,.main.navhidden .splitter{display:none}
+.rail{display:flex;flex-direction:column;gap:2px;padding:6px 0;background:var(--rail);border-inline-end:1px solid var(--line);min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.ra{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 8px;color:var(--tx2);text-decoration:none!important;font-size:10.5px;line-height:1.2;border-inline-start:2px solid transparent;cursor:pointer;flex:none}
+.ra .ic{width:21px;height:21px;stroke-width:1.6}
+.ra span{max-width:100%;overflow:hidden;text-align:center;overflow-wrap:anywhere;padding:0 3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ra:hover{color:var(--tx);background:var(--hover)}
+.ra.on{color:var(--acc);border-inline-start-color:var(--acc);background:var(--acc-bg)}
+.rbadge{position:absolute;top:5px;inset-inline-end:9px;min-width:17px;height:16px;border-radius:8px;background:var(--acc);color:#fff;font:600 10px/16px "Segoe UI",Tahoma,sans-serif;text-align:center;padding:0 4px;font-style:normal;display:none}
+.rbadge.show{display:block}
+.nav{display:flex;flex-direction:column;min-height:0;background:var(--panel);min-width:0;overflow:hidden}
+.ptitle{display:flex;align-items:center;gap:2px;height:35px;flex:none;padding-inline:12px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--tx2);border-bottom:1px solid var(--line);font-weight:600;background:var(--tab)}
+.tfilter{padding:8px;flex:none}.tfilter input{width:100%}
 #tree{flex:1;overflow:auto;padding:2px 0 14px}
-.splitter{cursor:col-resize;background:var(--line2);border-inline:1px solid var(--line)}
+.splitter{cursor:col-resize;background:var(--line2);border-inline-start:1px solid var(--line)}
 .splitter:hover,.splitter.drag{background:var(--acc)}
-.workspace{overflow:auto;min-width:0;position:relative}
-.crumbs{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;padding:7px 18px;background:var(--bg);border-bottom:1px solid var(--line2);font-size:12px;color:var(--tx2);white-space:nowrap;overflow:hidden}
+.workspace{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+.doctabs{display:flex;align-items:stretch;height:35px;flex:none;background:var(--tab);border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.doctabs::-webkit-scrollbar{display:none}
+.dt{display:flex;align-items:center;gap:7px;padding-inline:12px 6px;min-width:0;max-width:220px;flex:none;border-inline-end:1px solid var(--line2);color:var(--tx2);cursor:pointer;white-space:nowrap;position:relative;font-size:12.5px;user-select:none}
+.dt:hover{color:var(--tx);background:var(--hover)}
+.dt.on{background:var(--bg);color:var(--tx);box-shadow:inset 0 2px 0 var(--acc)}
+.dt.on::after{content:"";position:absolute;inset-inline:0;bottom:-1px;height:1px;background:var(--bg)}
+.dt>.ic{width:15px;height:15px}
+.dtl{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;unicode-bidi:plaintext}
+[dir=rtl] .dtl{text-align:right}
+.dtx{width:20px;height:20px;border:0;border-radius:4px;background:none;color:var(--tx3);display:grid;place-items:center;padding:0;cursor:pointer;visibility:hidden;flex:none}
+.dt:hover .dtx,.dt.on .dtx{visibility:visible}
+.dtx:hover{background:var(--hover);color:var(--tx)}
+.dtx .ic{width:12px;height:12px}
+.wsbody{flex:1;overflow:auto;min-height:0;position:relative}
+.crumbs{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;height:30px;padding:0 20px;background:var(--bg);border-bottom:1px solid var(--line2);font-size:12px;color:var(--tx2);white-space:nowrap;overflow:hidden}
 .crumbs a{color:var(--tx2)}.crumbs a:hover{color:var(--acc)}.crumbs .cur{color:var(--tx);font-weight:600}
+.crumbs .sep{color:var(--tx3)}
 [dir=rtl] .crumbs .sep,[dir=rtl] .pager .ibtn{transform:scaleX(-1)}
-.tile .tv,.tile .ts,dl.pg dd,.grid td,.hv,.cnt,.vhead .sub span,.an,.ac,.badge,.tl,.crumbs a,.crumbs .cur,.vhead h1,.g1,.g2,.lnk,.hl span,.toast,.tc{unicode-bidi:plaintext}
+.tile .tv,.tile .ts,dl.pg dd,.grid td,.hv,.cnt,.vhead .sub span,.an,.ac,.badge,.tl,.crumbs a,.crumbs .cur,.vhead h1,.g1,.g2,.lnk,.hl span,.toast span,.tc,.sact b,.sact small,.code,bdi{unicode-bidi:plaintext}
 [dir=rtl] .tl,[dir=rtl] .vhead h1{text-align:right}
 [dir=rtl] .tile .tv,[dir=rtl] .tile .ts,[dir=rtl] dl.pg dd,[dir=rtl] .grid td{text-align:right}[dir=rtl] .grid td.num{text-align:left}
-#view{padding:16px 18px 48px}
+#view{padding:16px 20px 48px}
 /* ---------- tree ---------- */
 .tn{display:flex;align-items:center;gap:5px;height:26px;padding-inline-end:8px;cursor:pointer;white-space:nowrap;border-inline-start:2px solid transparent;user-select:none}
 .tn:hover{background:var(--hover)}.tn.sel{background:var(--sel);border-inline-start-color:var(--acc)}
@@ -102,14 +140,14 @@ a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
 .st-pa i,.sdot.st-pa,.sev-crit i{background:#dc3c3d}
 /* ---------- view pieces ---------- */
 .vhead{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
-.vicon{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;background:var(--acc-bg);color:var(--acc);flex:none}
-.vicon .ic{width:25px;height:25px}
+.vicon{width:42px;height:42px;border-radius:9px;display:grid;place-items:center;background:var(--acc-bg);color:var(--acc);flex:none}
+.vicon .ic{width:23px;height:23px}
 .vtitle{min-width:0}
-.vhead h1{margin:0;font-size:20px;font-weight:600;line-height:1.25}
+.vhead h1{margin:0;font-size:19px;font-weight:600;line-height:1.25}
 .vhead .sub{color:var(--tx2);font-size:12.5px;margin-top:3px;display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .vhead .sub .dot{color:var(--tx3)}
 .vact{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--inp-b);background:var(--card2);cursor:pointer;white-space:nowrap;color:var(--tx)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--inp-b);background:var(--card2);cursor:pointer;white-space:nowrap;color:var(--tx);text-decoration:none!important}
 .btn:hover{border-color:var(--acc)}.btn:disabled{opacity:.55;cursor:default}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.pri:hover{filter:brightness(1.1)}
 .btn.danger{color:#fff;background:#c4383b;border-color:#c4383b}
@@ -118,21 +156,28 @@ a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
 .ibtn{width:27px;height:27px;display:inline-grid;place-items:center;border-radius:5px;border:1px solid transparent;background:none;cursor:pointer;color:var(--tx2);padding:0}
 .ibtn:hover{background:var(--hover);border-color:var(--line);color:var(--tx)}.ibtn.del:hover{color:#e5484d}
 .ibtn:disabled{opacity:.35;cursor:default}
-.rbtns{display:inline-flex;gap:2px;white-space:nowrap}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:14px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;border-top:2px solid var(--acc);min-width:0}
-.tile .tl{font-size:11.5px;color:var(--tx2)}
-.tile .tv{font-size:21px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbtns{display:inline-flex;gap:2px;white-space:nowrap;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(var(--tw,6),minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-top:2px solid var(--acc);border-radius:8px;overflow:hidden;margin-bottom:14px}
+.tile{background:var(--card);padding:10px 14px 11px;min-width:0}.tile:last-child{grid-column:span var(--lw,1)}
+@media(max-width:1200px){.tiles{grid-template-columns:repeat(var(--tn,3),minmax(0,1fr))}.tile:last-child{grid-column:span var(--ln,1)}}
+.tile .tl{font-size:11.5px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .tv{font-size:20px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .ts{font-size:11px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .tv.m{font-size:18px}.tile .tv.s{font-size:15px;padding-top:3px}
+.tile .tv.m{font-size:17px;padding-top:2px}.tile .tv.s{font-size:15px;padding-top:4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:14px;min-width:0}
-.card>h3,.chead{margin:0;padding:8px 12px;min-height:40px;font-size:12px;font-weight:600;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.5px;color:var(--tx2);flex-wrap:wrap}
+.card>h3,.chead{margin:0;padding:8px 12px;min-height:40px;font-size:11.5px;font-weight:600;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.6px;color:var(--tx2);flex-wrap:wrap}
 .card>h3 .ic,.chead .ic{color:var(--acc)}
 .chead .btn .ic{color:inherit}
+.chead input,.chead select{text-transform:none;letter-spacing:0;font-weight:400}
 .cbody{padding:12px}
 .cnt{font-size:10.5px;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:0 6px;color:var(--tx2);font-weight:500;letter-spacing:0;text-transform:none}
 .cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
 .cols-ov{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:0 14px;align-items:start}
+.cols-cas{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(340px,1fr);gap:0 14px;align-items:start}
+@media(max-width:1500px){.cols-cas{grid-template-columns:minmax(0,1fr)}.cols-cas>.card:nth-child(2){width:min(100%,640px)}}
+.doctabs.fs,.doctabs.fe{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--fs,0px),#000 calc(100% - var(--fe,0px)),transparent 100%)}
+[dir=rtl] .doctabs.fs,[dir=rtl] .doctabs.fe{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 var(--fs,0px),#000 calc(100% - var(--fe,0px)),transparent 100%)}
+.doctabs.fs{--fs:28px}.doctabs.fe{--fe:28px}
 @media(max-width:1150px){.cols2,.cols-ov{grid-template-columns:minmax(0,1fr)}}
 .pgsec{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--acc);font-weight:600;padding:10px 12px 4px}
 dl.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));margin:0}
@@ -146,6 +191,7 @@ table.grid{width:100%;border-collapse:collapse;font-size:12.5px}
 .grid.static th{cursor:default}
 .grid th:hover{color:var(--tx)}.grid th.sorted{color:var(--acc)}
 .grid td{padding:6px 10px;border-bottom:1px solid var(--line2);vertical-align:top;white-space:nowrap}
+.grid tbody tr:nth-child(even){background:var(--zebra)}
 .grid tbody tr:hover{background:var(--hover)}.grid tr[data-act]{cursor:pointer}
 .grid .num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
 .grid td.wrap{white-space:pre-wrap;min-width:200px;max-width:420px;word-break:break-word}
@@ -175,11 +221,13 @@ input[type=checkbox]{min-height:0;width:15px;height:15px;accent-color:var(--acc)
 .fi{display:flex;align-items:center;gap:6px}
 .fi>input,.fi>select,.fi>textarea{flex:1;width:100%;min-width:0}
 .fld small{color:var(--tx3);font-size:11px}
-.unit{font-size:11px;color:var(--tx3);white-space:nowrap}
+.fld small.ferr{color:#f0595c}
+.unit{font-size:11px;color:var(--tx3);white-space:nowrap;min-width:16px}
 .fsect{grid-column:1/-1;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--acc);border-bottom:1px solid var(--line2);padding:8px 0 3px;font-weight:600}
 .chk{display:flex;align-items:center;gap:7px;cursor:pointer;min-height:30px}
 .invalid{border-color:#e5484d!important;box-shadow:0 0 0 2px rgba(229,72,77,.2)!important}
-@media(max-width:760px){.fgrid,.modal:not(.wide) .fgrid{grid-template-columns:minmax(0,1fr)!important}.fld.s2,.fld.s3{grid-column:1/-1}.menu span,.tb span{display:none}.brand small{display:none}}
+.wlist{margin:4px 0 10px;padding-inline-start:20px;line-height:1.7}
+@media(max-width:760px){.fgrid,.modal:not(.wide) .fgrid{grid-template-columns:minmax(0,1fr)!important}.fld.s2,.fld.s3{grid-column:1/-1}.brand b,.menubar{display:none}}
 /* modal */
 #modals .mback{position:fixed;inset:0;background:rgba(5,8,12,.62);display:grid;place-items:center;z-index:100;padding:18px}
 .modal{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);width:min(580px,100%);max-height:calc(100vh - 36px);display:flex;flex-direction:column;animation:pop .14s ease-out}
@@ -190,16 +238,25 @@ input[type=checkbox]{min-height:0;width:15px;height:15px;accent-color:var(--acc)
 .mfoot{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);background:var(--card2);border-radius:0 0 10px 10px}
 .cmsg{line-height:1.6;margin:0 0 6px}
 .colgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px 12px}
+.choice{display:flex;flex-direction:column;gap:8px}
 /* toast & tooltip */
-#toasts{position:fixed;bottom:38px;inset-inline-end:16px;display:flex;flex-direction:column;gap:6px;z-index:300}
-.toast{background:var(--card);border:1px solid var(--line);border-inline-start:3px solid #0aac23;padding:9px 14px;border-radius:6px;box-shadow:var(--shadow);max-width:400px;animation:pop .16s}
-.toast.err{border-inline-start-color:#e5484d}
+#toasts{position:fixed;bottom:36px;inset-inline-end:16px;display:flex;flex-direction:column;gap:6px;z-index:300}
+.toast{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-inline-start:3px solid #0aac23;padding:9px 12px 9px 14px;border-radius:6px;box-shadow:var(--shadow);max-width:460px;animation:pop .16s}
+.toast span{word-break:break-word}
+.toast.err{border-inline-start-color:#e5484d}.toast.warn{border-inline-start-color:#fbb315}
+.tact{background:none;border:1px solid var(--line);border-radius:5px;color:var(--acc);padding:3px 10px;cursor:pointer;font-weight:600;white-space:nowrap}
+.tact:hover{border-color:var(--acc)}
 #tip{position:fixed;pointer-events:none;background:#0a0d11;color:#e8edf2;font-size:12px;padding:5px 8px;border-radius:5px;z-index:400;display:none;max-width:340px;border:1px solid #2c3742;white-space:pre-wrap}
 /* status bar */
-.statusbar{display:flex;align-items:center;gap:16px;padding:0 12px;background:var(--bar);color:#8f9cab;font-size:11.5px;border-top:1px solid #000;white-space:nowrap;overflow:hidden}
-.statusbar .ok{color:#3fcf55}
-/* tabs */
-.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.statusbar{display:flex;align-items:stretch;padding:0 4px;background:var(--sb);color:var(--sb-tx);font-size:11.5px;white-space:nowrap;overflow:hidden;border-top:1px solid #000;user-select:none}
+.sbi{display:flex;align-items:center;gap:5px;padding:0 8px;min-width:0}
+.sbi .ic{width:13px;height:13px;flex:none}
+.sbi.click{cursor:pointer}.sbi.click:hover{background:rgba(255,255,255,.08);color:#fff}
+.sbi bdi{overflow:hidden;text-overflow:ellipsis}
+#sb-db{max-width:44%}
+.sb-ok{color:#3fcf55}.sb-warn{color:#fbb315}
+/* tabs inside pages */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto;overflow-y:hidden}
 .tab{padding:8px 14px;color:var(--tx2);border-bottom:2px solid transparent;white-space:nowrap;display:flex;gap:7px;align-items:center;margin-bottom:-1px}
 .tab:hover{color:var(--tx);text-decoration:none;background:var(--hover)}
 .tab.on{color:var(--tx);border-bottom-color:var(--acc);font-weight:600}
@@ -211,7 +268,7 @@ a.hrow:hover{background:var(--hover)}a.hrow:hover .hl{color:var(--tx)}
 .htrack{display:flex;align-items:center;gap:6px;min-width:0}
 .hfill{height:14px;background:var(--bar-c);border-start-end-radius:4px;border-end-end-radius:4px;flex:none;min-width:2px}
 .hv{font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--tx);white-space:nowrap}
-.vbar{display:flex;align-items:flex-end;gap:2px;padding:12px 12px 8px;overflow-x:auto;direction:ltr}
+.vbar{display:flex;align-items:flex-end;gap:2px;padding:12px 12px 8px;overflow-x:auto;overflow-y:hidden;direction:ltr}
 .vcol{flex:1 1 0;min-width:22px;display:flex;flex-direction:column;align-items:center}
 .vplot{height:var(--h);width:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--line);padding-top:18px}
 .vfill{width:min(24px,72%);background:var(--bar-c);border-radius:4px 4px 0 0;position:relative;min-height:2px}
@@ -220,7 +277,7 @@ a.hrow:hover{background:var(--hover)}a.hrow:hover .hl{color:var(--tx)}
 .vcol:hover .vfill,.hrow:hover .hfill{filter:brightness(1.15)}
 /* attachments */
 .attbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.attgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;padding:12px}
+.attgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;padding:12px}
 .att{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card2);display:flex;flex-direction:column;min-width:0}
 .athumb{height:150px;display:grid;place-items:center;background:var(--thumb);cursor:zoom-in;overflow:hidden;position:relative}
 .athumb img{width:100%;height:100%;object-fit:cover}
@@ -239,8 +296,9 @@ a.hrow:hover{background:var(--hover)}a.hrow:hover .hl{color:var(--tx)}
 .mini-thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px}
 .mini-thumbs .athumb{height:84px;border-radius:6px}
 /* lightbox */
-.lb{position:fixed;inset:0;background:rgba(4,6,9,.95);z-index:200;display:flex;flex-direction:column;color:#dde4eb}
+.lb{position:fixed;inset:0;background:rgba(4,6,9,.96);z-index:200;display:flex;flex-direction:column;color:#dde4eb}
 .lbtop{display:flex;align-items:center;gap:4px;padding:8px 12px;background:rgba(0,0,0,.45)}
+.desktop .lbtop{padding-right:calc(var(--wco) + 12px);padding-left:calc(var(--wcol) + 12px);min-height:44px}
 .lbt{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lbz{font:12px Consolas,monospace;color:#9aa7b4;margin:0 8px}
 .lbtop button{background:none;border:1px solid transparent;color:#dde4eb;height:32px;min-width:32px;border-radius:6px;cursor:pointer;display:grid;place-items:center;font-weight:600}
@@ -254,17 +312,31 @@ a.hrow:hover{background:var(--hover)}a.hrow:hover .hl{color:var(--tx)}
 /* schematic */
 .schem-wrap{padding:10px;background:#fbfcfd;border-radius:0 0 8px 8px}
 .schem{width:100%;height:auto;max-width:460px;display:block;margin:0 auto}
-/* welcome */
-.welcome{max-width:780px;margin:30px auto;text-align:center}
-.welcome .big{width:84px;height:84px;margin:0 auto 14px;border-radius:18px;background:linear-gradient(135deg,#1f6fd1,#13a3b6);display:grid;place-items:center}
-.welcome .big .ic{width:50px;height:50px;color:#fff;stroke-width:1.6}
-.welcome h1{margin:0 0 8px;font-size:24px}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0;text-align:start}
-.steps div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
-.steps b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;margin-inline-end:8px}
-.wl-act{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-@media(max-width:700px){.steps{grid-template-columns:1fr}}
+/* start page */
+.start{max-width:1020px;margin:18px auto}
+.start-hero{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.start-hero .logo{width:60px;height:60px;border-radius:14px}.start-hero .logo .ic{width:38px;height:38px;stroke-width:1.7}
+.start-hero h1{margin:0 0 3px;font-size:22px;font-weight:600}
+.start-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 14px;align-items:start}
+@media(max-width:900px){.start-grid{grid-template-columns:minmax(0,1fr)}}
+.sacts{display:flex;flex-direction:column;gap:8px}
+.sact{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid var(--line);border-radius:8px;background:var(--card2);cursor:pointer;color:var(--tx);text-align:start;width:100%;font:inherit}
+.sact:hover{border-color:var(--acc);background:var(--acc-bg)}
+.sact .si{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:var(--acc-bg);color:var(--acc);flex:none}
+.sact .si .ic{width:19px;height:19px}
+.sact b{display:block;font-weight:600}.sact small{display:block;color:var(--tx2);font-size:12px;margin-top:1px}
+.osteps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px}
+.osteps li{display:flex;align-items:center;gap:10px}
+.onum{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--acc-bg);color:var(--acc);font-weight:700;font-size:12px;flex:none}
+[dir=rtl] .flipx{transform:scaleX(-1)}
+.pathbox{font-family:Consolas,"Courier New",monospace;font-size:12px;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:7px 9px;word-break:break-all;direction:ltr;text-align:left;margin:6px 0 10px}
 /* settings */
+.setwrap{display:grid;grid-template-columns:210px minmax(0,1fr);gap:16px;align-items:start}
+.snav{position:sticky;top:44px;display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px}
+.snav a{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:5px;color:var(--tx2)}
+.snav a:hover{background:var(--hover);color:var(--tx);text-decoration:none}
+.snav a.on{background:var(--acc-bg);color:var(--acc);font-weight:600}
+@media(max-width:1100px){.setwrap{grid-template-columns:minmax(0,1fr)}.snav{position:static;flex-direction:row;flex-wrap:wrap}}
 .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .sgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tx2)}
 .btncol{display:flex;flex-direction:column;gap:8px}
@@ -272,26 +344,41 @@ a.hrow:hover{background:var(--hover)}a.hrow:hover .hl{color:var(--tx)}
 .lsel-row{display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
 .mono{font-family:Consolas,"Courier New",monospace;width:100%}
 .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12.5px;margin:4px 0 10px}.kv dt{color:var(--tx2)}.kv dd{margin:0;font-weight:500}
 .tips{line-height:1.9}
 .tips code,.code{font-family:Consolas,monospace;background:var(--card2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px}
+kbd.k{font:11px/18px Consolas,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 6px;background:var(--card2);color:var(--tx);white-space:nowrap;display:inline-block;direction:ltr}
+.keys td{white-space:normal}.hh{margin:2px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--tx2)}
 .maptbl td{padding:4px 8px}
+.about{text-align:center;padding:6px 4px}.about .logo{width:64px;height:64px;border-radius:14px;margin:0 auto 12px}.about .logo .ic{width:40px;height:40px;stroke-width:1.7}.about h2{margin:0 0 4px;font-size:19px}
+.warnbox{border:1px solid rgba(251,179,21,.45);background:rgba(251,179,21,.08);border-radius:8px;padding:10px 12px;margin-bottom:14px;line-height:1.6}
+/* splash */
+#splash{position:fixed;inset:0;z-index:1000;background:var(--bg);display:grid;place-items:center;transition:opacity .25s}
+#splash.gone{opacity:0;pointer-events:none}
+.spl{text-align:center;color:var(--tx2)}
+.spl .logo{width:66px;height:66px;border-radius:15px;margin:0 auto 16px}.spl .logo .ic{width:42px;height:42px;stroke-width:1.7}
+.spl b{display:block;color:var(--tx);font-size:18px;font-weight:600;margin-bottom:4px}
+.spbar{width:190px;height:3px;background:var(--line);border-radius:2px;margin:18px auto 0;overflow:hidden;position:relative}
+.spbar i{position:absolute;top:0;bottom:0;width:40%;background:var(--acc);border-radius:2px;animation:spl 1.1s ease-in-out infinite}
+@keyframes spl{from{left:-40%}to{left:100%}}
 /* report */
 .rbar{display:flex;gap:8px;margin-bottom:14px}
-.report{--card:#fff;--card2:#f3f5f7;--line:#cfd6dd;--line2:#e3e8ec;--tx:#111820;--tx2:#4d5966;--tx3:#87929e;--acc:#1f6fd1;--acc-bg:rgba(31,111,209,.1);--bar-c:#257de0;--hover:transparent;--thumb:#eef1f4;
+.report{--card:#fff;--card2:#f3f5f7;--line:#cfd6dd;--line2:#e3e8ec;--tx:#111820;--tx2:#4d5966;--tx3:#87929e;--acc:#1f6fd1;--acc-bg:rgba(31,111,209,.1);--bar-c:#257de0;--hover:transparent;--thumb:#eef1f4;--zebra:transparent;
  background:#fff;color:#111820;padding:26px 30px;border-radius:8px;max-width:1040px;margin:0 auto}
 .report h1{margin:0;font-size:22px}.report h2{font-size:14px;text-transform:uppercase;letter-spacing:.8px;color:#1f6fd1;border-bottom:2px solid #1f6fd1;padding-bottom:4px;margin:22px 0 8px}
 .rhead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #111820;padding-bottom:10px;gap:20px}
 .report .card{border-color:#d6dce2}.report .tblwrap{max-height:none;overflow:visible}
+.report .tiles{background:#d6dce2;border-color:#d6dce2}
 .rimgs{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
 .rimgs figure{margin:0;border:1px solid #d6dce2;border-radius:6px;padding:8px;break-inside:avoid}
 .rimgs img{width:100%;max-height:520px;object-fit:contain;display:block}
 .rimgs figcaption{font-size:11.5px;color:#4d5966;margin-top:5px}
 @media print{
- :root,[data-theme]{--bg:#fff;--card:#fff;--card2:#f3f5f7;--line:#cfd6dd;--line2:#e3e8ec;--tx:#111;--tx2:#444;--tx3:#888;--acc:#1f6fd1;--hover:transparent;--thumb:#eee}
+ :root,[data-theme]{--bg:#fff;--card:#fff;--card2:#f3f5f7;--line:#cfd6dd;--line2:#e3e8ec;--tx:#111;--tx2:#444;--tx3:#888;--acc:#1f6fd1;--hover:transparent;--thumb:#eee;--zebra:transparent}
  html,body{height:auto;overflow:visible;background:#fff}
  #app{display:block;height:auto}.main{display:block}
- .menubar,.toolbar,.nav,.splitter,.statusbar,.crumbs,.noprint,.vact,#toasts,.pager,.rbtns{display:none!important}
- .workspace{overflow:visible}#view{padding:0}
+ .titlebar,.rail,.nav,.splitter,.statusbar,.crumbs,.doctabs,.noprint,.vact,#toasts,.pager,.rbtns,#splash,#menus,#tip{display:none!important}
+ .workspace,.wsbody{display:block;overflow:visible;height:auto}#view{padding:0}
  .card,.tile{break-inside:avoid}.tblwrap{max-height:none;overflow:visible}.grid th{position:static}
  .report{padding:0;max-width:none}
 }
@@ -329,69 +416,81 @@ a.hrow:hover{background:var(--hover)}a.hrow:hover .hl{color:var(--tx)}
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-chevl" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
   <symbol id="i-rot" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v5h5M12 8v4l3 2"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="m7 9 5 5 5-5"/></symbol>
   <symbol id="i-collapse" viewBox="0 0 24 24"><path d="m7 15 5-5 5 5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.2h8.5A1.5 1.5 0 0 1 21 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.3 3 7.9 7 9.5 4-1.6 7-5.2 7-9.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
  </defs>
 </svg>
+<div id="splash"><div class="spl"><span class="logo"><svg class="ic"><use href="#i-well"/></svg></span><b id="splname">Well Data Manager</b><small id="splmsg">Loading database…</small><div class="spbar"><i></i></div></div></div>
+<script>(function(){try{var d=document.documentElement,b=JSON.parse(localStorage.getItem('wdm.boot')||'{}');if(b.theme==='light')d.dataset.theme='light';if(b.lang==='ar'){d.lang='ar';d.dir='rtl';document.getElementById('splname').textContent='نظام إدارة بيانات الآبار';document.getElementById('splmsg').textContent='جارِ تحميل قاعدة البيانات…';}if(window.wdmDesktop)d.classList.add('desktop','os-'+window.wdmDesktop.platform);}catch(e){}})();</script>
 
 <div id="app">
- <header class="menubar">
-  <button class="mbtn" data-act="nav-toggle" data-ttip="Show / hide navigator"><svg class="ic"><use href="#i-menu"/></svg></button>
-  <a class="brand" href="#/home"><span class="logo"><svg class="ic"><use href="#i-well"/></svg></span><span><b data-t="Well Data Manager">Well Data Manager</b><small data-t="Oil &amp; Gas Well Information System">Oil &amp; Gas Well Information System</small></span></a>
-  <nav class="menu">
-   <a href="#/home" data-m="home"><svg class="ic"><use href="#i-home"/></svg><span data-t="Dashboard">Dashboard</span></a>
-   <a href="#/wells" data-m="wells"><svg class="ic"><use href="#i-list"/></svg><span data-t="Wells">Wells</span></a>
-   <a href="#/npt" data-m="npt"><svg class="ic"><use href="#i-clock"/></svg><span data-t="NPT">NPT</span></a>
-   <a href="#/problems" data-m="problems"><svg class="ic"><use href="#i-warn"/></svg><span data-t="Problems">Problems</span></a>
-   <a href="#/settings" data-m="settings"><svg class="ic"><use href="#i-gear"/></svg><span data-t="Settings">Settings</span></a>
+ <header class="titlebar">
+  <a class="brand" href="#/home" data-ttip="Dashboard"><span class="logo"><svg class="ic"><use href="#i-well"/></svg></span><b data-t="Well Data Manager">Well Data Manager</b></a>
+  <nav class="menubar" id="menubar">
+   <button class="mm" data-menu="file" data-t="File">File</button><button class="mm" data-menu="edit" data-t="Edit">Edit</button><button class="mm" data-menu="view" data-t="View">View</button><button class="mm" data-menu="tools" data-t="Tools">Tools</button><button class="mm" data-menu="help" data-t="Help">Help</button>
   </nav>
+  <button class="tbi flip" data-act="back" data-ttip="Back (Alt+←)"><svg class="ic"><use href="#i-chevl"/></svg></button>
+  <button class="tbi flip" data-act="fwd" data-ttip="Forward (Alt+→)"><svg class="ic"><use href="#i-chev"/></svg></button>
   <div class="gs"><svg class="ic"><use href="#i-search"/></svg><input id="gs" type="search" autocomplete="off" spellcheck="false" data-tph="Search wells, fields, companies, NPT, problems…"><kbd>Ctrl K</kbd><div id="gres" class="gres"></div></div>
-  <button class="mbtn" data-act="lang" data-ttip="Language / اللغة"><svg class="ic"><use href="#i-globe"/></svg><span id="langlbl">ع</span></button>
-  <button class="mbtn" data-act="theme" data-ttip="Light / dark theme"><svg class="ic"><use href="#i-sun"/></svg></button>
+  <div class="tbr">
+   <button class="tbi" data-act="lang" data-ttip="Language / اللغة"><svg class="ic"><use href="#i-globe"/></svg><span id="langlbl">ع</span></button>
+   <button class="tbi" data-act="theme" data-ttip="Light / dark theme"><svg class="ic"><use href="#i-sun"/></svg></button>
+  </div>
  </header>
- <div class="toolbar">
-  <button class="tb" data-act="add-company"><svg class="ic"><use href="#i-co"/></svg><span data-t="New Company">New Company</span></button>
-  <button class="tb" data-act="add-field"><svg class="ic"><use href="#i-field"/></svg><span data-t="New Field">New Field</span></button>
-  <button class="tb" data-act="add-well"><svg class="ic"><use href="#i-well"/></svg><span data-t="New Well">New Well</span></button>
-  <span class="tsep"></span>
-  <button class="tb" data-act="import-csv"><svg class="ic"><use href="#i-up"/></svg><span data-t="Import Wells (CSV)">Import Wells (CSV)</span></button>
-  <button class="tb" data-act="export-wells"><svg class="ic"><use href="#i-down"/></svg><span data-t="Export Wells (CSV)">Export Wells (CSV)</span></button>
-  <span class="tsep"></span>
-  <button class="tb" data-act="backup"><svg class="ic"><use href="#i-db"/></svg><span data-t="Backup">Backup</span></button>
-  <button class="tb" data-act="restore"><svg class="ic"><use href="#i-up"/></svg><span data-t="Restore">Restore</span></button>
-  <span class="tsep"></span>
-  <button class="tb" data-act="print"><svg class="ic"><use href="#i-print"/></svg><span data-t="Print / Report">Print / Report</span></button>
- </div>
  <div class="main">
+  <nav class="rail">
+   <a class="ra" href="#/home" data-m="home"><svg class="ic"><use href="#i-home"/></svg><span data-t="Home">Home</span></a>
+   <a class="ra" href="#/wells" data-m="wells"><svg class="ic"><use href="#i-list"/></svg><span data-t="Wells">Wells</span></a>
+   <a class="ra" href="#/npt" data-m="npt"><svg class="ic"><use href="#i-clock"/></svg><span>NPT</span></a>
+   <a class="ra" href="#/problems" data-m="problems"><svg class="ic"><use href="#i-warn"/></svg><span data-t="Problems">Problems</span></a>
+   <a class="ra" href="#/search" data-m="search"><svg class="ic"><use href="#i-search"/></svg><span data-t="Search">Search</span></a>
+   <span class="sp"></span>
+   <a class="ra" href="#/trash" data-m="trash"><svg class="ic"><use href="#i-del"/></svg><span data-t="Recycle Bin">Recycle Bin</span><i class="rbadge" id="trashBadge"></i></a>
+   <a class="ra" href="#/settings" data-m="settings"><svg class="ic"><use href="#i-gear"/></svg><span data-t="Settings">Settings</span></a>
+  </nav>
   <aside class="nav">
    <div class="ptitle"><span class="sp" data-t="Project Navigator">Project Navigator</span>
+    <button class="ibtn" data-act="new-menu" data-ttip="New…"><svg class="ic"><use href="#i-plus"/></svg></button>
     <button class="ibtn" data-act="tree-expand" data-ttip="Expand all"><svg class="ic"><use href="#i-expand"/></svg></button>
     <button class="ibtn" data-act="tree-collapse" data-ttip="Collapse all"><svg class="ic"><use href="#i-collapse"/></svg></button>
-    <button class="ibtn" data-act="add-company" data-ttip="New Company"><svg class="ic"><use href="#i-plus"/></svg></button>
    </div>
    <div class="tfilter"><input id="tf" type="search" autocomplete="off" data-tph="Filter companies, fields, wells…"></div>
    <div id="tree"></div>
   </aside>
   <div class="splitter" id="split"></div>
-  <section class="workspace" id="ws"><div class="crumbs" id="crumbs"></div><div id="view"></div></section>
+  <section class="workspace"><div class="doctabs" id="doctabs"></div><div class="wsbody" id="ws"><div class="crumbs" id="crumbs"></div><div id="view"></div></div></section>
  </div>
- <footer class="statusbar"><span class="ok">● <span data-t="Local database">Local database</span></span><span id="sb-c"></span><span id="sb-s"></span><span class="sp"></span><span id="sb-t"></span><span>v1.0</span></footer>
+ <footer class="statusbar"><span class="sbi click" id="sb-db" data-act="sb-db"></span><span class="sbi" id="sb-c"></span><span class="sp"></span><span class="sbi" id="sb-t"></span><span class="sbi click" id="sb-b" data-act="backup"></span><span class="sbi" id="sb-v"></span></footer>
 </div>
-<div id="modals"></div><div id="toasts"></div><div id="tip"></div>
+<div id="menus"></div><div id="modals"></div><div id="toasts"></div><div id="tip"></div>
 
 <script>
 'use strict';
 /* =====================================================================
-   Well Data Manager — single-file, offline oil & gas well database.
-   Storage: IndexedDB (in this browser). Hierarchy: Company → Field → Well.
+   Well Data Manager 2.0 — offline oil & gas well database.
+   Runs in a web browser (data kept in IndexedDB) or inside the Windows
+   desktop app (data kept as files on disk through window.wdmDesktop).
+   Hierarchy: Company → Field → Well.
    ===================================================================== */
+const APP_VER='2.0.0';
+const DESK=window.wdmDesktop||null;
 
 /* ---------------- Arabic dictionary (English text is the key) ---------------- */
 const AR={
 'Well Data Manager':'نظام إدارة بيانات الآبار','Oil & Gas Well Information System':'نظام معلومات آبار النفط والغاز',
-'Dashboard':'لوحة المعلومات','Wells':'الآبار','NPT':'الوقت غير المنتج NPT','Problems':'المشاكل','Settings':'الإعدادات',
+'Dashboard':'لوحة المعلومات','Wells':'الآبار','NPT':'NPT','Problems':'المشاكل','Settings':'الإعدادات',
 'Search wells, fields, companies, NPT, problems…':'ابحث عن بئر، حقل، شركة، NPT، مشكلة…',
 'Show / hide navigator':'إظهار / إخفاء المتصفح','Light / dark theme':'الوضع الفاتح / الداكن',
 'New Company':'شركة جديدة','New Field':'حقل جديد','New Well':'بئر جديد','Import Wells (CSV)':'استيراد آبار (CSV)','Export Wells (CSV)':'تصدير الآبار (CSV)',
@@ -428,10 +527,10 @@ const AR={
 'Property Name':'اسم الخاصية','Value':'القيمة','Add Property':'إضافة خاصية','Property added':'تمت إضافة الخاصية',
 'Uploading…':'جارِ الرفع…','file(s) uploaded':'ملف تم رفعه','File not found':'الملف غير موجود','Edit Attachment':'تعديل المرفق','File Name':'اسم الملف','Category':'التصنيف',
 'Table Columns':'أعمدة الجدول','Reset to default':'إعادة للافتراضي','Apply':'تطبيق',
-'Overview':'نظرة عامة','Casing & Liners':'البطانات Casing & Liner','Images & Files':'الصور والملفات','Additional Properties':'خصائص إضافية',
-'Well Report':'تقرير البئر','Duplicate':'نسخ','Total Depth (MD)':'العمق الكلي (MD)','Days (Spud → TD)':'الأيام (Spud ← TD)','of well time':'من وقت البئر','open / total':'مفتوحة / الكل','Attachments':'المرفقات',
+'Overview':'نظرة عامة','Casing & Liners':'البطانات','Images & Files':'الصور والملفات','Additional Properties':'خصائص إضافية',
+'Well Report':'تقرير البئر','Duplicate':'نسخ','Total Depth (MD)':'العمق الكلي (MD)','Days (Spud → TD)':'الأيام من بدء الحفر إلى TD','of well time':'من وقت البئر','open / total':'مفتوحة / الكل','Attachments':'المرفقات',
 'Well Data':'بيانات البئر','Well Schematic':'مخطط البئر','Open casing program':'فتح برنامج البطانات','Latest NPT':'آخر NPT','Latest Images':'آخر الصور','No NPT recorded':'لا يوجد NPT مسجل','No images yet':'لا توجد صور بعد',
-'Casing & Liner Program':'برنامج البطانات Casing & Liner','Add String':'إضافة عمود','OD':'القطر OD','Hole':'الحفرة','Weight':'الوزن','Top':'القمة','Shoe':'الحذاء','TOC':'قمة الإسمنت',
+'Casing & Liner Program':'برنامج البطانات (Casing & Liner)','Add String':'إضافة عمود','OD':'القطر OD','Hole':'الحفرة','Weight':'الوزن','Top':'القمة','Shoe':'الحذاء','TOC':'قمة الإسمنت',
 'The schematic is drawn automatically from this table. Use fractions like 13-3/8 or decimals like 13.375 for OD and hole sizes.':'يُرسم مخطط البئر تلقائياً من هذا الجدول. استخدم كسور مثل 13-3/8 أو أرقام عشرية مثل 13.375 للأقطار.',
 'Save to Images':'حفظ ضمن الصور','Add casing / liner strings to draw the schematic automatically.':'أضف أعمدة البطانة ليُرسم المخطط تلقائياً.','Schematic saved to images':'تم حفظ المخطط ضمن الصور',
 'Upload':'رفع','Drag & drop images or files here, or paste an image with Ctrl+V':'اسحب الصور أو الملفات وأفلتها هنا، أو الصق صورة بـ Ctrl+V',
@@ -456,7 +555,7 @@ const AR={
 'Add an oil company':'أضف شركة نفطية','Add its fields':'أضف حقولها','Add wells with dates, drilling type, casing, images, NPT & problems':'أضف الآبار مع التواريخ ونوع الحفر والبطانات والصور وNPT والمشاكل',
 'Add first company':'أضف أول شركة','Import wells from CSV':'استيراد آبار من CSV','Restore a backup':'استرجاع نسخة احتياطية','Load demo data':'تحميل بيانات تجريبية',
 'Tip: export a backup regularly from Settings → Data & Backup.':'نصيحة: صدّر نسخة احتياطية بشكل دوري من الإعدادات ← البيانات والنسخ الاحتياطي.',
-'Company Details':'تفاصيل الشركة','Add Field':'إضافة حقل','No fields yet':'لا توجد حقول بعد','Field Details':'تفاصيل الحقل','Add Well':'إضافة بئر','Filter wells in this field…':'فلترة آبار هذا الحقل…','Avg. days spud → TD':'معدل الأيام Spud ← TD',
+'Company Details':'تفاصيل الشركة','Add Field':'إضافة حقل','No fields yet':'لا توجد حقول بعد','Field Details':'تفاصيل الحقل','Add Well':'إضافة بئر','Filter wells in this field…':'فلترة آبار هذا الحقل…','Avg. days spud → TD':'معدل الأيام من بدء الحفر إلى TD',
 'Preferences, custom fields, dropdown lists, backup and data tools':'التفضيلات، الحقول المخصصة، القوائم، النسخ الاحتياطي وأدوات البيانات','General':'عام','Language':'اللغة','Theme':'المظهر','Dark':'داكن','Light':'فاتح','Depth unit':'وحدة العمق','Meters (m)':'متر (m)','Feet (ft)':'قدم (ft)','Currency':'العملة',
 'The depth unit is used as a label only; values are stored exactly as you enter them.':'وحدة العمق تُستخدم كعنوان فقط؛ القيم تُحفظ كما تدخلها.',
 'Add Custom Field':'إضافة حقل مخصص','Custom fields appear in the forms and detail pages of every well (or field / company). Use them for any extra information you want to track, e.g. API gravity, H2S %, license number…':'الحقول المخصصة تظهر في نماذج وصفحات كل الآبار (أو الحقول / الشركات). استخدمها لأي معلومة إضافية تريد متابعتها، مثل API gravity، نسبة H2S، رقم الرخصة…',
@@ -487,7 +586,61 @@ const AR={
 'Type any part of a well name, code, rig, formation, contractor, note or custom field value.':'اكتب أي جزء من اسم البئر أو رمزه أو البرج أو التكوين أو المقاول أو الملاحظات أو قيمة حقل مخصص.',
 'Combine words to narrow results; put phrases in quotes, e.g. "stuck pipe".':'اجمع كلمات لتضييق النتائج؛ ضع العبارات بين علامتي تنصيص مثل "stuck pipe".',
 'Filter by property:':'الفلترة حسب الخاصية:','Ctrl+Enter saves a form, Esc closes it. Image viewer: mouse wheel to zoom, drag to pan, ← → for next / previous.':'Ctrl+Enter لحفظ النموذج، Esc لإغلاقه. عارض الصور: عجلة الماوس للتكبير، السحب للتحريك، ← → للتنقل.',
-'Spud':'Spud','Open the full search page':'فتح صفحة البحث الكاملة','Wells only filters apply to the wells list.':'فلاتر الخصائص تُطبق على قائمة الآبار فقط.'
+'Spud':'بدء الحفر','Open the full search page':'فتح صفحة البحث الكاملة','Wells only filters apply to the wells list.':'فلاتر الخصائص تُطبق على قائمة الآبار فقط.',
+/* ---- 2.0: menus, chrome ---- */
+'File':'ملف','Tools':'أدوات','Help':'مساعدة','Back (Alt+←)':'رجوع (Alt+←)','Forward (Alt+→)':'تقدم (Alt+→)','New…':'جديد…','Recycle Bin':'المحذوفات',
+'Backup…':'نسخة احتياطية…','Restore…':'استرجاع…','Automatic Backups…':'النسخ التلقائية…','Open Data Folder':'فتح مجلد البيانات','Well Report / Print':'تقرير البئر / طباعة','Export PDF…':'تصدير PDF…','Exit':'خروج',
+'Undo':'تراجع','Redo':'إعادة','Cut':'قص','Copy':'نسخ','Paste':'لصق','Select All':'تحديد الكل','Edit Current Record':'تعديل السجل الحالي','Duplicate Well':'نسخ البئر','Delete Current Record':'حذف السجل الحالي','Find…':'بحث…',
+'Dark Theme':'المظهر الداكن','Light Theme':'المظهر الفاتح','Zoom In':'تكبير','Zoom Out':'تصغير','Reset Zoom':'الحجم الافتراضي','Full Screen':'ملء الشاشة','Table Columns…':'أعمدة الجدول…',
+'Custom Fields…':'الحقول المخصصة…','Dropdown Lists…':'القوائم المنسدلة…','Remove Unused Files…':'حذف الملفات غير المستخدمة…','Change Data Folder…':'تغيير مجلد البيانات…',
+'Keyboard Shortcuts & Search Tips':'اختصارات لوحة المفاتيح ونصائح البحث','About Well Data Manager':'حول البرنامج','Open record':'فتح','Report':'تقرير',
+'Close':'إغلاق','Close other tabs':'إغلاق التبويبات الأخرى','Close all tabs':'إغلاق كل التبويبات','All changes are saved automatically':'كل التغييرات تُحفظ تلقائياً',
+'Browser storage':'تخزين المتصفح','Data folder':'مجلد البيانات','Last backup':'آخر نسخة احتياطية','never':'لا توجد','Auto backup':'النسخ التلقائي','Version':'الإصدار',
+'Click to open the data folder':'اضغط لفتح مجلد البيانات','Click to make a backup':'اضغط لعمل نسخة احتياطية',
+/* ---- recycle bin ---- */
+'Deleted items stay here until you delete them permanently. Restore puts them back exactly as they were.':'العناصر المحذوفة تبقى هنا حتى تحذفها نهائياً. الاسترجاع يعيدها كما كانت تماماً.',
+'Delete permanently':'حذف نهائي','Empty Recycle Bin':'إفراغ المحذوفات','Recycle Bin is empty':'سلة المحذوفات فارغة','Deleted on':'تاريخ الحذف','Item':'العنصر','Contents':'المحتويات','Moved to Recycle Bin':'نُقل إلى المحذوفات','Restored':'تم الاسترجاع',
+'could not be restored. Restore the company / field / well they belong to first.':'تعذر استرجاعها. استرجع الشركة / الحقل / البئر التابعة له أولاً.',
+'Permanently delete the selected items? This cannot be undone.':'حذف العناصر المحددة نهائياً؟ لا يمكن التراجع عن هذا.','Empty the Recycle Bin? All items will be permanently deleted.':'إفراغ سلة المحذوفات؟ سيتم حذف كل العناصر نهائياً.',
+'Attachment':'مرفق','Restore selected':'استرجاع المحدد','Delete selected':'حذف المحدد','items':'عناصر','Select all':'تحديد الكل',
+'It will be moved to the Recycle Bin together with':'سيُنقل إلى المحذوفات مع','You can restore it from the Recycle Bin.':'يمكنك استرجاعه من سلة المحذوفات.','Move to Recycle Bin':'نقل إلى المحذوفات',
+/* ---- validation ---- */
+'TD / rig release date is before the spud date':'تاريخ TD / تحرير البرج قبل تاريخ بدء الحفر','Completion date is before the spud date':'تاريخ الإكمال قبل تاريخ بدء الحفر','Depth cannot be negative':'العمق لا يمكن أن يكون سالباً','TVD is greater than MD':'TVD أكبر من MD',
+'Inclination must be between 0 and 180°':'الميلان يجب أن يكون بين 0 و 180°','Latitude must be between -90 and 90':'خط العرض يجب أن يكون بين -90 و 90','Longitude must be between -180 and 180':'خط الطول يجب أن يكون بين -180 و 180',
+'Spud date is in the future':'تاريخ بدء الحفر في المستقبل','Another well already uses this code':'يوجد بئر آخر بنفس الرمز','A well with this name already exists in this field':'يوجد بئر بنفس الاسم في هذا الحقل',
+'Top of cement must be shallower than the shoe':'قمة الإسمنت يجب أن تكون أعلى من الحذاء','Shoe is deeper than the well TD':'الحذاء أعمق من العمق الكلي للبئر','OD is not smaller than the hole size':'القطر الخارجي ليس أصغر من قطر الحفرة',
+'Invalid hole size — use e.g. 17-1/2 or 17.5':'قطر حفرة غير صحيح — اكتب مثلاً 17-1/2 أو 17.5','Value must be greater than 0':'القيمة يجب أن تكون أكبر من 0',
+'Duration must be greater than 0':'المدة يجب أن تكون أكبر من 0','Cost cannot be negative':'الكلفة لا يمكن أن تكون سالبة','More than 30 days in one record — please check':'أكثر من 30 يوماً في سجل واحد — يرجى التحقق',
+'Date is in the future':'التاريخ في المستقبل','Date is before the well spud date':'التاريخ قبل تاريخ بدء حفر البئر','Please check:':'يرجى التحقق من:','Save anyway':'حفظ على أي حال',
+'Discovery year looks wrong':'سنة الاكتشاف تبدو غير صحيحة','The email address looks wrong':'البريد الإلكتروني يبدو غير صحيح','Could not save':'تعذر الحفظ','Please correct the highlighted fields':'يرجى تصحيح الحقول المؤشرة',
+/* ---- desktop: backup, restore, data folder ---- */
+'Backup to a folder (recommended)':'نسخ إلى مجلد (موصى به)','A folder with the database and all images & files. Choose a USB drive or a cloud-synced folder.':'مجلد فيه قاعدة البيانات وكل الصور والملفات. اختر فلاش أو مجلداً متزامناً مع السحابة.',
+'Single backup file (JSON)':'ملف نسخة واحد (JSON)','One portable file that includes the images. It can also be restored in the browser version.':'ملف واحد قابل للنقل ويتضمن الصور. يمكن استرجاعه أيضاً في نسخة المتصفح.',
+'Quick backup now':'نسخة سريعة الآن','Saves a copy of the database in the Backups folder inside the data folder.':'يحفظ نسخة من قاعدة البيانات في مجلد backups داخل مجلد البيانات.',
+'Backup saved':'تم حفظ النسخة الاحتياطية','Open folder':'فتح المجلد','Show in folder':'إظهار في المجلد','Saved to':'تم الحفظ في','Open file':'فتح الملف',
+'Restore from a backup folder':'استرجاع من مجلد نسخة احتياطية','Choose a folder made with "Backup to a folder".':'اختر مجلداً تم إنشاؤه بخيار "نسخ إلى مجلد".',
+'Restore from a backup file (JSON)':'استرجاع من ملف نسخة (JSON)','Also for backups exported from the browser version.':'يشمل النسخ المصدّرة من نسخة المتصفح.',
+'Restore an automatic backup':'استرجاع نسخة تلقائية','Go back to the data as it was on an earlier day.':'الرجوع إلى البيانات كما كانت في يوم سابق.',
+'Automatic Backups':'النسخ الاحتياطية التلقائية','A copy of the database is made automatically every day the program is used. The last 30 copies are kept.':'تُعمل نسخة من قاعدة البيانات تلقائياً كل يوم يُستخدم فيه البرنامج، وتُحفظ آخر 30 نسخة.',
+'Size':'الحجم','Restore this backup? The current data will be replaced. A safety copy of the current data is made first.':'استرجاع هذه النسخة؟ ستُستبدل البيانات الحالية، وتُعمل نسخة أمان من البيانات الحالية أولاً.',
+'No automatic backups yet':'لا توجد نسخ تلقائية بعد','Open Backups Folder':'فتح مجلد النسخ','Back up now':'نسخ الآن','images & files copied':'صورة وملف تم نسخها',
+'Database':'قاعدة البيانات','Database size':'حجم قاعدة البيانات','Automatic backups':'النسخ التلقائية','Remove unused files':'حذف الملفات غير المستخدمة','unused files':'ملفات غير مستخدمة','No unused files':'لا توجد ملفات غير مستخدمة','files removed':'ملفات حُذفت',
+'Your data is saved as files on this computer, in the data folder below. Every change is written to disk immediately, and a backup is made automatically every day.':'بياناتك محفوظة كملفات على هذا الحاسوب في مجلد البيانات أدناه. كل تغيير يُكتب على القرص فوراً، وتُعمل نسخة احتياطية تلقائياً كل يوم.',
+'Unused files are images or files that no longer belong to any record (for example after a restore). Removing them frees disk space.':'الملفات غير المستخدمة هي صور أو ملفات لم تعد تابعة لأي سجل (مثلاً بعد الاسترجاع). حذفها يوفر مساحة على القرص.',
+'The database file was damaged and was recovered automatically from':'ملف قاعدة البيانات كان متضرراً وتم استرجاعه تلقائياً من','saved at':'المحفوظة بتاريخ','Please check your latest changes.':'يرجى التحقق من آخر تغييراتك.','Database recovered':'تم استرجاع قاعدة البيانات',
+'The database file was damaged and could not be read. The damaged file was kept in the data folder. Restore an automatic backup if you have one.':'ملف قاعدة البيانات كان متضرراً وتعذرت قراءته. تم الاحتفاظ بالملف المتضرر في مجلد البيانات. استرجع نسخة تلقائية إن وجدت.',
+'Close other windows of this program to finish the update':'أغلق النوافذ الأخرى لهذا البرنامج لإكمال التحديث','Data was changed in another window':'تم تغيير البيانات في نافذة أخرى',
+'Export PDF':'تصدير PDF','PDF saved':'تم حفظ ملف PDF','Open with default program':'فتح بالبرنامج الافتراضي',
+/* ---- start page, about, help ---- */
+'Get started':'البدء','Add your first oil company':'أضف أول شركة نفطية','Then add its fields and wells':'ثم أضف حقولها وآبارها','Import wells from CSV / Excel':'استيراد آبار من CSV / Excel','Bring in an existing list in one step':'أدخل قائمة موجودة بخطوة واحدة',
+'From a backup folder or file':'من مجلد أو ملف نسخة احتياطية','Explore the program with sample wells':'استكشف البرنامج بآبار تجريبية','Where is my data saved?':'أين تُحفظ بياناتي؟','How it is organised':'طريقة التنظيم',
+'Everything you enter is saved on this computer in the data folder. Every change is written immediately and a backup is made automatically every day.':'كل ما تدخله يُحفظ على هذا الحاسوب في مجلد البيانات. كل تغيير يُكتب فوراً وتُعمل نسخة احتياطية تلقائياً كل يوم.',
+'Each well holds its casing program, images & files, NPT, problems and any extra properties you add.':'كل بئر يحتوي برنامج البطانات والصور والملفات وNPT والمشاكل وأي خصائص إضافية تضيفها.',
+'Desktop edition':'نسخة سطح المكتب','Browser edition':'نسخة المتصفح','Offline database for oil companies, fields and wells.':'قاعدة بيانات تعمل بدون إنترنت للشركات النفطية والحقول والآبار.','Nothing is sent to the internet.':'لا يُرسل أي شيء إلى الإنترنت.',
+'Keyboard Shortcuts':'اختصارات لوحة المفاتيح','Search the whole database':'البحث في كل قاعدة البيانات','Edit the open record':'تعديل السجل المفتوح','Show / hide the navigator':'إظهار / إخفاء المستكشف',
+'Dashboard / Wells / NPT / Problems':'اللوحة / الآبار / NPT / المشاكل','Back / forward':'رجوع / تقدم','Close tab / next tab':'إغلاق التبويب / التبويب التالي','Zoom in / out / reset':'تكبير / تصغير / إعادة',
+'Save the open form':'حفظ النموذج المفتوح','Close a dialog or menu':'إغلاق نافذة أو قائمة','Open a menu':'فتح قائمة','This help':'هذه المساعدة','Print / report':'طباعة / تقرير','Search tips':'نصائح البحث','selected':'محدد',
+'well':'بئر','field':'حقل','company':'شركة','casing string':'بطانة','NPT record':'سجل NPT','problem':'مشكلة','attachment':'مرفق','item':'عنصر','image / file':'صورة / ملف'
 };
 let LANG='en';
 const t=s=>LANG==='ar'?(AR[s]??s):s;
@@ -521,11 +674,15 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const isNum=v=>v!==''&&v!=null&&v!==false&&!isNaN(v);
 const num=v=>isNum(v)?Number(v):null;
 const fmt=(v,d=0)=>isNum(v)?Number(v).toLocaleString('en-US',{maximumFractionDigits:d}):'—';
+const SING={wells:'well',fields:'field',companies:'company','casing strings':'casing string','NPT records':'NPT record',problems:'problem',attachments:'attachment',items:'item','images & files':'image / file'};
+const cntN=(n,pl)=>fmt(n)+' '+t(n===1&&SING[pl]?SING[pl]:pl);
 const fmtOr=v=>v==null?'':fmt(v);
 const fmtC=v=>isNum(v)&&Math.abs(v)>=1e6?new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:2}).format(v):fmt(v);
 const nowISO=()=>new Date().toISOString();
 const p2=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());};
+const fmtDT=s=>{const d=new Date(s);return isNaN(d)?'':`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;};
+const appVersion=()=>(DINFO&&DINFO.version)||APP_VER;
 const coll=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
 const byName=(a,b)=>coll.compare(a.name||'',b.name||'');
 const sum=a=>a.reduce((s,v)=>s+(+v||0),0);
@@ -541,24 +698,51 @@ function daysBetween(a,b){if(!a||!b)return null;const d=(Date.parse(b)-Date.pars
 function fmtBytes(b){if(b==null)return '—';const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1024&&i<u.length-1){b/=1024;i++;}return (i?b.toFixed(1):b)+' '+u[i];}
 function niceStep(raw){if(!(raw>0))return 1;const p=Math.pow(10,Math.floor(Math.log10(raw)));const n=raw/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p;}
 const safeName=s=>String(s||'file').replace(/[\\/:*?"<>|]+/g,'_');
-function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),15000);}
+/* Save a file. Desktop app: native "Save as" dialog. Browser: normal download. Resolves true when saved. */
+async function dlBlob(blob,name){
+ if(DESK){try{const r=await DESK.saveAs(name,new Uint8Array(await blob.arrayBuffer()));if(!r||!r.saved)return false;
+   toast(t('Saved to')+': '+r.path,'',{label:t('Show in folder'),fn:()=>DESK.showFile(r.path)});return true;}
+  catch(e){console.error(e);toast(t('Could not save')+': '+(e.message||e),'err');return false;}}
+ const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),15000);return true;}
 const dlText=(text,name,type)=>dlBlob(new Blob([text],{type:type+';charset=utf-8'}),name);
 function pickFile(accept,cb,multiple=false){const i=document.createElement('input');i.type='file';if(accept)i.accept=accept;i.multiple=multiple;i.style.display='none';document.body.appendChild(i);i.onchange=()=>{const f=multiple?[...i.files]:i.files[0];i.remove();cb(f);};i.click();}
 const blobToB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(b);});
 function b64ToBlob(b64,type){const bin=atob(b64||'');const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:type||'application/octet-stream'});}
 
-/* ---------------- IndexedDB layer ---------------- */
-const STORES=['companies','fields','wells','casing','npt','problems','attachments','files','meta'];
+/* ---------------- storage: IndexedDB (browser) or data files (desktop app) ----------------
+   Every change is a list of ops: {store,put:obj} | {store,del:id} | {store,clear:true}.
+   'files' holds the bytes of attachments (id = attachment id). */
+const STORES=['companies','fields','wells','casing','npt','problems','attachments','files','meta','trash'];
 const MEM=['companies','fields','wells','casing','npt','problems','attachments'];
-const DB={db:null,
- open(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('IndexedDB is not available'));const r=indexedDB.open('WellDataManagerDB',1);r.onupgradeneeded=()=>{const db=r.result;for(const s of STORES)if(!db.objectStoreNames.contains(s))db.createObjectStore(s,{keyPath:'id'});};r.onsuccess=()=>{DB.db=r.result;DB.db.onversionchange=()=>DB.db.close();res();};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('Database is blocked by another tab'));});},
- all(store){return new Promise((res,rej)=>{const q=DB.db.transaction(store).objectStore(store).getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});},
- get(store,id){return new Promise((res,rej)=>{const q=DB.db.transaction(store).objectStore(store).get(id);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});},
- write(ops){if(!ops.length)return Promise.resolve();const stores=[...new Set(ops.map(o=>o.store))];return new Promise((res,rej)=>{const tx=DB.db.transaction(stores,'readwrite');for(const o of ops){const st=tx.objectStore(o.store);if(o.clear)st.clear();else if(o.del!=null)st.delete(o.del);else st.put(o.put);}tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Transaction aborted (storage may be full)'));});}
+const IDB={db:null,
+ open(){if(IDB.db)return Promise.resolve();return new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('IndexedDB is not available'));const r=indexedDB.open('WellDataManagerDB',2);
+  r.onupgradeneeded=()=>{const db=r.result;for(const s of STORES)if(!db.objectStoreNames.contains(s))db.createObjectStore(s,{keyPath:'id'});};
+  r.onsuccess=()=>{IDB.db=r.result;IDB.db.onversionchange=()=>{IDB.db.close();IDB.db=null;toast(t('Close other windows of this program to finish the update'),'warn');};res();};
+  r.onerror=()=>rej(r.error);r.onblocked=()=>{try{toast(t('Close other windows of this program to finish the update'),'warn');}catch(e){}};});},
+ all(store){return new Promise((res,rej)=>{const q=IDB.db.transaction(store).objectStore(store).getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});},
+ get(store,id){return new Promise((res,rej)=>{const q=IDB.db.transaction(store).objectStore(store).get(id);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});},
+ write(ops){if(!ops.length)return Promise.resolve();const stores=[...new Set(ops.map(o=>o.store))];return new Promise((res,rej)=>{const tx=IDB.db.transaction(stores,'readwrite');for(const o of ops){const st=tx.objectStore(o.store);if(o.clear)st.clear();else if(o.del!=null)st.delete(o.del);else st.put(o.put);}tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Transaction aborted (storage may be full)'));});}
 };
+/* Desktop: records go to an append-only journal that is flushed to disk before a write is confirmed;
+   attachment bytes are plain files in the data folder. File bytes are written before the records that
+   point to them, and removed only after those records are gone. */
+const DFS={cache:null,
+ async open(){DFS.cache=await DESK.open();},
+ async all(store){return store==='files'?[]:((DFS.cache||{})[store]||[]);},
+ async get(store,id){if(store!=='files')return null;const bytes=await DESK.fileRead(id);if(!bytes)return null;const a=S.attachments.get(id);return {id,blob:new Blob([bytes],{type:(a&&a.mime)||'application/octet-stream'})};},
+ async write(ops){if(!ops.length)return;const recs=[],dels=[];
+  for(const o of ops){if(o.store!=='files'){recs.push(o);continue;}
+   if(o.put)await DESK.fileWrite(o.put.id,o.put.name||String(o.put.id),new Uint8Array(await o.put.blob.arrayBuffer()));
+   else if(o.del!=null)dels.push(o.del);
+   /* {store:'files',clear:true} keeps the files on disk: they show up under "Remove unused files" */}
+  if(recs.length)await DESK.commit(recs);
+  if(dels.length)await DESK.fileDelete(dels);}
+};
+const DB=DESK?DFS:IDB;
+let DINFO=null; /* desktop: {version,dataDir,recovered,lastBackup,…} */
 
 /* ---------------- in-memory state ---------------- */
-const S={};MEM.forEach(k=>S[k]=new Map());
+const S={};[...MEM,'trash'].forEach(k=>S[k]=new Map());
 const META={settings:{lang:'en',theme:'dark',unit:'m',currency:'USD',wellCols:null},lists:{},defs:[]};
 const LST=k=>META.lists[k]||[];
 const U=()=>META.settings.unit||'m';
@@ -567,14 +751,18 @@ const defsFor=e=>META.defs.filter(d=>d.entity===e);
 
 async function loadAll(){
  await DB.open();
- for(const k of MEM){const rows=await DB.all(k);S[k]=new Map(rows.map(r=>[r.id,r]));}
- for(const m of await DB.all('meta')){if(m.id==='settings')Object.assign(META.settings,m.v||{});if(m.id==='lists')META.lists=m.v||{};if(m.id==='defs')META.defs=m.v||[];}
+ for(const k of [...MEM,'trash']){const rows=await DB.all(k);S[k]=new Map(rows.filter(r=>r&&r.id!=null).map(r=>[r.id,r]));}
+ for(const m of await DB.all('meta')){if(m.id==='settings')Object.assign(META.settings,m.v||{});if(m.id==='lists')META.lists=m.v||{};if(m.id==='defs')META.defs=Array.isArray(m.v)?m.v:[];}
  for(const k in DEF_LISTS)if(!Array.isArray(META.lists[k]))META.lists[k]=[...DEF_LISTS[k]];
- IX=null;
+ DFS.cache=null;IX=null;
 }
-async function saveMeta(){await DB.write([{store:'meta',put:{id:'settings',v:META.settings}},{store:'meta',put:{id:'lists',v:META.lists}},{store:'meta',put:{id:'defs',v:META.defs}}]);}
+async function saveMeta(){await DB.write([{store:'meta',put:{id:'settings',v:META.settings}},{store:'meta',put:{id:'lists',v:META.lists}},{store:'meta',put:{id:'defs',v:META.defs}}]);touched();}
 async function save(store,obj){const n=nowISO();if(!obj.id)obj.id=uid();obj.createdAt=obj.createdAt||n;obj.updatedAt=n;await DB.write([{store,put:obj}]);S[store].set(obj.id,obj);IX=null;touched();return obj;}
-async function applyOps(ops){await DB.write(ops);for(const o of ops){if(!S[o.store])continue;if(o.clear)S[o.store].clear();else if(o.del!=null)S[o.store].delete(o.del);else S[o.store].set(o.put.id,o.put);}IX=null;touched();}
+async function applyOps(ops){if(!ops.length)return;await DB.write(ops);for(const o of ops){if(!S[o.store])continue;if(o.clear)S[o.store].clear();else if(o.del!=null)S[o.store].delete(o.del);else S[o.store].set(o.put.id,o.put);}IX=null;touched();}
+/* browser: keep several open tabs of the program in step */
+const BC=!DESK&&'BroadcastChannel' in window?new BroadcastChannel('wdm-sync'):null;
+const bcast=DEBOUNCE(()=>{try{BC&&BC.postMessage({t:Date.now()});}catch(e){}},300);
+if(BC)BC.onmessage=DEBOUNCE(async()=>{try{await loadAll();applyChrome();rerender();toast(t('Data was changed in another window'));}catch(e){console.error(e);}},400);
 
 /* ---------------- indexes (rebuilt lazily after any change) ---------------- */
 let IX=null;
@@ -620,20 +808,22 @@ function pstCls(s){if(isClosed(s))return 'st-prod';if(/monitor|مراقب/.test(
 const badge=(s,cls)=>s?`<span class="badge ${cls||stCls(s)}"><i></i>${esc(s)}</span>`:'<span class="muted">—</span>';
 
 /* ---------------- UI primitives ---------------- */
-function toast(msg,type){const el=document.createElement('div');el.className='toast '+(type||'');el.textContent=msg;$('#toasts').appendChild(el);setTimeout(()=>el.remove(),type==='err'?5200:2800);}
+function toast(msg,type,action){const box=$('#toasts');if(!box)return;const el=document.createElement('div');el.className='toast '+(type||'');const sp=document.createElement('span');sp.textContent=msg;el.appendChild(sp);
+ if(action){const b=document.createElement('button');b.className='tact';b.textContent=action.label;b.onclick=()=>{el.remove();action.fn();};el.appendChild(b);}
+ box.appendChild(el);while(box.children.length>4)box.firstChild.remove();setTimeout(()=>el.remove(),action?9000:type==='err'?6000:2800);}
 const ESC=[];const pushEsc=f=>ESC.push(f);const popEsc=f=>{const i=ESC.lastIndexOf(f);if(i>=0)ESC.splice(i,1);};
 function openModal({title,body,foot='',wide=false,onClose}){
  const el=document.createElement('div');el.className='mback';
  el.innerHTML=`<div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true"><div class="mhead"><span>${title}</span><button class="ibtn" data-close>${ic('x')}</button></div><div class="mbody">${body}</div>${foot?`<div class="mfoot">${foot}</div>`:''}</div>`;
  $('#modals').appendChild(el);
- let closed=false;const close=()=>{if(closed)return;closed=true;el.remove();popEsc(close);onClose&&onClose();};
+ let closed=false;const close=()=>{if(closed)return;closed=true;el.remove();popEsc(close);onClose&&onClose();};el._close=close;
  el.addEventListener('click',e=>{if(e.target.closest('[data-close]'))close();});
  pushEsc(close);
  return {el,close};
 }
 function confirmBox(msg,{ok='Delete',danger=true,typeWord=null}={}){
  return new Promise(res=>{let done=false;
-  const m=openModal({title:esc(t('Confirm')),body:`<p class="cmsg">${msg}</p>${typeWord?`<p>${esc(t('Type the word'))} <b class="code">${typeWord}</b> ${esc(t('to confirm'))}</p><input class="cinp" style="width:100%" autocomplete="off">`:''}`,foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn ${danger?'danger':'pri'}" data-ok>${esc(t(ok))}</button>`,onClose:()=>{if(!done)res(false);}});
+  const m=openModal({title:esc(t('Confirm')),body:`<div class="cmsg">${msg}</div>${typeWord?`<p>${esc(t('Type the word'))} <b class="code">${typeWord}</b> ${esc(t('to confirm'))}</p><input class="cinp" style="width:100%" autocomplete="off">`:''}`,foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn ${danger?'danger':'pri'}" data-ok>${esc(t(ok))}</button>`,onClose:()=>{if(!done)res(false);}});
   const okb=$('[data-ok]',m.el);const inp=$('.cinp',m.el);
   if(inp){okb.disabled=true;inp.addEventListener('input',()=>okb.disabled=inp.value.trim()!==typeWord);inp.focus();}else okb.focus();
   okb.onclick=()=>{done=true;m.close();res(true);};
@@ -654,17 +844,27 @@ function fieldHTML(f,data){
  }
  return `<div class="fld${span}"><span class="fl">${esc(lbl)}${f.req?'<b class="req">*</b>':''}</span><span class="fi">${input}${f.unit?`<span class="unit">${esc(f.unit)}</span>`:''}</span>${f.hint?`<small>${esc(t(f.hint))}</small>`:''}</div>`;
 }
-function formModal({title,fields,data={},wide=false,saveLabel='Save',onSave}){
+/* validate(vals) returns [{k,m,warn}]: errors block saving and are shown under the field;
+   warnings are listed and the user can still save. */
+function formModal({title,fields,data={},wide=false,saveLabel='Save',onSave,validate}){
  const id='f'+uid();
- const m=openModal({title,wide,body:`<form id="${id}" class="fgrid" autocomplete="off" novalidate>${fields.map(f=>fieldHTML(f,data)).join('')}</form>`,foot:`<span class="muted small" style="margin-inline-end:auto">Ctrl+Enter</span><button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" data-save>${esc(t(saveLabel))}</button>`});
+ const m=openModal({title,wide,body:`<form id="${id}" class="fgrid" autocomplete="off" novalidate>${fields.map(f=>fieldHTML(f,data)).join('')}</form>`,foot:`<span class="muted small" style="margin-inline-end:auto">Ctrl+Enter</span><button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" data-save>${ic('check')} ${esc(t(saveLabel))}</button>`});
  const form=$('#'+id);const first=form.querySelector('input:not([type=checkbox]),select,textarea');first&&first.focus();
+ const clearErr=el=>{el.classList.remove('invalid');const fe=el.closest('.fld')?.querySelector('.ferr');if(fe)fe.remove();};
+ form.addEventListener('input',e=>{if(e.target.name)clearErr(e.target);});form.addEventListener('change',e=>{if(e.target.name)clearErr(e.target);});
  let busy=false;
- const submit=async()=>{if(busy)return;const vals={};let bad=null;
-  for(const f of fields){if(!f.k)continue;const el=form.elements[f.k];if(!el)continue;let v;
-   if(f.type==='checkbox')v=el.checked;else if(f.type==='number'){v=el.value.trim()===''?null:Number(el.value);if(v!=null&&isNaN(v))v=null;}else v=el.value.trim();
-   if(f.req&&(v===''||v==null)){bad=bad||el;el.classList.add('invalid');}else el.classList.remove('invalid');vals[f.k]=v;}
-  if(bad){bad.focus();toast(t('Please fill the required fields'),'err');return;}
-  busy=true;try{const r=await onSave(vals);if(r!==false)m.close();}catch(err){console.error(err);toast(err.message||String(err),'err');}finally{busy=false;}
+ const submit=async()=>{if(busy)return;busy=true;
+  try{const vals={};let bad=null;$$('.ferr',form).forEach(x=>x.remove());
+   for(const f of fields){if(!f.k)continue;const el=form.elements[f.k];if(!el)continue;let v;
+    if(f.type==='checkbox')v=el.checked;else if(f.type==='number'){v=el.value.trim()===''?null:Number(el.value);if(v!=null&&!isFinite(v))v=null;}else v=el.value.trim();
+    if(f.req&&(v===''||v==null)){bad=bad||el;el.classList.add('invalid');}else el.classList.remove('invalid');vals[f.k]=v;}
+   if(bad){bad.focus();toast(t('Please fill the required fields'),'err');return;}
+   if(validate){const issues=validate(vals)||[];const errs=issues.filter(i=>!i.warn),warns=issues.filter(i=>i.warn);
+    if(errs.length){let fe=null;for(const i of errs){const el=i.k&&form.elements[i.k];if(!el)continue;fe=fe||el;el.classList.add('invalid');const fld=el.closest('.fld');if(fld&&!$('.ferr',fld))fld.insertAdjacentHTML('beforeend',`<small class="ferr">${esc(i.m)}</small>`);}
+     if(fe)fe.focus();toast(errs.length>1?t('Please correct the highlighted fields'):errs[0].m,'err');return;}
+    if(warns.length&&!(await confirmBox(`<p>${esc(t('Please check:'))}</p><ul class="wlist">${warns.map(w=>`<li>${esc(w.m)}</li>`).join('')}</ul>`,{ok:'Save anyway',danger:false})))return;}
+   const r=await onSave(vals);if(r!==false)m.close();}
+  catch(err){console.error(err);toast(t('Could not save')+': '+(err&&err.message||String(err)),'err');}finally{busy=false;}
  };
  $('[data-save]',m.el).onclick=submit;form.onsubmit=e=>{e.preventDefault();submit();};
  form.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit();}});
@@ -678,7 +878,7 @@ const customPairs=(entity,o)=>defsFor(entity).map(d=>[d.label,fmtCustom(d,o.cust
 
 /* ---------------- render helpers ---------------- */
 function head(icon,title,sub,acts){return `<div class="vhead"><div class="vicon">${ic(icon)}</div><div class="vtitle"><h1>${esc(title)}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div>${acts?`<div class="vact noprint">${acts}</div>`:''}</div>`;}
-function tiles(arr){return `<div class="tiles">${arr.map(([l,v,s])=>`<div class="tile"><div class="tl">${esc(l)}</div><div class="tv ${String(v).length>13?'s':String(v).length>9?'m':''}" title="${esc(v)}">${esc(v)}</div>${s?`<div class="ts">${esc(s)}</div>`:''}</div>`).join('')}</div>`;}
+function tiles(arr){const n=arr.length,w=n<=8?n:Math.ceil(n/2),nn=n<=4?n:Math.ceil(n/2),sp=c=>c-((n%c)||c)+1;return `<div class="tiles" style="--tw:${w};--tn:${nn};--lw:${sp(w)};--ln:${sp(nn)}">${arr.map(([l,v,s])=>`<div class="tile"><div class="tl">${esc(l)}</div><div class="tv ${String(v).length>13?'s':String(v).length>9?'m':''}" title="${esc(v)}">${esc(v)}</div>${s?`<div class="ts">${esc(s)}</div>`:''}</div>`).join('')}</div>`;}
 function propGroups(groups){return groups.filter(g=>g[1].length).map(([title,pairs])=>`${title?`<div class="pgsec">${esc(title)}</div>`:''}<dl class="pg">${pairs.map(([l,v,html])=>`<div><dt>${esc(l)}</dt><dd>${(v===''||v==null)?'<span class="muted">—</span>':html?v:esc(v)}</dd></div>`).join('')}</dl>`).join('');}
 function cell(c,r){const v=c.get(r);return `<td class="${c.num?'num':''} ${c.cls||''}">${c.html?c.html(r):esc(c.fmt?c.fmt(v):(v??''))}</td>`;}
 function simpleTable(cols,rows,rowAttr){return `<div class="tblwrap"><table class="grid static"><thead><tr>${cols.map(c=>`<th class="${c.num?'num':''}">${esc(c.lbl)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr ${rowAttr?rowAttr(r):''}>${cols.map(c=>cell(c,r)).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="empty">${esc(t('No records'))}</td></tr>`}</tbody></table></div>`;}
@@ -713,8 +913,8 @@ function hbar(items,{d=0,dots=false}={}){
 }
 function vbar(items,h=150){
  if(!items.length)return `<div class="empty sm">${esc(t('No data'))}</div>`;
- const m=Math.max(...items.map(i=>i.v))||1;const all=items.length<=18;
- return `<div class="vbar" style="--h:${h}px">${items.map((i,k)=>`<div class="vcol" data-tip="${esc(i.l)}: ${fmt(i.v)}"><div class="vplot"><span class="vfill" style="height:${Math.max(i.v/m*100,1).toFixed(2)}%"><span class="vv">${all||i.v===m||k===items.length-1?fmt(i.v):''}</span></span></div><span class="vl">${esc(i.l)}</span></div>`).join('')}</div>`;
+ const m=Math.max(...items.map(i=>i.v))||1;const all=items.length<=18,n=items.length,step=n<=12?1:n<=24?2:n<=48?4:Math.ceil(n/12);
+ return `<div class="vbar" style="--h:${h}px">${items.map((i,k)=>`<div class="vcol" data-tip="${esc(i.l)}: ${fmt(i.v)}"><div class="vplot"><span class="vfill" style="height:${Math.max(i.v/m*100,1).toFixed(2)}%"><span class="vv">${all||i.v===m||k===items.length-1?fmt(i.v):''}</span></span></div><span class="vl">${(n-1-k)%step===0?esc(i.l):'&nbsp;'}</span></div>`).join('')}</div>`;
 }
 function statusChart(wells,base){
  const cnt=countBy(wells,w=>w.status||'');const order=LST('wellStatus');
@@ -787,41 +987,111 @@ function probFields(){const u=U();return [{k:'date',label:'Date',type:'date',req
 
 /* ---------------- entity editing ---------------- */
 function ctx(){const {parts}=route();const r={co:'',fi:''};if(parts[0]==='company')r.co=parts[1];if(parts[0]==='field'){r.fi=parts[1];r.co=S.fields.get(parts[1])?.companyId||'';}if(parts[0]==='well'||parts[0]==='report'){const w=S.wells.get(parts[1]);if(w){r.fi=w.fieldId;r.co=S.fields.get(w.fieldId)?.companyId||'';}}return r;}
+/* ---------------- validation ---------------- */
+function issues(){const I=[];return {I,err:(k,m)=>I.push({k,m:t(m)}),warn:(k,m)=>I.push({k,m:t(m),warn:true})};}
+const negDepth=(v,keys,err)=>{for(const k of keys)if(isNum(v[k])&&v[k]<0)err(k,'Depth cannot be negative');};
+function validateCompany(v){const {I,warn}=issues();if(v.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email))warn('email','The email address looks wrong');return I;}
+function validateField(v){const {I,warn}=issues();const y=v.discoveryYear;if(isNum(y)&&(y<1850||y>new Date().getFullYear()+1||y%1))warn('discoveryYear','Discovery year looks wrong');return I;}
+function validateWell(v,id){const {I,err,warn}=issues();
+ if(v.spudDate&&v.tdDate&&v.tdDate<v.spudDate)err('tdDate','TD / rig release date is before the spud date');
+ if(v.spudDate&&v.completionDate&&v.completionDate<v.spudDate)err('completionDate','Completion date is before the spud date');
+ negDepth(v,['plannedTD','md','tvd'],err);
+ if(isNum(v.maxInc)&&(v.maxInc<0||v.maxInc>180))err('maxInc','Inclination must be between 0 and 180°');
+ if(isNum(v.lat)&&Math.abs(v.lat)>90)err('lat','Latitude must be between -90 and 90');
+ if(isNum(v.lon)&&Math.abs(v.lon)>180)err('lon','Longitude must be between -180 and 180');
+ if(isNum(v.md)&&isNum(v.tvd)&&v.md>0&&v.tvd>v.md+0.5)warn('tvd','TVD is greater than MD');
+ if(v.spudDate&&v.spudDate>today())warn('spudDate','Spud date is in the future');
+ if(v.name&&(ix().wellsByField.get(v.fieldId)||[]).some(x=>x.id!==id&&norm(x.name)===norm(v.name)))warn('name','A well with this name already exists in this field');
+ if(v.code){const c=norm(v.code);for(const w of S.wells.values())if(w.id!==id&&w.code&&norm(w.code)===c){warn('code','Another well already uses this code');break;}}
+ return I;}
+function validateCasing(v,wellId){const {I,err,warn}=issues();
+ if(frac(v.od)==null)err('od','Invalid OD — use e.g. 13-3/8 or 13.375');
+ if(v.holeSize&&frac(v.holeSize)==null)err('holeSize','Invalid hole size — use e.g. 17-1/2 or 17.5');
+ negDepth(v,['top','shoe','toc'],err);
+ if(isNum(v.shoe)&&v.shoe<=(num(v.top)||0))err('shoe','Shoe depth must be deeper than top depth');
+ if(isNum(v.toc)&&isNum(v.shoe)&&v.toc>=v.shoe)err('toc','Top of cement must be shallower than the shoe');
+ if(isNum(v.weight)&&v.weight<=0)err('weight','Value must be greater than 0');
+ const w=S.wells.get(wellId);if(w&&isNum(w.md)&&w.md>0&&isNum(v.shoe)&&v.shoe>w.md)warn('shoe','Shoe is deeper than the well TD');
+ const od=frac(v.od),hs=frac(v.holeSize);if(od&&hs&&od>=hs)warn('holeSize','OD is not smaller than the hole size');
+ return I;}
+function validateEvent(v,wellId,isNPT){const {I,err,warn}=issues();
+ if(isNPT){if(!(v.hours>0))err('hours','Duration must be greater than 0');else if(v.hours>720)warn('hours','More than 30 days in one record — please check');
+  if(isNum(v.cost)&&v.cost<0)err('cost','Cost cannot be negative');}
+ negDepth(v,['depth'],err);
+ if(v.date&&v.date>today())warn('date','Date is in the future');
+ const w=S.wells.get(wellId);if(w&&w.spudDate&&v.date&&v.date<w.spudDate)warn('date','Date is before the well spud date');
+ return I;}
+
 function editCompany(id){const cur=id?S.companies.get(id):{};if(id&&!cur)return;
- formModal({title:esc(id?t('Edit Company'):t('New Company')),wide:true,fields:companyFields(),data:withCustom(cur),onSave:async v=>{const {base,custom}=splitCustom(v);
+ formModal({title:esc(id?t('Edit Company'):t('New Company')),wide:true,fields:companyFields(),data:withCustom(cur),validate:validateCompany,onSave:async v=>{const {base,custom}=splitCustom(v);
   if([...S.companies.values()].some(c=>c.id!==id&&norm(c.name)===norm(base.name))){toast(t('A company with this name already exists'),'err');return false;}
   const o=await save('companies',{...cur,...base,custom:{...(cur.custom||{}),...custom}});toast(t('Company saved'));if(!id){TREE.open.add(o.id);go('#/company/'+o.id);}else rerender();}});}
 function editField(id,presetCo){if(!S.companies.size){toast(t('Add a company first'),'err');return editCompany();}const cur=id?S.fields.get(id):{companyId:presetCo||(S.companies.size===1?[...S.companies.keys()][0]:'')};if(id&&!cur)return;
- formModal({title:esc(id?t('Edit Field'):t('New Field')),wide:true,fields:fieldFields(),data:withCustom(cur),onSave:async v=>{const {base,custom}=splitCustom(v);
+ formModal({title:esc(id?t('Edit Field'):t('New Field')),wide:true,fields:fieldFields(),data:withCustom(cur),validate:validateField,onSave:async v=>{const {base,custom}=splitCustom(v);
   if([...S.fields.values()].some(f=>f.id!==id&&f.companyId===base.companyId&&norm(f.name)===norm(base.name))){toast(t('A field with this name already exists in this company'),'err');return false;}
   const o=await save('fields',{...cur,...base,custom:{...(cur.custom||{}),...custom}});toast(t('Field saved'));TREE.open.add(o.companyId);if(!id)go('#/field/'+o.id);else rerender();}});}
 function editWell(id,presetFi){if(!S.fields.size){toast(t('Add a field first'),'err');return editField(null,ctx().co);}const cur=id?S.wells.get(id):{fieldId:presetFi||(S.fields.size===1?[...S.fields.keys()][0]:''),status:'',drillOp:LST('drillOp')[0]||''};if(id&&!cur)return;
- formModal({title:esc(id?t('Edit Well')+' — '+cur.name:t('New Well')),wide:true,fields:wellFields(),data:withCustom(cur),onSave:async v=>{const {base,custom}=splitCustom(v);
-  const dup=(ix().wellsByField.get(base.fieldId)||[]).find(x=>x.id!==id&&norm(x.name)===norm(base.name));
-  if(dup&&!(await confirmBox(esc(t('A well with this name already exists in this field. Save anyway?')),{ok:'Save',danger:false})))return false;
+ formModal({title:esc(id?t('Edit Well')+' — '+cur.name:t('New Well')),wide:true,fields:wellFields(),data:withCustom(cur),validate:v=>validateWell(v,id),onSave:async v=>{const {base,custom}=splitCustom(v);
   const o=await save('wells',{...cur,...base,custom:{...(cur.custom||{}),...custom}});toast(t('Well saved'));if(!id)go('#/well/'+o.id);else rerender();}});}
 async function dupWell(id){const w=S.wells.get(id);if(!w)return;const now=nowISO();const nw={...w,id:uid(),name:w.name+' ('+t('copy')+')',createdAt:now,updatedAt:now,extra:(w.extra||[]).map(e=>({...e})),custom:{...(w.custom||{})},demo:undefined};
  const ops=[{store:'wells',put:nw}];for(const c of ix().byWell.casing.get(id)||[])ops.push({store:'casing',put:{...c,id:uid(),wellId:nw.id,createdAt:now,updatedAt:now}});
  await applyOps(ops);toast(t('Well duplicated (with casing program)'));go('#/well/'+nw.id);editWell(nw.id);}
-function collectDeletes(kind,id){const X=ix();const ops=[];
- const addWell=wid=>{for(const k of ['casing','npt','problems'])for(const r of (X.byWell[k].get(wid)||[]))ops.push({store:k,del:r.id});for(const a of (X.byWell.attachments.get(wid)||[])){ops.push({store:'attachments',del:a.id});ops.push({store:'files',del:a.id});}ops.push({store:'wells',del:wid});};
- const addField=fid=>{for(const w of (X.wellsByField.get(fid)||[]))addWell(w.id);ops.push({store:'fields',del:fid});};
- if(kind==='well')addWell(id);if(kind==='field')addField(id);if(kind==='company'){for(const f of (X.fieldsByCo.get(id)||[]))addField(f.id);ops.push({store:'companies',del:id});}
- return ops;}
-async function delEntity(kind,id){const obj=kind==='company'?S.companies.get(id):kind==='field'?S.fields.get(id):S.wells.get(id);if(!obj)return;
- const ops=collectDeletes(kind,id);const n=s=>ops.filter(o=>o.store===s).length;
+/* ---------------- recycle bin ----------------
+   Deleting moves the record and everything under it into one trash entry
+   {id,kind,refId,name,path,deletedAt,records:{store:[…]},fileIds:[…]}; attachment files stay on disk
+   until the entry is deleted permanently. */
+const KIND_STORE={company:'companies',field:'fields',well:'wells'};
+const storeOf=kind=>KIND_STORE[kind]||kind;
+const KIND_LBL={company:'Company',field:'Field',well:'Well',casing:'Casing / Liner String',npt:'NPT Record',problems:'Problem',attachments:'Attachment'};
+const KIND_IC={company:'co',field:'field',well:'well',casing:'casing',npt:'clock',problems:'warn',attachments:'img'};
+function recName(kind,r){if(!r)return '';if(kind==='casing')return `${r.od?r.od+'" ':''}${r.type||''}`.trim()+(isNum(r.shoe)?` @ ${fmt(r.shoe)} ${U()}`:'');
+ if(kind==='npt')return [r.date,r.category,isNum(r.hours)?fmt(r.hours,1)+' h':''].filter(Boolean).join(' — ');if(kind==='problems')return [r.date,r.type].filter(Boolean).join(' — ');return r.name||'';}
+function recPath(kind,r){if(kind==='company'||!r)return '';if(kind==='field')return S.companies.get(r.companyId)?.name||'';
+ const w=kind==='well'?r:S.wells.get(r.wellId);const f=w&&S.fields.get(w.fieldId),c=f&&S.companies.get(f.companyId);
+ return [c&&c.name,f&&f.name,kind!=='well'&&w&&w.name].filter(Boolean).join(' › ');}
+function gather(kind,id){const X=ix();const rec={},files=[];const add=(s,r)=>{if(r)(rec[s]=rec[s]||[]).push(r);};
+ const addWell=w=>{if(!w)return;for(const k of ['casing','npt','problems','attachments'])for(const r of (X.byWell[k].get(w.id)||[])){add(k,r);if(k==='attachments')files.push(r.id);}add('wells',w);};
+ const addField=f=>{if(!f)return;for(const w of (X.wellsByField.get(f.id)||[]))addWell(w);add('fields',f);};
+ if(kind==='well')addWell(S.wells.get(id));else if(kind==='field')addField(S.fields.get(id));
+ else if(kind==='company'){for(const f of (X.fieldsByCo.get(id)||[]))addField(f);add('companies',S.companies.get(id));}
+ else{add(kind,S[kind].get(id));if(kind==='attachments')files.push(id);}
+ return {rec,files};}
+function trashOps(kind,id){const obj=S[storeOf(kind)].get(id);if(!obj)return null;const {rec,files}=gather(kind,id);const ops=[];
+ for(const [s,arr] of Object.entries(rec))for(const r of arr)ops.push({store:s,del:r.id});
+ const entry={id:uid(),kind,refId:id,name:recName(kind,obj),path:recPath(kind,obj),deletedAt:nowISO(),records:rec,fileIds:files};
+ ops.push({store:'trash',put:entry});return {ops,entry,rec,obj};}
+async function restoreTrash(ids,quiet){const entries=[].concat(ids).map(i=>S.trash.get(i)).filter(Boolean);if(!entries.length)return 0;
+ const coming={companies:new Set(),fields:new Set(),wells:new Set()};
+ for(const e of entries)for(const s in coming)for(const r of (e.records[s]||[]))coming[s].add(r.id);
+ const has=(s,i)=>S[s].has(i)||coming[s].has(i);const ops=[];let n=0,blocked=0;
+ for(const e of entries){const top=(e.records[storeOf(e.kind)]||[]).find(r=>r.id===e.refId)||{};
+  const ok=e.kind==='company'?true:e.kind==='field'?has('companies',top.companyId):e.kind==='well'?has('fields',top.fieldId):has('wells',top.wellId);
+  if(!ok){blocked++;continue;}
+  for(const [s,arr] of Object.entries(e.records||{}))if(S[s])for(const r of arr)ops.push({store:s,put:r});ops.push({store:'trash',del:e.id});n++;}
+ if(ops.length)await applyOps(ops);
+ if(blocked)toast(fmt(blocked)+' '+t('could not be restored. Restore the company / field / well they belong to first.'),'warn');
+ else if(n&&!quiet)toast(t('Restored')+(n>1?` (${fmt(n)})`:''));
+ return n;}
+async function purgeTrash(ids){const set=new Set(ids);const gone=[...S.trash.values()].filter(e=>set.has(e.id));if(!gone.length)return;
+ const keep=new Set(S.attachments.keys());for(const e of S.trash.values())if(!set.has(e.id))for(const f of (e.fileIds||[]))keep.add(f);
+ const ops=gone.map(e=>({store:'trash',del:e.id}));for(const e of gone)for(const f of (e.fileIds||[]))if(!keep.has(f))ops.push({store:'files',del:f});
+ await applyOps(ops);}
+const undoAct=entry=>({label:t('Undo'),fn:async()=>{try{const n=await restoreTrash(entry.id);if(n&&KIND_STORE[entry.kind])go('#/'+entry.kind+'/'+entry.refId);else rerender();}catch(e){console.error(e);toast(e.message||String(e),'err');}}});
+
+async function delEntity(kind,id){const T=trashOps(kind,id);if(!T)return;const n=s=>(T.rec[s]||[]).length;
  const parts=[];if(kind==='company')parts.push(n('fields')+' '+t('fields'));if(kind!=='well')parts.push(n('wells')+' '+t('wells'));parts.push(n('casing')+' '+t('casing strings'),n('npt')+' '+t('NPT records'),n('problems')+' '+t('problems'),n('attachments')+' '+t('attachments'));
- const msg=`${esc(t('Delete'))} <b>${esc(obj.name)}</b>?<br><span class="muted">${esc(t('This will also delete'))}: ${esc(parts.join(', '))}. ${esc(t('This cannot be undone.'))}</span>`;
- if(!await confirmBox(msg,{typeWord:n('wells')>=10?'DELETE':null}))return;
- await applyOps(ops);toast(t('Deleted'));
- if(kind==='well')go('#/field/'+obj.fieldId);else if(kind==='field')go('#/company/'+obj.companyId);else go('#/home');}
+ const msg=`${esc(t('Delete'))} <b>${esc(T.obj.name)}</b>?<br><span class="muted">${esc(t('It will be moved to the Recycle Bin together with'))}: ${esc(parts.join(', '))}. ${esc(t('You can restore it from the Recycle Bin.'))}</span>`;
+ if(!await confirmBox(msg,{ok:'Move to Recycle Bin',typeWord:n('wells')>=100?'DELETE':null}))return;
+ await applyOps(T.ops);toast(t('Moved to Recycle Bin'),'',undoAct(T.entry));
+ const o=T.obj;if(kind==='well')go(S.fields.has(o.fieldId)?'#/field/'+o.fieldId:'#/home');else if(kind==='field')go(S.companies.has(o.companyId)?'#/company/'+o.companyId:'#/home');else go('#/home');}
 const CHILD={casing:{fields:casingFields,title:'Casing / Liner String'},npt:{fields:nptFields,title:'NPT Record'},problems:{fields:probFields,title:'Problem'}};
 function editChild(store,id,wellId){const cur=id?S[store].get(id):{wellId,...(store==='casing'?{top:0}:{date:today()}),...(store==='problems'?{status:LST('problemStatus')[0]||'',severity:LST('severity')[1]||''}:{})};if(!cur)return;
- formModal({title:esc((id?t('Edit'):t('Add'))+' — '+t(CHILD[store].title)),wide:true,fields:CHILD[store].fields(),data:cur,onSave:async v=>{
-  if(store==='casing'){if(frac(v.od)==null){toast(t('Invalid OD — use e.g. 13-3/8 or 13.375'),'err');return false;}if(isNum(v.shoe)&&v.shoe<=(num(v.top)||0)){toast(t('Shoe depth must be deeper than top depth'),'err');return false;}}
+ const wid=cur.wellId;const validate=store==='casing'?v=>validateCasing(v,wid):v=>validateEvent(v,wid,store==='npt');
+ formModal({title:esc((id?t('Edit'):t('Add'))+' — '+t(CHILD[store].title)),wide:true,fields:CHILD[store].fields(),data:cur,validate,onSave:async v=>{
   await save(store,{...cur,...v});toast(t('Saved'));rerender();}});}
-async function delChild(store,id){const r=S[store].get(id);if(!r)return;if(!await confirmBox(esc(t('Delete this record?'))+(r.name?` <b>${esc(r.name)}</b>`:'')))return;
- const ops=[{store,del:id}];if(store==='attachments')ops.push({store:'files',del:id});await applyOps(ops);toast(t('Deleted'));rerender();}
+async function delChild(store,id){const T=trashOps(store,id);if(!T)return;
+ if(!await confirmBox(esc(t('Delete this record?'))+(T.entry.name?` <b>${esc(T.entry.name)}</b>`:'')+`<br><span class="muted">${esc(t('You can restore it from the Recycle Bin.'))}</span>`,{ok:'Move to Recycle Bin'}))return;
+ await applyOps(T.ops);toast(t('Moved to Recycle Bin'),'',undoAct(T.entry));rerender();}
 
 /* ---------------- attachments ---------------- */
 function makeThumb(blob,max=360){return new Promise((res,rej)=>{const url=URL.createObjectURL(blob);const img=new Image();
@@ -830,20 +1100,23 @@ function makeThumb(blob,max=360){return new Promise((res,rej)=>{const url=URL.cr
 async function uploadFiles(wellId,files,category){files=[...files].filter(Boolean);if(!files.length)return;toast(t('Uploading…'));const ops=[];
  for(const f of files){const id=uid();const mime=f.type||'application/octet-stream';let thumb=null;if(mime.startsWith('image/'))thumb=await makeThumb(f).catch(()=>null);
   const name=f.name||('pasted-'+today()+'.png');
-  ops.push({store:'files',put:{id,blob:f}});ops.push({store:'attachments',put:{id,wellId,name,mime,size:f.size,category:category||'Other',desc:'',thumb,createdAt:nowISO(),updatedAt:nowISO()}});}
+  ops.push({store:'files',put:{id,blob:f,name}});ops.push({store:'attachments',put:{id,wellId,name,mime,size:f.size,category:category||'Other',desc:'',thumb,createdAt:nowISO(),updatedAt:nowISO()}});}
  try{await applyOps(ops);toast(files.length+' '+t('file(s) uploaded'));}catch(e){console.error(e);toast(e.message||String(e),'err');}
  rerender();}
 function attCard(a){const img=(a.mime||'').startsWith('image/');const ext=(a.name.split('.').pop()||'').slice(0,5).toUpperCase();
- return `<div class="att"><div class="athumb" data-act="view-att" data-id="${a.id}" data-tip="${esc(a.name)}">${a.thumb?`<img src="${a.thumb}" alt="" loading="lazy">`:`${ic(img?'img':'file')}<span class="ext">${esc(ext)}</span>`}</div><div class="ameta"><div class="an" title="${esc(a.name)}">${esc(a.name)}</div><div class="ac">${esc(a.category||'')} · ${fmtBytes(a.size)} · ${esc((a.createdAt||'').slice(0,10))}</div>${a.desc?`<div class="ad">${esc(a.desc)}</div>`:''}</div><div class="aact"><button class="ibtn" data-act="view-att" data-id="${a.id}" data-tip="${esc(t('View'))}">${ic('eye')}</button><button class="ibtn" data-act="dl-att" data-id="${a.id}" data-tip="${esc(t('Download'))}">${ic('down')}</button><button class="ibtn" data-act="edit-att" data-id="${a.id}" data-tip="${esc(t('Edit'))}">${ic('edit')}</button><button class="ibtn del" data-act="del-att" data-id="${a.id}" data-tip="${esc(t('Delete'))}">${ic('del')}</button></div></div>`;}
+ return `<div class="att"><div class="athumb" data-act="view-att" data-id="${a.id}" data-tip="${esc(a.name)}">${a.thumb?`<img src="${a.thumb}" alt="" loading="lazy">`:`${ic(img?'img':'file')}<span class="ext">${esc(ext)}</span>`}</div><div class="ameta"><div class="an" title="${esc(a.name)}">${esc(a.name)}</div><div class="ac">${esc(a.category||'')} · ${fmtBytes(a.size)} · ${esc((a.createdAt||'').slice(0,10))}</div>${a.desc?`<div class="ad">${esc(a.desc)}</div>`:''}</div><div class="aact"><button class="ibtn" data-act="view-att" data-id="${a.id}" data-tip="${esc(t('View'))}">${ic('eye')}</button><button class="ibtn" data-act="dl-att" data-id="${a.id}" data-tip="${esc(t(DESK?'Save':'Download'))}">${ic('down')}</button>${DESK?`<button class="ibtn" data-act="open-att" data-id="${a.id}" data-tip="${esc(t('Open with default program'))}">${ic('ext')}</button>`:''}<button class="ibtn" data-act="edit-att" data-id="${a.id}" data-tip="${esc(t('Edit'))}">${ic('edit')}</button><button class="ibtn del" data-act="del-att" data-id="${a.id}" data-tip="${esc(t('Delete'))}">${ic('del')}</button></div></div>`;}
 async function viewAtt(id){const a=S.attachments.get(id);if(!a)return;
  if((a.mime||'').startsWith('image/')){const list=(ix().byWell.attachments.get(a.wellId)||[]).filter(x=>(x.mime||'').startsWith('image/')&&(!ATTF||x.category===ATTF||x.id===id)).sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||''));return lightbox(list,Math.max(0,list.findIndex(x=>x.id===id)));}
+ if(DESK)return openAtt(id);
  const rec=await DB.get('files',id);if(!rec){toast(t('File not found'),'err');return;}
  if(/pdf|text\//.test(a.mime)){const u=URL.createObjectURL(rec.blob);const wnd=window.open(u,'_blank');if(!wnd)dlBlob(rec.blob,a.name);setTimeout(()=>URL.revokeObjectURL(u),120000);}else dlBlob(rec.blob,a.name);}
 async function dlAtt(id){const a=S.attachments.get(id);const rec=await DB.get('files',id);if(!a||!rec){toast(t('File not found'),'err');return;}dlBlob(rec.blob,a.name);}
+/* desktop: open the stored file with the program Windows uses for it (PDF reader, Excel, image viewer…) */
+async function openAtt(id){if(!DESK)return viewAtt(id);try{const r=await DESK.fileOpen(id);if(r)toast(r==='File not found'?t('File not found'):r,'err');}catch(e){toast(e.message||String(e),'err');}}
 function editAtt(id){const a=S.attachments.get(id);if(!a)return;formModal({title:esc(t('Edit Attachment')),fields:[{k:'name',label:'File Name',req:true,span:3},{k:'category',label:'Category',type:'select',list:'attCategory'},{type:'blank'},{k:'desc',label:'Description',type:'textarea',span:3}],data:a,onSave:async v=>{await save('attachments',{...a,...v});toast(t('Saved'));rerender();}});}
 function lightbox(list,idx){if(!list.length)return;
  const el=document.createElement('div');el.className='lb';
- el.innerHTML=`<div class="lbtop"><span class="lbt"></span><span class="sp"></span><span class="lbz"></span><button data-z="out">${ic('minus')}</button><button data-z="in">${ic('plus')}</button><button data-z="fit">1:1</button><button data-z="rot">${ic('rot')}</button><button data-z="dl">${ic('down')}</button><button data-z="x">${ic('x')}</button></div><div class="lbstage"><img alt="" draggable="false"></div>${list.length>1?'<button class="lbnav prev">‹</button><button class="lbnav next">›</button>':''}<div class="lbcap"></div>`;
+ el.innerHTML=`<div class="lbtop"><span class="lbt"></span><span class="sp"></span><span class="lbz"></span><button data-z="out">${ic('minus')}</button><button data-z="in">${ic('plus')}</button><button data-z="fit">1:1</button><button data-z="rot">${ic('rot')}</button><button data-z="dl" data-tip="${esc(t(DESK?'Save':'Download'))}">${ic('down')}</button>${DESK?`<button data-z="ext" data-tip="${esc(t('Open with default program'))}">${ic('ext')}</button>`:''}<button data-z="x" data-tip="${esc(t('Close'))}">${ic('x')}</button></div><div class="lbstage"><img alt="" draggable="false"></div>${list.length>1?'<button class="lbnav prev">‹</button><button class="lbnav next">›</button>':''}<div class="lbcap"></div>`;
  document.body.appendChild(el);
  const img=$('img',el),st=$('.lbstage',el);let sc=1,tx=0,ty=0,rot=0,url=null,cur=null,blob=null,drag=null;
  const ap=()=>{img.style.transform=`translate(${tx}px,${ty}px) scale(${sc}) rotate(${rot}deg)`;$('.lbz',el).textContent=Math.round(sc*100)+'%';};
@@ -853,7 +1126,7 @@ function lightbox(list,idx){if(!list.length)return;
  const key=e=>{if(e.key==='ArrowRight')show(idx+1);else if(e.key==='ArrowLeft')show(idx-1);else if(e.key==='+'||e.key==='=')zoom(1.25);else if(e.key==='-')zoom(.8);else return;e.preventDefault();e.stopPropagation();};
  const close=()=>{el.remove();if(url)URL.revokeObjectURL(url);document.removeEventListener('keydown',key,true);popEsc(close);};
  document.addEventListener('keydown',key,true);pushEsc(close);
- el.addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b){const z=b.dataset.z;if(z==='in')zoom(1.25);if(z==='out')zoom(.8);if(z==='fit'){sc=1;tx=ty=0;ap();}if(z==='rot'){rot=(rot+90)%360;ap();}if(z==='dl'&&blob)dlBlob(blob,cur.name);if(z==='x')close();return;}
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b){const z=b.dataset.z;if(z==='in')zoom(1.25);if(z==='out')zoom(.8);if(z==='fit'){sc=1;tx=ty=0;ap();}if(z==='rot'){rot=(rot+90)%360;ap();}if(z==='dl'&&blob)dlBlob(blob,cur.name);if(z==='ext')openAtt(cur.id);if(z==='x')close();return;}
   if(e.target.closest('.prev'))show(idx-1);else if(e.target.closest('.next'))show(idx+1);});
  st.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15);},{passive:false});
  st.addEventListener('pointerdown',e=>{drag={x:e.clientX-tx,y:e.clientY-ty};st.setPointerCapture(e.pointerId);st.classList.add('drag');});
@@ -865,13 +1138,15 @@ function lightbox(list,idx){if(!list.length)return;
 let VIEW={crumbs:[],tables:{}};
 function route(){const h=location.hash.slice(1)||'/home';const qi=h.indexOf('?');const path=qi<0?h:h.slice(0,qi);return {parts:path.split('/').filter(Boolean),params:new URLSearchParams(qi<0?'':h.slice(qi+1))};}
 function go(h){if(location.hash===h)render();else location.hash=h;}
-function render(keep){const ws=$('#ws');const top=ws.scrollTop;hideGS();(VIEW.urls||[]).forEach(u=>URL.revokeObjectURL(u));
+function render(keep){const ws=$('#ws');const top=ws.scrollTop;hideGS();closeMenu();(VIEW.urls||[]).forEach(u=>URL.revokeObjectURL(u));
  const {parts,params}=route();VIEW={crumbs:[],tables:{},urls:[]};let html;
  try{switch(parts[0]){case 'company':html=viewCompany(parts[1]);break;case 'field':html=viewField(parts[1]);break;case 'well':html=viewWell(parts[1],params);break;case 'report':html=viewReport(parts[1]);break;
-  case 'wells':html=viewWells(params);break;case 'npt':html=viewNPT(params);break;case 'problems':html=viewProblems(params);break;case 'search':html=viewSearch(params);break;case 'settings':html=viewSettings();break;default:html=viewHome();}}
+  case 'wells':html=viewWells(params);break;case 'npt':html=viewNPT(params);break;case 'problems':html=viewProblems(params);break;case 'search':html=viewSearch(params);break;
+  case 'settings':html=viewSettings(params);break;case 'trash':html=viewTrash();break;default:html=viewHome();}}
  catch(e){console.error(e);html=`<div class="empty">${esc(t('Error'))}: ${esc(e.message)}</div>`;}
- $('#view').innerHTML=html;if(VIEW.after){try{VIEW.after();}catch(e){console.error(e);}}
- renderCrumbs();renderTree();const m={search:'wells',well:'',field:'',company:'',report:''}[parts[0]];const mk=m!==undefined?m:(parts[0]||'home');$$('.menu a').forEach(a=>a.classList.toggle('on',a.dataset.m===mk));
+ $('#view').innerHTML=html;if(VIEW.after){try{const r=VIEW.after();if(r&&r.catch)r.catch(e=>console.error(e));}catch(e){console.error(e);}}
+ renderCrumbs();renderTree();trackTab();
+ const mk={well:'wells',report:'wells',field:'home',company:'home'}[parts[0]]||parts[0]||'home';$$('.ra').forEach(a=>a.classList.toggle('on',a.dataset.m===mk));
  ws.scrollTop=keep?top:0;}
 const rerender=()=>render(true);
 function renderCrumbs(){const c=VIEW.crumbs||[];$('#crumbs').innerHTML=`<a href="#/home">${ic('home')} ${esc(t('Home'))}</a>`+c.map((x,i)=>`<span class="sep">›</span>${x.h&&i<c.length-1?`<a href="${x.h}">${x.i?ic(x.i)+' ':''}${esc(x.l)}</a>`:`<span class="cur">${x.i?ic(x.i)+' ':''}${esc(x.l)}</span>`}`).join('');
@@ -903,10 +1178,17 @@ function renderTree(){
 }
 
 /* ---------------- views: home ---------------- */
-function welcome(){return `<div class="welcome"><div class="big">${ic('well')}</div><h1>${esc(t('Welcome to Well Data Manager'))}</h1><p class="muted">${esc(t('Everything you enter is saved inside this browser on this computer (IndexedDB). Nothing is uploaded to any server.'))}</p>
- <div class="steps"><div><b>1</b>${esc(t('Add an oil company'))}</div><div><b>2</b>${esc(t('Add its fields'))}</div><div><b>3</b>${esc(t('Add wells with dates, drilling type, casing, images, NPT & problems'))}</div></div>
- <div class="wl-act"><button class="btn pri" data-act="add-company">${ic('plus')} ${esc(t('Add first company'))}</button><button class="btn" data-act="import-csv">${ic('up')} ${esc(t('Import wells from CSV'))}</button><button class="btn" data-act="restore">${ic('db')} ${esc(t('Restore a backup'))}</button><button class="btn" data-act="demo">${esc(t('Load demo data'))}</button></div>
- <p class="muted small" style="margin-top:22px">${esc(t('Tip: export a backup regularly from Settings → Data & Backup.'))}</p></div>`;}
+const sact=(act,icn,title,sub)=>`<button class="sact" data-act="${act}"><span class="si">${ic(icn)}</span><span><b>${esc(t(title))}</b><small>${esc(t(sub))}</small></span></button>`;
+function welcome(){VIEW.crumbs=[{l:t('Welcome to Well Data Manager')}];
+ const step=(n,icn,cls,txt)=>`<li><span class="onum">${n}</span>${ic(icn,'tico '+cls)}<span>${esc(t(txt))}</span></li>`;
+ return `<div class="start"><div class="start-hero"><span class="logo">${ic('well')}</span><div><h1>${esc(t('Welcome to Well Data Manager'))}</h1><div class="muted">${esc(t('Oil & Gas Well Information System'))}</div></div></div>
+ <div class="start-grid"><div class="card"><h3>${ic('plus')} ${esc(t('Get started'))}</h3><div class="cbody sacts">
+  ${sact('add-company','co','Add your first oil company','Then add its fields and wells')}${sact('import-csv','up','Import wells from CSV / Excel','Bring in an existing list in one step')}
+  ${sact('restore','restore','Restore a backup',DESK?'From a backup folder or file':'Restore From Backup')}${sact('demo','layers','Load demo data','Explore the program with sample wells')}</div></div>
+ <div><div class="card"><h3>${ic('layers')} ${esc(t('How it is organised'))}</h3><div class="cbody"><ol class="osteps">${step(1,'co','company','Add an oil company')}${step(2,'field','field','Add its fields')}${step(3,'well','well','Add wells with dates, drilling type, casing, images, NPT & problems')}</ol>
+  <p class="muted small" style="margin:8px 0 0">${esc(t('Each well holds its casing program, images & files, NPT, problems and any extra properties you add.'))}</p></div></div>
+ <div class="card"><h3>${ic('shield')} ${esc(t('Where is my data saved?'))}</h3><div class="cbody">${DESK?`<p style="margin:0">${esc(t('Everything you enter is saved on this computer in the data folder. Every change is written immediately and a backup is made automatically every day.'))}</p><div class="pathbox">${esc(DINFO&&DINFO.dataDir||'')}</div><button class="btn sm" data-act="open-data">${ic('folder')} ${esc(t('Open Data Folder'))}</button>`
+  :`<p style="margin:0">${esc(t('Everything you enter is saved inside this browser on this computer (IndexedDB). Nothing is uploaded to any server.'))}</p><p class="muted small">${esc(t('Tip: export a backup regularly from Settings → Data & Backup.'))}</p>`}</div></div></div></div></div>`;}
 function viewHome(){
  if(!S.companies.size&&!S.wells.size)return welcome();
  const X=ix();const wells=[...S.wells.values()];const npts=[...S.npt.values()];
@@ -1007,7 +1289,7 @@ function wellOverview(w,cas,npt,prob,att,nptH,openP){const u=U();const days=days
 function casingCols(u){return [{lbl:t('String Type'),get:r=>r.type},{lbl:t('OD'),get:r=>r.od?r.od+'"':''},{lbl:t('Hole'),get:r=>r.holeSize?r.holeSize+'"':''},{lbl:t('Weight')+' (ppf)',num:true,get:r=>num(r.weight),fmt:v=>fmt(v,2)},{lbl:t('Grade'),get:r=>r.grade},{lbl:t('Connection'),get:r=>r.connection},
  {lbl:t('Top')+` (${u})`,num:true,get:r=>num(r.top),fmt:v=>fmt(v,1)},{lbl:t('Shoe')+` (${u})`,num:true,get:r=>num(r.shoe),fmt:v=>fmt(v,1)},{lbl:t('TOC')+` (${u})`,num:true,get:r=>num(r.toc),fmt:v=>fmt(v,1)},{lbl:t('Run Date'),get:r=>r.runDate,cls:'nowrap'},{lbl:t('Notes'),get:r=>r.notes,cls:'wrap'}];}
 function wellCasing(w,cas){const u=U();const rows=[...cas].sort((a,b)=>(frac(b.od)||0)-(frac(a.od)||0)||(num(a.shoe)||0)-(num(b.shoe)||0));
- return `<div class="cols-ov"><div class="card"><div class="chead">${ic('casing')} ${esc(t('Casing & Liner Program'))}<span class="sp"></span><button class="btn sm pri" data-act="add-casing" data-w="${w.id}">${ic('plus')} ${esc(t('Add String'))}</button></div>${simpleTable([...casingCols(u),{lbl:'',get:()=>'',html:r=>rowBtns('casing',r.id)}],rows,r=>`data-act="edit-casing" data-id="${r.id}"`)}<p class="hint">${esc(t('The schematic is drawn automatically from this table. Use fractions like 13-3/8 or decimals like 13.375 for OD and hole sizes.'))}</p></div>
+ return `<div class="cols-cas"><div class="card"><div class="chead">${ic('casing')} ${esc(t('Casing & Liner Program'))}<span class="sp"></span><button class="btn sm pri" data-act="add-casing" data-w="${w.id}">${ic('plus')} ${esc(t('Add String'))}</button></div>${simpleTable([...casingCols(u),{lbl:'',get:()=>'',html:r=>rowBtns('casing',r.id)}],rows,r=>`data-act="edit-casing" data-id="${r.id}"`)}<p class="hint">${esc(t('The schematic is drawn automatically from this table. Use fractions like 13-3/8 or decimals like 13.375 for OD and hole sizes.'))}</p></div>
  <div class="card"><div class="chead">${ic('well')} ${esc(t('Well Schematic'))}<span class="sp"></span>${rows.length?`<button class="btn sm" data-act="schem-dl" data-w="${w.id}">${ic('down')} SVG</button><button class="btn sm" data-act="schem-save" data-w="${w.id}">${ic('img')} ${esc(t('Save to Images'))}</button>`:''}</div><div class="schem-wrap" id="schem">${schematic(w,rows)}</div></div></div>`;}
 function wellAtt(w,att){const cats=LST('attCategory');const used=countBy(att,a=>a.category||'Other');
  const list=att.filter(a=>!ATTF||a.category===ATTF).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
@@ -1054,9 +1336,10 @@ function viewReport(id){const w=S.wells.get(id);if(!w)return notFound();const f=
  const cas=[...(X.byWell.casing.get(id)||[])].sort((a,b)=>(frac(b.od)||0)-(frac(a.od)||0));const npt=[...(X.byWell.npt.get(id)||[])].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
  const prob=[...(X.byWell.problems.get(id)||[])].sort((a,b)=>(a.date||'').localeCompare(b.date||''));const imgs=(X.byWell.attachments.get(id)||[]).filter(a=>(a.mime||'').startsWith('image/'));
  const days=daysBetween(w.spudDate,w.tdDate||w.completionDate);
- VIEW.after=async()=>{for(const im of $$('img[data-full]')){const rec=await DB.get('files',im.dataset.full).catch(()=>null);if(rec&&rec.blob){const url=URL.createObjectURL(rec.blob);VIEW.urls.push(url);im.src=url;}}};
+ VIEW.after=async()=>{const urls=VIEW.urls;for(const im of $$('img[data-full]')){const rec=await DB.get('files',im.dataset.full).catch(()=>null);
+  if(rec&&rec.blob&&im.isConnected){const url=URL.createObjectURL(rec.blob);urls.push(url);im.src=url;await im.decode().catch(()=>{});}im.dataset.done='1';}};
  const strip=cols=>cols.filter(c=>c.k!=='_a');
- return `<div class="rbar noprint"><a class="btn" href="#/well/${id}">← ${esc(t('Back'))}</a><button class="btn pri" data-act="do-print">${ic('print')} ${esc(t('Print / Save as PDF'))}</button></div>
+ return `<div class="rbar noprint"><a class="btn" href="#/well/${id}">${ic('chevl','flipx')} ${esc(t('Back'))}</a><button class="btn pri" data-act="do-print">${ic('print')} ${esc(t(DESK?'Print / Report':'Print / Save as PDF'))}</button>${DESK?`<button class="btn" data-act="pdf" data-w="${id}">${ic('file')} ${esc(t('Export PDF'))}</button>`:''}</div>
  <div class="report"><div class="rhead"><div><div class="muted small">${esc(t('Well Report'))}</div><h1>${esc(w.name)}</h1><div>${esc([c&&c.name,f&&f.name,w.code].filter(Boolean).join('  ·  '))}</div></div><div class="small muted" style="text-align:end">${esc(t('Generated'))}: ${esc(today())}<br>${esc(t('Well Data Manager'))}</div></div>
  <h2>${esc(t('Well Data'))}</h2>${propGroups(wellGroups(w))}${w.notes?`<div class="pgsec">${esc(t('Notes'))}</div><div class="notes">${esc(w.notes)}</div>`:''}
  <h2>${esc(t('Casing & Liner Program'))}</h2><div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:14px;align-items:start">${simpleTable(casingCols(u),cas)}<div>${schematic(w,cas,520)}</div></div>
@@ -1123,6 +1406,7 @@ function viewSearch(params){const q=params.get('q')||'';VIEW.crumbs=[{l:t('Searc
  return head('search',t('Search results'),q?`<span class="code">${esc(q)}</span> — ${fmt(total)} ${esc(t('Records'))}`:esc(t('Type to search')),'')+
  `<div class="filters"><input id="sq" type="search" value="${esc(q)}" placeholder="${esc(t('Search wells, fields, companies, NPT, problems…'))}" style="flex:1"><button class="btn pri" data-act="search-go">${ic('search')} ${esc(t('Search'))}</button></div>
  ${q&&!total?`<div class="empty">${esc(t('No results'))}</div>`:''}
+ ${q?'':`<div class="card"><h3>${ic('search')} ${esc(t('Search tips'))}</h3><div class="cbody tips">${searchTips()}</div></div>`}
  ${cos.length?`<div class="card"><div class="chead">${ic('co')} ${esc(t('Companies'))} <span class="cnt">${cos.length}</span></div>${simpleTable([{lbl:t('Company'),get:c=>c.name,html:c=>`<a class="lnk" href="#/company/${c.id}">${ic('co','tico company')} ${esc(c.name)}</a>`},{lbl:t('Type'),get:c=>c.type},{lbl:t('Country'),get:c=>c.country},{lbl:t('Fields'),num:true,get:c=>(X.fieldsByCo.get(c.id)||[]).length},{lbl:t('Wells'),num:true,get:c=>(X.wellsByCo.get(c.id)||[]).length}],cos,c=>`data-act="go" data-h="#/company/${c.id}"`)}</div>`:''}
  ${fields.length?`<div class="card"><div class="chead">${ic('field')} ${esc(t('Fields'))} <span class="cnt">${fields.length}</span></div>${simpleTable([{lbl:t('Field'),get:f=>f.name,html:f=>`<a class="lnk" href="#/field/${f.id}">${ic('field','tico field')} ${esc(f.name)}</a>`},{lbl:t('Company'),get:f=>S.companies.get(f.companyId)?.name},{lbl:t('Location'),get:f=>f.location},{lbl:t('Wells'),num:true,get:f=>(X.wellsByField.get(f.id)||[]).length}],fields,f=>`data-act="go" data-h="#/field/${f.id}"`)}</div>`:''}
  ${wells.length?`<div class="card"><div class="chead">${ic('well')} ${esc(t('Wells'))} <span class="cnt">${fmt(wells.length)}</span></div><div id="swt"></div></div>`:''}
@@ -1151,37 +1435,52 @@ function gsRun(){const q=$('#gs').value;const box=$('#gres');if(!q.trim()){hideG
  box.innerHTML=h;box.style.display='block';GSI=-1;}
 
 /* ---------------- views: settings ---------------- */
-function viewSettings(){VIEW.crumbs=[{l:t('Settings')}];const s=META.settings;const defs=META.defs;
- const ent={well:t('Wells'),field:t('Fields'),company:t('Companies')};const typ={text:t('Text'),number:t('Number'),date:t('Date'),select:t('Dropdown list'),textarea:t('Long text'),checkbox:t('Yes / No')};
- VIEW.after=()=>{const ls=$('#lsel');const fill=()=>{$('#ltext').value=(META.lists[ls.value]||[]).join('\n');};ls.onchange=fill;fill();storageInfo();};
+const SET_SECS=[['general','gear','General'],['custom','layers','Custom Fields'],['lists','list','Dropdown Lists'],['data','db','Data & Backup'],['demo','warn','Demo & Reset']];
+function searchTips(){return `• ${esc(t('Ctrl+K — jump to the search box from anywhere.'))}<br>• ${esc(t('Type any part of a well name, code, rig, formation, contractor, note or custom field value.'))}<br>
+ • ${esc(t('Combine words to narrow results; put phrases in quotes, e.g. "stuck pipe".'))}<br>
+ • ${esc(t('Filter by property:'))} <code>status:producing</code> <code>field:alpha</code> <code>company:"demo oil"</code> <code>rig:101</code> <code>year:2021</code> <code>type:horizontal</code> <code>purpose:injection</code> <code>formation:mishrif</code> <code>op:sidetrack</code> <code>contractor:xyz</code><br>
+ • ${esc(t('Ctrl+Enter saves a form, Esc closes it. Image viewer: mouse wheel to zoom, drag to pan, ← → for next / previous.'))}`;}
+function viewSettings(params){const sec=SET_SECS.some(x=>x[0]===params.get('sec'))?params.get('sec'):'general';const cur=SET_SECS.find(x=>x[0]===sec);
+ VIEW.crumbs=[{l:t('Settings'),h:'#/settings',i:'gear'},{l:t(cur[2])}];const s=META.settings;const defs=META.defs;
+ const nav=`<nav class="snav">${SET_SECS.map(([k,i,l])=>`<a href="#/settings?sec=${k}" class="${k===sec?'on':''}">${ic(i)} ${esc(t(l))}</a>`).join('')}</nav>`;
  const sel=(k,opts)=>`<select data-chg="set" data-k="${k}">${opts.map(([v,l])=>`<option value="${v}" ${s[k]===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
- return head('gear',t('Settings'),esc(t('Preferences, custom fields, dropdown lists, backup and data tools')),'')+
- `<div class="cols2"><div class="card"><h3>${ic('gear')} ${esc(t('General'))}</h3><div class="cbody sgrid">
+ let body='';
+ if(sec==='general')body=`<div class="card"><h3>${ic('gear')} ${esc(t('General'))}</h3><div class="cbody sgrid">
   <label>${esc(t('Language'))}${sel('lang',[['en','English'],['ar','العربية']])}</label><label>${esc(t('Theme'))}${sel('theme',[['dark',t('Dark')],['light',t('Light')]])}</label>
   <label>${esc(t('Depth unit'))}${sel('unit',[['m',t('Meters (m)')],['ft',t('Feet (ft)')]])}</label><label>${esc(t('Currency'))}<input data-chg="set" data-k="currency" value="${esc(s.currency)}"></label></div>
   <p class="hint">${esc(t('The depth unit is used as a label only; values are stored exactly as you enter them.'))}</p></div>
-  <div class="card"><h3>${ic('db')} ${esc(t('Storage'))}</h3><div class="cbody" id="stinfo">…</div></div></div>
- <div class="card"><div class="chead">${ic('layers')} ${esc(t('Custom Fields'))} <span class="cnt">${defs.length}</span><span class="sp"></span><button class="btn sm pri" data-act="add-def">${ic('plus')} ${esc(t('Add Custom Field'))}</button></div>
+  <div class="card"><h3>${ic('info')} ${esc(t('About Well Data Manager'))}</h3><div class="cbody"><dl class="kv"><dt>${esc(t('Version'))}</dt><dd>${esc(appVersion())}</dd><dt>${esc(t('Storage'))}</dt><dd>${esc(t(DESK?'Desktop edition':'Browser edition'))}</dd>${DESK?`<dt>${esc(t('Data folder'))}</dt><dd><bdi>${esc(DINFO&&DINFO.dataDir||'')}</bdi></dd>`:''}</dl>
+  <button class="btn sm" data-act="help">${ic('key')} ${esc(t('Keyboard Shortcuts & Search Tips'))}</button></div></div>`;
+ else if(sec==='custom'){const ent={well:t('Wells'),field:t('Fields'),company:t('Companies')};const typ={text:t('Text'),number:t('Number'),date:t('Date'),select:t('Dropdown list'),textarea:t('Long text'),checkbox:t('Yes / No')};
+  body=`<div class="card"><div class="chead">${ic('layers')} ${esc(t('Custom Fields'))} <span class="cnt">${defs.length}</span><span class="sp"></span><button class="btn sm pri" data-act="add-def">${ic('plus')} ${esc(t('Add Custom Field'))}</button></div>
   <p class="hint">${esc(t('Custom fields appear in the forms and detail pages of every well (or field / company). Use them for any extra information you want to track, e.g. API gravity, H2S %, license number…'))}</p>
-  ${defs.length?simpleTable([{lbl:t('Label'),get:d=>d.label},{lbl:t('Applies To'),get:d=>ent[d.entity]},{lbl:t('Data Type'),get:d=>typ[d.type]||d.type},{lbl:t('Options'),get:d=>(d.options||[]).join(', '),cls:'wrap'},{lbl:t('Unit'),get:d=>d.unit},{lbl:'',get:()=>'',html:d=>rowBtns('def',d.id)}],defs,d=>`data-act="edit-def" data-id="${d.id}"`):`<div class="empty sm">${esc(t('No custom fields yet'))}</div>`}</div>
- <div class="card"><div class="chead">${ic('list')} ${esc(t('Dropdown Lists'))}</div><div class="cbody"><div class="lsel-row"><select id="lsel">${LIST_DEFS.map(d=>`<option value="${d.k}">${esc(t(d.label))}</option>`).join('')}</select><span class="muted small">${esc(t('One option per line. Changes apply to the forms immediately.'))}</span></div><textarea id="ltext" rows="10" class="mono"></textarea><div class="row"><button class="btn pri" data-act="save-list">${esc(t('Save List'))}</button><button class="btn" data-act="reset-list">${esc(t('Restore Default'))}</button></div></div></div>
- <div class="cols2"><div class="card"><h3>${ic('db')} ${esc(t('Data & Backup'))}</h3><div class="cbody btncol">
-  <button class="btn pri" data-act="backup">${ic('down')} ${esc(t('Export Full Backup (JSON)'))}</button><button class="btn" data-act="restore">${ic('up')} ${esc(t('Restore From Backup'))}</button><hr>
-  <button class="btn" data-act="import-csv">${ic('up')} ${esc(t('Import Wells From CSV / Excel'))}</button><button class="btn" data-act="csv-template">${ic('down')} ${esc(t('Download CSV Template'))}</button>
-  <button class="btn" data-act="export-wells">${ic('down')} ${esc(t('Export All Wells (CSV)'))}</button><button class="btn" data-act="export-npt">${ic('down')} ${esc(t('Export All NPT (CSV)'))}</button><button class="btn" data-act="export-prob">${ic('down')} ${esc(t('Export All Problems (CSV)'))}</button></div>
-  <p class="hint">${esc(t('Excel: use File → Save As → CSV UTF-8 to import a sheet.'))}</p></div>
-  <div class="card"><h3>${ic('warn')} ${esc(t('Demo & Reset'))}</h3><div class="cbody btncol"><button class="btn" data-act="demo">${esc(t('Generate Demo Data…'))}</button><button class="btn" data-act="clear-demo">${esc(t('Remove Demo Data'))}</button><hr><button class="btn danger" data-act="wipe">${ic('del')} ${esc(t('Delete ALL Data'))}</button></div></div></div>
- <div class="card"><h3>${ic('search')} ${esc(t('Search Tips & Shortcuts'))}</h3><div class="cbody tips">
-  • ${esc(t('Ctrl+K — jump to the search box from anywhere.'))}<br>• ${esc(t('Type any part of a well name, code, rig, formation, contractor, note or custom field value.'))}<br>
-  • ${esc(t('Combine words to narrow results; put phrases in quotes, e.g. "stuck pipe".'))}<br>
-  • ${esc(t('Filter by property:'))} <code>status:producing</code> <code>field:alpha</code> <code>company:"demo oil"</code> <code>rig:101</code> <code>year:2021</code> <code>type:horizontal</code> <code>purpose:injection</code> <code>formation:mishrif</code> <code>op:sidetrack</code> <code>contractor:xyz</code><br>
-  • ${esc(t('Ctrl+Enter saves a form, Esc closes it. Image viewer: mouse wheel to zoom, drag to pan, ← → for next / previous.'))}</div></div>`;}
-async function storageInfo(){const box=$('#stinfo');if(!box)return;let h='';
- try{const e=await navigator.storage.estimate();h+=`<div>${esc(t('Used'))}: <b>${fmtBytes(e.usage)}</b> ${esc(t('of'))} ${fmtBytes(e.quota)} ${esc(t('available to this browser'))}</div>`;}catch(e){}
- let p=false;try{p=await navigator.storage.persisted();}catch(e){}
- h+=`<div>${esc(t('Persistent storage'))}: <b>${esc(p?t('Enabled'):t('Not enabled'))}</b> ${p?'':`<button class="btn sm" data-act="persist">${esc(t('Request'))}</button>`}</div>`;
- h+=`<div style="margin-top:6px">${esc(t('Records'))}: ${fmt(S.companies.size)} ${esc(t('companies'))}, ${fmt(S.fields.size)} ${esc(t('fields'))}, ${fmt(S.wells.size)} ${esc(t('wells'))}, ${fmt(S.casing.size)} ${esc(t('casing strings'))}, ${fmt(S.npt.size)} ${esc(t('NPT records'))}, ${fmt(S.problems.size)} ${esc(t('problems'))}, ${fmt(S.attachments.size)} ${esc(t('images & files'))}</div>`;
- h+=`<p class="muted small">${esc(t('Data is saved inside this browser on this computer. Keep using the same browser, and export a backup regularly — clearing browser data deletes it.'))}</p>`;
+  ${defs.length?simpleTable([{lbl:t('Label'),get:d=>d.label},{lbl:t('Applies To'),get:d=>ent[d.entity]},{lbl:t('Data Type'),get:d=>typ[d.type]||d.type},{lbl:t('Options'),get:d=>(d.options||[]).join(', '),cls:'wrap'},{lbl:t('Unit'),get:d=>d.unit},{lbl:'',get:()=>'',html:d=>rowBtns('def',d.id)}],defs,d=>`data-act="edit-def" data-id="${d.id}"`):`<div class="empty sm">${esc(t('No custom fields yet'))}</div>`}</div>`;}
+ else if(sec==='lists'){VIEW.after=()=>{const ls=$('#lsel');const fill=()=>{$('#ltext').value=(META.lists[ls.value]||[]).join('\n');};ls.onchange=fill;fill();};
+  body=`<div class="card"><div class="chead">${ic('list')} ${esc(t('Dropdown Lists'))}</div><div class="cbody"><div class="lsel-row"><select id="lsel">${LIST_DEFS.map(d=>`<option value="${d.k}">${esc(t(d.label))}</option>`).join('')}</select><span class="muted small">${esc(t('One option per line. Changes apply to the forms immediately.'))}</span></div><textarea id="ltext" rows="14" class="mono"></textarea><div class="row"><button class="btn pri" data-act="save-list">${ic('check')} ${esc(t('Save List'))}</button><button class="btn" data-act="reset-list">${esc(t('Restore Default'))}</button></div></div></div>`;}
+ else if(sec==='data'){VIEW.after=()=>storageInfo();
+  body=`<div class="card"><h3>${ic('db')} ${esc(t(DESK?'Database':'Storage'))}</h3><div class="cbody" id="stinfo">…</div></div>
+  <div class="cols2"><div class="card"><h3>${ic('shield')} ${esc(t('Backup'))}</h3><div class="cbody btncol">
+   <button class="btn pri" data-act="backup">${ic('save')} ${esc(t(DESK?'Backup…':'Export Full Backup (JSON)'))}</button><button class="btn" data-act="restore">${ic('restore')} ${esc(t(DESK?'Restore…':'Restore From Backup'))}</button>${DESK?`<button class="btn" data-act="auto-backups">${ic('clock')} ${esc(t('Automatic Backups…'))}</button>`:''}</div>
+   <p class="hint">${esc(t('Keep backups in a safe place (USB, cloud drive). Restore them from this menu on any computer.'))}</p></div>
+  <div class="card"><h3>${ic('up')} CSV / Excel</h3><div class="cbody btncol">
+   <button class="btn" data-act="import-csv">${ic('up')} ${esc(t('Import Wells From CSV / Excel'))}</button><button class="btn" data-act="csv-template">${ic('down')} ${esc(t('Download CSV Template'))}</button>
+   <button class="btn" data-act="export-wells">${ic('down')} ${esc(t('Export All Wells (CSV)'))}</button><button class="btn" data-act="export-npt">${ic('down')} ${esc(t('Export All NPT (CSV)'))}</button><button class="btn" data-act="export-prob">${ic('down')} ${esc(t('Export All Problems (CSV)'))}</button></div>
+   <p class="hint">${esc(t('Excel: use File → Save As → CSV UTF-8 to import a sheet.'))}</p></div></div>`;}
+ else body=`<div class="card"><h3>${ic('warn')} ${esc(t('Demo & Reset'))}</h3><div class="cbody btncol" style="max-width:420px"><button class="btn" data-act="demo">${ic('layers')} ${esc(t('Generate Demo Data…'))}</button><button class="btn" data-act="clear-demo">${esc(t('Remove Demo Data'))}</button><hr><button class="btn danger" data-act="wipe">${ic('del')} ${esc(t('Delete ALL Data'))}</button></div></div>`;
+ return head('gear',t('Settings'),esc(t('Preferences, custom fields, dropdown lists, backup and data tools')),'')+`<div class="setwrap">${nav}<div>${body}</div></div>`;}
+function recordsLine(){return `${esc(t('Records'))}: `+esc([cntN(S.companies.size,'companies'),cntN(S.fields.size,'fields'),cntN(S.wells.size,'wells'),cntN(S.casing.size,'casing strings'),cntN(S.npt.size,'NPT records'),cntN(S.problems.size,'problems'),cntN(S.attachments.size,'images & files')].join(', '));}
+async function storageInfo(){if(!$('#stinfo'))return;let h='';
+ if(DESK){try{const st=await DESK.stats();const o=await DESK.orphans();
+   h=`<p class="muted small" style="margin-top:0">${esc(t('Your data is saved as files on this computer, in the data folder below. Every change is written to disk immediately, and a backup is made automatically every day.'))}</p><div class="pathbox">${esc(st.dir)}</div>
+   <dl class="kv"><dt>${esc(t('Database size'))}</dt><dd>${fmtBytes(st.dbSize+st.journalSize)}</dd><dt>${esc(t('Images & Files'))}</dt><dd>${fmt(st.files)} · ${fmtBytes(st.filesSize)}</dd>
+   <dt>${esc(t('Automatic backups'))}</dt><dd>${fmt(st.backups)}${st.lastBackup?` · ${esc(t('Last backup'))}: <bdi>${esc(fmtDT(st.lastBackup))}</bdi>`:''}</dd>
+   <dt>${esc(t('unused files'))}</dt><dd>${o.count?`${fmt(o.count)} · ${fmtBytes(o.size)}`:esc(t('No unused files'))}</dd></dl><div class="small muted">${recordsLine()}</div>
+   <div class="row"><button class="btn" data-act="open-data">${ic('folder')} ${esc(t('Open Data Folder'))}</button><button class="btn" data-act="change-folder">${ic('folder')} ${esc(t('Change Data Folder…'))}</button><button class="btn" data-act="quick-backup">${ic('save')} ${esc(t('Back up now'))}</button>${o.count?`<button class="btn" data-act="clean-orphans" data-tip="${esc(t('Unused files are images or files that no longer belong to any record (for example after a restore). Removing them frees disk space.'))}">${ic('del')} ${esc(t('Remove unused files'))}</button>`:''}</div>`;}
+  catch(e){console.error(e);h=`<div class="empty sm">${esc(e.message||String(e))}</div>`;}}
+ else{try{const e=await navigator.storage.estimate();h+=`<div>${esc(t('Used'))}: <b>${fmtBytes(e.usage)}</b> ${esc(t('of'))} ${fmtBytes(e.quota)} ${esc(t('available to this browser'))}</div>`;}catch(e){}
+  let p=false;try{p=await navigator.storage.persisted();}catch(e){}
+  h+=`<div>${esc(t('Persistent storage'))}: <b>${esc(p?t('Enabled'):t('Not enabled'))}</b> ${p?'':`<button class="btn sm" data-act="persist">${esc(t('Request'))}</button>`}</div>`;
+  h+=`<div style="margin-top:6px">${recordsLine()}</div><p class="muted small">${esc(t('Data is saved inside this browser on this computer. Keep using the same browser, and export a backup regularly — clearing browser data deletes it.'))}</p>`;}
  if($('#stinfo'))$('#stinfo').innerHTML=h;}
 function editDef(id,entity){const cur=id?META.defs.find(d=>d.id===id):{entity:entity||'well',type:'text'};if(!cur)return;
  formModal({title:esc(id?t('Edit Custom Field'):t('Add Custom Field')),fields:[{k:'label',label:'Field Label',req:true,span:3},{k:'entity',label:'Applies To',type:'select',noEmpty:true,opts:[{v:'well',l:t('Wells')},{v:'field',l:t('Fields')},{v:'company',l:t('Companies')}]},{k:'type',label:'Data Type',type:'select',noEmpty:true,opts:[{v:'text',l:t('Text')},{v:'number',l:t('Number')},{v:'date',l:t('Date')},{v:'select',l:t('Dropdown list')},{v:'textarea',l:t('Long text')},{v:'checkbox',l:t('Yes / No')}]},{k:'unit',label:'Unit (optional)'},{type:'blank'},{k:'options',label:'Dropdown options (one per line)',type:'textarea',span:3,rows:4}],
@@ -1247,28 +1546,68 @@ function exportProblems(list){const rows=[['Company','Field','Well','Date','Type
  dlText(toCSV(rows),`Problems_${today()}.csv`,'text/csv');}
 
 /* ---------------- backup / restore ---------------- */
-function backupFlow(){const m=openModal({title:esc(t('Export Backup')),body:`<p>${esc(t('A backup file contains all companies, fields, wells, casing, NPT, problems, settings and (optionally) all images and files.'))}</p><label class="chk"><input type="checkbox" id="bkimg" checked> ${esc(t('Include images & files'))}</label><p class="muted small">${esc(t('Keep backups in a safe place (USB, cloud drive). Restore them from this menu on any computer.'))}</p>`,
- foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" id="bkgo">${ic('down')} ${esc(t('Download Backup'))}</button>`});
- $('#bkgo').onclick=async()=>{const b=$('#bkgo');b.disabled=true;b.textContent=t('Preparing…');try{await exportBackup($('#bkimg').checked);m.close();}catch(e){console.error(e);toast(e.message||String(e),'err');b.disabled=false;}};}
-async function exportBackup(inc){const out={app:'WellDataManager',schema:1,exportedAt:nowISO(),meta:{settings:META.settings,lists:META.lists,defs:META.defs},data:{},files:[]};
+const lastExport=()=>{try{return localStorage.getItem('wdm.lastExport')||'';}catch(e){return '';}};
+function markBackup(){try{localStorage.setItem('wdm.lastExport',nowISO());}catch(e){}updateStatus();}
+async function refreshDesk(){if(!DESK)return;try{DINFO=await DESK.info();}catch(e){console.error(e);}updateStatus();storageInfo();}
+function backupFlow(){
+ if(DESK)return openModal({title:esc(t('Backup')),body:`<div class="choice">${sact('bk-folder','folder','Backup to a folder (recommended)','A folder with the database and all images & files. Choose a USB drive or a cloud-synced folder.')}${sact('bk-json','file','Single backup file (JSON)','One portable file that includes the images. It can also be restored in the browser version.')}${sact('quick-backup','save','Quick backup now','Saves a copy of the database in the Backups folder inside the data folder.')}</div>`,foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button>`});
+ jsonBackupDialog();}
+function jsonBackupDialog(){const m=openModal({title:esc(t('Export Backup')),body:`<p>${esc(t('A backup file contains all companies, fields, wells, casing, NPT, problems, settings and (optionally) all images and files.'))}</p><label class="chk"><input type="checkbox" id="bkimg" checked> ${esc(t('Include images & files'))}</label><p class="muted small">${esc(t('Keep backups in a safe place (USB, cloud drive). Restore them from this menu on any computer.'))}</p>`,
+ foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" id="bkgo">${ic('down')} ${esc(t(DESK?'Save':'Download Backup'))}</button>`});
+ $('#bkgo').onclick=async()=>{const b=$('#bkgo');b.disabled=true;b.textContent=t('Preparing…');try{if(await exportBackup($('#bkimg').checked))m.close();else{b.disabled=false;b.textContent=t(DESK?'Save':'Download Backup');}}catch(e){console.error(e);toast(e.message||String(e),'err');b.disabled=false;}};}
+async function exportBackup(inc){const out={app:'WellDataManager',schema:2,version:appVersion(),exportedAt:nowISO(),meta:{settings:META.settings,lists:META.lists,defs:META.defs},data:{},files:[]};
  for(const k of MEM)out.data[k]=[...S[k].values()];
- if(inc)for(const f of await DB.all('files'))if(f.blob)out.files.push({id:f.id,type:f.blob.type,b64:await blobToB64(f.blob)});
- dlBlob(new Blob([JSON.stringify(out)],{type:'application/json'}),`WellData_Backup_${today()}.json`);toast(t('Backup downloaded'));}
-function restoreFlow(){pickFile('.json,application/json',async file=>{if(!file)return;let data;try{data=JSON.parse(await file.text());}catch(e){data=null;}
+ if(inc)for(const a of S.attachments.values()){const f=await DB.get('files',a.id).catch(()=>null);if(f&&f.blob)out.files.push({id:a.id,type:f.blob.type||a.mime||'',b64:await blobToB64(f.blob)});}
+ const ok=await dlBlob(new Blob([JSON.stringify(out)],{type:'application/json'}),`WellData_Backup_${today()}.json`);
+ if(ok){markBackup();if(!DESK)toast(t('Backup downloaded'));}return ok;}
+async function quickBackup(){try{const name=await DESK.backupNow('manual');toast(t('Backup saved')+': '+name,'',{label:t('Open Backups Folder'),fn:()=>DESK.openBackupsFolder()});refreshDesk();}catch(e){console.error(e);toast(e.message||String(e),'err');}}
+async function backupToFolder(){try{const r=await DESK.backupToFolder();if(!r)return;toast(t('Backup saved')+' — '+fmt(r.files)+' '+t('images & files copied'),'',{label:t('Open folder'),fn:()=>DESK.openPath(r.path)});refreshDesk();}catch(e){console.error(e);toast(t('Could not save')+': '+(e.message||e),'err');}}
+/* a desktop database snapshot (database.json or an automatic backup) → the JSON backup shape */
+function snapToBackup(snap){const st=snap.stores||{};const meta={};for(const m of (st.meta||[]))if(m&&m.id)meta[m.id]=m.v;
+ const data={};for(const k of MEM)data[k]=Array.isArray(st[k])?st[k]:[];
+ return {app:'WellDataManager',schema:2,exportedAt:snap.savedAt||'',meta:{settings:meta.settings,lists:meta.lists,defs:meta.defs},data,files:[]};}
+function restoreFlow(){
+ if(!DESK)return pickBackupJSON();
+ openModal({title:esc(t('Restore Backup')),body:`<div class="choice">${sact('rs-folder','folder','Restore from a backup folder','Choose a folder made with "Backup to a folder".')}${sact('rs-json','file','Restore from a backup file (JSON)','Also for backups exported from the browser version.')}${sact('auto-backups','clock','Restore an automatic backup','Go back to the data as it was on an earlier day.')}</div>`,foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button>`});}
+function pickBackupJSON(){pickFile('.json,application/json',async file=>{if(!file)return;let data=null;try{data=JSON.parse(await file.text());}catch(e){}
+ if(data&&data.format==='WellDataManager.db'&&data.stores)data=snapToBackup(data);
  if(!data||data.app!=='WellDataManager'||!data.data){toast(t('Invalid backup file'),'err');return;}
- const counts=MEM.map(k=>`${(data.data[k]||[]).length} ${k}`).join(', ')+`, ${(data.files||[]).length} files`;
- const m=openModal({title:esc(t('Restore Backup')),body:`<p>${esc(t('Backup date'))}: <b>${esc((data.exportedAt||'').slice(0,16).replace('T',' '))}</b></p><p class="muted small">${esc(counts)}</p><p>• ${esc(t('Merge: add / update records from the backup and keep existing data.'))}<br>• ${esc(t('Replace: delete all current data first, then load the backup.'))}</p>`,
-  foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn" id="rsm">${esc(t('Merge'))}</button><button class="btn danger" id="rsr">${esc(t('Replace'))}</button>`});
+ restoreDialog(data,null);});}
+async function restoreFromFolder(){let r=null;try{r=await DESK.readBackupFolder();}catch(e){toast(t('Invalid backup file')+': '+(e.message||e),'err');return;}if(r)restoreDialog(snapToBackup(r.snap),r);}
+function restoreDialog(data,folder){const D=data.data;const nFiles=folder?folder.fileCount:(data.files||[]).length;
+ const counts=[cntN((D.companies||[]).length,'companies'),cntN((D.fields||[]).length,'fields'),cntN((D.wells||[]).length,'wells'),cntN((D.npt||[]).length,'NPT records'),cntN((D.problems||[]).length,'problems'),cntN(nFiles,'images & files')].join(', ');
+ const m=openModal({title:esc(t('Restore Backup')),body:`<p>${esc(t('Backup date'))}: <b><bdi>${esc(fmtDT(data.exportedAt)||'—')}</bdi></b></p><p class="muted small">${esc(counts)}</p><p>• ${esc(t('Merge: add / update records from the backup and keep existing data.'))}<br>• ${esc(t('Replace: delete all current data first, then load the backup.'))}</p>`,
+  foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn" data-x="m">${esc(t('Merge'))}</button><button class="btn danger" data-x="r">${esc(t('Replace'))}</button>`});
  const run=async replace=>{if(replace&&!await confirmBox(esc(t('All current data will be replaced by the backup. Continue?')),{ok:'Replace'}))return;m.close();toast(t('Restoring…'));
-  try{const ops=[];if(replace)for(const k of [...MEM,'files'])ops.push({store:k,clear:true});
-   for(const k of MEM)for(const r of (data.data[k]||[]))if(r&&r.id)ops.push({store:k,put:r});
-   for(const f of (data.files||[]))if(f&&f.id)ops.push({store:'files',put:{id:f.id,blob:b64ToBlob(f.b64,f.type)}});
+  try{if(DESK)await DESK.backupNow(replace?'before-restore':'before-merge');
+   if(folder&&folder.filesDir)await DESK.importFiles(folder.filesDir);
+   const names=new Map((D.attachments||[]).map(a=>[a&&a.id,a&&a.name]));const ops=[];
+   if(replace)for(const k of [...MEM,'trash','files'])ops.push({store:k,clear:true});
+   for(const f of (data.files||[]))if(f&&f.id)ops.push({store:'files',put:{id:f.id,blob:b64ToBlob(f.b64,f.type),name:names.get(f.id)||String(f.id)}});
+   for(const k of MEM)for(const r of (D[k]||[]))if(r&&r.id!=null)ops.push({store:k,put:r});
    await applyOps(ops);
    const bm=data.meta||{};
-   if(replace){if(bm.lists)META.lists={...META.lists,...bm.lists};if(Array.isArray(bm.defs))META.defs=bm.defs;if(bm.settings)META.settings={...META.settings,...bm.settings,lang:META.settings.lang};}
-   else{for(const [k,arr] of Object.entries(bm.lists||{})){if(!Array.isArray(arr))continue;META.lists[k]=[...new Set([...(META.lists[k]||[]),...arr])];}for(const d of (bm.defs||[]))if(!META.defs.some(x=>x.id===d.id))META.defs.push(d);}
-   await saveMeta();IX=null;applyChrome();render();toast(t('Backup restored'));}catch(e){console.error(e);toast(e.message||String(e),'err');}};
- $('#rsm').onclick=()=>run(false);$('#rsr').onclick=()=>run(true);});}
+   if(replace){if(bm.lists)META.lists={...META.lists,...bm.lists};if(Array.isArray(bm.defs))META.defs=bm.defs;if(bm.settings)META.settings={...META.settings,...bm.settings,lang:META.settings.lang,theme:META.settings.theme};}
+   else{for(const [k,arr] of Object.entries(bm.lists||{})){if(!Array.isArray(arr))continue;META.lists[k]=[...new Set([...(META.lists[k]||[]),...arr])];}for(const d of (bm.defs||[]))if(d&&!META.defs.some(x=>x.id===d.id))META.defs.push(d);}
+   for(const k in DEF_LISTS)if(!Array.isArray(META.lists[k]))META.lists[k]=[...DEF_LISTS[k]];
+   await saveMeta();IX=null;applyChrome();render();toast(t('Backup restored'));refreshDesk();}
+  catch(e){console.error(e);toast(t('Could not save')+': '+(e.message||String(e)),'err');}};
+ $('[data-x=m]',m.el).onclick=()=>run(false);$('[data-x=r]',m.el).onclick=()=>run(true);}
+async function autoBackupsDialog(){if(!DESK)return;let list=[];try{list=await DESK.listBackups();}catch(e){toast(e.message||String(e),'err');return;}
+ const rows=list.map(b=>`<tr><td><bdi>${esc(b.name)}</bdi></td><td class="nowrap">${esc(fmtDT(b.mtime))}</td><td class="num">${fmtBytes(b.size)}</td><td style="width:1%"><button class="btn sm" data-rb="${esc(b.name)}">${ic('restore')} ${esc(t('Restore'))}</button></td></tr>`).join('');
+ const m=openModal({title:esc(t('Automatic Backups')),wide:true,body:`<p class="muted" style="margin-top:0">${esc(t('A copy of the database is made automatically every day the program is used. The last 30 copies are kept.'))}</p>${list.length?`<div class="tblwrap" style="max-height:52vh"><table class="grid static"><thead><tr><th>${esc(t('Backup'))}</th><th>${esc(t('Date'))}</th><th class="num">${esc(t('Size'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">${esc(t('No automatic backups yet'))}</div>`}`,
+  foot:`<button class="btn" data-x="open" style="margin-inline-end:auto">${ic('folder')} ${esc(t('Open Backups Folder'))}</button><button class="btn" data-x="now">${ic('save')} ${esc(t('Back up now'))}</button><button class="btn pri" data-close>${esc(t('Close'))}</button>`});
+ m.el.addEventListener('click',async e=>{const b=e.target.closest('[data-rb]');
+  if(b){if(!await confirmBox(esc(t('Restore this backup? The current data will be replaced. A safety copy of the current data is made first.'))+`<br><b><bdi>${esc(b.dataset.rb)}</bdi></b>`,{ok:'Restore'}))return;
+   try{await DESK.restoreAuto(b.dataset.rb);sessionStorage.setItem('wdm.toast',t('Backup restored'));location.reload();}catch(err){console.error(err);toast(err.message||String(err),'err');}return;}
+  const x=e.target.closest('[data-x]');if(!x)return;if(x.dataset.x==='open')DESK.openBackupsFolder();if(x.dataset.x==='now'){m.close();await quickBackup();autoBackupsDialog();}});}
+async function cleanOrphans(){if(!DESK)return;let o;try{o=await DESK.orphans();}catch(e){toast(e.message||String(e),'err');return;}if(!o.count){toast(t('No unused files'));return;}
+ if(!await confirmBox(`${esc(t('Remove unused files'))}: <b>${fmt(o.count)}</b> (${fmtBytes(o.size)})<br><span class="muted">${esc(t('Unused files are images or files that no longer belong to any record (for example after a restore). Removing them frees disk space.'))}</span>`,{ok:'Delete'}))return;
+ try{const n=await DESK.cleanOrphans();toast(fmt(n)+' '+t('files removed'));}catch(e){toast(e.message||String(e),'err');}storageInfo();}
+async function changeFolder(){try{const r=await DESK.changeFolder();if(r&&r.changed)location.reload();}catch(e){console.error(e);toast(e.message||String(e),'err');}}
+async function exportPDF(wellId){if(!DESK){window.print();return;}const w=S.wells.get(wellId);
+ try{const r=await DESK.pdf(safeName((w?w.name:'Well')+'_Report_'+today())+'.pdf');if(r&&r.saved)toast(t('PDF saved'),'',{label:t('Open file'),fn:()=>DESK.openPath(r.path)});}
+ catch(e){console.error(e);toast(t('Could not save')+': '+(e.message||e),'err');}}
 
 /* ---------------- demo data ---------------- */
 async function genDemo(n){const R=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.random()*(b-a),r5=v=>Math.round(v/5)*5,now=nowISO();const ops=[];const P=o=>({...o,demo:true,createdAt:now,updatedAt:now});
@@ -1291,12 +1630,123 @@ async function genDemo(n){const R=a=>a[Math.floor(Math.random()*a.length)],rnd=(
   for(let k=0,K=R([0,0,0,1,1,2]);k<K;k++){const pt=R(LST('problemType').slice(0,14));const d=new Date(sd.getTime()+rnd(0,span)*864e5);
    ops.push({store:'problems',put:P({id:uid(),wellId:w.id,date:ds(d),type:pt,severity:R(['Low','Medium','Medium','High','Critical']),status:R(['Resolved','Resolved','Open','Under Monitoring']),depth:r5(rnd(300,md)),formation:R(['Formation A','Formation B','Formation C']),description:pt+' encountered (demo record)',cause:'Demo cause',solution:'Demo solution',lessons:'Demo lesson learned'})});}}
  await applyOps(ops);}
-async function removeDemo(){const ops=[];for(const k of MEM)for(const r of S[k].values())if(r.demo){ops.push({store:k,del:r.id});if(k==='attachments')ops.push({store:'files',del:r.id});}
+async function removeDemo(){
+ /* a demo field / company that holds the user's own wells / fields is kept */
+ const keepF=new Set(),keepC=new Set();for(const w of S.wells.values())if(!w.demo)keepF.add(w.fieldId);for(const f of S.fields.values())if(!f.demo||keepF.has(f.id))keepC.add(f.companyId);
+ const ops=[];const drop=(k,r)=>{ops.push({store:k,del:r.id});if(k==='attachments')ops.push({store:'files',del:r.id});};
+ for(const k of MEM)for(const r of S[k].values()){if(!r.demo||(k==='fields'&&keepF.has(r.id))||(k==='companies'&&keepC.has(r.id)))continue;drop(k,r);}
  if(!ops.length){toast(t('No demo data found'));return;}
- const demoWells=new Set(ops.filter(o=>o.store==='wells').map(o=>o.del));for(const k of ['casing','npt','problems','attachments'])for(const r of S[k].values())if(!r.demo&&demoWells.has(r.wellId)){ops.push({store:k,del:r.id});if(k==='attachments')ops.push({store:'files',del:r.id});}
+ const demoWells=new Set(ops.filter(o=>o.store==='wells').map(o=>o.del));for(const k of ['casing','npt','problems','attachments'])for(const r of S[k].values())if(!r.demo&&demoWells.has(r.wellId))drop(k,r);
  await applyOps(ops);toast(t('Demo data removed'));go('#/home');}
 
+/* ---------------- views: recycle bin ---------------- */
+let TRSEL=new Set();
+function viewTrash(){VIEW.crumbs=[{l:t('Recycle Bin'),i:'del'}];
+ const list=[...S.trash.values()].sort((a,b)=>(b.deletedAt||'').localeCompare(a.deletedAt||''));
+ TRSEL=new Set([...TRSEL].filter(id=>S.trash.has(id)));
+ const what=e=>{const r=e.records||{},n=s=>(r[s]||[]).length,p=[];if(!KIND_STORE[e.kind])return '';
+  if(e.kind==='company'&&n('fields'))p.push(cntN(n('fields'),'fields'));if(e.kind!=='well'&&n('wells'))p.push(cntN(n('wells'),'wells'));
+  for(const [s,l] of [['casing','casing strings'],['npt','NPT records'],['problems','problems'],['attachments','attachments']])if(n(s))p.push(cntN(n(s),l));return p.join(', ');};
+ const tcls={company:'company',field:'field'};
+ const rows=list.map(e=>`<tr><td style="width:1%"><input type="checkbox" class="trchk" value="${esc(e.id)}" ${TRSEL.has(e.id)?'checked':''}></td>
+  <td><span class="lnk">${ic(KIND_IC[e.kind]||'file','tico '+(tcls[e.kind]||'well'))} ${esc(e.name||'—')}</span>${e.path?`<div class="small muted">${esc(e.path)}</div>`:''}</td>
+  <td>${esc(t(KIND_LBL[e.kind]||e.kind))}</td><td class="wrap">${esc(what(e))}</td><td class="nowrap">${esc(fmtDT(e.deletedAt))}</td>
+  <td style="width:1%"><span class="rbtns"><button class="btn sm" data-act="trash-restore" data-id="${esc(e.id)}">${ic('restore')} ${esc(t('Restore'))}</button><button class="ibtn del" data-act="trash-purge" data-id="${esc(e.id)}" data-tip="${esc(t('Delete permanently'))}">${ic('del')}</button></span></td></tr>`).join('');
+ VIEW.after=()=>{const box=$('#trwrap');if(!box)return;const upd=()=>{const n=TRSEL.size;$('#trsel').textContent=n?`${fmt(n)} ${t('selected')}`:'';$$('[data-act=trash-restore-sel],[data-act=trash-purge-sel]').forEach(b=>b.disabled=!n);const all=$('#trall');if(all){all.checked=n>0&&n===list.length;all.indeterminate=n>0&&n<list.length;}};
+  box.addEventListener('change',e=>{const c=e.target;if(c.classList.contains('trchk')){c.checked?TRSEL.add(c.value):TRSEL.delete(c.value);}else if(c.id==='trall'){TRSEL=c.checked?new Set(list.map(x=>x.id)):new Set();$$('.trchk',box).forEach(x=>x.checked=c.checked);}upd();});upd();};
+ return head('del',t('Recycle Bin'),esc(t('Deleted items stay here until you delete them permanently. Restore puts them back exactly as they were.')),list.length?`<button class="btn" data-act="trash-empty">${ic('del')} ${esc(t('Empty Recycle Bin'))}</button>`:'')+
+ (list.length?`<div class="card" id="trwrap"><div class="chead"><label class="chk" style="min-height:0"><input type="checkbox" id="trall"> ${esc(t('Select all'))}</label><span class="cnt">${esc(cntN(list.length,'items'))}</span><span id="trsel" class="muted"></span><span class="sp"></span><button class="btn sm" data-act="trash-restore-sel" disabled>${ic('restore')} ${esc(t('Restore selected'))}</button><button class="btn sm" data-act="trash-purge-sel" disabled>${ic('del')} ${esc(t('Delete selected'))}</button></div>
+  <div class="tblwrap"><table class="grid static"><thead><tr><th></th><th>${esc(t('Item'))}</th><th>${esc(t('Type'))}</th><th>${esc(t('Contents'))}</th><th>${esc(t('Deleted on'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`
+  :`<div class="card"><div class="empty">${ic('del')}<br>${esc(t('Recycle Bin is empty'))}</div></div>`);}
+
+/* ---------------- menus: menu bar, context menus ---------------- */
+let MENU=null;
+const MENUS=['file','edit','view','tools','help'];
+function curRecord(){const {parts}=route();const k=parts[0],id=parts[1];
+ if(k==='company'&&S.companies.has(id))return {kind:'company',id};if(k==='field'&&S.fields.has(id))return {kind:'field',id};if((k==='well'||k==='report')&&S.wells.has(id))return {kind:'well',id};return null;}
+const tidy=items=>{const out=[];for(const x of items){if(!x)continue;if(x==='-'&&(!out.length||out[out.length-1]==='-'))continue;out.push(x);}while(out[out.length-1]==='-')out.pop();return out;};
+function menuItems(name){const D=!!DESK,cur=curRecord(),isW=!!cur&&cur.kind==='well',navOn=!$('.main').classList.contains('navhidden'),light=META.settings.theme==='light';
+ const M={
+  file:[{l:'New Company',i:'co',a:'add-company'},{l:'New Field',i:'field',a:'add-field'},{l:'New Well',i:'well',a:'add-well',k:D?'Ctrl+N':''},'-',
+   {l:'Import Wells (CSV)',i:'up',a:'import-csv'},{l:'Export Wells (CSV)',i:'down',a:'export-wells'},'-',
+   {l:'Backup…',i:'save',a:'backup'},{l:'Restore…',i:'restore',a:'restore'},D&&{l:'Automatic Backups…',i:'clock',a:'auto-backups'},D&&{l:'Open Data Folder',i:'folder',a:'open-data'},'-',
+   {l:'Well Report / Print',i:'print',a:'print',k:'Ctrl+P'},D&&{l:'Export PDF…',i:'file',a:'pdf',dis:!isW},'-',D&&{l:'Exit',i:'exit',a:'quit',k:'Alt+F4'}],
+  edit:[D&&{l:'Undo',i:'rot',a:'ed-undo',k:'Ctrl+Z'},D&&{l:'Redo',a:'ed-redo',k:'Ctrl+Y'},'-',D&&{l:'Cut',a:'ed-cut',k:'Ctrl+X'},D&&{l:'Copy',i:'copy',a:'ed-copy',k:'Ctrl+C'},D&&{l:'Paste',a:'ed-paste',k:'Ctrl+V'},D&&{l:'Select All',a:'ed-selectAll',k:'Ctrl+A'},'-',
+   {l:'Edit Current Record',i:'edit',a:'edit-cur',k:'F2',dis:!cur},{l:'Duplicate Well',i:'copy',a:'dup-cur',dis:!isW},{l:'Delete Current Record',i:'del',a:'del-cur',dis:!cur},'-',{l:'Find…',i:'search',a:'find',k:'Ctrl+K'}],
+  view:[{l:'Dashboard',i:'home',h:'#/home',k:'Ctrl+1'},{l:'Wells Manager',i:'list',h:'#/wells',k:'Ctrl+2'},{l:'NPT Analysis',i:'clock',h:'#/npt',k:'Ctrl+3'},{l:'Problems & Lessons Learned',i:'warn',h:'#/problems',k:'Ctrl+4'},{l:'Recycle Bin',i:'del',h:'#/trash'},'-',
+   {l:'Project Navigator',chk:navOn,a:'nav-toggle',k:'Ctrl+B'},'-',{l:'Dark Theme',chk:!light,a:'theme-dark'},{l:'Light Theme',chk:light,a:'theme-light'},'-',{l:'English',raw:1,chk:LANG==='en',a:'lang-en'},{l:'العربية',raw:1,chk:LANG==='ar',a:'lang-ar'},'-',
+   D&&{l:'Zoom In',a:'zoom-in',k:'Ctrl +'},D&&{l:'Zoom Out',a:'zoom-out',k:'Ctrl −'},D&&{l:'Reset Zoom',a:'zoom-0',k:'Ctrl+0'},D&&{l:'Full Screen',a:'fullscreen',k:'F11'},'-',{l:'Table Columns…',i:'cols',a:'cols'}],
+  tools:[{l:'Custom Fields…',i:'layers',h:'#/settings?sec=custom'},{l:'Dropdown Lists…',i:'list',h:'#/settings?sec=lists'},'-',{l:'Generate Demo Data…',i:'layers',a:'demo'},{l:'Remove Demo Data',a:'clear-demo'},'-',
+   D&&{l:'Remove Unused Files…',a:'clean-orphans'},D&&{l:'Change Data Folder…',i:'folder',a:'change-folder'},'-',{l:'Settings',i:'gear',h:'#/settings',k:'Ctrl+,'}],
+  help:[{l:'Keyboard Shortcuts & Search Tips',i:'key',a:'help',k:'F1'},'-',{l:'About Well Data Manager',i:'info',a:'about'}]};
+ return tidy(M[name]||[]);}
+function showDrop(items,pos,opt={}){closeMenu();items=tidy(items);if(!items.length)return;const box=$('#menus');
+ box.innerHTML=`<div class="mdrop" role="menu">${items.map((x,i)=>x==='-'?'<div class="msep"></div>':`<div class="mi ${x.dis?'dis':''}" data-i="${i}" role="menuitem">${x.chk!=null?(x.chk?ic('check','mck'):'<span class="mck"></span>'):(x.i?ic(x.i):'<span class="mck"></span>')}<span class="ml">${esc(x.raw?x.l:t(x.l))}</span>${x.k?`<span class="mk">${esc(x.k)}</span>`:''}</div>`).join('')}</div>`;
+ const d=box.firstChild,W=d.offsetWidth,H=d.offsetHeight,rtl=document.dir==='rtl';let x,y;
+ if(pos.rect){x=rtl?pos.rect.right-W:pos.rect.left;y=pos.rect.bottom+3;if(y+H>innerHeight-4)y=Math.max(4,pos.rect.top-H-3);}
+ else{x=rtl?pos.x-W:pos.x;y=pos.y;if(y+H>innerHeight-4)y=Math.max(4,pos.y-H);}
+ d.style.left=Math.max(4,Math.min(x,innerWidth-W-4))+'px';d.style.top=Math.max(4,y)+'px';
+ MENU={items,el:d,btn:opt.btn||null,name:opt.name||null,idx:-1};if(opt.btn)opt.btn.classList.add('on');$('#tip').style.display='none';
+ if(opt.kbd)menuMove(1);}
+function closeMenu(){if(!MENU)return;if(MENU.btn)MENU.btn.classList.remove('on');$('#menus').innerHTML='';MENU=null;}
+function menuMove(d){if(!MENU)return;const its=MENU.items;let i=MENU.idx;for(let k=0;k<its.length;k++){i=(i+d+its.length)%its.length;if(its[i]!=='-'&&!its[i].dis)break;}MENU.idx=i;$$('.mi',MENU.el).forEach(m=>m.classList.toggle('act',+m.dataset.i===i));}
+function menuRun(i){const x=MENU&&MENU.items[i];if(!x||x==='-'||x.dis)return;closeMenu();
+ try{const r=x.fn?x.fn():x.h?go(x.h):(x.a&&ACT[x.a])?ACT[x.a]({dataset:x.data||{}}):null;if(r&&r.catch)r.catch(e=>{console.error(e);toast(e.message||String(e),'err');});}catch(e){console.error(e);toast(e.message||String(e),'err');}}
+function openMenu(name,kbd){const btn=$(`.mm[data-menu="${name}"]`);if(!btn)return;if(MENU&&MENU.name===name&&!kbd){closeMenu();return;}
+ if(getComputedStyle($('#menubar')).display==='none')return showDrop(menuItems(name),{rect:$('.brand').getBoundingClientRect()},{name,kbd});
+ showDrop(menuItems(name),{rect:btn.getBoundingClientRect()},{btn,name,kbd});}
+function treeMenu(n,e){const [,kind,id]=n.dataset.h.split('/');const it=[{l:'Open record',i:'eye',h:n.dataset.h}];
+ if(kind==='company')it.push({l:'Add Field',i:'plus',a:'add-field',data:{co:id}},'-',{l:'Edit',i:'edit',a:'edit-company',data:{id}},{l:'Delete',i:'del',a:'del-company',data:{id}});
+ if(kind==='field')it.push({l:'Add Well',i:'plus',a:'add-well',data:{fi:id}},'-',{l:'Edit',i:'edit',a:'edit-field',data:{id}},{l:'Delete',i:'del',a:'del-field',data:{id}});
+ if(kind==='well')it.push({l:'Well Report',i:'print',h:'#/report/'+id},'-',{l:'Edit',i:'edit',a:'edit-well',data:{id}},{l:'Duplicate',i:'copy',a:'dup-well',data:{id}},{l:'Delete',i:'del',a:'del-well',data:{id}});
+ showDrop(it,{x:e.clientX,y:e.clientY});}
+function tabMenu(k,e){showDrop([{l:'Close',i:'x',fn:()=>closeTab(k)},{l:'Close other tabs',fn:()=>{TABS.list=TABS.list.filter(x=>x.k===k);saveTabs();const x=TABS.list[0];if(x&&x.k!==TABS.cur)go(x.h);else renderTabs();}},{l:'Close all tabs',fn:()=>{TABS.list=[];saveTabs();go('#/home');}}],{x:e.clientX,y:e.clientY});}
+/* desktop: there is no built-in context menu in the app window, so offer Cut / Copy / Paste */
+function editMenu(e){const ed=e.target.closest('input,textarea');let hasSel=!!String(window.getSelection()||'');
+ if(ed){try{hasSel=ed.selectionEnd>ed.selectionStart;}catch(x){hasSel=false;}}if(!ed&&!hasSel)return false;
+ const rw=ed&&!ed.readOnly&&!ed.disabled&&ed.type!=='checkbox';
+ showDrop([rw&&{l:'Undo',fn:()=>DESK.edit('undo')},rw&&'-',rw&&{l:'Cut',fn:()=>DESK.edit('cut'),dis:!hasSel},{l:'Copy',i:'copy',fn:()=>DESK.edit('copy'),dis:!hasSel},rw&&{l:'Paste',fn:()=>DESK.edit('paste')},'-',{l:'Select All',fn:()=>DESK.edit('selectAll')}],{x:e.clientX,y:e.clientY});return true;}
+
+/* ---------------- document tabs ---------------- */
+const TABS={list:[],cur:'',max:12};
+try{TABS.list=(JSON.parse(localStorage.getItem('wdm.tabs')||'[]')||[]).filter(x=>x&&typeof x.k==='string'&&typeof x.h==='string');}catch(e){}
+const saveTabs=DEBOUNCE(()=>{try{localStorage.setItem('wdm.tabs',JSON.stringify(TABS.list.map(({k,h,at})=>({k,h,at}))));}catch(e){}},300);
+function tabKey(parts){const p=parts[0]||'home';return ['company','field','well','report'].includes(p)?p+'/'+parts[1]:p;}
+function tabInfo(key){const i=key.indexOf('/'),p=i<0?key:key.slice(0,i),id=i<0?'':key.slice(i+1);
+ switch(p){case 'company':{const c=S.companies.get(id);return c&&{l:c.name,i:'co'};}case 'field':{const f=S.fields.get(id);return f&&{l:f.name,i:'field'};}
+  case 'well':{const w=S.wells.get(id);return w&&{l:w.name,i:'well'};}case 'report':{const w=S.wells.get(id);return w&&{l:w.name+' — '+t('Report'),i:'print'};}
+  case 'wells':return {l:t('Wells'),i:'list'};case 'npt':return {l:'NPT',i:'clock'};case 'problems':return {l:t('Problems'),i:'warn'};case 'search':return {l:t('Search'),i:'search'};
+  case 'settings':return {l:t('Settings'),i:'gear'};case 'trash':return {l:t('Recycle Bin'),i:'del'};case 'home':return {l:t('Dashboard'),i:'home'};default:return null;}}
+function trackTab(){const k=tabKey(route().parts);TABS.cur=k;if(!tabInfo(k)){renderTabs();return;}
+ let tab=TABS.list.find(x=>x.k===k);if(!tab){tab={k};const ai=TABS.list.findIndex(x=>x.k===TABS.prev);TABS.list.splice(ai>=0?ai+1:TABS.list.length,0,tab);}
+ tab.h=location.hash||'#/home';tab.at=Date.now();TABS.prev=k;
+ while(TABS.list.length>TABS.max){let lru=null;for(const x of TABS.list)if(x.k!==k&&(!lru||(x.at||0)<(lru.at||0)))lru=x;TABS.list.splice(TABS.list.indexOf(lru),1);}
+ saveTabs();renderTabs();}
+function renderTabs(){const box=$('#doctabs');if(!box)return;TABS.list=TABS.list.filter(x=>tabInfo(x.k));
+ box.innerHTML=TABS.list.map(x=>{const i=tabInfo(x.k);return `<div class="dt ${x.k===TABS.cur?'on':''}" data-act="tab" data-k="${esc(x.k)}" title="${esc(i.l)}">${ic(i.i)}<span class="dtl">${esc(i.l)}</span><button class="dtx" data-act="tab-close" data-k="${esc(x.k)}" data-tip="${esc(t('Close'))}">${ic('x')}</button></div>`;}).join('');
+ const on=$('.dt.on',box);if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});tabFade();}
+function tabFade(){const b=$('#doctabs');if(!b)return;const x=Math.abs(b.scrollLeft),max=b.scrollWidth-b.clientWidth;b.classList.toggle('fs',max>1&&x>1);b.classList.toggle('fe',max>1&&x<max-1);}
+function closeTab(k){const i=TABS.list.findIndex(x=>x.k===k);if(i<0)return;TABS.list.splice(i,1);saveTabs();
+ if(k===TABS.cur){const nx=TABS.list[i]||TABS.list[i-1];go(nx?nx.h:'#/home');}else renderTabs();}
+function cycleTab(d){const n=TABS.list.length;if(!n)return;const i=TABS.list.findIndex(x=>x.k===TABS.cur);const x=TABS.list[((i<0?0:i)+d+n)%n];if(x)go(x.h);}
+
+/* ---------------- dialogs: about, help, recovery notice ---------------- */
+function aboutDialog(){openModal({title:esc(t('About Well Data Manager')),body:`<div class="about"><span class="logo">${ic('well')}</span><h2>${esc(t('Well Data Manager'))}</h2><div class="muted">${esc(t('Oil & Gas Well Information System'))}</div>
+ <dl class="kv" style="max-width:420px;margin:16px auto 8px;text-align:start"><dt>${esc(t('Version'))}</dt><dd>${esc(appVersion())}</dd><dt>${esc(t('Storage'))}</dt><dd>${esc(t(DESK?'Desktop edition':'Browser edition'))}</dd>${DESK&&DINFO?`<dt>${esc(t('Data folder'))}</dt><dd><bdi>${esc(DINFO.dataDir||'')}</bdi></dd><dt>Electron</dt><dd>${esc(DINFO.electron||'')}</dd>`:''}</dl>
+ <p class="muted small">${esc(t('Offline database for oil companies, fields and wells.'))} ${esc(t('Nothing is sent to the internet.'))}</p></div>`,foot:`<button class="btn pri" data-close>OK</button>`});}
+function helpDialog(){const D=!!DESK;const k=s=>s.split(' / ').map(x=>`<kbd class="k">${esc(x)}</kbd>`).join(' ');
+ const rows=[['Ctrl+K','Search the whole database'],D&&['Ctrl+N','New Well'],['F2','Edit the open record'],['Ctrl+P','Print / report'],['Ctrl+B','Show / hide the navigator'],['Ctrl+1 / Ctrl+2 / Ctrl+3 / Ctrl+4','Dashboard / Wells / NPT / Problems'],['Alt+← / Alt+→','Back / forward'],['Ctrl+,','Settings'],
+  D&&['Ctrl+W / Ctrl+Tab','Close tab / next tab'],D&&['Ctrl + / Ctrl − / Ctrl+0','Zoom in / out / reset'],D&&['F11','Full Screen'],['Ctrl+Enter','Save the open form'],['Esc','Close a dialog or menu'],['Alt+F / Alt+E / Alt+V / Alt+T / Alt+H','Open a menu'],['F1','This help']].filter(Boolean);
+ openModal({title:esc(t('Keyboard Shortcuts & Search Tips')),wide:true,body:`<div class="cols2"><div><h4 class="hh">${esc(t('Keyboard Shortcuts'))}</h4><table class="grid static keys"><tbody>${rows.map(([a,b])=>`<tr><td class="nowrap">${k(a)}</td><td>${esc(t(b))}</td></tr>`).join('')}</tbody></table></div><div><h4 class="hh">${esc(t('Search tips'))}</h4><div class="tips">${searchTips()}</div></div></div>`,foot:`<button class="btn pri" data-close>OK</button>`});}
+function recoveredNotice(r){const body=r.from?`<p style="margin-top:0">${esc(t('The database file was damaged and was recovered automatically from'))} <b><bdi>${esc(r.from)}</bdi></b>${r.savedAt?` (${esc(t('saved at'))} <bdi>${esc(fmtDT(r.savedAt))}</bdi>)`:''}.</p><p style="margin-bottom:0">${esc(t('Please check your latest changes.'))}</p>`
+  :`<p style="margin:0">${esc(t('The database file was damaged and could not be read. The damaged file was kept in the data folder. Restore an automatic backup if you have one.'))}</p>`;
+ const m=openModal({title:`${ic('warn')} ${esc(t('Database recovered'))}`,body:`<div class="warnbox">${body}</div>`,foot:`<button class="btn" data-x="ab" style="margin-inline-end:auto">${ic('clock')} ${esc(t('Automatic Backups…'))}</button><button class="btn pri" data-close>OK</button>`});
+ $('[data-x=ab]',m.el).onclick=()=>{m.close();autoBackupsDialog();};}
+
 /* ---------------- actions ---------------- */
+const closeModalOf=el=>{const mb=el&&el.closest&&el.closest('.mback');if(mb&&mb._close)mb._close();};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function reportReady(){const t0=Date.now();await sleep(80);while(Date.now()-t0<6000){if($$('.report img[data-full]').every(i=>i.dataset.done))break;await sleep(100);}}
 const ACT={
  go:el=>go(el.dataset.h),
  'add-company':()=>editCompany(),'edit-company':el=>editCompany(el.dataset.id),'del-company':el=>delEntity('company',el.dataset.id),
@@ -1306,7 +1756,7 @@ const ACT={
  'add-npt':el=>editChild('npt',null,el.dataset.w),'edit-npt':el=>editChild('npt',el.dataset.id),'del-npt':el=>delChild('npt',el.dataset.id),
  'add-prob':el=>editChild('problems',null,el.dataset.w),'edit-prob':el=>editChild('problems',el.dataset.id),'del-prob':el=>delChild('problems',el.dataset.id),
  upload:el=>pickFile('',files=>uploadFiles(el.dataset.w,files,($('#attCat')||{}).value||'Other'),true),
- 'view-att':el=>viewAtt(el.dataset.id),'dl-att':el=>dlAtt(el.dataset.id),'edit-att':el=>editAtt(el.dataset.id),'del-att':el=>delChild('attachments',el.dataset.id),
+ 'view-att':el=>viewAtt(el.dataset.id),'dl-att':el=>dlAtt(el.dataset.id),'open-att':el=>openAtt(el.dataset.id),'edit-att':el=>editAtt(el.dataset.id),'del-att':el=>delChild('attachments',el.dataset.id),
  'att-filter':el=>{ATTF=el.dataset.c;rerender();},
  'add-extra':el=>{const id=el.dataset.w;formModal({title:esc(t('Add Property')),fields:[{k:'k',label:'Property Name',req:true,span:3},{k:'v',label:'Value',type:'textarea',span:3}],onSave:async v=>{const w=S.wells.get(id);await save('wells',{...w,extra:[...(w.extra||[]),{k:v.k,v:v.v}]});toast(t('Property added'));rerender();}});},
  'del-extra':async el=>{const w=S.wells.get(el.dataset.w);const i=+el.dataset.i;const e=(w.extra||[])[i];if(!e)return;if(!await confirmBox(esc(t('Delete this record?'))+` <b>${esc(e.k)}</b>`))return;const ex=[...w.extra];ex.splice(i,1);await save('wells',{...w,extra:ex});rerender();},
@@ -1322,23 +1772,45 @@ const ACT={
  'export-npt':()=>exportNPT(route().parts[0]==='npt'?filteredNPT():[...S.npt.values()]),
  'export-prob':()=>exportProblems(route().parts[0]==='problems'?filteredProblems():[...S.problems.values()]),
  'import-csv':()=>importCSVFlow(),'csv-template':()=>csvTemplate(),backup:()=>backupFlow(),restore:()=>restoreFlow(),
- demo:()=>formModal({title:esc(t('Generate Demo Data')),fields:[{k:'n',label:'Number of wells',type:'number',req:true,span:3}],data:{n:300},saveLabel:'Generate',onSave:async v=>{const n=Math.min(20000,Math.max(1,Math.round(v.n)));toast(t('Generating…'));await new Promise(r=>setTimeout(r,40));await genDemo(n);toast(t('Demo data created')+' ('+fmt(n)+')');go('#/home');}}),
+ 'bk-folder':el=>{closeModalOf(el);return backupToFolder();},'bk-json':el=>{closeModalOf(el);jsonBackupDialog();},'quick-backup':el=>{closeModalOf(el);return quickBackup();},
+ 'rs-folder':el=>{closeModalOf(el);return restoreFromFolder();},'rs-json':el=>{closeModalOf(el);pickBackupJSON();},'auto-backups':el=>{closeModalOf(el);return autoBackupsDialog();},
+ 'open-data':()=>DESK&&DESK.openDataFolder(),'change-folder':()=>changeFolder(),'clean-orphans':()=>cleanOrphans(),
+ 'sb-db':()=>DESK?DESK.openDataFolder():go('#/settings?sec=data'),
+ demo:()=>formModal({title:esc(t('Generate Demo Data')),fields:[{k:'n',label:'Number of wells',type:'number',req:true,span:3}],data:{n:300},saveLabel:'Generate',onSave:async v=>{const n=Math.min(20000,Math.max(1,Math.round(v.n)));toast(t('Generating…'));await sleep(40);await genDemo(n);toast(t('Demo data created')+' ('+fmt(n)+')');go('#/home');}}),
  'clear-demo':()=>removeDemo(),
- wipe:async()=>{if(!await confirmBox(esc(t('Delete ALL companies, fields, wells, NPT, problems and images? Settings and lists are kept.')),{typeWord:'DELETE'}))return;await applyOps([...MEM,'files'].map(k=>({store:k,clear:true})));toast(t('All data deleted'));go('#/home');},
+ wipe:async()=>{if(!await confirmBox(esc(t('Delete ALL companies, fields, wells, NPT, problems and images? Settings and lists are kept.')),{typeWord:'DELETE'}))return;
+  if(DESK){try{await DESK.backupNow('before-delete-all');}catch(e){toast(t('Could not save')+': '+(e.message||e),'err');return;}}
+  await applyOps([...MEM,'trash','files'].map(k=>({store:k,clear:true})));toast(t('All data deleted'));go('#/home');refreshDesk();},
  persist:async()=>{let ok=false;try{ok=await navigator.storage.persist();}catch(e){}toast(ok?t('Persistent storage enabled'):t('The browser did not grant persistent storage'),ok?'':'err');storageInfo();},
  'add-def':el=>editDef(null,el.dataset.e),'edit-def':el=>editDef(el.dataset.id),
  'del-def':async el=>{if(!await confirmBox(esc(t('Delete this custom field? Values already entered stay stored but are hidden.'))))return;META.defs=META.defs.filter(d=>d.id!==el.dataset.id);await saveMeta();IX=null;rerender();},
  'save-list':async()=>{const k=$('#lsel').value;META.lists[k]=[...new Set($('#ltext').value.split('\n').map(x=>x.trim()).filter(Boolean))];await saveMeta();toast(t('List saved'));},
  'reset-list':async()=>{const k=$('#lsel').value;META.lists[k]=[...DEF_LISTS[k]];$('#ltext').value=META.lists[k].join('\n');await saveMeta();toast(t('List saved'));},
- print:()=>{const {parts}=route();if(parts[0]==='well')go('#/report/'+parts[1]);else window.print();},
+ print:()=>{const c=curRecord();if(c&&c.kind==='well'&&route().parts[0]!=='report')go('#/report/'+c.id);else window.print();},
  'do-print':()=>window.print(),
+ pdf:async el=>{const id=(el&&el.dataset&&el.dataset.w)||(curRecord()||{}).id;if(!id||!S.wells.has(id))return;if(route().parts[0]!=='report'||route().parts[1]!==id)go('#/report/'+id);await reportReady();return exportPDF(id);},
  'search-go':()=>go('#/search?q='+encodeURIComponent(($('#sq')||{value:''}).value.trim())),
- 'schem-dl':el=>{const svg=$('#schem svg');if(!svg)return;const w=S.wells.get(el.dataset.w);dlBlob(new Blob([svg.outerHTML],{type:'image/svg+xml'}),safeName((w?.name||'well')+'_schematic')+'.svg');},
+ 'schem-dl':el=>{const svg=$('#schem svg');if(!svg)return;const w=S.wells.get(el.dataset.w);return dlBlob(new Blob([svg.outerHTML],{type:'image/svg+xml'}),safeName((w?.name||'well')+'_schematic')+'.svg');},
  'schem-save':async el=>{const svg=$('#schem svg');if(!svg)return;const w=S.wells.get(el.dataset.w);const cat=LST('attCategory').find(c=>/schem/i.test(c))||'Other';
   await uploadFiles(w.id,[new File([svg.outerHTML],safeName(w.name+'_schematic_'+today())+'.svg',{type:'image/svg+xml'})],cat);toast(t('Schematic saved to images'));},
- lang:()=>setSetting('lang',META.settings.lang==='ar'?'en':'ar'),
- theme:()=>setSetting('theme',META.settings.theme==='dark'?'light':'dark'),
- 'nav-toggle':()=>$('.main').classList.toggle('navhidden')
+ lang:()=>setSetting('lang',META.settings.lang==='ar'?'en':'ar'),'lang-en':()=>setSetting('lang','en'),'lang-ar':()=>setSetting('lang','ar'),
+ theme:()=>setSetting('theme',META.settings.theme==='light'?'dark':'light'),'theme-dark':()=>setSetting('theme','dark'),'theme-light':()=>setSetting('theme','light'),
+ 'nav-toggle':()=>{const m=$('.main');m.classList.toggle('navhidden');try{localStorage.setItem('wdm.nav',m.classList.contains('navhidden')?'0':'1');}catch(e){}},
+ back:()=>history.back(),fwd:()=>history.forward(),
+ 'new-menu':el=>showDrop([{l:'New Company',i:'co',a:'add-company'},{l:'New Field',i:'field',a:'add-field'},{l:'New Well',i:'well',a:'add-well'},'-',{l:'Import Wells (CSV)',i:'up',a:'import-csv'}],{rect:el.getBoundingClientRect()}),
+ 'edit-cur':()=>{const c=curRecord();if(c)ACT['edit-'+c.kind]({dataset:{id:c.id}});},
+ 'dup-cur':()=>{const c=curRecord();if(c&&c.kind==='well')return dupWell(c.id);},
+ 'del-cur':()=>{const c=curRecord();if(c)return delEntity(c.kind,c.id);},
+ find:()=>{const g=$('#gs');g.focus();g.select();},
+ help:()=>helpDialog(),about:()=>aboutDialog(),quit:()=>DESK&&DESK.quit(),
+ 'ed-undo':()=>DESK.edit('undo'),'ed-redo':()=>DESK.edit('redo'),'ed-cut':()=>DESK.edit('cut'),'ed-copy':()=>DESK.edit('copy'),'ed-paste':()=>DESK.edit('paste'),'ed-selectAll':()=>DESK.edit('selectAll'),
+ 'zoom-in':()=>DESK.zoom(1),'zoom-out':()=>DESK.zoom(-1),'zoom-0':()=>DESK.zoom(0),fullscreen:()=>DESK.fullscreen(),
+ tab:el=>{const x=TABS.list.find(y=>y.k===el.dataset.k);if(x)go(x.h);},'tab-close':el=>closeTab(el.dataset.k),
+ 'trash-restore':async el=>{await restoreTrash(el.dataset.id);rerender();},
+ 'trash-purge':async el=>{const e=S.trash.get(el.dataset.id);if(!e)return;if(!await confirmBox(esc(t('Permanently delete the selected items? This cannot be undone.'))+`<br><b>${esc(e.name)}</b>`,{ok:'Delete permanently'}))return;await purgeTrash([e.id]);toast(t('Deleted'));rerender();},
+ 'trash-restore-sel':async()=>{await restoreTrash([...TRSEL]);TRSEL.clear();rerender();},
+ 'trash-purge-sel':async()=>{if(!TRSEL.size||!await confirmBox(esc(t('Permanently delete the selected items? This cannot be undone.'))+` (${fmt(TRSEL.size)})`,{ok:'Delete permanently'}))return;await purgeTrash([...TRSEL]);TRSEL.clear();toast(t('Deleted'));rerender();},
+ 'trash-empty':async()=>{if(!S.trash.size||!await confirmBox(esc(t('Empty the Recycle Bin? All items will be permanently deleted.')),{ok:'Empty Recycle Bin',typeWord:S.trash.size>=20?'DELETE':null}))return;await purgeTrash([...S.trash.keys()]);TRSEL.clear();toast(t('Deleted'));rerender();}
 };
 const CHG={
  psize:el=>{const s=TS(el.dataset.ctx);s.size=+el.value;s.page=0;redraw(el.dataset.ctx);},
@@ -1346,45 +1818,119 @@ const CHG={
  extra:async el=>{const w=S.wells.get(el.dataset.w);if(!w)return;const ex=(w.extra||[]).map(e=>({...e}));const i=+el.dataset.i;if(!ex[i])return;ex[i][el.dataset.p]=el.value;await save('wells',{...w,extra:ex});toast(t('Saved'));}
 };
 async function setSetting(k,v){META.settings[k]=v;await saveMeta();applyChrome();rerender();}
-function applyChrome(){LANG=META.settings.lang==='ar'?'ar':'en';const de=document.documentElement;de.lang=LANG;de.dir=LANG==='ar'?'rtl':'ltr';de.dataset.theme=META.settings.theme==='light'?'light':'dark';
+function applyChrome(){LANG=META.settings.lang==='ar'?'ar':'en';const de=document.documentElement;const theme=META.settings.theme==='light'?'light':'dark';
+ de.lang=LANG;de.dir=LANG==='ar'?'rtl':'ltr';de.dataset.theme=theme;
  $$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$$('[data-tph]').forEach(e=>e.placeholder=t(e.dataset.tph));$$('[data-ttip]').forEach(e=>e.dataset.tip=t(e.dataset.ttip));
- $('#langlbl').textContent=LANG==='ar'?'EN':'ع';updateStatus();}
-const updateStatus=DEBOUNCE(async()=>{$('#sb-c').innerHTML=`${esc(t('Companies'))}: <bdi>${fmt(S.companies.size)}</bdi> &nbsp;·&nbsp; ${esc(t('Fields'))}: <bdi>${fmt(S.fields.size)}</bdi> &nbsp;·&nbsp; ${esc(t('Wells'))}: <bdi>${fmt(S.wells.size)}</bdi>`;
- try{const e=await navigator.storage.estimate();$('#sb-s').innerHTML=`${esc(t('Storage'))}: <bdi>${fmtBytes(e.usage)}</bdi>`;}catch(e){}},250);
+ $('#langlbl').textContent=LANG==='ar'?'EN':'ع';
+ try{localStorage.setItem('wdm.boot',JSON.stringify({lang:LANG,theme}));}catch(e){}
+ if(DESK){try{DESK.setLang(LANG);DESK.setTheme(theme==='light'?{color:'#17212c',symbolColor:'#dfe6ee',bg:'#f2f4f7',theme}:{color:'#0a0d11',symbolColor:'#c5ced8',bg:'#13171c',theme});}catch(e){console.error(e);}}
+ renderTabs();updateStatus();}
+const updateStatus=DEBOUNCE(async()=>{
+ saveLine();const db=$('#sb-db');
+ if(DESK){db.innerHTML=`${ic('db')} <bdi>${esc(DINFO&&DINFO.dataDir||'')}</bdi>`;db.dataset.tip=t('Data folder')+' — '+t('Click to open the data folder');}
+ else{let u='';try{const e=await navigator.storage.estimate();u=` · <bdi>${fmtBytes(e.usage)}</bdi>`;}catch(e){}db.innerHTML=`${ic('db')} ${esc(t('Browser storage'))}${u}`;db.dataset.tip=t('Data & Backup');}
+ $('#sb-c').innerHTML=`${esc(t('Companies'))}: <bdi>${fmt(S.companies.size)}</bdi> &nbsp;·&nbsp; ${esc(t('Fields'))}: <bdi>${fmt(S.fields.size)}</bdi> &nbsp;·&nbsp; ${esc(t('Wells'))}: <bdi>${fmt(S.wells.size)}</bdi>`;
+ const b=$('#sb-b');let last,warn;
+ if(DESK){last=DINFO&&DINFO.lastBackup;warn=!last;b.innerHTML=`${ic('shield')} ${esc(t('Auto backup'))}: <bdi>${esc(last?fmtDT(last):t('never'))}</bdi>`;}
+ else{last=lastExport();warn=S.wells.size>0&&(!last||Date.now()-Date.parse(last)>7*864e5);b.innerHTML=`${ic('shield')} ${esc(t('Last backup'))}: <bdi>${esc(last?fmtDT(last):t('never'))}</bdi>`;}
+ b.className='sbi click '+(warn?'sb-warn':'sb-ok');b.dataset.tip=t('Click to make a backup');
+ $('#sb-v').textContent='v'+appVersion();
+ const tb=$('#trashBadge');if(tb){const n=S.trash.size;tb.textContent=n>99?'99+':String(n);tb.classList.toggle('show',n>0);}},150);
 let askedPersist=false;
-function touched(){$('#sb-t').innerHTML=esc(t('Saved'))+' <bdi>'+new Date().toLocaleTimeString()+'</bdi>';updateStatus();if(!askedPersist){askedPersist=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}}}
+let LASTSAVE=null;
+function saveLine(){const s=$('#sb-t');if(s)s.innerHTML=LASTSAVE?`${ic('check')} ${esc(t('Saved'))} <bdi>${p2(LASTSAVE.getHours())}:${p2(LASTSAVE.getMinutes())}:${p2(LASTSAVE.getSeconds())}</bdi>`:`${ic('check')} ${esc(t('Ready'))}`;}
+function touched(){LASTSAVE=new Date();saveLine();updateStatus();bcast();
+ if(!DESK&&!askedPersist){askedPersist=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}}}
+/* desktop: keep the title bar clear of the window buttons (minimise / maximise / close) */
+function updWco(){if(!DESK)return;const o=navigator.windowControlsOverlay;let r=0,l=0;
+ if(o){if(o.visible){const rc=o.getTitlebarAreaRect();if(rc&&rc.width){l=Math.max(0,Math.round(rc.x));r=Math.max(0,Math.round(innerWidth-rc.x-rc.width));}}}
+ else if(DESK.platform==='win32')r=138;
+ document.documentElement.style.setProperty('--wco',r+'px');document.documentElement.style.setProperty('--wcol',l+'px');}
+function hideSplash(){const s=$('#splash');if(s){s.classList.add('gone');setTimeout(()=>s.remove(),350);}}
 
 /* ---------------- events ---------------- */
 function bindEvents(){
- document.addEventListener('click',e=>{if(!e.target.closest('.gs'))hideGS();const el=e.target.closest('[data-act]');if(!el)return;const fn=ACT[el.dataset.act];if(!fn)return;
-  if(el.dataset.act==='go'&&e.target.closest('a[href]')&&(e.ctrlKey||e.metaKey||e.shiftKey))return;e.preventDefault();e.stopPropagation();fn(el,e);});
- document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el,e);});
+ document.addEventListener('mousedown',e=>{if(e.target.closest('#menus,.mm'))e.preventDefault();},true);
+ document.addEventListener('click',e=>{
+  const mi=e.target.closest('#menus .mi');if(mi){menuRun(+mi.dataset.i);return;}
+  if(e.target.closest('#menus'))return;
+  const mm=e.target.closest('.mm');if(mm){openMenu(mm.dataset.menu);return;}
+  if(MENU){closeMenu();e.preventDefault();return;}
+  if(!e.target.closest('.gs'))hideGS();
+  const el=e.target.closest('[data-act]');if(!el)return;const fn=ACT[el.dataset.act];if(!fn||el.disabled)return;
+  if(el.dataset.act==='go'&&e.target.closest('a[href]')&&(e.ctrlKey||e.metaKey||e.shiftKey))return;
+  e.preventDefault();e.stopPropagation();
+  try{const r=fn(el,e);if(r&&r.catch)r.catch(err=>{console.error(err);toast(err.message||String(err),'err');});}catch(err){console.error(err);toast(err.message||String(err),'err');}});
+ document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg]){const r=CHG[el.dataset.chg](el,e);if(r&&r.catch)r.catch(err=>{console.error(err);toast(err.message||String(err),'err');});}});
+ document.addEventListener('contextmenu',e=>{
+  if(e.target.closest('#menus')){e.preventDefault();return;}
+  const tn=e.target.closest('#tree .tn');if(tn){e.preventDefault();treeMenu(tn,e);return;}
+  const dt=e.target.closest('#doctabs .dt');if(dt){e.preventDefault();tabMenu(dt.dataset.k,e);return;}
+  if(DESK){e.preventDefault();if(!editMenu(e))closeMenu();}});
  window.addEventListener('hashchange',()=>render());
- document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(ESC.length){e.preventDefault();ESC[ESC.length-1]();}else{hideGS();if(document.activeElement===$('#gs'))$('#gs').blur();}return;}
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#gs').focus();$('#gs').select();}});
+ /* menu keyboard (capture: runs before the search box and forms) */
+ document.addEventListener('keydown',e=>{if(!MENU)return;const k=e.key;let done=true;
+  if(k==='ArrowDown'||k==='ArrowUp')menuMove(k==='ArrowDown'?1:-1);
+  else if((k==='Enter'||k===' ')&&MENU.idx>=0)menuRun(MENU.idx);
+  else if(k==='Escape')closeMenu();
+  else if((k==='ArrowLeft'||k==='ArrowRight')&&MENU.name){const fwd=(k==='ArrowRight')!==(document.dir==='rtl');const i=MENUS.indexOf(MENU.name);openMenu(MENUS[(i+(fwd?1:-1)+MENUS.length)%MENUS.length],true);}
+  else{done=false;if(k==='Tab'||k==='Alt')closeMenu();}
+  if(done){e.preventDefault();e.stopPropagation();}},true);
+ document.addEventListener('keydown',e=>{const k=e.key,ctrl=e.ctrlKey||e.metaKey;
+  if(k==='Escape'){if(ESC.length){e.preventDefault();ESC[ESC.length-1]();}else{hideGS();if(document.activeElement===$('#gs'))$('#gs').blur();}return;}
+  if(ESC.length||$('.lb'))return;
+  if(e.altKey&&!ctrl&&!e.shiftKey){const mm={KeyF:'file',KeyE:'edit',KeyV:'view',KeyT:'tools',KeyH:'help'}[e.code];if(mm){e.preventDefault();openMenu(mm,true);return;}
+   if(k==='ArrowLeft'){e.preventDefault();history.back();return;}if(k==='ArrowRight'){e.preventDefault();history.forward();return;}}
+  if(ctrl&&!e.altKey){const kk=k.toLowerCase();
+   if(kk==='k'){e.preventDefault();ACT.find();return;}
+   if(kk==='n'&&!e.shiftKey){e.preventDefault();ACT['add-well']({dataset:{}});return;}
+   if(kk==='p'){e.preventDefault();ACT.print();return;}
+   if(kk==='b'){e.preventDefault();ACT['nav-toggle']();return;}
+   if(kk==='s'){e.preventDefault();toast(t('All changes are saved automatically'));return;}
+   if(k===','){e.preventDefault();go('#/settings');return;}
+   if(/^[1-4]$/.test(k)&&!e.shiftKey){e.preventDefault();go(['#/home','#/wells','#/npt','#/problems'][+k-1]);return;}
+   if(DESK){if(kk==='w'){e.preventDefault();closeTab(TABS.cur);return;}
+    if(k==='Tab'){e.preventDefault();cycleTab(e.shiftKey?-1:1);return;}
+    if(k==='='||k==='+'){e.preventDefault();DESK.zoom(1);return;}if(k==='-'||k==='_'){e.preventDefault();DESK.zoom(-1);return;}if(k==='0'){e.preventDefault();DESK.zoom(0);return;}}}
+  if(k==='F1'){e.preventDefault();helpDialog();return;}
+  if(k==='F2'){e.preventDefault();ACT['edit-cur']();return;}
+  if(DESK&&k==='F11'){e.preventDefault();DESK.fullscreen();return;}
+  if(DESK&&k==='F5'){e.preventDefault();rerender();return;}});
  document.addEventListener('paste',e=>{if(VIEW.onPaste&&!ESC.length)VIEW.onPaste(e);});
  window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
  const tip=$('#tip');
- document.addEventListener('mouseover',e=>{const el=e.target.closest('[data-tip]');if(!el||!el.dataset.tip){tip.style.display='none';return;}tip.textContent=el.dataset.tip;tip.style.display='block';});
+ document.addEventListener('mouseover',e=>{const el=e.target.closest('[data-tip]');if(!el||!el.dataset.tip||MENU){tip.style.display='none';return;}tip.textContent=el.dataset.tip;tip.style.display='block';});
  document.addEventListener('mousemove',e=>{if(tip.style.display!=='block')return;tip.style.left=Math.max(4,Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8))+'px';tip.style.top=Math.min(e.clientY+16,innerHeight-tip.offsetHeight-8)+'px';});
- document.addEventListener('mousedown',()=>tip.style.display='none');
+ document.addEventListener('mousedown',()=>tip.style.display='none');document.addEventListener('keydown',()=>tip.style.display='none');
+ $('#menubar').addEventListener('mouseover',e=>{const b=e.target.closest('.mm');if(b&&MENU&&MENU.name&&MENU.name!==b.dataset.menu)openMenu(b.dataset.menu);});
+ $('#menus').addEventListener('mouseover',e=>{const mi=e.target.closest('.mi');if(!mi||!MENU)return;MENU.idx=+mi.dataset.i;$$('.mi',MENU.el).forEach(m=>m.classList.toggle('act',m===mi));});
+ window.addEventListener('blur',closeMenu);window.addEventListener('resize',()=>{closeMenu();updWco();tabFade();});
+ if(navigator.windowControlsOverlay)navigator.windowControlsOverlay.addEventListener('geometrychange',updWco);
  const gs=$('#gs');gs.addEventListener('input',DEBOUNCE(gsRun,120));gs.addEventListener('focus',()=>{if(gs.value.trim())gsRun();});
  gs.addEventListener('keydown',e=>{const items=$$('#gres .gr');if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!items.length)return;e.preventDefault();GSI=(GSI+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items.forEach((x,i)=>x.classList.toggle('act',i===GSI));items[GSI].scrollIntoView({block:'nearest'});}
   else if(e.key==='Enter'){e.preventDefault();if(GSI>=0&&items[GSI])location.hash=items[GSI].getAttribute('href');else if(gs.value.trim())go('#/search?q='+encodeURIComponent(gs.value.trim()));hideGS();}});
  $('#tf').addEventListener('input',DEBOUNCE(e=>{TREE.filter=e.target.value;renderTree();},150));
+ const dts=$('#doctabs');dts.addEventListener('scroll',tabFade,{passive:true});dts.addEventListener('wheel',e=>{if(!e.deltaY)return;e.preventDefault();dts.scrollLeft+=(document.dir==='rtl'?-1:1)*e.deltaY;},{passive:false});
+ dts.addEventListener('mousedown',e=>{if(e.button!==1)return;e.preventDefault();const d=e.target.closest('.dt');if(d)closeTab(d.dataset.k);});
  const sp=$('#split');let drag=false;
  sp.addEventListener('pointerdown',e=>{drag=true;sp.setPointerCapture(e.pointerId);sp.classList.add('drag');});
- sp.addEventListener('pointermove',e=>{if(!drag)return;const w=Math.max(200,Math.min(640,document.dir==='rtl'?innerWidth-e.clientX:e.clientX));document.documentElement.style.setProperty('--navw',w+'px');});
+ sp.addEventListener('pointermove',e=>{if(!drag)return;const x=document.dir==='rtl'?innerWidth-e.clientX:e.clientX;const w=Math.max(200,Math.min(640,x-$('.rail').offsetWidth));document.documentElement.style.setProperty('--navw',w+'px');});
  sp.addEventListener('pointerup',()=>{drag=false;sp.classList.remove('drag');try{localStorage.setItem('wdm.navw',getComputedStyle(document.documentElement).getPropertyValue('--navw'));}catch(e){}});
- try{const nw=localStorage.getItem('wdm.navw');if(nw)document.documentElement.style.setProperty('--navw',nw.trim());}catch(e){}
+ sp.addEventListener('dblclick',()=>{document.documentElement.style.setProperty('--navw','280px');try{localStorage.removeItem('wdm.navw');}catch(e){}});
+ try{const nw=localStorage.getItem('wdm.navw');if(nw)document.documentElement.style.setProperty('--navw',nw.trim());if(localStorage.getItem('wdm.nav')==='0')$('.main').classList.add('navhidden');}catch(e){}
  if(innerWidth<760)$('.main').classList.add('navhidden');
 }
+window.addEventListener('unhandledrejection',e=>{console.error(e.reason);try{toast((e.reason&&e.reason.message)||String(e.reason),'err');}catch(x){}});
 async function init(){
- try{await loadAll();}catch(e){console.error(e);$('#view').innerHTML=`<div class="empty"><b>${esc(t('Unable to open the local database'))}</b><br>${esc(e&&e.message||e)}<br><br>Use Chrome, Edge or Firefox (not a private window).</div>`;bindEvents();return;}
- applyChrome();bindEvents();render();$('#sb-t').textContent=t('Ready');
+ try{await loadAll();if(DESK)DINFO=await DESK.info();}
+ catch(e){console.error(e);hideSplash();$('#view').innerHTML=`<div class="empty"><b>${esc(t('Unable to open the local database'))}</b><br>${esc(e&&e.message||e)}${DESK?'':'<br><br>Use Chrome, Edge or Firefox (not a private window).'}</div>`;bindEvents();return;}
+ applyChrome();bindEvents();render();updWco();hideSplash();
+ saveLine();
+ try{const m=sessionStorage.getItem('wdm.toast');if(m){sessionStorage.removeItem('wdm.toast');toast(m);}}catch(e){}
+ if(DINFO&&DINFO.recovered)recoveredNotice(DINFO.recovered);
 }
 init();
+
 </script>
 </body>
 </html>

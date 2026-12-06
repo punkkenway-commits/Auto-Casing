@@ -1,0 +1,4 @@
+# desktop app: installed packages, build output, and the copy of the HTML made by scripts/sync.js
+desktop/node_modules/
+desktop/dist/
+desktop/renderer/
