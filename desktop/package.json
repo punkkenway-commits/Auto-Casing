@@ -1,7 +1,7 @@
 {
   "name": "well-data-manager",
   "productName": "Well Data Manager",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Well Data Manager - offline desktop database for oil companies, fields and wells",
   "main": "main.js",
   "private": true,

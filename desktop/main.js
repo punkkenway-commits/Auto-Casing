@@ -95,17 +95,17 @@ function createWindow() {
   const wa = screen.getPrimaryDisplay().workAreaSize;
   const vb = visibleBounds(cfg.bounds);
   const b = vb || { width: Math.min(1480, wa.width), height: Math.min(920, wa.height) };
-  const dark = cfg.theme !== 'light';
+  const dark = cfg.theme === 'dark';
   win = new BrowserWindow({
     x: vb ? b.x : undefined, y: vb ? b.y : undefined,
     width: b.width || 1400, height: b.height || 900,
     minWidth: 980, minHeight: 620,
     show: false,
     title: APP_NAME,
-    backgroundColor: dark ? '#13171c' : '#f2f4f7',
+    backgroundColor: dark ? '#1a1d22' : '#e6e9ed',
     icon: path.join(__dirname, 'assets', 'icon.png'),
     titleBarStyle: 'hidden',
-    titleBarOverlay: process.platform === 'darwin' ? true : { color: dark ? '#0a0d11' : '#17212c', symbolColor: '#c5ced8', height: 36 },
+    titleBarOverlay: process.platform === 'darwin' ? true : { color: dark ? '#14273f' : '#1f3a61', symbolColor: '#ffffff', height: 29 },
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -302,7 +302,7 @@ ipcMain.on('app:lang', (e, l) => { if (cfg.lang !== l) { cfg.lang = l; saveCfg()
 ipcMain.on('win:theme', (e, c) => {
   if (!win || !c) return;
   if (c.theme && cfg.theme !== c.theme) { cfg.theme = c.theme; saveCfg(); }
-  try { if (process.platform !== 'darwin') win.setTitleBarOverlay({ color: c.color, symbolColor: c.symbolColor, height: 36 }); } catch (e) { /* ignore */ }
+  try { if (process.platform !== 'darwin') win.setTitleBarOverlay({ color: c.color, symbolColor: c.symbolColor, height: 29 }); } catch (e) { /* ignore */ }
   try { if (c.bg) win.setBackgroundColor(c.bg); } catch (e) { /* ignore */ }
 });
 ipcMain.on('win:zoom', (e, d) => {
