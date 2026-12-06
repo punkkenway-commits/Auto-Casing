@@ -37,9 +37,9 @@ It then predicted a false 17–18 ppg pore pressure. The current version gives
 
 ## 2. CBL / VDL engine with known ground truth
 
-The real cased-hole datasets found during testing could not be downloaded from this
-environment: Utah FORGE 78B-32 / 16A / 16B (Schlumberger CBL-VDL) and Equinor Volve
-F-11 B. Instead, `make_synthetic_cbl.py` writes physics-based logs whose answer is
+Real Schlumberger CBL-VDL data (Utah FORGE 78B-32 and 16A) is now compared with SLB's
+own Bond Index in `VALIDATION.md`. The synthetic set below covers the other vendors.
+`make_synthetic_cbl.py` writes physics-based logs whose answer is
 known: TOC at 1480 m, a channel at 1600–1640 m with a 120° arc, and a microannulus
 at 1760–1790 m. It writes them in three vendor formats:
 
@@ -69,3 +69,10 @@ frame counts on 17 of 73 files. It now matches on 67 of 73. The six that still
 differ were already wrong before the fix; they are exotic representation-code
 fixtures. On the real file, all 47 scalar channels now decode identically to
 dlisio, and depth no longer comes from the TIME index.
+
+## 4. Validation against published results
+
+`VALIDATION.md` compares the tool with published data. The CBL and VDL are checked
+against Schlumberger's own Bond Index on Utah FORGE wells 78B-32 and 16A. The fracture
+gradient is checked against 117 Sodir LOT/FIT tests in 57 North Sea wells. The scripts
+are in `validation/`, and their raw output is in `validation/results/`.

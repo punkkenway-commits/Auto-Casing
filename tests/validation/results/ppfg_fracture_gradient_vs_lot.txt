@@ -1,0 +1,27 @@
+tests in Sodir for these wells: 155   inside the log with >= 3 measured levels: 117 in 57 wells
+  types: {'LOT': 115, 'FIT': 2}
+
+A. Uncalibrated K methods, Fg - test EMW (ppg):
+   eaton         n 117  bias -1.86  MAE 2.31  RMSE 2.73  within 1 ppg  26%  within 2 ppg  44%
+   eaton_gc      n 117  bias -0.96  MAE 1.66  RMSE 2.07  within 1 ppg  37%  within 2 ppg  63%
+   eaton_gom     n 117  bias +0.42  MAE 1.34  RMSE 1.80  within 1 ppg  47%  within 2 ppg  78%
+   eaton_daines  n 117  bias -1.86  MAE 2.31  RMSE 2.73  within 1 ppg  26%  within 2 ppg  44%
+   k0            n 117  bias -1.30  MAE 1.90  RMSE 2.26  within 1 ppg  27%  within 2 ppg  56%
+   mk            n 117  bias -1.23  MAE 1.78  RMSE 2.17  within 1 ppg  31%  within 2 ppg  63%
+   zamora        n 117  bias +0.54  MAE 1.43  RMSE 1.88  within 1 ppg  42%  within 2 ppg  75%
+   Sv (bound)    n 117  bias +1.31  MAE 1.69  RMSE 2.15  within 1 ppg  34%  within 2 ppg  65%
+
+B. K back-calculated from the tests (tool Sv and Pp): median 0.75  IQR 0.49-0.92  (Eaton nu=0.25 gives 0.33)
+   tests whose EMW is below the tool's Pp there: 10 of 117 (Pp overestimated at those shoes)
+
+C. Calibrated to LOT/FIT, each test predicted from the shallower tests only:
+   calibrated    n  64  bias +0.35  MAE 1.41  RMSE 1.77  within 1 ppg  39%  within 2 ppg  72%
+   eaton         n  64  bias -1.82  MAE 2.40  RMSE 2.85  within 1 ppg  27%  within 2 ppg  41%   (same tests, uncalibrated)
+   eaton_gc      n  64  bias -0.87  MAE 1.67  RMSE 2.11  within 1 ppg  39%  within 2 ppg  59%   (same tests, uncalibrated)
+   eaton_gom     n  64  bias +0.91  MAE 1.35  RMSE 1.82  within 1 ppg  48%  within 2 ppg  80%   (same tests, uncalibrated)
+   mk            n  64  bias -0.86  MAE 1.57  RMSE 1.97  within 1 ppg  33%  within 2 ppg  72%   (same tests, uncalibrated)
+   zamora        n  64  bias +1.10  MAE 1.49  RMSE 1.94  within 1 ppg  38%  within 2 ppg  75%   (same tests, uncalibrated)
+
+D. One regional constant K (median of the other wells, about 0.75):
+   all tests     n 117  bias +0.12  MAE 1.22  RMSE 1.65  within 1 ppg  53%  within 2 ppg  81%
+   C subset      n  64  bias +0.35  MAE 1.15  RMSE 1.61  within 1 ppg  58%  within 2 ppg  84%

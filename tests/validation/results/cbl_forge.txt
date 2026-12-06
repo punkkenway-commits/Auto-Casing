@@ -1,0 +1,65 @@
+# Utah FORGE 78B-32 and 16A(78)-32, Schlumberger CBL-VDL in 7 in. casing
+
+## 78B-32 DLIS main pass, calibration read from the file; reference = SLB BI curve
+levels 16801  |  tool CAL 108.33/10.84 (file)
+mean|dBI| 0.0032  bias -0.0023  p95|dBI| 0.0127  max 1.000
+4-class agreement 99.1%   isolation (BI>=0.8) agreement 99.9%
+TOC (tool algorithm, BI>=0.4 sustained): tool BI 991.4 m = 3252 ft | reference BI 991.4 m = 3252 ft
+Top of isolation-quality bond (BI>=0.8 for >=10 ft): tool BI 1011.3 m = 3318 ft | reference BI 1011.3 m = 3318 ft
+tool-reported TOC: 991.4 m = 3252 ft
+
+## 78B-32 DLIS repeat pass; reference = SLB BI curve
+levels 442  |  tool CAL 108.33/10.84 (file)
+mean|dBI| 0.0000  bias +0.0000  p95|dBI| 0.0000  max 0.000
+4-class agreement 100.0%   isolation (BI>=0.8) agreement 100.0%
+TOC (tool algorithm, BI>=0.4 sustained): tool BI none | reference BI none
+Top of isolation-quality bond (BI>=0.8 for >=10 ft): tool BI 2515.4 m = 8252 ft | reference BI 2515.4 m = 8252 ft
+tool-reported TOC: none
+
+## 78B-32 LAS with the SLB BI curve; reference = SLB BI curve
+dropped 1 reference sample(s) outside [-0.05, 1.05]
+levels 16768  |  tool CAL 108.96/11.37 (vendor BI)
+mean|dBI| 0.0019  bias -0.0005  p95|dBI| 0.0035  max 1.000
+4-class agreement 99.5%   isolation (BI>=0.8) agreement 99.9%
+TOC (tool algorithm, BI>=0.4 sustained): tool BI 991.4 m = 3252 ft | reference BI 991.4 m = 3252 ft
+Top of isolation-quality bond (BI>=0.8 for >=10 ft): tool BI 1011.3 m = 3318 ft | reference BI 1011.3 m = 3318 ft
+tool-reported TOC: 991.4 m = 3252 ft
+
+## 78B-32 LAS with the BI curve removed (tool calibrates from the data); reference = SLB formula, CBRA/FCF 108.33 mV, GOBO 10.84 mV
+levels 16769  |  tool CAL 112.65/2.82 (data)
+mean|dBI| 0.0328  bias -0.0321  p95|dBI| 0.2039  max 0.365
+4-class agreement 94.2%   isolation (BI>=0.8) agreement 95.6%
+TOC (tool algorithm, BI>=0.4 sustained): tool BI 1004.3 m = 3295 ft | reference BI 991.4 m = 3252 ft
+Top of isolation-quality bond (BI>=0.8 for >=10 ft): tool BI 1011.5 m = 3318 ft | reference BI 1011.3 m = 3318 ft
+tool-reported TOC: 1004.3 m = 3295 ft
+
+## 16A LAS (no BI, no casing size: default 80/2 mV); reference = SLB formula, CBRA 64 / FCF 1.01, GOBO 9.2 mV
+levels 21166  |  tool CAL 80/2 (default)
+mean|dBI| 0.1039  bias -0.1016  p95|dBI| 0.3773  max 0.414
+4-class agreement 85.7%   isolation (BI>=0.8) agreement 79.0%
+TOC (tool algorithm, BI>=0.4 sustained): tool BI 292.3 m = 959 ft | reference BI 185.6 m = 609 ft
+Top of isolation-quality bond (BI>=0.8 for >=10 ft): tool BI 458.7 m = 1505 ft | reference BI 341.4 m = 1120 ft
+tool-reported TOC: 292.3 m = 959 ft
+
+## 16A LAS with SLB's CBRA/FCF and GOBO entered; reference = SLB formula
+levels 21166  |  tool CAL 63.37/9.2 (manual)
+mean|dBI| 0.0000  bias -0.0000  p95|dBI| 0.0000  max 0.000
+4-class agreement 100.0%   isolation (BI>=0.8) agreement 100.0%
+TOC (tool algorithm, BI>=0.4 sustained): tool BI 185.6 m = 609 ft | reference BI 185.6 m = 609 ft
+Top of isolation-quality bond (BI>=0.8 for >=10 ft): tool BI 341.4 m = 1120 ft | reference BI 341.4 m = 1120 ft
+tool-reported TOC: 185.6 m = 609 ft
+
+## VDL vs SLB BI, 78B-32 DLIS main pass
+levels with VDL class and vendor BI: 16801
+
+vendor BI < 0.1 (free pipe): 3574 levels
+  VDL class      : FREE_PIPE 99.3%, CHANNELING 0.4%, MICROANNULUS 0.2%, PARTIAL 0.1%
+  interpretation : Free Pipe 99.5%, Possible Channeling 0.4%, Poor Bond 0.1%
+
+0.1 <= BI < 0.8 (partial): 2864 levels
+  VDL class      : FREE_PIPE 67.2%, MICROANNULUS 10.7%, GOOD 8.3%, CHANNELING 7.8%, PARTIAL 6.0%
+  interpretation : Poor Bond 71.5%, Partial Bond 8.7%, Possible Microannulus 5.8%, Good Bond 5.3%, Excellent Bond 3.5%
+
+vendor BI >= 0.8 (isolation): 10363 levels
+  VDL class      : GOOD 92.1%, PARTIAL 3.7%, FREE_PIPE 2.2%, MICROANNULUS 1.5%, CHANNELING 0.4%
+  interpretation : Excellent Bond 95.8%, Good Bond 2.7%, Possible Microannulus 1.5%, Free Pipe 0.0%, Poor Bond 0.0%

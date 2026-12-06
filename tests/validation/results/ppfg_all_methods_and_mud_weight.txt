@@ -1,0 +1,16 @@
+LOT/FIT points: 117 in 57 wells
+  Fg eaton         - LOT: n 117  bias -1.86  MAE 2.31  RMSE 2.73  |err|<=1 ppg  26%  <=2 ppg  44%
+  Fg eaton_gc      - LOT: n 117  bias -0.96  MAE 1.66  RMSE 2.07  |err|<=1 ppg  38%  <=2 ppg  63%
+  Fg eaton_gom     - LOT: n 117  bias +0.42  MAE 1.34  RMSE 1.80  |err|<=1 ppg  47%  <=2 ppg  78%
+  Fg eaton_daines  - LOT: n 117  bias -1.86  MAE 2.31  RMSE 2.73  |err|<=1 ppg  26%  <=2 ppg  44%
+  Fg k0            - LOT: n 117  bias -1.31  MAE 1.90  RMSE 2.26  |err|<=1 ppg  27%  <=2 ppg  56%
+  Fg mk            - LOT: n 117  bias -1.23  MAE 1.78  RMSE 2.17  |err|<=1 ppg  31%  <=2 ppg  64%
+  Fg zamora        - LOT: n 117  bias +0.54  MAE 1.43  RMSE 1.88  |err|<=1 ppg  42%  <=2 ppg  75%
+  Sv            - LOT: n 117  bias +1.31  MAE 1.69  RMSE 2.15  |err|<=1 ppg  34%  <=2 ppg  65%
+  K back-calculated from LOT (tool Pp): median 0.75  IQR 0.49-0.92  (Eaton nu=0.25 -> K 0.33)
+Mud levels: 918 in 60 wells
+  MW - Pp: median +0.64 ppg ; Pp > MW at 44% ; Pp > MW + 1 ppg at 31% of levels
+       0- 800 m  n  53  Pp > MW  19%  Pp > MW+1  11%
+     800-1500 m  n 124  Pp > MW  62%  Pp > MW+1  55%
+    1500-2500 m  n 338  Pp > MW  50%  Pp > MW+1  41%
+    2500-5000 m  n 403  Pp > MW  37%  Pp > MW+1  19%

@@ -1345,8 +1345,10 @@ table.cutgrid.off{opacity:.45;}
     <div class="panel-title">&#128193; Supported Files &amp; Large-Data Handling</div>
     <div class="formula-box">
       <span style="color:var(--acc);font-weight:700">Accepted formats:</span> <strong>.las</strong> (LAS 2.0 text) and <strong>.dlis</strong> (RP66 V1 binary).<br>
-      &nbsp;&nbsp;&bull; DLIS files are decoded in-browser and converted to LAS automatically. If a vendor-specific DLIS
-      cannot be decoded, the tool reports it clearly and recommends exporting to LAS.<br>
+      &nbsp;&nbsp;&bull; DLIS files are decoded in-browser and converted to LAS automatically. All frames are read: the frame that
+      holds the bond curve (CBL) sets the depth grid and the channels recorded in other frames (VDL waveform, tension, GR &hellip;)
+      are attached by nearest depth. Casing size and the logging company's CBL calibration (CBRA, FCF, GOBO) are read from the
+      DLIS parameters. If a vendor-specific DLIS cannot be decoded, the tool reports it clearly and recommends exporting to LAS.<br>
       &nbsp;&nbsp;&bull; <span style="color:#f59e0b;font-weight:700">Large LAS files (&gt; 60 MB)</span> are read in 16 MB chunks and
       <strong>auto-down-sampled</strong> (keeping every N&#7511; depth) so they fit in browser memory &mdash; a notice shows the
       ratio (e.g. 1:4) and how many of the original depths are displayed.<br>
@@ -1551,8 +1553,9 @@ table.cutgrid.off{opacity:.45;}
         <option value="k0">Constant K</option>
         <option value="mk">Matthews &amp; Kelly (1967)</option>
         <option value="zamora">Zamora</option>
+        <option value="lot">Calibrated to LOT/FIT tests (table below)</option>
       </select>
-      <div style="font-size:10px;color:var(--txt3);margin-top:5px">All methods differ only in how K is obtained.</div>
+      <div style="font-size:10px;color:var(--txt3);margin-top:5px">All methods differ only in how K is obtained. <em>Calibrated to LOT/FIT</em> back-calculates K from your own leak-off tests.</div>
     </div>
     <div class="fp-log">
       <label style="display:block;font-size:11px;color:var(--txt3);margin-bottom:5px">Effective Poisson ratio &nu; (Eaton)</label>
@@ -1621,7 +1624,7 @@ table.cutgrid.off{opacity:.45;}
     </div>
   </div>
   <div class="fp-warn" style="margin-top:14px">
-    <strong>&#9888; On the Poisson ratio.</strong> Sediments deform plastically during burial, so horizontal compression exceeds what elasticity predicts. Using a <em>true elastic</em> Poisson ratio (e.g. 0.25) in K = &nu;/(1&minus;&nu;) can <strong>significantly underestimate the fracture gradient</strong>. The value here should be an <em>effective</em> ratio calibrated to LOT/FIT data; the comparison table below shows how much the choice of method moves the answer.
+    <strong>&#9888; On the Poisson ratio.</strong> Sediments deform plastically during burial, so horizontal compression exceeds what elasticity predicts. Using a <em>true elastic</em> Poisson ratio (e.g. 0.25) in K = &nu;/(1&minus;&nu;) can <strong>significantly underestimate the fracture gradient</strong>. The value here should be an <em>effective</em> ratio calibrated to LOT/FIT data; the comparison table below shows how much the choice of method moves the answer. Enter your leak-off tests in the LOT/FIT table at the bottom: each method's misfit is then shown, and <em>Calibrated to LOT/FIT tests</em> makes Fg pass through them.
     <div style="margin-top:8px">&#9888; <strong>Matrix transit time is critical.</strong> DT<sub>n</sub> can never fall below DT<sub>m</sub>. Leaving DT<sub>m</sub> at the generic shale value (65) in a carbonate section makes the rock look fully compacted at every depth, and the pore pressure collapses onto the hydrostatic floor along the whole well. Match the preset to your lithology &mdash; Iraqi carbonate sections normally need limestone (47.5) or dolomite (43.5).</div>
     <div style="margin-top:8px">&#9888; <strong>Zamora</strong> uses locally-calibrated coefficients (M, C&#8325;, C&#8326;). The values built in here are placeholders only &mdash; do not use that method without fitting them to your own field data.</div>
   </div>
@@ -1698,6 +1701,30 @@ table.cutgrid.off{opacity:.45;}
       <strong>&#1604;&#1610;&#1588; &#1610;&#1601;&#1610;&#1583; &#1608;&#1586;&#1606; &#1575;&#1604;&#1591;&#1610;&#1606;&#1567;</strong>
       &#1575;&#1604;&#1576;&#1574;&#1585; &#1581;&#1615;&#1601;&#1585; &#1601;&#1593;&#1604;&#1575;&#1611; &#1576;&#1607;&#1584;&#1575; &#1575;&#1604;&#1608;&#1586;&#1606; &#1576;&#1604;&#1575; &#1578;&#1583;&#1601;&#1602; &#1608;&#1604;&#1575; &#1601;&#1602;&#1583;&#1575;&#1606;&#1548; &#1601;&#1607;&#1608; <strong>&#1583;&#1604;&#1610;&#1604; &#1605;&#1587;&#1578;&#1602;&#1604;</strong>: &#1575;&#1604;&#1605;&#1601;&#1585;&#1608;&#1590; Pp &le; MW &le; Fg.
       The tool checks your result against it and tells you which side is inconsistent &mdash; a predicted Pp above the mud actually used means the prediction is too high, and mud above the predicted Fg means the fracture gradient is underestimated.
+    </div>
+  </div>
+
+  <div style="margin-top:16px;border-top:1px solid var(--bdr);padding-top:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+      <strong style="font-size:13px">&#128202; Leak-off / formation-integrity tests &mdash; &#1575;&#1582;&#1578;&#1576;&#1575;&#1585;&#1575;&#1578; LOT / FIT</strong>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="fp-btn" onclick="FP.openPasteLOT()" style="padding:6px 14px;font-size:12px">&#128203; Paste tests</button>
+        <button class="fp-btn sec" onclick="FP.addLOT()" style="padding:6px 14px;font-size:12px">&#10133; Add</button>
+        <button class="fp-btn sec" onclick="FP.clearLOT()" style="padding:6px 14px;font-size:12px">&#128465;&#65039; Clear</button>
+      </div>
+    </div>
+    <div style="overflow:auto;border:1px solid var(--bdr);border-radius:8px">
+      <table class="fp-tbl" id="fpLOTTbl">
+        <thead><tr>
+          <th style="width:110px">Depth (m)</th><th style="width:120px">EMW (ppg or SG)</th><th style="width:86px">Type</th>
+          <th style="width:96px">K from test</th><th style="width:150px">Selected Fg &minus; test</th><th>Casing shoe / note</th><th style="width:44px"></th>
+        </tr></thead>
+        <tbody id="fpLOTBody"></tbody>
+      </table>
+    </div>
+    <div style="font-size:11px;color:var(--txt3);margin-top:7px;line-height:1.65">
+      &#1575;&#1582;&#1578;&#1585; &#171;Calibrated to LOT/FIT tests&#187; &#1601;&#1610; &#1591;&#1585;&#1610;&#1602;&#1577; &#1581;&#1587;&#1575;&#1576; Fg &#1581;&#1578;&#1609; &#1610;&#1605;&#1585;&#1617; &#1578;&#1583;&#1585;&#1617;&#1580; &#1575;&#1604;&#1578;&#1603;&#1587;&#1610;&#1585; &#1576;&#1606;&#1578;&#1575;&#1574;&#1580; &#1575;&#1582;&#1578;&#1576;&#1575;&#1585;&#1575;&#1578;&#1603;: &#1610;&#1615;&#1581;&#1587;&#1576; K &#1593;&#1606;&#1583; &#1603;&#1604; &#1575;&#1582;&#1578;&#1576;&#1575;&#1585; &#1605;&#1606; Sv &#1608; Pp &#1604;&#1607;&#1584;&#1575; &#1575;&#1604;&#1576;&#1574;&#1585; &#1606;&#1601;&#1587;&#1607;&#1548; &#1608;&#1610;&#1615;&#1587;&#1578;&#1603;&#1605;&#1604; &#1582;&#1591;&#1617;&#1610;&#1575;&#1611; &#1576;&#1610;&#1606; &#1575;&#1604;&#1575;&#1582;&#1578;&#1576;&#1575;&#1585;&#1575;&#1578; &#1608;&#1610;&#1576;&#1602;&#1609; &#1579;&#1575;&#1576;&#1578;&#1575;&#1611; &#1601;&#1608;&#1602; &#1571;&#1608;&#1604; &#1575;&#1582;&#1578;&#1576;&#1575;&#1585; &#1608;&#1578;&#1581;&#1578; &#1570;&#1582;&#1585; &#1575;&#1582;&#1578;&#1576;&#1575;&#1585;. &#1575;&#1604;&#1600; FIT &#1581;&#1583;&#1617; &#1571;&#1583;&#1606;&#1609; (&#1575;&#1604;&#1578;&#1603;&#1608;&#1610;&#1606; &#1604;&#1605; &#1610;&#1606;&#1603;&#1587;&#1585;)&#1548; &#1601;&#1610;&#1615;&#1587;&#1578;&#1582;&#1583;&#1605; &#1601;&#1602;&#1591; &#1573;&#1584;&#1575; &#1585;&#1601;&#1593; K &#1593;&#1606; &#1602;&#1610;&#1605;&#1577; &#1575;&#1604;&#1600; LOT. &#1602;&#1610;&#1605;&#1577; EMW &#1571;&#1602;&#1604; &#1605;&#1606; 4 &#1578;&#1615;&#1602;&#1585;&#1571; &#1603;&#1579;&#1602;&#1604; &#1606;&#1608;&#1593;&#1610; (g/cm&#179;) &#1608;&#1578;&#1615;&#1581;&#1608;&#1614;&#1617;&#1604; &#1573;&#1604;&#1609; ppg.<br>
+      Without tests the fracture gradient is an uncalibrated estimate: on 57 North Sea wells the default Eaton &nu;&nbsp;=&nbsp;0.25 read on average 1.9&nbsp;ppg below the measured LOT/FIT (see tests/VALIDATION.md).
     </div>
   </div>
 </div>
@@ -1803,12 +1830,12 @@ table.cutgrid.off{opacity:.45;}
     </div>
     <div style="overflow:auto;border:1px solid var(--bdr);border-radius:8px">
       <table class="fp-tbl" id="fpMethodTbl">
-        <thead><tr><th>Method</th><th>K @ mid-depth</th><th>Mean Fg (ppg)</th><th>Fg range (ppg)</th><th>Mean mud window (ppg)</th><th>vs selected</th></tr></thead>
+        <thead><tr><th>Method</th><th>K @ mid-depth</th><th>Mean Fg (ppg)</th><th>Fg range (ppg)</th><th>Mean mud window (ppg)</th><th>vs selected</th><th title="Mean (Fg &minus; test EMW) over the LOT tests; for FIT-only data, how many FITs the method falls below">vs LOT/FIT tests</th></tr></thead>
         <tbody id="fpMethodBody"></tbody>
       </table>
     </div>
     <div style="font-size:11.5px;color:var(--txt3);margin-top:8px;line-height:1.6">
-      The spread across these rows is the honest uncertainty in the fracture gradient from an uncalibrated model. Narrow it by matching the method to a measured LOT/FIT point before using the result for casing or mud-weight design.
+      The spread across these rows is the honest uncertainty in the fracture gradient from an uncalibrated model. Narrow it with measured LOT/FIT points (table at the bottom of the inputs): the last column then shows how far each method is from your tests, and <em>Calibrated to LOT/FIT tests</em> fits K to them, before using the result for casing or mud-weight design.
     </div>
   </div>
 
@@ -1913,7 +1940,7 @@ table.cutgrid.off{opacity:.45;}
 
 <script>
 /* === Inlined @geoharkat/dlis-parser (MIT) — RP66 V1 DLIS reader === */
-(()=>{var Q=Object.create;var W=Object.defineProperty;var ee=Object.getOwnPropertyDescriptor;var te=Object.getOwnPropertyNames;var se=Object.getPrototypeOf,ne=Object.prototype.hasOwnProperty;var re=(i=>typeof require<"u"?require:typeof Proxy<"u"?new Proxy(i,{get:(e,t)=>(typeof require<"u"?require:e)[t]}):i)(function(i){if(typeof require<"u")return require.apply(this,arguments);throw Error('Dynamic require of "'+i+'" is not supported')});var oe=(i,e,t,s)=>{if(e&&typeof e=="object"||typeof e=="function")for(let n of te(e))!ne.call(i,n)&&n!==t&&W(i,n,{get:()=>e[n],enumerable:!(s=ee(e,n))||s.enumerable});return i};var ie=(i,e,t)=>(t=i!=null?Q(se(i)):{},oe(e||!i||!i.__esModule?W(t,"default",{value:i,enumerable:!0}):t,i));var a=Object.freeze({FSHORT:1,FSINGL:2,FSING1:3,FSING2:4,ISINGL:5,VSINGL:6,FDOUBL:7,FDOUB1:8,FDOUB2:9,CSINGL:10,CDOUBL:11,SSHORT:12,SNORM:13,SLONG:14,USHORT:15,UNORM:16,ULONG:17,UVARI:18,IDENT:19,ASCII:20,DTIME:21,ORIGIN:22,OBNAME:23,OBJREF:24,ATTREF:25,STATUS:26,UNITS:27}),L=new Uint8Array(28);L[a.FSHORT]=2;L[a.FSINGL]=4;L[a.FSING1]=8;L[a.FSING2]=12;L[a.ISINGL]=4;L[a.VSINGL]=4;L[a.FDOUBL]=8;L[a.FDOUB1]=12;L[a.FDOUB2]=16;L[a.CSINGL]=8;L[a.CDOUBL]=16;L[a.SSHORT]=1;L[a.SNORM]=2;L[a.SLONG]=4;L[a.USHORT]=1;L[a.UNORM]=2;L[a.ULONG]=4;L[a.DTIME]=8;L[a.STATUS]=1;var M={};for(let[i,e]of Object.entries(a))M[i]=e;var P=new Set([-9999.25,-999.25,-9999,-999,9999.25,999.25,9999,999,1e30,-1e30,1e32,-1e32,996921e31,-996921e31,170141e33,-170141e33,2147483647,-2147483648,32767,-32768]),$=128,j=64,H=32,K=4,z=2,Y=1;var w=class{constructor(e,t=0,s){e instanceof Uint8Array?(this._ab=e.buffer,this._base=e.byteOffset):(this._ab=e,this._base=0),this._view=new DataView(this._ab),this._bytes=new Uint8Array(this._ab),this._pos=this._base+t,this._end=s!=null?this._base+s:this._ab.byteLength}get pos(){return this._pos-this._base}set pos(e){this._pos=this._base+e}get rem(){return this._end-this._pos}eof(){return this._pos>=this._end}peek(){return this._pos<this._end?this._bytes[this._pos]:-1}u8(){return this._bytes[this._pos++]}u16(){let e=this._view.getUint16(this._pos,!1);return this._pos+=2,e}u32(){let e=this._view.getUint32(this._pos,!1);return this._pos+=4,e}i8(){let e=this._view.getInt8(this._pos);return this._pos++,e}i16(){let e=this._view.getInt16(this._pos,!1);return this._pos+=2,e}i32(){let e=this._view.getInt32(this._pos,!1);return this._pos+=4,e}f32(){let e=this._view.getFloat32(this._pos,!1);return this._pos+=4,e}f64(){let e=this._view.getFloat64(this._pos,!1);return this._pos+=8,e}skip(e){this._pos+=e}slice(e){let t=this._bytes.subarray(this._pos,this._pos+e);return this._pos+=e,t}text(e){let t=new TextDecoder("utf-8",{fatal:!1}).decode(this._bytes.subarray(this._pos,this._pos+e));return this._pos+=e,t}fshort(){let e=this._view.getUint16(this._pos,!1);this._pos+=2;let t=e>>15?-1:1,s=e>>11&15,n=e&2047;return s===0?t*.5*(n/2048):t*Math.pow(2,s-2)*(1+n/2048)}isingl(){let e=this._view.getUint32(this._pos,!1);this._pos+=4;let t=e>>>31?-1:1,s=(e>>24&127)-64,n=(e&16777215)/16777216;return n===0?0:t*n*Math.pow(16,s)}vsingl(){let e=this._pos;this._pos+=4;let t=this._bytes[e+1]<<24|this._bytes[e]<<16|this._bytes[e+3]<<8|this._bytes[e+2],s=t>>>31&1,n=t>>23&255,c=t&8388607;return n===0?0:(s?-1:1)*Math.pow(2,n-128)*(.5+c/16777216)}uvari(){let e=this._bytes[this._pos++];if(!(e&128))return e;let t=this._bytes[this._pos++];if((e&192)===128)return(e&63)<<8|t;let s=this._bytes[this._pos++],n=this._bytes[this._pos++];return(e&63)*16777216+(t<<16)+(s<<8)+n}ident(){let e=this._bytes[this._pos++];return this.text(e).trim()}asciiStr(){let e=this._pos,t=this._view.getUint32(this._pos,!1);return this._pos+=4,t>65536||this._pos+t>this._end?(this._pos=e,this.ident()):this.text(t).trimEnd()}obname(){let e=this.uvari(),t=this._pos,s=this._end-t;if(s>=3){let n=this._bytes[t]<<8|this._bytes[t+1],c=this._bytes[t+2];if(c<=64&&s>=3+c&&this._nameOk(t+3,c))return this._pos=t+3+c,{origin:e,copy:n,name:new TextDecoder("utf-8",{fatal:!1}).decode(this._bytes.subarray(t+3,t+3+c)).trim()}}if(s>=2){let n=this._bytes[t],c=this._bytes[t+1];if(c<=64&&s>=2+c&&this._nameOk(t+2,c))return this._pos=t+2+c,{origin:e,copy:n,name:new TextDecoder("utf-8",{fatal:!1}).decode(this._bytes.subarray(t+2,t+2+c)).trim()}}if(s>=2){let n=this._bytes[t]<<8|this._bytes[t+1];return this._pos=t+2,{origin:e,copy:n,name:this.ident()}}return{origin:e,copy:0,name:""}}_nameOk(e,t){if(t===0)return!0;for(let s=0;s<t;s++){let n=this._bytes[e+s];if(n===void 0||n<32||n>126)return!1}return!0}objref(){return{type:this.ident(),name:this.obname()}}dtime(){let e=this.u8(),t=this.u8()&15,s=this.u8(),n=this.u8(),c=this.u8(),f=this.u8(),u=this._view.getUint16(this._pos,!1);return this._pos+=2,new Date(Date.UTC(1900+e,t-1,s,n,c,f,u))}val(e){switch(e){case a.FSHORT:return this.fshort();case a.FSINGL:return this.f32();case a.FSING1:{let t=this.f32();return this.skip(4),t}case a.FSING2:{let t=this.f32();return this.skip(8),t}case a.ISINGL:return this.isingl();case a.VSINGL:return this.vsingl();case a.FDOUBL:return this.f64();case a.FDOUB1:{let t=this.f64();return this.skip(4),t}case a.FDOUB2:{let t=this.f64();return this.skip(8),t}case a.CSINGL:{let t=this.f32(),s=this.f32();return{re:t,im:s}}case a.CDOUBL:{let t=this.f64(),s=this.f64();return{re:t,im:s}}case a.SSHORT:return this.i8();case a.SNORM:return this.i16();case a.SLONG:return this.i32();case a.USHORT:return this.u8();case a.UNORM:return this.u16();case a.ULONG:return this.u32();case a.UVARI:return this.uvari();case a.IDENT:return this.ident();case a.ASCII:return this.asciiStr();case a.DTIME:return this.dtime();case a.ORIGIN:return this.uvari();case a.OBNAME:return this.obname();case a.OBJREF:return this.objref();case a.ATTREF:return{label:this.ident(),name:this.obname()};case a.STATUS:return!!this.u8();case a.UNITS:return this.ident();default:throw new Error(`Unknown representation code: ${e}`)}}};function G(i){let e=i instanceof Uint8Array?new w(i):new w(i),t=e.u8(),s=!!(t&16),n=!!(t&8),c=s?e.ident():"",f=n?e.ident():"",u=[];for(;!e.eof();){let S=e.peek();if(S<0)break;let R=S>>5&7;if(R!==1&&R!==2)break;let m=e.u8(),p={label:"",count:1,repcode:a.IDENT,units:"",value:null};if(m&16&&(p.label=e.ident()),m&8&&(p.count=e.uvari()),m&4&&(p.repcode=e.u8()),m&2&&(p.units=e.ident()),m&1){p.value=[];for(let h=0;h<p.count;h++)try{p.value.push(e.val(p.repcode))}catch{p.value.push(null);break}}u.push(p)}let g=[];for(;!e.eof();){let S=e.peek();if(S<0||(S>>5&7)!==3)break;e.u8();let m=e.obname(),p=u.map(d=>({label:d.label,count:d.count,repcode:d.repcode,units:d.units,value:d.value?[...d.value]:null})),h=0;for(;!e.eof()&&h<u.length;){let d=e.peek();if(d<0)break;let b=d>>5&7;if(b===3||b>=5)break;let r=e.u8();if(b===0){if(r&8)try{e.uvari()}catch{}if(r&4)try{e.u8()}catch{}if(r&2)try{e.ident()}catch{}if(r&1){let l=p[h],N=l?l.count:1,y=l?l.repcode:a.IDENT;for(let E=0;E<N;E++)try{e.val(y)}catch{break}}h++;continue}let o={...p[h]};if(r&16&&(o.label=e.ident()),r&8&&(o.count=e.uvari()),r&4&&(o.repcode=e.u8()),r&2&&(o.units=e.ident()),r&1){o.value=[];for(let l=0;l<o.count;l++)try{o.value.push(e.val(o.repcode))}catch{o.value.push(null);break}}p[h]=o,h++}g.push({name:m,attributes:p})}return{type:c,name:f,objects:g,template:u}}function _(i,e){let t=i.attributes.find(s=>s.label===e);return!t||!t.value||t.value.length===0?null:t.value.length===1?t.value[0]:t.value}function Z(i){if(typeof i=="number")return i;if(typeof i=="string"){let e=M[i.trim().toUpperCase()];if(e!=null)return e}return a.FSINGL}function B(i){let e=i instanceof Uint8Array?i:new Uint8Array(i);function t(c){let f=[],u=0,g=Math.min(400,e.length);for(let S=0;S<g;S++){let R=[],m=S,p=c?5:4;for(;m+p<=e.length;){let h,d,b=e[m];if(b&128?(b&192)===128?(h=(b&63)<<8|e[m+1],d=m+2):(d=m+4,h=(b&63)*16777216|e[m+1]<<16|e[m+2]<<8|e[m+3]):(h=b,d=m+1),h===0)break;let r=c?2:1;if(d+r+1>e.length)break;let o=c?e[d]<<8|e[d+1]:e[d],l=e[d+r];if(l<1||l>48||d+r+1+l>e.length)break;let N=!0;for(let y=0;y<l;y++){let E=e[d+r+1+y];if(!(E>=65&&E<=90||E>=97&&E<=122||E>=48&&E<=57||E===95||E===45||E===46)){N=!1;break}}if(!N)break;R.push({origin:h,copy:o,name:String.fromCharCode(...e.slice(d+r+1,d+r+1+l))}),m=d+r+1+l}if(R.length>u&&(f=R,u=R.length),u>=20)break}return f}let s=t(!0),n=t(!1);return n.length>s.length?n:s}function A(i){return`${i.origin}/${i.copy}/${i.name}`}function V(i){return!Number.isFinite(i)||P.has(i)}function ae(i){if(i.length<80)throw new Error("File too short for Storage Unit Label (need 80 bytes)");let t=new TextDecoder("ascii",{fatal:!1}).decode(i.subarray(0,80)),s=t.substring(15,20).trim();return{sequenceNumber:t.substring(0,4).trim(),version:t.substring(4,9).trim(),structure:t.substring(9,15).trim(),maxRecordLength:s?parseInt(s,10):8192,storageSetId:t.substring(20,80).trim()}}function ce(i,e){let t=new DataView(i.buffer,i.byteOffset),s=i.length,n=[],c=new Map,f=80,u=null;for(;f+4<=s;){let g=t.getUint16(f,!1);if(i[f+2]!==255){let p=!1,h=Math.min(f+65536,s-4);for(let d=f+1;d<=h;d++)if(i[d+2]===255){f=d,p=!0;break}if(!p)break;continue}if(g<4){f+=4;continue}let R=Math.min(f+g,s),m=f+4;for(f=R;m+4<=R;){let p=t.getUint16(m,!1),h=i[m+2],d=i[m+3];if(p<4||m+p>R){e.push(`LRS at 0x${m.toString(16)}: bad length ${p}`);break}let b=!!(h&$),r=!(h&j),o=!(h&H),l=!!(h&z),N=!!(h&K),y=!!(h&Y),E=m+4,F=m+p;if(l&&F-E>=2&&(F-=2),N&&F-E>=2&&(F-=2),y&&F>E){let x=i[F-1];F=Math.max(E,F-x)}let U=F>E?i.slice(E,F):new Uint8Array(0);if(r&&(u&&e.push("Incomplete logical record discarded"),u={isEFLR:b,lrsType:d,chunks:[]}),u&&u.chunks.push(U),o&&u){let x=u.chunks.reduce((I,v)=>I+v.length,0);if(x>0){let I=new Uint8Array(x),v=0;for(let T of u.chunks)I.set(T,v),v+=T.length;if(u.isEFLR)n.push({data:I,lrsType:u.lrsType});else if(u.lrsType===0)try{let T=new w(I),J=T.obname(),X=T.pos,D=A(J);c.has(D)||c.set(D,[]),c.get(D).push({data:I,bodyOffset:X})}catch(T){e.push(`FDATA IFLR skipped: ${T.message}`)}}u=null}m+=p}}return{eflrRecords:n,iflrMap:c}}function le(i,e){for(let t of i.objects)e.fileHeaders.push({id:_(t,"ID")||"",seqNo:_(t,"SEQUENCE-NUMBER")||""})}function fe(i,e){for(let t of i.objects)e.origins.push({key:t.name?A(t.name):"",fileId:_(t,"FILE-ID")||"",fileSetName:_(t,"FILE-SET-NAME")||"",fileSetNumber:_(t,"FILE-SET-NUMBER")??0,fileNumber:_(t,"FILE-NUMBER")??1,fileType:_(t,"FILE-TYPE")||"",product:_(t,"PRODUCT")||"",version:_(t,"VERSION")||"",creationTime:_(t,"CREATION-TIME"),orderNumber:_(t,"ORDER-NUMBER")||"",descentNumber:_(t,"DESCENT-NUMBER")??1,runNumber:_(t,"RUN-NUMBER")??1,wellId:_(t,"WELL-ID")||"",wellName:_(t,"WELL-NAME")||"",fieldName:_(t,"FIELD-NAME")||"",producerCode:_(t,"PRODUCER-CODE")??0,producerName:_(t,"PRODUCER-NAME")||"",company:_(t,"COMPANY")||""})}function ue(i,e){for(let t of i.objects){if(!t.name)continue;let s=A(t.name),n=e.get(s),c=_(t,"REPRESENTATION-CODE"),f=_(t,"DIMENSION"),u=f?Array.isArray(f)?f.map(Number):[Number(f)]:null,g=c!=null?Z(c):n?.repcode??a.FSINGL,S=u??n?.dimension??[1],R=(()=>{let m=_(t,"PROPERTIES");return m?Array.isArray(m)?m:[m]:n?.properties??[]})();e.set(s,{key:s,name:t.name.name,obname:t.name,longName:_(t,"LONG-NAME")||n?.longName||"",units:_(t,"UNITS")||_(t,"UNIT")||n?.units||"",repcode:g,dimension:S,properties:R,minValue:_(t,"MINIMUM-VALUE")??n?.minValue??null,maxValue:_(t,"MAXIMUM-VALUE")??n?.maxValue??null})}}function q(i,e){let t=_(i,"CHANNELS");if(!t)return B(e);let n=(Array.isArray(t)?t:[t]).filter(Boolean).map(c=>c&&typeof c=="object"&&c.type!==void 0&&c.name?c.name:c);return n.length>0?n:B(e)}function he(i,e,t){let s=[];for(let n of i.objects){if(!n.name)continue;if(!n.name.name){let u=q(n,e);u.length>0&&(s=u);continue}let c=A(n.name),f=q(n,e);f.length===0&&s.length>0&&(f=s),s=[],t.set(c,{key:c,name:n.name.name,obname:n.name,description:_(n,"DESCRIPTION")||"",channelRefs:f,indexType:_(n,"INDEX-TYPE")||"",direction:_(n,"DIRECTION")||"INCREASING",spacing:_(n,"SPACING")})}}function me(i,e){for(let t of i.objects){if(!t.name)continue;let s=_(t,"VALUES"),n=_(t,"ZONES");e.push({name:t.name.name,longName:_(t,"LONG-NAME")||"",values:s?Array.isArray(s)?s:[s]:[],units:_(t,"UNITS")||"",zones:n?Array.isArray(n)?n:[n]:[]})}}var pe=/^(DEPTH|TDEP|TIME|ETIM|DBTM|MD|TVD|DEPT)$/i,de=/WAVE|WVFM|VDL|WVFT|WVLT|WVFR|DTCO|WF/i;function Ne(i,e,t){if(!t||t.length===0)return null;let s=[];for(let r of i.channelRefs){let o=A(r),l=e.get(o);if(!l){let N=r.name||"";for(let y of e.values())if(y.name===N){l=y;break}}if(l)s.push({...l});else{let N=r.name||"",y=de.test(N),E=pe.test(N)?a.FDOUBL:a.FSINGL;s.push({key:o,name:N,obname:r,longName:N,units:"",repcode:E,dimension:[y?0:1],properties:[],_synthetic:!0,_isWave:y})}}if(s.length===0)return null;let n=t[0].data.length-t[0].bodyOffset,c=s.reduce((r,o)=>{if(o._isWave)return r;let l=o.dimension.reduce((N,y)=>N*y,1)||1;return r+l*(L[o.repcode]||4)},0),f=s.filter(r=>r._isWave);if(f.length>0){let r=n-c-1;if(r>0){let o=Math.floor(r/(4*f.length)),l=o>0?o:1;for(let N of f)N.dimension=[l]}else for(let o of f)o.dimension=[1]}let u=s.map(r=>{let o=r.dimension.reduce((N,y)=>N*y,1)||1,l=L[r.repcode]||4;return{ch:r,n:o,sz:l,totalBytes:o*l}}),g=u.reduce((r,o)=>r+o.totalBytes,0);if(g===0)return null;let S=0;for(let r of t){let o=r.data.length-r.bodyOffset;g>0&&(S+=Math.max(0,Math.floor(o/(1+g))))}S===0&&(S=256);let R={};for(let{ch:r,n:o}of u)R[r.name]=new Float64Array(S*o);let m=new Int32Array(S),p=0;for(let r of t){let o=new w(r.data,r.bodyOffset);for(;!o.eof();){if(p>=m.length){let y=p*2,E=new Int32Array(y);E.set(m),m=E;for(let{ch:F,n:U}of u){let x=R[F.name],I=new Float64Array(y*U);I.set(x),R[F.name]=I}}if(o.rem<1)break;let l;try{l=o.uvari()}catch{break}let N=!0;for(let{ch:y,n:E,sz:F}of u){if(o.rem<F*E){N=!1;break}let U=R[y.name];for(let x=0;x<E;x++)try{let I=o.val(y.repcode);U[p*E+x]=typeof I=="number"?I:NaN}catch{N=!1;break}if(!N)break}if(!N)break;m[p]=l,p++}}let h=p,d={},b={};for(let{ch:r,n:o}of u)d[r.name]=R[r.name].slice(0,h*o),b[r.name]=o;return{frameCount:h,frameNumbers:m.slice(0,h),channels:u.map(r=>({name:r.ch.name,longName:r.ch.longName,units:r.ch.units,repcode:r.ch.repcode,dimension:r.ch.dimension})),data:d,strides:b}}var O=class{constructor(e,t){this._meta=e,this._lf=t}get key(){return this._meta.key}get name(){return this._meta.name}get description(){return this._meta.description}get indexType(){return this._meta.indexType}get direction(){return this._meta.direction}get spacing(){return this._meta.spacing}get channelNames(){return this._meta.channelRefs.map(e=>e.name)}get channels(){return this._meta.channelRefs.map(e=>this._lf.channels.get(A(e))).filter(Boolean)}decode(){let e=this._lf._iflrMap.get(this._meta.key)||[];return Ne(this._meta,this._lf.channels,e)}toCSV(e={}){let t=this.decode();if(!t)return"";let{nullStr:s=""}=e,n=e.channels?t.channels.filter(f=>e.channels.includes(f.name)):t.channels.filter(f=>t.strides[f.name]===1),c=[n.map(f=>f.name).join(",")];for(let f=0;f<t.frameCount;f++)c.push(n.map(u=>{let g=t.data[u.name][f];return V(g)?s:g.toPrecision(8)}).join(","));return c.join(`
+(()=>{var Q=Object.create;var W=Object.defineProperty;var ee=Object.getOwnPropertyDescriptor;var te=Object.getOwnPropertyNames;var se=Object.getPrototypeOf,ne=Object.prototype.hasOwnProperty;var re=(i=>typeof require<"u"?require:typeof Proxy<"u"?new Proxy(i,{get:(e,t)=>(typeof require<"u"?require:e)[t]}):i)(function(i){if(typeof require<"u")return require.apply(this,arguments);throw Error('Dynamic require of "'+i+'" is not supported')});var oe=(i,e,t,s)=>{if(e&&typeof e=="object"||typeof e=="function")for(let n of te(e))!ne.call(i,n)&&n!==t&&W(i,n,{get:()=>e[n],enumerable:!(s=ee(e,n))||s.enumerable});return i};var ie=(i,e,t)=>(t=i!=null?Q(se(i)):{},oe(e||!i||!i.__esModule?W(t,"default",{value:i,enumerable:!0}):t,i));var a=Object.freeze({FSHORT:1,FSINGL:2,FSING1:3,FSING2:4,ISINGL:5,VSINGL:6,FDOUBL:7,FDOUB1:8,FDOUB2:9,CSINGL:10,CDOUBL:11,SSHORT:12,SNORM:13,SLONG:14,USHORT:15,UNORM:16,ULONG:17,UVARI:18,IDENT:19,ASCII:20,DTIME:21,ORIGIN:22,OBNAME:23,OBJREF:24,ATTREF:25,STATUS:26,UNITS:27}),L=new Uint8Array(28);L[a.FSHORT]=2;L[a.FSINGL]=4;L[a.FSING1]=8;L[a.FSING2]=12;L[a.ISINGL]=4;L[a.VSINGL]=4;L[a.FDOUBL]=8;L[a.FDOUB1]=12;L[a.FDOUB2]=16;L[a.CSINGL]=8;L[a.CDOUBL]=16;L[a.SSHORT]=1;L[a.SNORM]=2;L[a.SLONG]=4;L[a.USHORT]=1;L[a.UNORM]=2;L[a.ULONG]=4;L[a.DTIME]=8;L[a.STATUS]=1;var M={};for(let[i,e]of Object.entries(a))M[i]=e;var P=new Set([-9999.25,-999.25,-9999,-999,9999.25,999.25,9999,999,1e30,-1e30,1e32,-1e32,996921e31,-996921e31,170141e33,-170141e33,2147483647,-2147483648,32767,-32768]),$=128,j=64,H=32,K=4,z=2,Y=1;var w=class{constructor(e,t=0,s){e instanceof Uint8Array?(this._ab=e.buffer,this._base=e.byteOffset):(this._ab=e,this._base=0),this._view=new DataView(this._ab),this._bytes=new Uint8Array(this._ab),this._pos=this._base+t,this._end=s!=null?this._base+s:this._ab.byteLength}get pos(){return this._pos-this._base}set pos(e){this._pos=this._base+e}get rem(){return this._end-this._pos}eof(){return this._pos>=this._end}peek(){return this._pos<this._end?this._bytes[this._pos]:-1}u8(){return this._bytes[this._pos++]}u16(){let e=this._view.getUint16(this._pos,!1);return this._pos+=2,e}u32(){let e=this._view.getUint32(this._pos,!1);return this._pos+=4,e}i8(){let e=this._view.getInt8(this._pos);return this._pos++,e}i16(){let e=this._view.getInt16(this._pos,!1);return this._pos+=2,e}i32(){let e=this._view.getInt32(this._pos,!1);return this._pos+=4,e}f32(){let e=this._view.getFloat32(this._pos,!1);return this._pos+=4,e}f64(){let e=this._view.getFloat64(this._pos,!1);return this._pos+=8,e}skip(e){this._pos+=e}slice(e){let t=this._bytes.subarray(this._pos,this._pos+e);return this._pos+=e,t}text(e){let t=new TextDecoder("utf-8",{fatal:!1}).decode(this._bytes.subarray(this._pos,this._pos+e));return this._pos+=e,t}fshort(){let e=this._view.getUint16(this._pos,!1);this._pos+=2;let t=e>>15?-1:1,s=e>>11&15,n=e&2047;return s===0?t*.5*(n/2048):t*Math.pow(2,s-2)*(1+n/2048)}isingl(){let e=this._view.getUint32(this._pos,!1);this._pos+=4;let t=e>>>31?-1:1,s=(e>>24&127)-64,n=(e&16777215)/16777216;return n===0?0:t*n*Math.pow(16,s)}vsingl(){let e=this._pos;this._pos+=4;let t=this._bytes[e+1]<<24|this._bytes[e]<<16|this._bytes[e+3]<<8|this._bytes[e+2],s=t>>>31&1,n=t>>23&255,c=t&8388607;return n===0?0:(s?-1:1)*Math.pow(2,n-128)*(.5+c/16777216)}uvari(){let e=this._bytes[this._pos++];if(!(e&128))return e;let t=this._bytes[this._pos++];if((e&192)===128)return(e&63)<<8|t;let s=this._bytes[this._pos++],n=this._bytes[this._pos++];return(e&63)*16777216+(t<<16)+(s<<8)+n}ident(){let e=this._bytes[this._pos++];return this.text(e).trim()}asciiStr(){let e=this.uvari();return e>this._end-this._pos&&(e=Math.max(0,this._end-this._pos)),this.text(e).trimEnd()}obname(){let e=this.uvari(),t=this._pos,s=this._end-t;if(s>=3){let n=this._bytes[t]<<8|this._bytes[t+1],c=this._bytes[t+2];if(c<=64&&s>=3+c&&this._nameOk(t+3,c))return this._pos=t+3+c,{origin:e,copy:n,name:new TextDecoder("utf-8",{fatal:!1}).decode(this._bytes.subarray(t+3,t+3+c)).trim()}}if(s>=2){let n=this._bytes[t],c=this._bytes[t+1];if(c<=64&&s>=2+c&&this._nameOk(t+2,c))return this._pos=t+2+c,{origin:e,copy:n,name:new TextDecoder("utf-8",{fatal:!1}).decode(this._bytes.subarray(t+2,t+2+c)).trim()}}if(s>=2){let n=this._bytes[t]<<8|this._bytes[t+1];return this._pos=t+2,{origin:e,copy:n,name:this.ident()}}return{origin:e,copy:0,name:""}}_nameOk(e,t){if(t===0)return!0;for(let s=0;s<t;s++){let n=this._bytes[e+s];if(n===void 0||n<32||n>126)return!1}return!0}objref(){return{type:this.ident(),name:this.obname()}}dtime(){let e=this.u8(),t=this.u8()&15,s=this.u8(),n=this.u8(),c=this.u8(),f=this.u8(),u=this._view.getUint16(this._pos,!1);return this._pos+=2,new Date(Date.UTC(1900+e,t-1,s,n,c,f,u))}val(e){switch(e){case a.FSHORT:return this.fshort();case a.FSINGL:return this.f32();case a.FSING1:{let t=this.f32();return this.skip(4),t}case a.FSING2:{let t=this.f32();return this.skip(8),t}case a.ISINGL:return this.isingl();case a.VSINGL:return this.vsingl();case a.FDOUBL:return this.f64();case a.FDOUB1:{let t=this.f64();return this.skip(4),t}case a.FDOUB2:{let t=this.f64();return this.skip(8),t}case a.CSINGL:{let t=this.f32(),s=this.f32();return{re:t,im:s}}case a.CDOUBL:{let t=this.f64(),s=this.f64();return{re:t,im:s}}case a.SSHORT:return this.i8();case a.SNORM:return this.i16();case a.SLONG:return this.i32();case a.USHORT:return this.u8();case a.UNORM:return this.u16();case a.ULONG:return this.u32();case a.UVARI:return this.uvari();case a.IDENT:return this.ident();case a.ASCII:return this.asciiStr();case a.DTIME:return this.dtime();case a.ORIGIN:return this.uvari();case a.OBNAME:return this.obname();case a.OBJREF:return this.objref();case a.ATTREF:return{label:this.ident(),name:this.obname()};case a.STATUS:return!!this.u8();case a.UNITS:return this.ident();default:throw new Error(`Unknown representation code: ${e}`)}}};function G(i){let e=i instanceof Uint8Array?new w(i):new w(i),t=e.u8(),s=!!(t&16),n=!!(t&8),c=s?e.ident():"",f=n?e.ident():"",u=[];for(;!e.eof();){let S=e.peek();if(S<0)break;let R=S>>5&7;if(R!==1&&R!==2)break;let m=e.u8(),p={label:"",count:1,repcode:a.IDENT,units:"",value:null};if(m&16&&(p.label=e.ident()),m&8&&(p.count=e.uvari()),m&4&&(p.repcode=e.u8()),m&2&&(p.units=e.ident()),m&1){p.value=[];for(let h=0;h<p.count;h++)try{p.value.push(e.val(p.repcode))}catch{p.value.push(null);break}}u.push(p)}let g=[];for(;!e.eof();){let S=e.peek();if(S<0||(S>>5&7)!==3)break;e.u8();let m=e.obname(),p=u.map(d=>({label:d.label,count:d.count,repcode:d.repcode,units:d.units,value:d.value?[...d.value]:null})),h=0;for(;!e.eof()&&h<u.length;){let d=e.peek();if(d<0)break;let b=d>>5&7;if(b===3||b>=5)break;let r=e.u8();if(b===0){if(r&8)try{e.uvari()}catch{}if(r&4)try{e.u8()}catch{}if(r&2)try{e.ident()}catch{}if(r&1){let l=p[h],N=l?l.count:1,y=l?l.repcode:a.IDENT;for(let E=0;E<N;E++)try{e.val(y)}catch{break}}h++;continue}let o={...p[h]};if(r&16&&(o.label=e.ident()),r&8&&(o.count=e.uvari()),r&4&&(o.repcode=e.u8()),r&2&&(o.units=e.ident()),r&1){o.value=[];for(let l=0;l<o.count;l++)try{o.value.push(e.val(o.repcode))}catch{o.value.push(null);break}}p[h]=o,h++}g.push({name:m,attributes:p})}return{type:c,name:f,objects:g,template:u}}function _(i,e){let t=i.attributes.find(s=>s.label===e);return!t||!t.value||t.value.length===0?null:t.value.length===1?t.value[0]:t.value}function Z(i){if(typeof i=="number")return i;if(typeof i=="string"){let e=M[i.trim().toUpperCase()];if(e!=null)return e}return a.FSINGL}function B(i){let e=i instanceof Uint8Array?i:new Uint8Array(i);function t(c){let f=[],u=0,g=Math.min(400,e.length);for(let S=0;S<g;S++){let R=[],m=S,p=c?5:4;for(;m+p<=e.length;){let h,d,b=e[m];if(b&128?(b&192)===128?(h=(b&63)<<8|e[m+1],d=m+2):(d=m+4,h=(b&63)*16777216|e[m+1]<<16|e[m+2]<<8|e[m+3]):(h=b,d=m+1),h===0)break;let r=c?2:1;if(d+r+1>e.length)break;let o=c?e[d]<<8|e[d+1]:e[d],l=e[d+r];if(l<1||l>48||d+r+1+l>e.length)break;let N=!0;for(let y=0;y<l;y++){let E=e[d+r+1+y];if(!(E>=65&&E<=90||E>=97&&E<=122||E>=48&&E<=57||E===95||E===45||E===46)){N=!1;break}}if(!N)break;R.push({origin:h,copy:o,name:String.fromCharCode(...e.slice(d+r+1,d+r+1+l))}),m=d+r+1+l}if(R.length>u&&(f=R,u=R.length),u>=20)break}return f}let s=t(!0),n=t(!1);return n.length>s.length?n:s}function A(i){return`${i.origin}/${i.copy}/${i.name}`}function V(i){return!Number.isFinite(i)||P.has(i)}function ae(i){if(i.length<80)throw new Error("File too short for Storage Unit Label (need 80 bytes)");let t=new TextDecoder("ascii",{fatal:!1}).decode(i.subarray(0,80)),s=t.substring(15,20).trim();return{sequenceNumber:t.substring(0,4).trim(),version:t.substring(4,9).trim(),structure:t.substring(9,15).trim(),maxRecordLength:s?parseInt(s,10):8192,storageSetId:t.substring(20,80).trim()}}function ce(i,e){let t=new DataView(i.buffer,i.byteOffset),s=i.length,n=[],c=new Map,f=80,u=null;for(;f+4<=s;){let g=t.getUint16(f,!1);if(i[f+2]!==255){let p=!1,h=Math.min(f+65536,s-4);for(let d=f+1;d<=h;d++)if(i[d+2]===255){f=d,p=!0;break}if(!p)break;continue}if(g<4){f+=4;continue}let R=Math.min(f+g,s),m=f+4;for(f=R;m+4<=R;){let p=t.getUint16(m,!1),h=i[m+2],d=i[m+3];if(p<4||m+p>R){e.push(`LRS at 0x${m.toString(16)}: bad length ${p}`);break}let b=!!(h&$),r=!(h&j),o=!(h&H),l=!!(h&z),N=!!(h&K),y=!!(h&Y),E=m+4,F=m+p;if(l&&F-E>=2&&(F-=2),N&&F-E>=2&&(F-=2),y&&F>E){let x=i[F-1];F=Math.max(E,F-x)}let U=F>E?i.slice(E,F):new Uint8Array(0);if(r&&(u&&e.push("Incomplete logical record discarded"),u={isEFLR:b,lrsType:d,chunks:[]}),u&&u.chunks.push(U),o&&u){let x=u.chunks.reduce((I,v)=>I+v.length,0);if(x>0){let I=new Uint8Array(x),v=0;for(let T of u.chunks)I.set(T,v),v+=T.length;if(u.isEFLR)n.push({data:I,lrsType:u.lrsType});else if(u.lrsType===0)try{let T=new w(I),J=T.obname(),X=T.pos,D=A(J);c.has(D)||c.set(D,[]),c.get(D).push({data:I,bodyOffset:X})}catch(T){e.push(`FDATA IFLR skipped: ${T.message}`)}}u=null}m+=p}}return{eflrRecords:n,iflrMap:c}}function le(i,e){for(let t of i.objects)e.fileHeaders.push({id:_(t,"ID")||"",seqNo:_(t,"SEQUENCE-NUMBER")||""})}function fe(i,e){for(let t of i.objects)e.origins.push({key:t.name?A(t.name):"",fileId:_(t,"FILE-ID")||"",fileSetName:_(t,"FILE-SET-NAME")||"",fileSetNumber:_(t,"FILE-SET-NUMBER")??0,fileNumber:_(t,"FILE-NUMBER")??1,fileType:_(t,"FILE-TYPE")||"",product:_(t,"PRODUCT")||"",version:_(t,"VERSION")||"",creationTime:_(t,"CREATION-TIME"),orderNumber:_(t,"ORDER-NUMBER")||"",descentNumber:_(t,"DESCENT-NUMBER")??1,runNumber:_(t,"RUN-NUMBER")??1,wellId:_(t,"WELL-ID")||"",wellName:_(t,"WELL-NAME")||"",fieldName:_(t,"FIELD-NAME")||"",producerCode:_(t,"PRODUCER-CODE")??0,producerName:_(t,"PRODUCER-NAME")||"",company:_(t,"COMPANY")||""})}function ue(i,e){for(let t of i.objects){if(!t.name)continue;let s=A(t.name),n=e.get(s),c=_(t,"REPRESENTATION-CODE"),f=_(t,"DIMENSION"),u=f?Array.isArray(f)?f.map(Number):[Number(f)]:null,g=c!=null?Z(c):n?.repcode??a.FSINGL,S=u??n?.dimension??[1],R=(()=>{let m=_(t,"PROPERTIES");return m?Array.isArray(m)?m:[m]:n?.properties??[]})();e.set(s,{key:s,name:t.name.name,obname:t.name,longName:_(t,"LONG-NAME")||n?.longName||"",units:_(t,"UNITS")||_(t,"UNIT")||n?.units||"",repcode:g,dimension:S,properties:R,minValue:_(t,"MINIMUM-VALUE")??n?.minValue??null,maxValue:_(t,"MAXIMUM-VALUE")??n?.maxValue??null})}}function q(i,e){let t=_(i,"CHANNELS");if(!t)return B(e);let n=(Array.isArray(t)?t:[t]).filter(Boolean).map(c=>c&&typeof c=="object"&&c.type!==void 0&&c.name?c.name:c);return n.length>0?n:B(e)}function he(i,e,t){let s=[];for(let n of i.objects){if(!n.name)continue;if(!n.name.name){let u=q(n,e);u.length>0&&(s=u);continue}let c=A(n.name),f=q(n,e);f.length===0&&s.length>0&&(f=s),s=[],t.set(c,{key:c,name:n.name.name,obname:n.name,description:_(n,"DESCRIPTION")||"",channelRefs:f,indexType:_(n,"INDEX-TYPE")||"",direction:_(n,"DIRECTION")||"INCREASING",spacing:_(n,"SPACING")})}}function me(i,e){for(let t of i.objects){if(!t.name)continue;let s=_(t,"VALUES"),n=_(t,"ZONES");e.push({name:t.name.name,longName:_(t,"LONG-NAME")||"",values:s?Array.isArray(s)?s:[s]:[],units:_(t,"UNITS")||"",zones:n?Array.isArray(n)?n:[n]:[]})}}var pe=/^(DEPTH|TDEP|TIME|ETIM|DBTM|MD|TVD|DEPT)$/i,de=/WAVE|WVFM|VDL|WVFT|WVLT|WVFR|DTCO|WF/i;function Ne(i,e,t){if(!t||t.length===0)return null;let s=[];for(let r of i.channelRefs){let o=A(r),l=e.get(o);if(!l){let N=r.name||"";for(let y of e.values())if(y.name===N){l=y;break}}if(l)s.push({...l});else{let N=r.name||"",y=de.test(N),E=pe.test(N)?a.FDOUBL:a.FSINGL;s.push({key:o,name:N,obname:r,longName:N,units:"",repcode:E,dimension:[y?0:1],properties:[],_synthetic:!0,_isWave:y})}}if(s.length===0)return null;let n=t[0].data.length-t[0].bodyOffset,c=s.reduce((r,o)=>{if(o._isWave)return r;let l=o.dimension.reduce((N,y)=>N*y,1)||1;return r+l*(L[o.repcode]||4)},0),f=s.filter(r=>r._isWave);if(f.length>0){let r=n-c-1;if(r>0){let o=Math.floor(r/(4*f.length)),l=o>0?o:1;for(let N of f)N.dimension=[l]}else for(let o of f)o.dimension=[1]}let u=s.map(r=>{let o=r.dimension.reduce((N,y)=>N*y,1)||1,l=L[r.repcode]||4;return{ch:r,n:o,sz:l,totalBytes:o*l}}),g=u.reduce((r,o)=>r+o.totalBytes,0);if(g===0)return null;let S=0;for(let r of t){let o=r.data.length-r.bodyOffset;g>0&&(S+=Math.max(0,Math.floor(o/(1+g))))}S===0&&(S=256);let R={};for(let{ch:r,n:o}of u)R[r.name]=new Float64Array(S*o);let m=new Int32Array(S),p=0;for(let r of t){let o=new w(r.data,r.bodyOffset);for(;!o.eof();){if(p>=m.length){let y=p*2,E=new Int32Array(y);E.set(m),m=E;for(let{ch:F,n:U}of u){let x=R[F.name],I=new Float64Array(y*U);I.set(x),R[F.name]=I}}if(o.rem<1)break;let l;try{l=o.uvari()}catch{break}let N=!0;for(let{ch:y,n:E,sz:F}of u){if(o.rem<F*E){N=!1;break}let U=R[y.name];for(let x=0;x<E;x++)try{let I=o.val(y.repcode);U[p*E+x]=typeof I=="number"?I:NaN}catch{N=!1;break}if(!N)break}if(!N)break;m[p]=l,p++}}let h=p,d={},b={};for(let{ch:r,n:o}of u)d[r.name]=R[r.name].slice(0,h*o),b[r.name]=o;return{frameCount:h,frameNumbers:m.slice(0,h),channels:u.map(r=>({name:r.ch.name,longName:r.ch.longName,units:r.ch.units,repcode:r.ch.repcode,dimension:r.ch.dimension})),data:d,strides:b}}var O=class{constructor(e,t){this._meta=e,this._lf=t}get key(){return this._meta.key}get name(){return this._meta.name}get description(){return this._meta.description}get indexType(){return this._meta.indexType}get direction(){return this._meta.direction}get spacing(){return this._meta.spacing}get channelNames(){return this._meta.channelRefs.map(e=>e.name)}get channels(){return this._meta.channelRefs.map(e=>this._lf.channels.get(A(e))).filter(Boolean)}decode(){let e=this._lf._iflrMap.get(this._meta.key)||[];return Ne(this._meta,this._lf.channels,e)}toCSV(e={}){let t=this.decode();if(!t)return"";let{nullStr:s=""}=e,n=e.channels?t.channels.filter(f=>e.channels.includes(f.name)):t.channels.filter(f=>t.strides[f.name]===1),c=[n.map(f=>f.name).join(",")];for(let f=0;f<t.frameCount;f++)c.push(n.map(u=>{let g=t.data[u.name][f];return V(g)?s:g.toPrecision(8)}).join(","));return c.join(`
 `)}toLAS(e={}){let t=this.decode();if(!t)return"";let s=this._lf.origin||{},n=e.nullValue??-9999.25,c=t.channels.filter(h=>t.strides[h.name]===1),f=c[0],u=e.channels?c.filter(h=>e.channels.includes(h.name)):c;if(!f||u.length===0)return"";let g=t.data[f.name],S=null,R=null;for(let h=0;h<t.frameCount;h++)V(g[h])||(S==null&&(S=g[h]),R=g[h]);let m=new Date().toISOString().slice(0,10),p=["~VERSION -------------------------------------------"," VERS. 2.0               : LAS FORMAT VERSION 2.0"," WRAP. NO                : ONE LINE PER DEPTH STEP","~WELL ----------------------------------------------",` WELL. ${(s.wellName||"UNKNOWN").padEnd(20)}: WELL NAME`,` FLD . ${(s.fieldName||"UNKNOWN").padEnd(20)}: FIELD`,` COMP. ${(s.company||"UNKNOWN").padEnd(20)}: COMPANY`,` STRT. ${f.units.padEnd(6)} ${S!=null?S.toFixed(4):"0"}: START DEPTH`,` STOP. ${f.units.padEnd(6)} ${R!=null?R.toFixed(4):"0"}: STOP DEPTH`,` STEP. ${f.units.padEnd(6)} ${this._meta.spacing!=null?this._meta.spacing.toFixed(4):"0"}: STEP`," NULL. -9999.25              : NULL VALUE",` DATE. ${m.padEnd(20)}: DATE`,"~CURVE ---------------------------------------------"];for(let h of u)p.push(` ${h.name.padEnd(6)}. ${(h.units||"").padEnd(10)}: ${h.longName||h.name}`);p.push("~A         "+u.map(h=>h.name).join("  "));for(let h=0;h<t.frameCount;h++)p.push(u.map(d=>{let b=t.data[d.name][h];return V(b)?n.toFixed(4).padStart(12):b.toFixed(4).padStart(12)}).join(""));return p.join(`
 `)}},k=class{constructor({id:e,origin:t,channels:s,frames:n,parameters:c,iflrMap:f}){this.id=e,this.origin=t||null,this._channels=s,this._frameMeta=n,this._iflrMap=f,this.parameters=c,this._frames=new Map;for(let[u,g]of n)this._frames.set(u,new O(g,this))}get channels(){return this._channels}get frames(){return this._frames}getFrame(e){let t=e.toLowerCase();for(let s of this._frames.values())if(s.name.toLowerCase()===t)return s;for(let[s,n]of this._frames)if(s.toLowerCase().endsWith("/"+t))return n}getChannel(e){let t=e.toLowerCase();for(let s of this._channels.values())if(s.name.toLowerCase()===t)return s}},C=class i{constructor({sul:e,logicalFiles:t,warnings:s}){this.sul=e,this.logicalFiles=t,this.warnings=s}static fromBuffer(e){let t=e instanceof ArrayBuffer?e:e.buffer,s=new Uint8Array(t),n=[],c=ae(s);c.version!=="V1.00"&&n.push(`Unexpected DLIS version: ${c.version}`),c.structure!=="RECORD"&&n.push(`Unexpected storage structure: ${c.structure}`);let{eflrRecords:f,iflrMap:u}=ce(s,n),g=new Map,S=new Map,R=[],m=[],p=[];for(let b of f)try{let r=G(b.data),o=r.type.toUpperCase();if(!o&&r.objects.length===0&&b.data.length>1)try{let l=G(b.data.slice(1));(l.objects.length>0||l.type)&&(r=l,o=l.type.toUpperCase())}catch{}switch(o||(b.lrsType===131?o="CHANNEL":b.lrsType===132&&(o="FRAME")),o&&o!=="CHANNEL"&&o.endsWith("CHANNEL")&&(o="CHANNEL"),o&&o!=="FRAME"&&o.endsWith("FRAME")&&(o="FRAME"),o){case"FILE-HEADER":le(r,{fileHeaders:R});break;case"ORIGIN":fe(r,{origins:m});break;case"CHANNEL":ue(r,g);break;case"FRAME":he(r,b.data,S);break;case"PARAMETER":me(r,p);break}}catch(r){n.push(`EFLR parse error (lrsType=0x${b.lrsType.toString(16)}): ${r.message}`)}{let b=[...S.keys()].filter(o=>!u.has(o)),r=new Set(S.keys());for(let o of b){let l=(S.get(o)?.name||"").toLowerCase(),N=null;for(let y of u.keys()){if(r.has(y))continue;let E=y.split("/").pop()?.toLowerCase()??"";if(E&&E===l){N=y;break}}if(!N){let y=[...u.keys()].filter(E=>!r.has(E));y.length===1&&(N=y[0])}N&&(u.set(o,u.get(N)),r.add(N),n.push(`Frame key reconciled: "${o}" \u2192 "${N}"`))}}let h=Math.max(1,R.length),d=[];for(let b=0;b<h;b++)d.push(new k({id:R[b]?.id||`LF-${b+1}`,origin:m[b]||m[0]||null,channels:g,frames:S,parameters:p,iflrMap:u}));if(p.length>0){let b={};for(let o of p)b[o.name]=o.values?.[0]??"";let r=(...o)=>{for(let l of o){let N=b[l];if(N&&typeof N=="string"&&N.trim())return N.trim()}return""};for(let o of d){let l=o.origin;(!l||!l.wellName&&!l.company&&!l.fieldName)&&(o.origin={...l||{key:"",fileId:"",fileSetName:"",fileSetNumber:0,fileNumber:1,fileType:"",product:"",version:"",creationTime:null,orderNumber:"",descentNumber:1,runNumber:1,wellId:"",wellName:"",fieldName:"",producerCode:0,producerName:"",company:""},wellName:l?.wellName||r("WN"),fieldName:l?.fieldName||r("FN"),company:l?.company||r("CN"),wellId:l?.wellId||r("WI","UWI"),runNumber:l?.runNumber||Number(r("RUN"))||1,producerName:l?.producerName||r("SON")})}}return new i({sul:c,logicalFiles:d,warnings:n})}static async fromFile(e){if(typeof process>"u"||!process.versions?.node)throw new Error("DLISFile.fromFile() is only available in Node.js");let{readFile:t}=await import("fs/promises"),s=await t(e),n=s.buffer.slice(s.byteOffset,s.byteOffset+s.byteLength);return i.fromBuffer(n)}get channels(){return this.logicalFiles[0]?.channels??new Map}get frames(){return this.logicalFiles[0]?.frames??new Map}get origin(){return this.logicalFiles[0]?.origin??null}};window.DLISParser={DLISFile:C,Frame:O};})();
 
@@ -2182,8 +2209,62 @@ function runAnalysis(){
   renderAll(); hideStatus();
 }
 
-// Fill CAL from the LAS header (casing OD) and a data sanity check.
-// Never overrides values the user has typed in (CAL.locked).
+// Calibration written in the file by the logging company. SLB CBL: CBRA =
+// free-pipe reference for the fluid-compensated amplitude, FCF = fluid
+// compensation factor (CBLF = FCF·CBL), GOBO = good-bond amplitude of the cement
+// logged. SLB Bond Index = log(FCF·CBL/CBRA) / log(FCF·GOBO/CBRA), i.e.
+// A_free = CBRA/FCF and A_100% = GOBO on the CBL curve.
+function fileCalibration(res){
+  const P=res.paramMeta||{};
+  const num=k=>{ const p=P[k]; if(!p) return null; const v=parseFloat(p.value); return (isFinite(v)&&v>0)?v:null; };
+  const cbra=num('CBRA'), gobo=num('GOBO_CURR')||num('GOBO');
+  if(!cbra||!gobo) return null;
+  const fcf=num('FCF')||1;
+  const cname=String((res.curveMap&&res.curveMap.cblCurve&&res.curveMap.cblCurve.name)||'').toUpperCase();
+  const comp=cname==='CBLF';                       // curve already fluid-compensated
+  const free=comp?cbra:cbra/fcf, bonded=comp?gobo*fcf:gobo;
+  if(!(free>bonded*1.2) || free>400) return null;
+  return {free, bonded, note:'Calibration read from the file (logging-company parameters CBRA '+(+cbra.toFixed(2))+' mV, FCF '+(+fcf.toFixed(3))+', GOBO '+(+gobo.toFixed(2))+' mV): A_free = '+(comp?'CBRA':'CBRA/FCF')+' = '+free.toFixed(2)+' mV, A_100% = '+(comp?'GOBO·FCF':'GOBO')+' = '+bonded.toFixed(2)+' mV — the same Bond Index as the logging company.'};
+}
+// Calibration implied by the logging company's own Bond-Index curve, when the
+// file carries one next to the amplitude. BI = (ln A_free − ln A)/(ln A_free −
+// ln A_100%) is a straight line BI = a + b·ln A, so a least-squares fit on the
+// levels that are not clipped (0.05 < BI < 0.95) gives A_free = e^(−a/b) and
+// A_100% = A_free·e^(1/b). A second pass drops outliers; the result is used only
+// if the line explains the curve (R² ≥ 0.98 on ≥ 80 % of the levels).
+function vendorBICalibration(res){
+  const cm=res.curveMap||{};
+  if(!cm.biCurve || cm.cblKind==='att') return null;
+  const pct=res.biScale==='pct', X=[], Y=[];
+  for(const r of res.rawData){
+    if(r.bi==null || !(r.cblRaw>0)) continue;
+    const b=pct ? r.bi/100 : r.bi;
+    if(b>0.05 && b<0.95){ X.push(Math.log(r.cblRaw)); Y.push(b); }
+  }
+  if(X.length<50) return null;
+  const fit=keep=>{ let n=0,sx=0,sy=0,sxx=0,sxy=0;
+    for(let i=0;i<X.length;i++){ if(keep&&!keep[i]) continue; n++; sx+=X[i]; sy+=Y[i]; sxx+=X[i]*X[i]; sxy+=X[i]*Y[i]; }
+    const d=n*sxx-sx*sx; if(n<30||!(Math.abs(d)>1e-12)) return null;
+    const b=(n*sxy-sx*sy)/d; return {a:(sy-b*sx)/n, b, n}; };
+  let f=fit(null); if(!f) return null;
+  const e1=X.map((x,i)=>Math.abs(Y[i]-(f.a+f.b*x))), srt=e1.slice().sort((a,b)=>a-b), mad=srt[srt.length>>1];
+  const keep=e1.map(e=>e<=Math.max(0.02,4*mad));
+  f=fit(keep); if(!f || !(f.b<0)) return null;
+  let my=0; for(let i=0;i<X.length;i++) if(keep[i]) my+=Y[i]; my/=f.n;
+  let ss=0, st=0; for(let i=0;i<X.length;i++) if(keep[i]){ const e=Y[i]-(f.a+f.b*X[i]); ss+=e*e; st+=(Y[i]-my)*(Y[i]-my); }
+  const r2=st>0?1-ss/st:0, lnF=-f.a/f.b, free=Math.exp(lnF), bonded=Math.exp(lnF+1/f.b);
+  if(r2<0.98 || f.n<0.8*X.length || !(free>bonded*1.2) || free>400 || bonded<0.01) return null;
+  return {free, bonded, note:'Calibration back-calculated from the logging company\'s Bond-Index curve '+cm.biCurve.name+' ('+f.n.toLocaleString()+' levels, R² '+r2.toFixed(4)+'): A_free '+free.toFixed(2)+' mV, A_100% '+bonded.toFixed(2)+' mV — reproduces the vendor Bond Index.'};
+}
+
+// Fill CAL automatically. Never overrides values the user has typed in
+// (CAL.locked). Amplitude tools, in order of preference:
+//   1. the logging company's calibration written in the file (SLB CBRA/FCF/GOBO);
+//   2. the calibration implied by the logging company's Bond-Index curve;
+//   3. the casing-size chart (or 80/2 mV when the OD is unknown), raised to the
+//      free-pipe level actually measured when the log reads higher (fluid or
+//      casing-weight effect). A_100% is then scaled by the same factor, so that a
+//      global amplitude gain does not change the Bond Index (SLB FCF principle).
 function autoCalibrate(res){
   if(CAL.locked) return;
   CAL.notes=[];
@@ -2205,19 +2286,36 @@ function autoCalibrate(res){
     if(od){ CAL.freePipe=+freePipeForOD(od).toFixed(1); }
     return;
   }
-  let free = od ? freePipeForOD(od) : 80, src = od ? 'chart' : 'default';
-  if(od) CAL.notes.push('Casing OD '+od+'" read from the LAS header → chart free-pipe amplitude '+free.toFixed(0)+' mV.');
-  else   CAL.notes.push('Casing OD not found in the LAS header → default free-pipe reference 80 mV. Set the casing OD in Properties for a casing-specific value.');
-  const p995=q(0.995);
+  if(od) CAL.notes.push('Casing OD '+od+'" read from the file header.');
+  const vc=fileCalibration(res)||vendorBICalibration(res);
+  if(vc){
+    CAL.freePipe=+vc.free.toFixed(2); CAL.bonded=+vc.bonded.toFixed(2);
+    CAL.source=fileCalibration(res)?'file':'vendor BI';
+    CAL.notes.push(vc.note);
+    return;
+  }
+  const base = od ? freePipeForOD(od) : 80;
+  let free = base, src = od ? 'chart' : 'default';
+  if(od) CAL.notes.push('Chart free-pipe amplitude for '+od+'" casing: '+base.toFixed(0)+' mV.');
+  else   CAL.notes.push('Casing OD not found in the file header → default free-pipe reference 80 mV. Set the casing OD in Properties for a casing-specific value.');
+  const p99=q(0.99), p995=q(0.995);
   if(p995!=null && p995>250){
     CAL.notes.push('Primary curve reaches '+p995.toFixed(0)+' (99.5th percentile) — far above any CBL amplitude in mV. Check the curve mapping / units; the free-pipe reference was NOT raised.');
-  } else if(p995!=null && p995>free*1.05){
-    CAL.notes.push('Measured amplitudes reach '+p995.toFixed(1)+' mV (99.5th percentile), above the reference — A_free raised to the measured free-pipe level.');
-    free=p995; src='data';
+  } else if(p99!=null && p99>0){
+    // Free-pipe level actually logged = median of the upper amplitude cluster
+    // (levels ≥ 75 % of the 99th percentile). Robust to collar spikes, unlike a
+    // plain high percentile; needs ≥ 2 % of the levels to count as free pipe.
+    let i0=0; const thr=0.75*p99; while(i0<vals.length&&vals[i0]<thr) i0++;
+    const nTop=vals.length-i0, med=nTop?vals[i0+((nTop-1)>>1)]:null;
+    if(med!=null && nTop>=0.02*vals.length && med>base*1.05){
+      CAL.notes.push('Free pipe on this log reads '+med.toFixed(1)+' mV (median of the upper amplitude cluster, '+(100*nTop/vals.length).toFixed(1)+' % of levels), above the '+(od?'chart':'default')+' value — A_free raised to it and A_100% scaled by the same factor ×'+(med/base).toFixed(2)+' (fluid / casing-weight effect).');
+      free=med; src='data';
+    }
   }
   CAL.freePipe=+free.toFixed(2);
-  CAL.bonded=2;
+  CAL.bonded=+(2*free/base).toFixed(2);
   CAL.source=src;
+  CAL.notes.push('A_100% (full bond) = '+CAL.bonded.toFixed(2)+' mV assumes conventional cement; light-weight / foamed cement reads higher (the logging company\'s GOBO) — enter it in Properties when known.');
 }
 
 // Down-sample the ~A data section of a LAS string by keeping every Nth row.
@@ -2248,11 +2346,12 @@ function downsampleLAS(text, targetRows){
   return {text: header + out.join('\n') + '\n', kept: out.length, total, factor};
 }
 
-function processLASText(text, note){
+function processLASText(text, note, extraNotes){
   LAST_LAS_TEXT=text;
   fakeProgress(()=>{
     try{
       const res=parseLAS(text);
+      if(extraNotes&&extraNotes.length) res.notes=extraNotes.concat(res.notes||[]);
       finishProcessing(res);
       if(note) showToast(note);
     }catch(err){showStatus('Error: '+err.message,true);console.error(err);}
@@ -2280,12 +2379,11 @@ function processFile(f){
     const r=new FileReader();
     r.onload=e=>{
       try{
-        const las = dlisToLAS(e.target.result);   // ArrayBuffer → LAS text
-        if(!las){ showStatus('Could not decode this DLIS file. Please export it to LAS from your logging software and upload the .las file.',true); return; }
-        const ds = downsampleLAS(las, MAX_PARSE_ROWS);
-        processLASText(ds.text, ds.factor>1
-          ? `DLIS decoded. Large data set down-sampled 1:${ds.factor} (${ds.kept.toLocaleString()} of ${ds.total.toLocaleString()} depths) for display.`
-          : 'DLIS file decoded successfully.');
+        const conv = dlisToLAS(e.target.result, MAX_PARSE_ROWS);   // ArrayBuffer → LAS text
+        if(!conv){ showStatus('Could not decode this DLIS file. Please export it to LAS from your logging software and upload the .las file.',true); return; }
+        processLASText(conv.text, conv.factor>1
+          ? `DLIS decoded. Large data set down-sampled 1:${conv.factor} (${conv.kept.toLocaleString()} of ${conv.total.toLocaleString()} depths) for display.`
+          : 'DLIS file decoded successfully.', conv.notes);
       }catch(err){
         showStatus('DLIS decode failed: '+err.message+'. Try exporting to LAS from your logging software.',true);
         console.error(err);
@@ -2343,94 +2441,154 @@ function readLargeFileText(file, onDone, onErr){
 }
 
 // Convert a DLIS (RP66 V1) ArrayBuffer to LAS 2.0 text using the inlined parser.
-// Returns null if the file cannot be decoded into usable frames, so the caller
-// can show an actionable message.
-function dlisToLAS(arrayBuffer){
+// A logging DLIS normally holds SEVERAL frames sampled at different depth steps
+// (SLB CBL/VDL: CBL, BI, GR every 6 in; the VDL waveform every 1.5 in; cable
+// tension every 1 in …). The frame that carries the bond curve sets the depth
+// grid and the channels of the other frames are attached to it by nearest depth
+// (within one depth step). Casing size and the logging company's CBL
+// calibration (CBRA, FCF, GOBO …) are written to ~Parameter so the Bond-Index
+// calibration can use them. Rows are thinned to maxRows before the text is built.
+// Returns {text, notes, total, kept, factor}, or null if no frame decodes.
+const DLIS_BOND_RE=/^(CBL|CBLF|RCBL|DCBL|CBL1|CBAM|CBLA|CBLAMP|AMP3|AMP3FT|AM3F|AMAV|AM5F|ATAV|ATMN|ATMX)$/i;
+const DLIS_DEPTH_RE=/^(TDEP|DEPT|DEPTH|MD|INDEX)$/i;
+const DLIS_MAX_STRIDE=512;   // longer arrays (e.g. 1536-sample sonic waveforms) are not needed here
+const DLIS_PARAMS=['CSIZ','CDIA','CSID','CWEI','BS','CBRA','FCF','CMCF','GOBO','GOBO_CURR','MSA','MSA_CURR','MATT_CURR','MATT_NEAT','ZCMT','ZMUD','BILI','MCI','CBLO','CBLG','DFD','DFT_CATEGORY','BHT','FLEV'];
+function dlisToLAS(arrayBuffer, maxRows){
   if(typeof window.DLISParser === 'undefined' || !window.DLISParser.DLISFile){
     throw new Error('DLIS reader not loaded');
   }
   const file = window.DLISParser.DLISFile.fromBuffer(arrayBuffer);
   const origin = file.origin || {};
-
-  // Pick the frame with the most decoded samples
-  let best=null, bestCount=0, bestChannels=null;
-  for(const frame of file.frames.values()){
-    let res=null;
-    try{ res = frame.decode(); }catch(e){ continue; }
-    if(res && res.frameCount > bestCount){
-      best=res; bestCount=res.frameCount; bestChannels=res.channels;
-    }
-  }
-  if(!best || bestCount===0) return null;   // could not decode samples
-
-  // Identify depth channel and its unit (DLIS indices are often in 0.1 in or ft)
-  const data = best.data;
-  const names = bestChannels.map(c=>c.name);
-  const depthName = names.find(n=>/^(DEPTH|DEPT|TDEP|MD|TVD|INDEX)$/i.test(n)) || names[0];
-  const depthCh = bestChannels.find(c=>c.name===depthName)||{};
-  let dfac = depthFactor(depthCh.units);
-  const dNote = dfac==null ? ' (index unit "'+(depthCh.units||'?')+'" unknown — assumed metres)' : '';
-  if(dfac==null) dfac=1;
-
-  const depthArr = Array.from(data[depthName] || [], v=>v*dfac);
-  const strt = depthArr.length?depthArr[0]:0;
-  const stop = depthArr.length?depthArr[depthArr.length-1]:0;
-  const step = depthArr.length>1?(depthArr[1]-depthArr[0]):0;
+  const notes = [];
   const clean=s=>String(s==null?'':s).replace(/[:\r\n]/g,' ').trim();
+  const mnem=s=>String(s).replace(/[^A-Za-z0-9_\-]/g,'_');
+  const fmt=v=>{
+    if(v===undefined||v===null) return '-999.25';
+    if(typeof v!=='number') v=parseFloat(v);
+    if(!isFinite(v)) return '-999.25';
+    return Number.isInteger(v) ? String(v) : String(+v.toPrecision(7));
+  };
 
+  // ── decode every frame ──
+  const frames=[];
+  for(const frame of file.frames.values()){
+    let r=null;
+    try{ r=frame.decode(); }catch(e){ continue; }
+    if(!r || !r.frameCount || !r.channels || !r.channels.length) continue;
+    const st=n=>(r.strides&&r.strides[n])||1;
+    frames.push({r, st, n:r.frameCount,
+      name: frame.name || (frame._meta&&frame._meta.name) || '',
+      dch: r.channels.find(c=>DLIS_DEPTH_RE.test(c.name)) || null,
+      nScalar: r.channels.filter(c=>st(c.name)===1).length,
+      bond: r.channels.some(c=>st(c.name)===1 && DLIS_BOND_RE.test(c.name))});
+  }
+  if(!frames.length) return null;   // could not decode samples
+
+  // ── primary frame: carries the bond curve, then a depth index, then most channels, then most samples ──
+  const ranked=frames.slice().sort((a,b)=>((b.bond?1:0)-(a.bond?1:0)) || ((b.dch?1:0)-(a.dch?1:0)) || (b.nScalar-a.nScalar) || (b.n-a.n));
+  const P=ranked[0];
+  // Depth MUST be the first LAS column. Some frames are TIME-indexed (index
+  // channel = TIME in ms, depth TDEP/DEPT stored as an ordinary channel).
+  const depthName=(P.dch&&P.dch.name) || P.r.channels[0].name;
+  const depthCh=P.r.channels.find(c=>c.name===depthName)||{};
+  let dfac=depthFactor(depthCh.units);
+  const dNote=dfac==null ? ' (index unit "'+(depthCh.units||'?')+'" unknown — assumed metres)' : '';
+  if(dfac==null) dfac=1;
+  const depthM=(f, name, k)=>{ const a=f.r.data[name], out=new Float64Array(f.n); for(let i=0;i<f.n;i++) out[i]=a[i]*k; return out; };
+  const zP=depthM(P, depthName, dfac);
+  const medStep=z=>{ if(z.length<2) return 0; const s=[], k=Math.max(1,Math.floor(z.length/500)); for(let i=k;i<z.length;i+=k) s.push(Math.abs(z[i]-z[i-k])/k); s.sort((a,b)=>a-b); return s[s.length>>1]; };
+  const stepP=medStep(zP);
+
+  // ── column plan: channels of the primary frame, then new channels of the others ──
+  const cols=[], have=new Set([depthName.toUpperCase()]), skipped=[], merged=[];
+  const addChannels=(f, map, skipName)=>{
+    let added=0;
+    for(const ch of f.r.channels){
+      if(ch.name===skipName) continue;
+      const key=ch.name.toUpperCase(); if(have.has(key)) continue;
+      const stride=f.st(ch.name);
+      if(stride>DLIS_MAX_STRIDE){ skipped.push(ch.name+'['+stride+']'); continue; }
+      have.add(key); added++;
+      cols.push({name:mnem(ch.name), unit:clean(ch.units).replace(/\s+/g,''), desc:clean(ch.longName||ch.name), arr:f.r.data[ch.name], stride, map});
+    }
+    return added;
+  };
+  addChannels(P, null, depthName);
+  for(const f of ranked.slice(1)){
+    if(!f.dch || !P.dch) continue;            // no common depth index → cannot be aligned
+    let k=depthFactor(f.dch.units); if(k==null) k=dfac;
+    const z=depthM(f, f.dch.name, k);
+    const ord=Array.from(z.keys()).sort((a,b)=>z[a]-z[b]);
+    const zs=Float64Array.from(ord, i=>z[i]);
+    const tol=Math.max(stepP, medStep(zs))*1.01+1e-6;
+    const map=new Int32Array(zP.length); let hits=0;
+    for(let i=0;i<zP.length;i++){
+      const x=zP[i]; let lo=0, hi=zs.length-1;
+      while(lo<hi){ const m=(lo+hi)>>1; if(zs[m]<x) lo=m+1; else hi=m; }
+      let j=lo; if(j>0 && Math.abs(zs[j-1]-x)<Math.abs(zs[j]-x)) j--;
+      if(Math.abs(zs[j]-x)<=tol){ map[i]=ord[j]; hits++; } else map[i]=-1;
+    }
+    if(!hits) continue;
+    if(addChannels(f, map, f.dch.name)) merged.push(f.name||'?');
+  }
+
+  // ── header ──
+  const total=P.n, factor=Math.max(1, Math.ceil(total/Math.max(1, maxRows||total)));
+  const strt=total?zP[0]:0, stop=total?zP[total-1]:0;
   let las = '~Version\n';
   las += 'VERS. 2.0 : CWLS LOG ASCII STANDARD - VERSION 2.0\n';
   las += 'WRAP. NO : ONE LINE PER DEPTH STEP\n';
   las += '~Well Information\n';
   las += 'STRT.m '+(+strt).toFixed(4)+' : First reference value\n';
   las += 'STOP.m '+(+stop).toFixed(4)+' : Last reference value\n';
-  las += 'STEP.m '+(+step).toFixed(4)+' : Step increment\n';
+  las += 'STEP.m '+(stepP*factor*(stop>=strt?1:-1)).toFixed(4)+' : Step increment\n';
   las += 'NULL. -999.25 : Missing value\n';
   if(origin.company)   las += 'COMP. '+clean(origin.company)+' : Company\n';
   if(origin.wellName)  las += 'WELL. '+clean(origin.wellName)+' : Well name\n';
-  if(origin.fieldName) las += 'FLD . '+clean(origin.fieldName)+' : Field\n';
-  las += 'SRVC. '+clean(origin.producer||origin.company||'')+' : Service Company\n';
-  las += '~Curve Information\n';
+  if(origin.fieldName && !/^none$/i.test(String(origin.fieldName).trim())) las += 'FLD . '+clean(origin.fieldName)+' : Field\n';
+  las += 'SRVC. '+clean(origin.producerName||origin.producer||origin.company||'')+' : Service Company\n';
+  try{ const ct=origin.creationTime; const ds=ct instanceof Date ? ct.toISOString().slice(0,10) : (ct?String(ct).slice(0,10):''); if(/^\d{4}-\d\d-\d\d$/.test(ds)) las += 'DATE. '+ds+' : Log date\n'; }catch(e){}
 
-  // Expand array channels (e.g. AMMP dim 72, VDL dim 240) into NAME[0..n]
+  // Casing / CBL-calibration parameters (first finite value; zoned values noted)
+  const params=new Map();
+  for(const lf of (file.logicalFiles||[])) for(const p of (lf.parameters||[])) if(p&&p.name&&!params.has(p.name)) params.set(p.name,p);
+  let pText='';
+  for(const name of DLIS_PARAMS){
+    const p=params.get(name); if(!p) continue;
+    const vals=(p.values||[]).filter(v=>typeof v==='number' ? (isFinite(v)&&v!==-999.25) : (v!=null&&String(v).trim()!==''));
+    if(!vals.length) continue;
+    const nums=vals.filter(v=>typeof v==='number'), nz=nums.find(x=>x!==0);
+    const v = nums.length ? (nz!==undefined?nz:nums[0]) : vals[0];
+    const zoned = nums.length>1 && nums.some(x=>Math.abs(x-nums[0])>1e-9);
+    if(zoned) notes.push('DLIS parameter '+name+' varies by zone; the first value ('+fmt(v)+') is used.');
+    pText += name+'.'+clean(p.units).replace(/\s+/g,'')+' '+(typeof v==='number'?fmt(v):clean(v))+' : '+clean(p.longName||name)+'\n';
+  }
+  if(pText) las += '~Parameter Information\n'+pText;
+
+  // Array channels (VDL dim 256, AMMP dim 72 …) are expanded into NAME[0..n-1]
   // columns so the engine recognises them as waveform / sector arrays.
-  // Depth MUST be the first LAS column. Many logging frames are TIME-indexed
-  // (index channel = TIME in ms, depth TDEP/DEPT stored as an ordinary channel).
-  const ordered = [bestChannels.find(c=>c.name===depthName)].concat(bestChannels.filter(c=>c.name!==depthName)).filter(Boolean);
-  const colPlan = [];
-  for(const ch of ordered){
-    const stride = best.strides ? best.strides[ch.name] : 1;
-    const u = clean(ch.units).replace(/\s+/g,'');
-    if(ch.name===depthName){
-      colPlan.push({src:ch.name, idx:null, stride:1, scale:dfac});
-      las += ch.name+' .m : '+ch.name+' (converted to metres)'+dNote+'\n';
-    } else if(stride && stride>1){
-      for(let k=0;k<stride;k++){
-        colPlan.push({src:ch.name, idx:k, stride, scale:1});
-        las += ch.name+'['+k+'] .'+u+' : '+ch.name+' sample '+k+'\n';
-      }
-    } else {
-      colPlan.push({src:ch.name, idx:null, stride:1, scale:1});
-      las += ch.name+' .'+u+' : '+clean(ch.longName||ch.name)+'\n';
-    }
+  las += '~Curve Information\n';
+  las += depthName+' .m : '+depthName+' (converted to metres)'+dNote+'\n';
+  for(const c of cols){
+    if(c.stride>1){ for(let k=0;k<c.stride;k++) las += c.name+'['+k+'] .'+c.unit+' : '+c.name+' sample '+k+'\n'; }
+    else las += c.name+' .'+c.unit+' : '+c.desc+'\n';
   }
   las += '~A\n';
 
-  // Emit rows
-  const rows=[];
-  for(let i=0;i<bestCount;i++){
-    const parts=[];
-    for(const c of colPlan){
-      const arr = data[c.src];
-      let v = (c.idx===null) ? arr[i] : arr[i*c.stride + c.idx];
-      if(v===undefined || v===null || Number.isNaN(v)) v = -999.25;
-      v = (typeof v==='number'?v:parseFloat(v));
-      if(!isFinite(v)) v=-999.25; else if(c.scale!==1) v*=c.scale;
-      parts.push(v.toFixed(4));
+  // ── rows ──
+  const out=[];
+  for(let i=0;i<total;i+=factor){
+    const parts=[isFinite(zP[i])?zP[i].toFixed(4):'-999.25'];
+    for(const c of cols){
+      const j = c.map ? c.map[i] : i;
+      if(c.stride>1){ const b=j*c.stride; for(let k=0;k<c.stride;k++) parts.push(j<0?'-999.25':fmt(c.arr[b+k])); }
+      else parts.push(j<0?'-999.25':fmt(c.arr[j]));
     }
-    rows.push(parts.join(' '));
+    out.push(parts.join(' '));
   }
-  return las + rows.join('\n') + '\n';
+  if(frames.length>1) notes.push('DLIS: '+frames.length+' frames decoded. Depth grid from frame '+(P.name||'?')+' ('+total.toLocaleString()+' levels, step '+(stepP/0.0254).toFixed(1)+' in)'+(merged.length?'; channels of frame(s) '+merged.join(', ')+' attached by nearest depth.':'.'));
+  if(skipped.length) notes.push('DLIS: array channels longer than '+DLIS_MAX_STRIDE+' samples not loaded ('+skipped.slice(0,4).join(', ')+(skipped.length>4?' …':'')+').');
+  return {text: las + out.join('\n') + '\n', notes, total, kept: out.length, factor};
 }
 
 function fakeProgress(cb){
@@ -2576,7 +2734,9 @@ function mapCurves(vendor, curveMeta) {
   const FAMS = curveFamilies(meta);
   const fam = arrayFamilies(meta);
   // Pick the VDL waveform family: explicit user choice first, then the largest
-  // waveform-named family (≥8 samples); unnamed large arrays only when not strict.
+  // waveform-named family (≥8 samples) — a family actually named VDL wins over
+  // other receiver waveforms of the same length (SLB WF1 = 3-ft CBL waveform);
+  // unnamed large arrays only when not strict.
   const pickWave = (strict) => {
     if(VDL_FORCE==='none') return null;
     if(VDL_FORCE){ const f=FAMS.find(x=>x.key===VDL_FORCE); if(f) return {cols:f.cols, name:f.label+' (selected)'}; }
@@ -2586,7 +2746,7 @@ function mapCurves(vendor, curveMeta) {
       const k=familyKind(f);
       // un-named large arrays: always for unknown vendors, otherwise only ≥32 samples
       if(k!=='wave' && !(k==='wave?' && (!strict || f.n>=32))) continue;
-      const score=(k==='wave'?1e6:0)+f.n;
+      const score=(k==='wave'?1e6:0)+(/^VDL/i.test(f.base||'')?5e5:0)+f.n;
       if(!best||score>best.score) best={f,score,assumed:k!=='wave'};
     }
     return best?{cols:best.f.cols, name:best.f.label+(best.assumed?' — assumed VDL, check Properties → VDL source':'')}:null;
@@ -2653,6 +2813,11 @@ function mapCurves(vendor, curveMeta) {
     const ix = j>0 ? j : 1;
     cblCurve = { i:ix, name:curveMeta[ix].name, unit:curveMeta[ix].unit||'', fallback:true };
   }
+  // The logging company's own Bond Index, when exported, is kept as a reference
+  // curve for every vendor: it is used to back-calculate the vendor calibration
+  // (autoCalibrate). The interpretation is still computed from the amplitude
+  // (only Weatherford RBT BI drives the classification directly — see above).
+  if(!biCurve) biCurve = firstOf('BI','BIAV','BI_AVG');
   // A curve whose unit is dB/ft is attenuation regardless of its mnemonic.
   if(cblCurve && /DB/i.test(cblCurve.unit||'') ) cblKind='att';
   if(cblCurve && BAKER_CURVE_PATTERN.test(cblCurve.name)) cblKind='att';
@@ -2906,82 +3071,70 @@ function classifyCBL(cbl, bi){
 // ── STEP 2: VDL Pattern Analysis ────────────────────────────────────────────
 // Extracts: Pipe Signal Strength, Formation Signal Strength,
 //           Pattern Continuity, Waveform Consistency, Black/White Density
+// VDL arrival timing is learnt from the log itself. The window start and the
+// sample interval differ between tools and exports, and many exports (SLB VDL)
+// normalise every trace to full scale, so fixed fractions of the trace cannot
+// locate the casing arrival: on a real SLB log they put most of the free pipe in
+// the "formation" window. t0 = first sample where the log-average envelope
+// reaches 25 % of its peak = the casing (first) arrival; the pipe window is
+// [t0, t0 + n/16) and the late (formation / fluid) window is the rest.
+let VDL_T=null;
+function vdlTiming(raw){
+  let n=0, acc=null, cnt=0, full=0;
+  const step=Math.max(1,Math.floor(raw.length/3000));
+  for(let i=0;i<raw.length;i+=step){
+    const w=raw[i].waveform; if(!w||w.length<8) continue;
+    if(!acc){ n=w.length; acc=new Float64Array(n); }
+    if(w.length!==n) continue;
+    let mx=0; for(let k=0;k<n;k++){ const a=Math.abs(w[k]); if(isFinite(a)){ acc[k]+=a; if(a>mx) mx=a; } }
+    cnt++; if(mx>0) full+=mx;
+  }
+  if(!cnt) return null;
+  let peak=0; for(let k=1;k<n;k++) if(acc[k]>peak) peak=acc[k];   // sample 0 skipped (SLB header value)
+  if(!(peak>0)) return null;
+  let t0=1; while(t0<n && acc[t0]<0.25*peak) t0++;
+  const Lp=Math.max(4, Math.round(n/16));
+  if(t0+Lp+8>n) return null;
+  return {n, t0, Lp};
+}
+// Pipe-window RMS / late-window RMS for one trace (dimensionless, so it works on
+// gain-normalised traces too): ≫ 1 casing arrivals dominate, ≪ 1 formation does.
+function vdlRatio(wave){
+  const n=wave.length;
+  const T=(VDL_T&&VDL_T.n===n)?VDL_T:{n, t0:Math.max(1,Math.floor(n*0.1)), Lp:Math.max(4,Math.round(n/16))};
+  let ep=0,np=0,el=0,nl=0;
+  for(let i=T.t0;i<n;i++){ const x=wave[i]; if(!isFinite(x)) continue; if(i<T.t0+T.Lp){ ep+=x*x; np++; } else { el+=x*x; nl++; } }
+  const rp=np?Math.sqrt(ep/np):0, rl=nl?Math.sqrt(el/nl):0;
+  return {R: rl>0 ? rp/rl : (rp>0?99:0), rp, rl};
+}
+function vdlContinuity(wave, prev, next){
+  const nb=[prev,next].filter(w=>w&&w.length===wave.length);
+  return nb.length ? nb.reduce((s,w)=>s+Math.abs(corr(wave,w)),0)/nb.length : 0.5;
+}
+const VDL_R_PIPE=0.70, VDL_R_RESID=0.55, VDL_R_FORM=0.45;   // checked on SLB 78B-32 (see tests/VALIDATION.md)
 function classifyVDL(wave, prev, next){
   // Only genuine time-domain waveforms reach here (azimuthal sectors and
   // transit times are routed elsewhere by mapCurves).
   if(!wave||wave.length<8) return null;
-  const n=wave.length;
+  const {R}=vdlRatio(wave);
+  // Pattern continuity: correlation with the neighbouring depth waveforms
+  const continuity=vdlContinuity(wave, prev, next);
 
-  // Time windows
-  const pipeEnd   = Math.max(1, Math.floor(n*0.35));   // early  = pipe arrivals
-  const formStart = Math.min(n-1, Math.floor(n*0.55)); // late   = formation arrivals
-
-  let pipeE=0, formE=0, totalE=0;
-  for(let i=0;i<n;i++){
-    const v2=wave[i]*wave[i];
-    totalE+=v2;
-    if(i<pipeEnd)  pipeE+=v2;
-    if(i>=formStart) formE+=v2;
-  }
-
-  const pipeRatio = totalE>0 ? pipeE/totalE : 0;   // 0-1  higher = stronger pipe signal
-  const formRatio = totalE>0 ? formE/totalE : 0;   // 0-1  higher = stronger formation signal
-
-  // Pattern Continuity: Pearson correlation with neighbouring depth waveforms
-  const nb=[prev,next].filter(Boolean);
-  const continuity = nb.length
-    ? nb.reduce((s,w)=>s+Math.abs(corr(wave,w)),0)/nb.length
-    : 0.5;
-
-  // Waveform Consistency: how uniform is the amplitude across samples (low = irregular)
-  const mean = wave.reduce((s,v)=>s+v,0)/n;
-  const variance = wave.reduce((s,v)=>s+(v-mean)*(v-mean),0)/n;
-  const cv = mean!==0 ? Math.sqrt(variance)/Math.abs(mean) : 1; // coefficient of variation
-
-  // Black Density (high amplitude fraction) and White Density (low amplitude fraction)
-  const maxAmp = arrMax(wave.map(Math.abs))||1;
-  const blackDensity = wave.filter(v=>Math.abs(v)>maxAmp*0.6).length/n; // strong amplitude
-  const whiteDensity = wave.filter(v=>Math.abs(v)<maxAmp*0.25).length/n; // weak amplitude
-
-  // ── VDL Waveform Interpretation Decision Tree ────────────────────────────
-  // Based on: Pipe Signal Strength, Formation Signal Strength,
-  //           Signal Attenuation, Waveform Continuity, Pattern Regularity
-
-  // FREE PIPE — "Dominant Pipe Response"
-  // Very strong pipe signal dominates; minimal or absent formation arrivals.
-  // Attenuation is minimal. Pattern is continuous but pipe-dominated.
-  if(pipeRatio > 0.65 && formRatio < 0.10)
-    return 'FREE_PIPE';
-
-  // CHANNELING — "Irregular Waveform Pattern"
-  // Abrupt alternating pipe and formation responses.
-  // Low waveform continuity = spatial irregularity between depths.
-  // NOTE: Only display "Possible Channeling", never "Channeling Confirmed".
-  if(continuity < 0.35 && pipeRatio > 0.20 && formRatio > 0.08)
-    return 'CHANNELING';
-
-  // GOOD BOND — "Strong Formation Response"
-  // Formation arrivals dominate. Pipe signal well-attenuated.
-  // Continuous, regular pattern across depths.
-  if(formRatio > 0.42 && pipeRatio < 0.28 && continuity > 0.50)
-    return 'GOOD';
-
-  // MICROANNULUS — "Residual Pipe Signal"
-  // Significant pipe signal still present despite good waveform continuity.
-  // Formation signal partially present. Not free pipe — cement exists but
-  // a thin gap (microannulus) allows pipe wave to propagate.
-  // Combined with CBL GOOD → "Possible Microannulus".
-  if(pipeRatio > 0.32 && pipeRatio < 0.65 && continuity > 0.42 && formRatio < 0.35)
-    return 'MICROANNULUS';
-
-  // POOR BOND — (no distinct VDL label — classified by matrix into Poor Bond)
-  // Dominant pipe signal. Formation response weak or absent.
-  // Combined with CBL POOR → Free Pipe via matrix.
-  if(pipeRatio > 0.45 && formRatio < 0.20)
-    return 'FREE_PIPE';   // treat as dominant pipe response
-
-  // PARTIAL — "Partial Formation Response"
-  // Moderate signals from both pipe and formation.
+  // CHANNELING — "Irregular Waveform Pattern": pipe and formation arrivals
+  // both present but changing abruptly from one depth to the next.
+  // NOTE: only ever displayed as "Possible Channeling".
+  if(continuity<0.50 && R>0.25 && R<2.5) return 'CHANNELING';
+  // FREE PIPE — "Dominant Pipe Response": casing arrivals as strong as or
+  // stronger than everything that follows.
+  if(R>=VDL_R_PIPE) return 'FREE_PIPE';
+  // GOOD — "Strong Formation Response": casing arrivals well attenuated,
+  // formation arrivals dominate, continuous pattern.
+  if(R<=VDL_R_FORM && continuity>0.50) return 'GOOD';
+  // MICROANNULUS — "Residual Pipe Signal": clear casing arrivals next to the
+  // formation arrivals with a depth-consistent pattern. With a low CBL the
+  // matrix reports "Possible Microannulus".
+  if(R>=VDL_R_RESID && continuity>0.60) return 'MICROANNULUS';
+  // PARTIAL — moderate signals from both pipe and formation.
   return 'PARTIAL';
 }
 
@@ -3079,15 +3232,11 @@ function analyzePoint(cbl, wave, prev, next, biOverride){
   // Diagnostic internals (labelled clearly as derived analytics)
   let diagPipeSignal=null, diagFormSignal=null, diagContinuity=null;
   if(wave&&wave.length>=8){
-    const n=wave.length;
-    const pipeEnd=Math.max(1,Math.floor(n*0.35));
-    const formStart=Math.min(n-1,Math.floor(n*0.55));
-    let pE=0,fE=0,tE=0;
-    for(let i=0;i<n;i++){const v2=wave[i]*wave[i];tE+=v2;if(i<pipeEnd)pE+=v2;if(i>=formStart)fE+=v2;}
+    const v=vdlRatio(wave), t=v.rp+v.rl;
+    diagPipeSignal  = t>0 ? Math.round(v.rp/t*100) : 0;     // pipe-window share of the RMS amplitude
+    diagFormSignal  = t>0 ? 100-diagPipeSignal : 0;
     const nb=[prev,next].filter(Boolean);
-    diagPipeSignal  = tE>0 ? Math.round(pE/tE*100) : 0;
-    diagFormSignal  = tE>0 ? Math.round(fE/tE*100) : 0;
-    diagContinuity  = nb.length ? Math.round(nb.reduce((s,w)=>s+Math.abs(corr(wave,w)),0)/nb.length*100) : null;
+    diagContinuity  = nb.length ? Math.round(vdlContinuity(wave, prev, next)*100) : null;
   }
 
   // Final engineering interpretation (CBL × VDL matrix result, strict channeling rule)
@@ -3107,6 +3256,7 @@ function analyzePoint(cbl, wave, prev, next, biOverride){
 
 function analyzeAll(parsed){
   const raw=parsed.rawData, res=[];
+  VDL_T=vdlTiming(raw);
   const cm=parsed.curveMap||{};
   const useBI = parsed.vendor==='Weatherford' && cm.hasBI;
   const isAtt = cm.cblKind==='att';
@@ -3445,25 +3595,22 @@ const IFACE_LABEL={
 };
 // thresholds
 const IF_CAS_GOOD=0.70, IF_CAS_GATE=0.30, IF_FORM_GOOD=0.55, IF_FORM_POOR=0.30;
-const IF_FORM_LOW=0.10, IF_FORM_HIGH=0.42; // VDL formation-energy normalization band
+const IF_R_FORM=0.25, IF_R_PIPE=1.0;   // pipe/late RMS ratio band: ≤0.25 formation-dominated … ≥1 pipe-dominated
 
 // Formation coupling (2nd-interface) index from a single VDL waveform, using the
-// SAME energy windows as the VDL classifier (pipe <35%, formation ≥55%).
+// SAME adaptive windows as the VDL classifier (casing arrival learnt from the log).
 function formationCoupling(wave, prev, next){
   if(!wave || wave.length<2) return null;
-  const n=wave.length;
-  const formStart=Math.min(n-1,Math.floor(n*0.55));
-  let formE=0, totalE=0;
-  for(let i=0;i<n;i++){ const v2=wave[i]*wave[i]; totalE+=v2; if(i>=formStart) formE+=v2; }
-  const formRatio = totalE>0 ? formE/totalE : 0;
+  const {R, rp, rl}=vdlRatio(wave);
+  const formRatio = (rp+rl)>0 ? rl/(rp+rl) : 0;      // late-window share of the RMS amplitude
   // continuity with neighbours (sharp, vertically-consistent formation arrivals
   // indicate genuine formation coupling rather than random noise)
   const nb=[prev,next].filter(w=>w&&w.length>=2);
   let cont=0.5;
   if(nb.length){ cont=nb.reduce((s,w)=>s+Math.abs(corr(wave,w)),0)/nb.length; }
-  // normalize formation energy to 0–1 across the physical band, then weight by
+  // map the pipe/late ratio to 0–1 across the physical band, then weight by
   // continuity (0.6 floor so a strong-but-isolated arrival still counts)
-  let base=(formRatio-IF_FORM_LOW)/(IF_FORM_HIGH-IF_FORM_LOW);
+  let base=(IF_R_PIPE-R)/(IF_R_PIPE-IF_R_FORM);
   base=Math.max(0,Math.min(1,base));
   const fbi=base*(0.6+0.4*Math.max(0,Math.min(1,cont)));
   return {formationBI:Math.max(0,Math.min(1,fbi)), formRatio, continuity:cont};
@@ -4559,25 +4706,14 @@ function drawVDLPattern(){
 }
 
 // Pattern metric per depth, normalized 0 (wavy/chevron = formation = good bond)
-// … 1 (straight parallel lines = pipe = poor bond). Based on the physical energy
-// split used by the VDL classifier: straight strong "railroad tracks" concentrate
-// energy in the early pipe window and carry almost no late formation arrivals;
-// wavy/chevron patterns push energy into the late formation window.
+// … 1 (straight parallel lines = pipe = poor bond). Uses the pipe/late RMS ratio
+// of the VDL classifier (casing-arrival window learnt from the log): ≤ 0.45 →
+// formation-dominated (0), ≥ 1 → casing arrivals dominate (1).
 function vdlStraightness(d){
   const cur=vdlWaveData[d]; if(!cur||!cur.waveform||cur.waveform.length<2) return null;
   if(cur._straight!=null) return cur._straight;
-  const w=cur.waveform, n=w.length;
-  const pipeEnd=Math.floor(n*0.35), formStart=Math.floor(n*0.55);
-  let ep=0, ef=0, et=0;
-  for(let i=0;i<n;i++){const v=w[i]*w[i]; et+=v; if(i<pipeEnd)ep+=v; if(i>=formStart)ef+=v;}
-  if(et<=0){cur._straight=0.5;return 0.5;}
-  const pipeFrac=ep/et, formFrac=ef/et;
-  // straightness index: dominated by pipe energy AND lacking formation energy → ~1.
-  // Strong formation arrivals → pushes toward 0. Map the (pipe−form) contrast, which
-  // ranged ≈0.17 (bonded) … 0.79 (free pipe) in validation, onto 0..1.
-  const contrast=pipeFrac - formFrac;                 // ≈ -0.1 … 0.8
-  let s=(contrast - 0.15)/(0.75 - 0.15);              // 0.15→0 , 0.75→1
-  s=Math.max(0,Math.min(1,s));
+  const {R}=vdlRatio(cur.waveform);
+  const s=Math.max(0,Math.min(1,(R-VDL_R_FORM)/(1.0-VDL_R_FORM)));
   cur._straight=s;
   return s;
 }
@@ -5490,6 +5626,18 @@ class LogPlot{
         lastZ=d.depth;
       }
       ctx.stroke(); ctx.setLineDash([]);
+    }
+    // discrete measurements (LOT/FIT, pressure points) drawn as symbols on a curve's scale
+    if(t.points) for(const p of t.points){
+      const c=t.curves[p.curve||0]; if(!c||!isFinite(p.value)||!isFinite(p.depth)) continue;
+      const y=Y(p.depth); if(y<-8||y>H+8) continue;
+      const xv=this._xOf(c,x,w)(p.value); if(xv<x-3||xv>x+w+3) continue;
+      ctx.setLineDash([]); ctx.lineWidth=1.5; ctx.strokeStyle=p.color||'#000'; ctx.fillStyle=p.color||'#000';
+      ctx.beginPath();
+      if(p.shape==='tri'){ ctx.moveTo(xv-5,y-4.5); ctx.lineTo(xv+5,y-4.5); ctx.lineTo(xv,y+5); ctx.closePath(); }
+      else ctx.arc(xv,y,4,0,Math.PI*2);
+      if(p.hollow){ ctx.fillStyle=th&&th.bg?th.bg:'#fff'; ctx.fill(); } else ctx.fill();
+      ctx.stroke();
     }
   }
   // Pre-rendered raster for image tracks (chunked to stay under canvas limits)
@@ -6520,6 +6668,7 @@ if ('serviceWorker' in navigator &&
     ppRefP:0, ppRefZ:0,  // optional reference point (psi @ m) for the gradient method
     ppPoints:[],         // [{z:m, p:psi, grad:psi/ft, name:'', well:''}] measured RFT/MDT
     mudSections:[],      // [{from:m, to:m, mw:ppg, name:''}] mud actually used while drilling
+    lotPoints:[],        // [{z:m, emw:ppg or SG, type:'LOT'|'FIT', name:''}] leak-off / integrity tests
     zones:[],            // [{top: depth(m), lith:'limestone', dtm:47.5, name:'...'}] sorted by top
     useZones:false,      // apply per-zone matrix transit time
     synthFill:false,     // build a synthetic column above the first logged reading
@@ -7178,6 +7327,73 @@ if ('serviceWorker' in navigator &&
   };
   FP.renderMW=renderMW;
 
+  // ---------- LOT / FIT tests ----------
+  // An EMW below 4 can only be a specific gravity (g/cm3, as Norwegian and many Middle
+  // East reports give it), so it is converted to ppg.
+  function lotEmwPpg(v){ v=parseFloat(v); if(!isFinite(v)||v<=0) return null; return v<4? v*8.3454 : v; }
+  FP.lotEmwPpg=lotEmwPpg;
+  // Log levels that represent a test: the formation a LOT actually loads is the new hole just
+  // below the shoe, so 1 m above to 15 m below the entered depth (measured levels preferred
+  // over synthetic ones), else the nearest level within 25 m.
+  function lotNear(z){
+    var nr=FP.data.filter(function(d){ return d.depth_m>=z-1 && d.depth_m<=z+15; });
+    var real=nr.filter(function(d){ return !d.synthetic; }); if(real.length) nr=real;
+    if(!nr.length){ var best=null; FP.data.forEach(function(d){ var dd=Math.abs(d.depth_m-z); if(dd<=25&&(!best||dd<Math.abs(best.depth_m-z))) best=d; }); if(best) nr=[best]; }
+    return nr;
+  }
+  FP.lotNear=lotNear;
+  function renderLOT(){
+    var tb=document.getElementById('fpLOTBody'); if(!tb) return;
+    tb.innerHTML='';
+    if(!FP.opt.lotPoints.length){
+      tb.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--txt3);font-size:12px;padding:12px">No tests \u2014 add the leak-off (LOT) or formation-integrity (FIT) results: shoe depth and equivalent mud weight.</td></tr>';
+      return;
+    }
+    FP.opt.lotPoints.forEach(function(q,i){
+      var tr=document.createElement('tr');
+      tr.innerHTML='<td><input type="number" step="1" value="'+(q.z!=null?q.z:'')+'" style="'+INP+'" oninput="FP.editLOT('+i+',\'z\',this.value)"></td>'+
+        '<td><input type="number" step="0.01" value="'+(q.emw!=null?q.emw:'')+'" style="'+INP+'" oninput="FP.editLOT('+i+',\'emw\',this.value)"></td>'+
+        '<td><select style="'+INP+'" onchange="FP.editLOT('+i+',\'type\',this.value)"><option value="LOT"'+(q.type!=='FIT'?' selected':'')+'>LOT</option><option value="FIT"'+(q.type==='FIT'?' selected':'')+'>FIT</option></select></td>'+
+        '<td id="fpLotK'+i+'" style="text-align:center;color:var(--txt3)">\u2014</td>'+
+        '<td id="fpLotD'+i+'" style="text-align:center;color:var(--txt3)">\u2014</td>'+
+        '<td><input type="text" value="'+String(q.name||'').replace(/"/g,'&quot;')+'" placeholder="9-5/8&quot; shoe" style="'+INP+'" oninput="FP.editLOT('+i+',\'name\',this.value)"></td>'+
+        '<td style="text-align:center"><button onclick="FP.delLOT('+i+')" style="background:none;border:none;color:var(--bad,#ef4444);cursor:pointer;font-size:16px">\u00d7</button></td>';
+      tb.appendChild(tr);
+    });
+    renderLOTCells();
+  }
+  // Only the computed cells are refreshed after a recalculation, so typing in the table
+  // never loses focus.
+  function renderLOTCells(){
+    var byIdx={}; (FP.lotCal||[]).forEach(function(c){ byIdx[c.idx]=c; });
+    (FP.opt.lotPoints||[]).forEach(function(q,i){
+      var kc=document.getElementById('fpLotK'+i), dc=document.getElementById('fpLotD'+i); if(!kc||!dc) return;
+      var c=byIdx[i];
+      if(!c||!c.ok){ kc.innerHTML='<span title="'+(c&&c.why?c.why:'not calculated yet')+'">\u2014</span>'; kc.style.color='var(--txt3)';
+                    dc.innerHTML=(c&&c.why)?'<span style="font-size:11px">'+c.why+'</span>':'\u2014'; dc.style.color='var(--txt3)'; return; }
+      kc.innerHTML=c.K.toFixed(2)+(c.type==='FIT'&&!c.used?' <span title="not binding: the LOT-based K is already higher here" style="font-size:10px">(n/b)</span>':'');
+      kc.style.color='var(--txt)';
+      if(isFinite(c.fgSel)){
+        var df=c.fgSel-c.emw, col; if(Math.abs(df)<0.005) df=0;
+        if(c.type==='FIT') col= df<-0.5?'#f59e0b':'#10b981';
+        else col= df>0.5?'#ef4444':(df<-0.5?'#f59e0b':'#10b981');
+        dc.innerHTML=(df>=0?'+':'')+df.toFixed(2)+' ppg';
+        dc.title= c.type==='FIT' ? (df<-0.5?'Model is below a pressure the formation already held: Fg underestimated here.':'Fg at or above the FIT: consistent (a FIT is a lower bound).')
+                                 : (df>0.5?'Model is ABOVE the measured leak-off: Fg overestimated here (loss risk).':(df<-0.5?'Model is below the measured leak-off: Fg underestimated here (conservative).':'Within 0.5 ppg of the measured leak-off.'));
+        dc.style.color=col;
+      } else { dc.innerHTML='\u2014'; dc.style.color='var(--txt3)'; }
+    });
+  }
+  FP.addLOT=function(){ FP.opt.lotPoints.push({z:null,emw:null,type:'LOT',name:''}); renderLOT(); };
+  FP.delLOT=function(i){ FP.opt.lotPoints.splice(i,1); renderLOT(); FP.liveUpdate(); };
+  FP.clearLOT=function(){ FP.opt.lotPoints=[]; renderLOT(); FP.liveUpdate(); };
+  FP.editLOT=function(i,f,v){
+    var q=FP.opt.lotPoints[i]; if(!q) return;
+    if(f==='name') q.name=v; else if(f==='type') q.type=(v==='FIT'?'FIT':'LOT'); else { var n=parseFloat(v); q[f]=isFinite(n)?n:null; }
+    FP.liveUpdate();
+  };
+  FP.renderLOT=renderLOT;
+
   // generic numeric paste: returns rows of numbers + trailing text
   function parseNumRows(text){
     var rows=[], skipped=0;
@@ -7287,6 +7503,58 @@ if ('serviceWorker' in navigator &&
           if(!ss.length) return false;
           FP.opt.mudSections=ss; renderMW(); FP.liveUpdate();
           status('Loaded '+ss.length+' mud-weight section(s).',false);
+          return true;
+        }
+      });
+  };
+
+
+  // LOT/FIT paste: the first two plain numbers on a line are depth and EMW, a LOT/FIT word
+  // sets the type, and every other cell (casing sizes such as 13-3/8" included) is the name.
+  function parseLotText(text){
+    var out=[];
+    String(text||'').split(/[\r\n]+/).forEach(function(line){
+      var raw=line.replace(/[\u0660-\u0669]/g,function(d){return String.fromCharCode(d.charCodeAt(0)-1584);}).replace(/[\u06f0-\u06f9]/g,function(d){return String.fromCharCode(d.charCodeAt(0)-1728);}).replace(/\u066b/g,'.').replace(/\u066c/g,'').trim(); if(!raw) return;
+      var cells=(/[\t;|]/.test(raw)? raw.split(/[\t;|]+/) : (/,/.test(raw)? raw.split(/,/) : raw.split(/\s+/)))
+                .map(function(c){return c.trim();}).filter(function(c){return c!=='';});
+      var nums=[], type='LOT', name=[];
+      cells.forEach(function(c){
+        if(nums.length<2 && /^[-+]?\d+(\.\d+)?$/.test(c)){ nums.push(parseFloat(c)); return; }
+        if(/^(LOT|FIT|XLOT|LOT\/FIT)$/i.test(c)){ type=/FIT/i.test(c)&&!/LOT/i.test(c)?'FIT':'LOT'; return; }
+        name.push(c);
+      });
+      if(nums.length<2) return;
+      out.push({z:nums[0], emw:nums[1], type:type, name:name.join(' ').replace(/\s+/g,' ').trim()});
+    });
+    return out;
+  }
+  FP.parseLotText=parseLotText;
+  FP.openPasteLOT=function(){
+    pasteModal('\u0644\u0635\u0642 \u0627\u062e\u062a\u0628\u0627\u0631\u0627\u062a LOT/FIT \u2014 Paste leak-off tests',
+      '\u0643\u0644 \u0633\u0637\u0631: \u0627\u0644\u0639\u0645\u0642 (m) \u060c \u0627\u0644\u0640 EMW (ppg \u0623\u0648 SG) \u060c \u0627\u0644\u0646\u0648\u0639 LOT \u0623\u0648 FIT \u060c \u0648\u0627\u0633\u0645 \u0627\u0644\u0640 shoe \u0627\u062e\u062a\u064a\u0627\u0631\u064a\u0627\u064b.',
+      '1200&nbsp;&nbsp;&nbsp;14.6&nbsp;&nbsp;&nbsp;LOT&nbsp;&nbsp;13-3/8" shoe<br>2450,1.85,FIT,9-5/8"<br>3100&nbsp;&nbsp;16.2&nbsp;&nbsp;LOT',
+      {
+        preview:function(r){
+          var box=document.getElementById('fpPB'), ss=parseLotText(box?box.value:'');
+          if(!ss.length) return '<div style="color:#64748b;font-size:12.5px">\u2014</div>';
+          return '<div style="color:#10b981;font-size:12.5px;margin-bottom:5px">\u2713 '+ss.length+' test(s)</div>'+
+            '<div style="max-height:170px;overflow:auto;border:1px solid #334155;border-radius:7px"><table style="width:100%;border-collapse:collapse;font-size:12px">'+
+            ss.map(function(x){
+              var e=lotEmwPpg(x.emw);
+              return '<tr><td style="padding:4px 8px;border-bottom:1px solid #334155">'+x.z+' m</td>'+
+                '<td style="padding:4px 8px;border-bottom:1px solid #334155;color:#f59e0b">'+(e!=null?e.toFixed(2)+' ppg':'?')+(x.emw<4?' <span style="color:#64748b">(from SG '+x.emw+')</span>':'')+'</td>'+
+                '<td style="padding:4px 8px;border-bottom:1px solid #334155">'+x.type+'</td>'+
+                '<td style="padding:4px 8px;border-bottom:1px solid #334155">'+(x.name.replace(/</g,'&lt;')||'\u2014')+'</td></tr>';
+            }).join('')+'</table></div>';
+        },
+        apply:function(r){
+          var box=document.getElementById('fpPB'), ss=parseLotText(box?box.value:'');
+          if(!ss.length) return false;
+          FP.opt.lotPoints=ss;
+          var sel=document.getElementById('fpKMethod'); if(sel) sel.value='lot';
+          FP.opt.kMethod='lot';
+          renderLOT(); FP.liveUpdate();
+          status('Loaded '+ss.length+' LOT/FIT test(s); fracture-gradient method switched to "Calibrated to LOT/FIT tests".',false);
           return true;
         }
       });
@@ -7842,6 +8110,53 @@ if ('serviceWorker' in navigator &&
       'zamora':       {label:'Zamora',                      f:function(z){ return kZamora(z); }}
     };
 
+
+    // ---- LOT / FIT calibration of K ----
+    // A leak-off test measures the fracture gradient at the shoe, so the stress ratio that
+    // reproduces it is K = (EMW - alpha*Pp)/(Sv - alpha*Pp), with this well's own Sv and Pp
+    // at the test depth. K is interpolated linearly with depth between tests and held
+    // constant above the first and below the last. A FIT did not break the formation, so it
+    // is only a lower bound: it is used where it raises K above the LOT-based value.
+    FP.lotCal=[]; FP.lotK=null;
+    (function(){
+      var tests=FP.opt.lotPoints||[]; if(!tests.length) return;
+      var wd=FP.opt.waterDepth||0, ag=FP.opt.airGap||0;
+      function med(a){ a=a.filter(function(v){return isFinite(v);}).sort(function(x,y){return x-y;}); var n=a.length; return n?(n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2):NaN; }
+      tests.forEach(function(q,idx){
+        var z=parseFloat(q.z), emw=lotEmwPpg(q.emw);
+        var rec={idx:idx,z_m:z,emw:emw,emwIn:q.emw,type:(q.type==='FIT'?'FIT':'LOT'),name:q.name||'',ok:false,used:false,why:''};
+        FP.lotCal.push(rec);
+        if(!isFinite(z)||z<=0||emw==null){ rec.why='depth or EMW missing'; return; }
+        var near=lotNear(z);
+        if(!near.length){ rec.why='outside the logged interval'; return; }
+        var sv=med(near.map(function(d){return d.sv_grad_ppg;})), pp=med(near.map(function(d){return d.pp_grad_ppg;}));
+        var aPp=ALPHA*pp, den=sv-aPp;
+        rec.svAt=sv; rec.ppAt=pp; rec.zRef=Math.max(1,z*3.28084-wd-ag);
+        if(!(den>0.2)){ rec.why='Sv too close to Pp here'; return; }
+        rec.Kraw=(emw-aPp)/den;
+        rec.K=Math.max(0.1,Math.min(1.5,rec.Kraw));
+        rec.belowPp = emw < pp-0.05;
+        rec.ok=true;
+      });
+      function interp(pts,z){
+        if(!pts.length) return NaN;
+        if(z<=pts[0].zRef) return pts[0].K;
+        for(var i=1;i<pts.length;i++){ if(z<=pts[i].zRef){ var a=pts[i-1], b=pts[i], s=b.zRef-a.zRef; return s>1e-6? a.K+(b.K-a.K)*(z-a.zRef)/s : (a.K+b.K)/2; } }
+        return pts[pts.length-1].K;
+      }
+      var byZ=function(a,b){ return a.zRef-b.zRef; };
+      var lots=FP.lotCal.filter(function(c){ return c.ok&&c.type==='LOT'; }).sort(byZ);
+      var fits=FP.lotCal.filter(function(c){ return c.ok&&c.type==='FIT'; });
+      lots.forEach(function(c){ c.used=true; });
+      var pts=lots.slice();
+      fits.forEach(function(c){
+        if(!lots.length || c.K>interp(lots,c.zRef)+1e-9){ c.used=true; pts.push(c); }
+        else c.why='not binding: the LOT-based K is already higher here';
+      });
+      pts.sort(byZ);
+      if(pts.length){ FP.lotK=pts; FP.lotInterp=function(z){ return interp(pts,z); }; }
+    })();
+    if(FP.lotK){ var nT=FP.lotK.length; FP.kMethods['lot']={label:'Calibrated to '+nT+' LOT/FIT test'+(nT>1?'s':''), f:function(z){ return FP.lotInterp(z); }}; }
     var kFn=(FP.kMethods[FP.opt.kMethod]||FP.kMethods['eaton']).f;
     var WD=FP.opt.waterDepth, AG=FP.opt.airGap;
     FP.data.forEach(function(d){
@@ -7883,13 +8198,22 @@ if ('serviceWorker' in navigator &&
       d.lostCirc=d.weak&&d.mud_window<1.8;
     });
 
+
+    // model vs every test: selected method and all methods, median over the test interval
+    (FP.lotCal||[]).forEach(function(c){
+      if(!c.ok) return;
+      var near=lotNear(c.z_m);
+      function med(a){ a=a.filter(function(v){return isFinite(v);}).sort(function(x,y){return x-y;}); var n=a.length; return n?(n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2):NaN; }
+      c.fgSel=med(near.map(function(d){return d.fg_grad_ppg;}));
+      c.fgAll={}; Object.keys(FP.kMethods).forEach(function(k){ c.fgAll[k]=med(near.map(function(d){return d.fgAll[k];})); });
+    });
     FP.params={ppMethod:ppMethod,ppGrad:FP.opt.ppGrad,grMin:grMin,grMax:grMax,vshMethod:vshMethod,vshAuto:FP.opt.vshAuto,E:E,eatonA:aFac,biot:ALPHA,nu:FP.opt.nu,kMethod:FP.opt.kMethod,
                kLabel:(FP.kMethods[FP.opt.kMethod]||FP.kMethods['eaton']).label,
                hyd:HYD,wThr:wThr.toFixed(2),isFt:isFt,rhoSurf:RHO_SURF,qcRhob:qcR,qcDt:qcT};
   }
 
   // ---------- rendering ----------
-  function renderAll(){ renderSummary(); renderCharts(); renderTable(); renderMethods(); renderFlags(); try{ ppfgDraw(); }catch(e){ console.error('PPFG log view:',e); } }
+  function renderAll(){ renderSummary(); renderCharts(); renderTable(); renderMethods(); renderFlags(); try{ renderLOTCells(); }catch(e){} try{ ppfgDraw(); }catch(e){ console.error('PPFG log view:',e); } }
   FP.rethemeCharts=function(){ try{ if(FP.data&&FP.data.length&&FP.data[0].fg_grad_ppg!==undefined){ renderCharts(); if(FP.ppfg) FP.ppfg.draw(); } }catch(e){} };
 
   // ── PPFG log view: depth-vertical tracks like a petrotechnical PPFG plot ──
@@ -7901,6 +8225,11 @@ if ('serviceWorker' in navigator &&
     var light=document.body.classList.contains('light');
     var mwMax=Math.max.apply(null,rows.map(function(d){return d.sv_grad_ppg||0;}).concat(rows.map(function(d){return d.fg_grad_ppg||0;})));
     var gmax=Math.max(18,Math.ceil((mwMax+0.5)/2)*2);
+    var ptMarks=[], ptLegend=[];
+    (FP.lotCal||[]).forEach(function(c){ if(isFinite(c.z_m)&&c.emw!=null) ptMarks.push({depth:c.z_m,value:c.emw,curve:1,shape:'tri',hollow:c.type==='FIT',color:'#7b3294'}); });
+    if(ptMarks.length) ptLegend.push({name:'LOT \u25bc / FIT \u25bd',unit:'ppg',get:function(){return null;},min:6,max:gmax,color:'#7b3294',width:0});
+    var nPP=0; (FP.opt.ppPoints||[]).forEach(function(q){ if(isFinite(q.z)&&q.z>0&&isFinite(q.p)&&q.p>0){ var g=(isFinite(q.grad)&&q.grad>0)?q.grad:q.p/(q.z*3.28084); ptMarks.push({depth:q.z,value:g/0.052,curve:0,color:'#d62728'}); nPP++; } });
+    if(nPP) ptLegend.push({name:'Measured Pp \u25cf',unit:'ppg',get:function(){return null;},min:6,max:gmax,color:'#d62728',width:0});
     var tracks=[
       {id:'depth',type:'depth',title:'Depth',width:58},
       {id:'gr',type:'curves',title:'Lithology',width:130,curves:[
@@ -7916,7 +8245,7 @@ if ('serviceWorker' in navigator &&
         {name:'Fg',unit:'ppg',get:function(d){return d.fg_grad_ppg;},min:6,max:gmax,color:'#1f77b4',width:1.6,fill:{between:0,color:'rgba(44,160,44,.20)'}},
         {name:'Sv',unit:'ppg',get:function(d){return d.sv_grad_ppg;},min:6,max:gmax,color:light?'#222':'#ddd',width:1.4},
         {name:'Hydrostatic',unit:'ppg',get:function(){return 8.33;},min:6,max:gmax,color:'#7f7f7f',dash:[3,3],width:1},
-        {name:'MW used',unit:'ppg',get:function(d){return d.mwUsed;},min:6,max:gmax,color:'#2ca02c',width:2}]},
+        {name:'MW used',unit:'ppg',get:function(d){return d.mwUsed;},min:6,max:gmax,color:'#2ca02c',width:2}].concat(ptLegend),points:ptMarks},
       {id:'win',type:'curves',title:'Mud window',width:110,curves:[{name:'Fg \u2212 Pp',unit:'ppg',get:function(d){return d.mud_window;},min:0,max:8,color:'#2ca02c',width:1.1,
         fill:{to:'left',alpha:0.85,colorFn:function(d,v){return v<1.2?'#d73027':v<2?'#fdae61':'#a6d96a';}}}],refs:[{curve:0,value:1.5,color:'#d73027',dash:[3,3]}]},
       {id:'fl',type:'flags',title:'Flags',width:84,cols:[
@@ -7937,6 +8266,27 @@ if ('serviceWorker' in navigator &&
   FP.ppfgResize=function(){ if(FP.ppfg){ FP.ppfg._layout(); FP.ppfg._header(); if(FP.ppfg._needFit&&FP.ppfg.rows.length){ FP.ppfg._needFit=false; FP.ppfg.fit(); } else FP.ppfg.draw(); } };
   FP.ppfgRedraw=function(){ if(FP.ppfg){ FP.ppfg._header(); FP.ppfg.draw(); } };
 
+
+  // Misfit of one K method against the entered tests: mean and mean-absolute (Fg - EMW) over
+  // the LOTs; for a FIT only falling below it is a misfit, since a FIT is a lower bound.
+  function lotMisfit(key){
+    var ok=(FP.lotCal||[]).filter(function(c){ return c.ok&&c.fgAll&&isFinite(c.fgAll[key]); });
+    if(!ok.length) return null;
+    var lots=ok.filter(function(c){return c.type==='LOT';}), fits=ok.filter(function(c){return c.type==='FIT';});
+    var r={nLot:lots.length,nFit:fits.length};
+    if(lots.length){ var dd=lots.map(function(c){return c.fgAll[key]-c.emw;}); r.bias=dd.reduce(function(s,v){return s+v;},0)/dd.length; r.mae=dd.reduce(function(s,v){return s+Math.abs(v);},0)/dd.length; if(Math.abs(r.bias)<0.005) r.bias=0; if(r.mae<0.005) r.mae=0; }
+    r.fitBelow=fits.filter(function(c){ return c.fgAll[key]<c.emw-0.05; }).length;
+    return r;
+  }
+  FP.lotMisfit=lotMisfit;
+  function lotMisfitCell(key){
+    var r=lotMisfit(key);
+    if(!r) return '<td style="color:var(--txt3)">\u2014</td>';
+    var t='', col='var(--txt)';
+    if(r.nLot){ t=(r.bias>=0?'+':'')+r.bias.toFixed(2)+' (MAE '+r.mae.toFixed(2)+')'; col=r.mae<=0.5?'#10b981':(r.mae<=1.0?'#f59e0b':'#ef4444'); }
+    if(r.nFit){ t+=(t?'; ':'')+r.fitBelow+'/'+r.nFit+' FIT below'; if(!r.nLot) col=r.fitBelow?'#f59e0b':'#10b981'; }
+    return '<td style="color:'+col+'">'+t+(key==='lot'?' <span style="color:var(--txt3);font-size:10px">(fitted)</span>':'')+'</td>';
+  }
   function renderMethods(){
     var tb=document.getElementById('fpMethodBody'); if(!tb) return;
     tb.innerHTML='';
@@ -7959,7 +8309,7 @@ if ('serviceWorker' in navigator &&
         '<td style="color:#22d3ee;font-weight:600">'+mean.toFixed(2)+'</td>'+
         '<td>'+lo.toFixed(2)+' \u2013 '+hi.toFixed(2)+'</td>'+
         '<td>'+win.toFixed(2)+'</td>'+
-        '<td style="color:'+(Math.abs(diff)<0.01?'var(--txt3)':(diff>0?'#10b981':'#ef4444'))+'">'+(isSel?'\u2014':(diff>0?'+':'')+diff.toFixed(2))+'</td>';
+        '<td style="color:'+(Math.abs(diff)<0.01?'var(--txt3)':(diff>0?'#10b981':'#ef4444'))+'">'+(isSel?'\u2014':(diff>0?'+':'')+diff.toFixed(2))+'</td>'+lotMisfitCell(key);
       tb.appendChild(tr);
     });
   }
@@ -8128,6 +8478,23 @@ if ('serviceWorker' in navigator &&
       }
       h+='<div class="fp-warn" style="border-color:rgba(245,158,11,.5)">'+txt+'</div>';
     }
+
+    // LOT / FIT calibration
+    if(FP.opt.lotPoints&&FP.opt.lotPoints.length){
+      var lc=FP.lotCal||[], okT=lc.filter(function(c){return c.ok;});
+      var bad=lc.filter(function(c){return !c.ok;});
+      if(FP.params.kMethod==='lot'){
+        if(FP.lotK) h+='<div class="fp-warn" style="border-color:rgba(16,185,129,.45);color:var(--good,#10b981)"><strong>\u2713 Fracture gradient calibrated to '+FP.lotK.length+' test(s).</strong> K = '+FP.lotK.map(function(c){ return c.K.toFixed(2)+' @ '+c.z_m.toFixed(0)+' m ('+c.type+')'; }).join(', ')+'. Between tests K is interpolated with depth; below the deepest test it is held at the last value, so deeper predictions are extrapolations.</div>';
+        else h+='<div class="fp-warn" style="border-color:rgba(239,68,68,.5);color:#ef4444"><strong>\u26a0 LOT/FIT calibration selected, but none of the '+lc.length+' test(s) could be used</strong> ('+bad.map(function(c){return (isFinite(c.z_m)?c.z_m+' m: ':'')+c.why;}).join('; ')+'). The Eaton Poisson-ratio K is used instead.</div>';
+      } else if(okT.length){
+        var mf=lotMisfit(FP.params.kMethod);
+        if(mf&&mf.nLot) h+='<div class="fp-warn"><strong>\u2139 Selected method vs your LOT tests:</strong> mean Fg \u2212 LOT = '+(mf.bias>=0?'+':'')+mf.bias.toFixed(2)+' ppg (mean absolute '+mf.mae.toFixed(2)+' ppg over '+mf.nLot+' test'+(mf.nLot>1?'s':'')+'). Select <em>Calibrated to LOT/FIT tests</em> to make Fg honour them.</div>';
+        else if(mf&&mf.nFit&&mf.fitBelow) h+='<div class="fp-warn"><strong>\u2139 Selected method is below '+mf.fitBelow+' of '+mf.nFit+' FIT(s)</strong> \u2014 the formation held more than the model allows there. Select <em>Calibrated to LOT/FIT tests</em> to raise K.</div>';
+      }
+      if(bad.length&&FP.lotK) h+='<div class="fp-warn"><strong>\u2139 '+bad.length+' test(s) not used:</strong> '+bad.map(function(c){return (isFinite(c.z_m)?c.z_m+' m: ':'')+c.why;}).join('; ')+'.</div>';
+      var bp=okT.filter(function(c){return c.belowPp;});
+      if(bp.length) h+='<div class="fp-warn" style="border-color:rgba(239,68,68,.5);color:#ef4444"><strong>\u26a0 Test EMW below the predicted pore pressure</strong> at '+bp.map(function(c){return c.z_m.toFixed(0)+' m ('+c.emw.toFixed(2)+' vs Pp '+c.ppAt.toFixed(2)+' ppg)';}).join(', ')+'. A formation cannot leak off below its own pore pressure, so the predicted Pp is too high there \u2014 calibrate the NCT or enter measured pressure points.</div>';
+    }
     var flr=FP.data.filter(function(d){return d.ppFloored;}).length;
     if(flr>0&&!FP.nct.calibrated) h+='<div class="fp-warn"><strong>\u2139 Hydrostatic floor active</strong> \u2014 '+(flr/FP.data.length*100).toFixed(1)+'% of the interval shows Pp = 8.33 ppg because Eaton\u2019s ratio (DT<sub>n</sub>/DT \u2264 1) was floored at hydrostatic. Since the NCT is <em>uncalibrated</em> here, this is a modelling lower-bound, <strong>not evidence of validated normal compaction</strong>. With a calibrated NCT (offset well / LOT / RFT) the same points could resolve differently.</div>';
     c.innerHTML=h||'<div style="color:var(--good,#10b981)">No major engineering flags. Data quality appears sufficient.</div>';
@@ -8140,6 +8507,7 @@ if ('serviceWorker' in navigator &&
     var p=FP.params;
     var csv='# Fg = K*(Sv - alpha*Pp) + alpha*Pp   |   K method: '+p.kLabel+'\n';
     csv+='# alpha(Biot)='+p.biot+', Eaton a='+p.eatonA+', Eaton n='+p.E+', nu='+p.nu+'\n';
+    (FP.lotCal||[]).forEach(function(c){ csv+='# '+c.type+' '+(isFinite(c.z_m)?c.z_m:'?')+' m, EMW '+(c.emw!=null?c.emw.toFixed(2):'?')+' ppg'+(c.ok?', K='+c.K.toFixed(3)+(c.used?'':' (not binding)')+', model Fg='+(isFinite(c.fgSel)?c.fgSel.toFixed(2):'?')+' ppg':' \u2014 '+c.why)+(c.name?' ['+c.name.replace(/[\r\n]/g,' ')+']':'')+'\n'; });
     csv+='Depth_m,IsSynthetic,Zone,DTm_used,Vsh,Overburden_psi,Sv_grad_ppg,PorePressure_psi,Pp_grad_ppg,PpAtHydrostaticFloor,K_used,FracturePressure_psi,Fg_grad_ppg,MudLower_ppg,MudUpper_ppg,Borehole,Overpressured,LostCircRisk\n';
     FP.data.forEach(function(d){ csv+=[d.depth_m.toFixed(2),(d.synthetic?1:0),'"'+(d.zone||'')+'"',(d.dtmUsed!=null?d.dtmUsed.toFixed(1):''),d.vsh.toFixed(3),d.sv_psi.toFixed(1),d.sv_grad_ppg.toFixed(3),d.pp_psi.toFixed(1),d.pp_grad_ppg.toFixed(3),d.ppFloored?1:0,(d.kUsed!=null?d.kUsed.toFixed(4):''),d.fg_psi.toFixed(1),d.fg_grad_ppg.toFixed(3),d.mud_lower.toFixed(2),d.mud_upper.toFixed(2),'"'+d.bq+'"',d.overpressured?1:0,d.lostCirc?1:0].join(',')+'\n'; });
     var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}), a=document.createElement('a');
@@ -8447,8 +8815,8 @@ if ('serviceWorker' in navigator &&
       '<h4 style="color:#f59e0b;margin:14px 0 6px">5. Overburden stress (Sv)</h4><div class="fp-eq">Sv (psi) = \u222b \u03c1<sub>b</sub>(g/cm\u00b3) \u00d7 0.433 \u00d7 dz (ft)  \u2014 trapezoidal<br>Sv gradient (ppg) = (Sv / Depth<sub>ft</sub>) / 0.052</div><p><strong>Units are normalised on load</strong>: kg/m\u00b3 \u2192 g/cm\u00b3 (\u00f71000), \u00b5s/m \u2192 \u00b5s/ft (\u00d70.3048), mm \u2192 in (\u00f725.4), decided from the LAS unit and, if missing, from the data magnitude; the validation card shows every conversion. Offshore, the column above the first reading is air gap (no load) + sea water (1.03 g/cm\u00b3) + sediment from the mudline. Density &amp; sonic are QC\u2019d first: values outside 1.6\u20132.95 g/cm\u00b3 or 40\u2013200 \u00b5s/ft are treated as bad-hole spikes and forward-filled. The un-logged section above the first reading is seeded with an assumed surface density (1.95 g/cm\u00b3) ramped to the first log value, so Sv is neither under- nor over-estimated.</p>'+
       '<h4 style="color:#f59e0b;margin:14px 0 6px">6. Pore pressure \u2014 Eaton sonic</h4><div class="fp-eq">Pp = Sv \u2212 (Sv \u2212 Ph) \u00d7 (DT<sub>n</sub> / DT<sub>sm</sub>)<sup>E</sup><br>E = 3.0,  Ph = 8.33 ppg \u00d7 Depth<sub>ft</sub> \u00d7 0.052</div><p><strong>DT smoothing:</strong> Eaton is applied to DT<sub>sm</sub>, the sonic after a ~10 m moving-median filter, not to raw point-to-point DT. Pore pressure is a gradual formation property; running Eaton on raw sonic makes Pp jump between hydrostatic and elevated on isolated fast/slow streaks and borehole rugosity. The median filter removes those spikes while keeping real zone boundaries, so Pp follows the trend instead of the noise.</p><p><strong>Hydrostatic floor semantics:</strong> where DT<sub>sm</sub> \u2264 DT<sub>n</sub> the ratio is capped at 1.0 and Pp is reported as hydrostatic (8.33 ppg). This is a modelling floor \u2014 Eaton\u2019s sonic method can only detect <em>over</em>pressure (undercompaction), so a floored value means \u201cno overpressure signal against the current NCT\u201d, and normal hydrostatic Pp is expected across normally-compacted intervals. Per-depth remarks and the Automated Flags distinguish a floored result from NCT-validated normal compaction.</p>'+
       '<h4 style="color:#f59e0b;margin:14px 0 6px">7. Fracture gradient</h4><div class="fp-eq">Fg = K \u00d7 (Sv \u2212 \u03b1\u00b7Pp) + \u03b1\u00b7Pp<br>\u03b1 = Biot coefficient (1.0 is the usual shale assumption)</div>'+
-      '<p>Every fracture-gradient method differs only in how the stress ratio K is obtained. Available here: Eaton with an input effective Poisson ratio (K = \u03bd/(1\u2212\u03bd)); Eaton with the Gulf Coast or deepwater Gulf of Mexico depth correlations for \u03bd; Eaton\u2013Daines (K = \u03b2 + \u03bd/(1\u2212\u03bd)); a constant K; Matthews &amp; Kelly (K<sub>i</sub> = A\u00b7z<sub>i</sub>\u00b2 + B\u00b7z<sub>i</sub> + C, A = \u22123\u00d710\u207b\u2079, B = 8\u00d710\u207b\u2075, C = 0.2347, read at the <em>equivalent</em> depth z<sub>i</sub> = (Sv \u2212 Pp) / 0.535 psi/ft where a normally-pressured formation carries the same vertical effective stress, as in the original method); and Zamora (K = M[1 \u2212 C\u2085e^(C\u2086\u00b7z)]). Depth is referenced to ground level (TVD \u2212 water depth \u2212 air gap).</p>'+
-      '<p><strong>Why the choice matters:</strong> sediments deform plastically during burial, so the horizontal compression generated is greater than elasticity theory predicts. Feeding a <em>true elastic</em> Poisson ratio into K = \u03bd/(1\u2212\u03bd) can therefore underestimate the fracture gradient substantially \u2014 on a deep well the spread between methods can exceed 4 ppg. The Method Sensitivity table reports all methods side by side so the uncertainty is visible rather than hidden, and the value used should be calibrated against a measured LOT or FIT.</p>'+
+      '<p>Every fracture-gradient method differs only in how the stress ratio K is obtained. Available here: Eaton with an input effective Poisson ratio (K = \u03bd/(1\u2212\u03bd)); Eaton with the Gulf Coast or deepwater Gulf of Mexico depth correlations for \u03bd; Eaton\u2013Daines (K = \u03b2 + \u03bd/(1\u2212\u03bd)); a constant K; Matthews &amp; Kelly (K<sub>i</sub> = A\u00b7z<sub>i</sub>\u00b2 + B\u00b7z<sub>i</sub> + C, A = \u22123\u00d710\u207b\u2079, B = 8\u00d710\u207b\u2075, C = 0.2347, read at the <em>equivalent</em> depth z<sub>i</sub> = (Sv \u2212 Pp) / 0.535 psi/ft where a normally-pressured formation carries the same vertical effective stress, as in the original method); and Zamora (K = M[1 \u2212 C\u2085e^(C\u2086\u00b7z)]); and <strong>Calibrated to LOT/FIT tests</strong>, where K is back-calculated at every entered test as K = (EMW &minus; &alpha;Pp)/(Sv &minus; &alpha;Pp) from the well&rsquo;s own Sv and Pp over the 15 m below the shoe, interpolated linearly with depth between tests and held constant above the shallowest and below the deepest one (a FIT did not break the formation, so it is used only where it raises K). Depth is referenced to ground level (TVD \u2212 water depth \u2212 air gap).</p>'+
+      '<p><strong>Why the choice matters:</strong> sediments deform plastically during burial, so the horizontal compression generated is greater than elasticity theory predicts. Feeding a <em>true elastic</em> Poisson ratio into K = \u03bd/(1\u2212\u03bd) can therefore underestimate the fracture gradient substantially \u2014 on a deep well the spread between methods can exceed 4 ppg. The Method Sensitivity table reports all methods side by side so the uncertainty is visible rather than hidden, and the value used should be calibrated against a measured LOT or FIT. Tested on 117 published LOT/FIT records from 57 vertical North Sea wells (Sodir FactPages), the uncalibrated default (Eaton, &nu; = 0.25) read on average 1.9 ppg below the tests (mean absolute error 2.3 ppg). Entering the tests of the shallower shoes and selecting <em>Calibrated to LOT/FIT tests</em> cut the error at the next shoe from 2.4 to 1.4 ppg; one K taken from offset wells did slightly better (1.2 ppg). See tests/VALIDATION.md.</p>'+
       '<h4 style="color:#f59e0b;margin:14px 0 6px">8. Safe mud-weight window</h4><p>Lower bound = pore-pressure gradient; upper bound = fracture gradient. A window narrower than 1.5 ppg is flagged.</p>'+
       '<h4 style="color:#f59e0b;margin:16px 0 6px">References</h4>'+
       '<ul style="margin:0;padding-left:18px;color:#94a3b8;font-size:12px">'+
@@ -8468,7 +8836,7 @@ if ('serviceWorker' in navigator &&
 
   // drag & drop + live parameter binding
   document.addEventListener('DOMContentLoaded',function(){
-    FP.bindLive(); renderZones(); renderPP(); renderMW();
+    FP.bindLive(); renderZones(); renderPP(); renderMW(); renderLOT();
     var ua=document.getElementById('fpUpload'); if(!ua) return;
     ua.addEventListener('dragover',function(e){ e.preventDefault(); ua.classList.add('drag'); });
     ua.addEventListener('dragleave',function(){ ua.classList.remove('drag'); });
