@@ -335,6 +335,7 @@ class FileStore {
     const snap = this.readBackup(name);
     this.backupNow('before-restore');
     const keep = this.maps.meta.get('settings');
+    const keepUsers = this.maps.meta.get('users');   // users are never taken from a backup
     for (const s of STORES) {
       const arr = Array.isArray(snap.stores[s]) ? snap.stores[s] : [];
       this.maps[s] = new Map(arr.filter(r => r && r.id != null).map(r => [r.id, r]));
@@ -342,6 +343,7 @@ class FileStore {
     // keep this computer's language / theme
     const st = this.maps.meta.get('settings');
     if (keep && st && st.v && keep.v) { st.v.lang = keep.v.lang; st.v.theme = keep.v.theme; }
+    if (keepUsers) this.maps.meta.set('users', keepUsers); else this.maps.meta.delete('users');
     this.seq += 1;
     this.compact();
     return true;

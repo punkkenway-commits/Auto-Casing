@@ -74,6 +74,18 @@ a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
 .trec a:hover{background:rgba(255,255,255,.09)}
 .trec .trl{color:var(--tb-tx2)}
 .tbadge{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:0 7px;border-radius:2px;background:var(--sc,#5f6f82);color:#fff;line-height:17px;border:1px solid rgba(255,255,255,.3)}
+/* signed-in user / read-only chip */
+.tuser{flex:none;display:flex;align-items:center;min-width:0}
+.tuser[hidden]{display:none}
+.tusr{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border:1px solid rgba(255,255,255,.26);border-radius:2px;background:rgba(255,255,255,.07);color:#fff;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;max-width:300px;min-width:0}
+.tusr:hover{background:rgba(255,255,255,.15)}
+.tusr .ic{width:14px;height:14px;flex:none}
+.tusr b{overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:700}
+.tusr .trl{color:var(--tb-tx2)}
+.tusr>.ic:last-child{width:11px;height:11px;opacity:.75}
+.tusr.ro{background:#9a6312;border-color:#c99036}
+.tusr.ro:hover{background:#ad7018}
+.tusr.ro b{border-inline-start:1px solid rgba(255,255,255,.35);padding-inline-start:6px}
 /* ---------- menu row & menus ---------- */
 .menurow{display:flex;align-items:center;gap:6px;padding:0 3px;background:var(--mb);border-bottom:1px solid var(--mb-b);color:var(--mb-tx);min-width:0;user-select:none;position:relative;z-index:31}
 .menubar{display:flex;align-items:center;flex:none}
@@ -415,6 +427,24 @@ a.hrow:hover{background:var(--hover)}a.hrow:hover .hl{color:var(--tx)}
 [dir=rtl] .flipx{transform:scaleX(-1)}
 .pathbox{font:11.5px var(--mono);background:var(--card2);border:1px solid var(--line);border-radius:2px;padding:5px 8px;word-break:break-all;direction:ltr;text-align:left;margin:6px 0 10px}
 /* settings */
+.modal.narrow{width:min(440px,100%)}
+.sihead{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;margin-bottom:10px;background:var(--card2);border:1px solid var(--line);border-radius:2px}
+.sihead .ic{width:20px;height:20px;color:var(--acc);flex:none;margin-top:1px}
+.sihead p{margin:0}
+.sierr{margin-top:8px;color:var(--err);font-weight:600}
+.sierr[hidden]{display:none}
+.btn.lnkb{border-color:transparent;background:none;box-shadow:none;color:var(--acc);padding-inline:4px}
+.btn.lnkb:hover{text-decoration:underline;background:none;border-color:transparent}
+.reckey{font:700 19px/1.4 var(--mono);letter-spacing:2px;text-align:center;padding:12px;margin:10px 0 2px;border:1px dashed var(--line);border-radius:2px;background:var(--card2);user-select:all;direction:ltr}
+.stline{display:flex;align-items:center;gap:7px;font-weight:700;margin:0 0 6px}
+.stline .ic{width:15px;height:15px;flex:none}
+.stline.on{color:var(--ok)}
+.stline.off{color:var(--warn)}
+.rtag{display:inline-block;padding:0 7px;border-radius:2px;font-size:11px;font-weight:700;line-height:17px;border:1px solid var(--line);background:var(--card2);white-space:nowrap}
+.rtag.admin{color:#fff;background:var(--pri2);border-color:var(--pri2)}
+.you{font-size:10.5px;color:var(--tx2);border:1px solid var(--line);border-radius:2px;padding:0 5px;margin-inline-start:6px}
+dl.roles dt{font-weight:700}
+.sgl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .setwrap{display:grid;grid-template-columns:210px minmax(0,1fr);gap:10px;align-items:start}
 .snav{position:sticky;top:35px;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:2px;padding:2px}
 .snav a{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:2px;color:var(--tx)}
@@ -515,6 +545,10 @@ kbd.k{font:11px/17px var(--mono);border:1px solid var(--line);border-bottom-widt
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.2"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c0-4.1 3.4-7 7.5-7s7.5 2.9 7.5 7"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2M15.5 4.7a3.5 3.5 0 0 1 0 6.6M17.6 14.2c2.3.7 3.9 2.9 3.9 5.8"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10.5" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v3"/></symbol>
+  <symbol id="i-pkey" viewBox="0 0 24 24"><circle cx="7.5" cy="16.5" r="4.5"/><path d="M10.7 13.3 20.5 3.5M16.2 7.8l2.6 2.6M18.8 5.2l2 2"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.3 3 7.9 7 9.5 4-1.6 7-5.2 7-9.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
  </defs>
 </svg>
@@ -526,6 +560,7 @@ kbd.k{font:11px/17px var(--mono);border:1px solid var(--line);border-bottom-widt
   <a class="brand" href="#/home" data-ttip="Dashboard"><span class="logo"><svg class="ic"><use href="#i-well"/></svg></span><b data-t="Well Data Manager">Well Data Manager</b></a>
   <span class="tsub" id="tsub"></span>
   <div class="trec" id="trec"></div>
+  <div class="tuser" id="tuser" hidden></div>
  </header>
  <div class="menurow">
   <nav class="menubar" id="menubar">
@@ -584,7 +619,7 @@ kbd.k{font:11px/17px var(--mono);border:1px solid var(--line);border-bottom-widt
    desktop app (data kept as files on disk through window.wdmDesktop).
    Hierarchy: Company → Field → Well.
    ===================================================================== */
-const APP_VER='2.1.0';
+const APP_VER='2.2.0';
 const DESK=window.wdmDesktop||null;
 
 /* ---------------- Arabic dictionary (English text is the key) ---------------- */
@@ -740,7 +775,8 @@ const AR={
 'Keyboard Shortcuts':'اختصارات لوحة المفاتيح','Search the whole database':'البحث في كل قاعدة البيانات','Edit the open record':'تعديل السجل المفتوح','Show / hide the navigator':'إظهار / إخفاء المستكشف',
 'Dashboard / Wells / NPT / Problems':'اللوحة / الآبار / NPT / المشاكل','Back / forward':'رجوع / تقدم','Close tab / next tab':'إغلاق التبويب / التبويب التالي','Zoom in / out / reset':'تكبير / تصغير / إعادة',
 'Save the open form':'حفظ النموذج المفتوح','Close a dialog or menu':'إغلاق نافذة أو قائمة','Open a menu':'فتح قائمة','This help':'هذه المساعدة','Print / report':'طباعة / تقرير','Search tips':'نصائح البحث','selected':'محدد',
-'well':'بئر','field':'حقل','company':'شركة','casing string':'بطانة','NPT record':'سجل NPT','problem':'مشكلة','attachment':'مرفق','item':'عنصر','image / file':'صورة / ملف'
+'well':'بئر','field':'حقل','company':'شركة','casing string':'بطانة','NPT record':'سجل NPT','problem':'مشكلة','attachment':'مرفق','item':'عنصر','image / file':'صورة / ملف',
+'Users & Permissions':'المستخدمون والصلاحيات','Users & Permissions…':'المستخدمون والصلاحيات…','Sign In':'تسجيل الدخول','Sign In…':'تسجيل الدخول…','Sign Out':'تسجيل الخروج','Read-only':'قراءة فقط','Username':'اسم المستخدم','Password':'كلمة المرور','Full name':'الاسم الكامل','Name':'الاسم','Role':'الصلاحية','Administrator':'مدير','Editor':'محرر','Not signed in':'غير مسجّل الدخول','Confirm password':'تأكيد كلمة المرور','New password':'كلمة المرور الجديدة','Current password':'كلمة المرور الحالية','Add User':'إضافة مستخدم','Edit User':'تعديل المستخدم','Add the First User (Administrator)':'إضافة أول مستخدم (مدير)','Change My Password…':'تغيير كلمة المرور…','Change Password':'تغيير كلمة المرور','Only authorised users can make changes. Sign in to continue.':'التعديل مسموح للمستخدمين المخوّلين فقط. سجّل الدخول للمتابعة.','This needs an administrator. Sign in with an administrator account.':'هذه العملية تحتاج مديراً. سجّل الدخول بحساب مدير.','Wrong username or password':'اسم المستخدم أو كلمة المرور غير صحيحة','Wrong password':'كلمة المرور غير صحيحة','Too many attempts. Try again in {n} seconds.':'محاولات كثيرة. حاول مرة أخرى بعد {n} ثانية.','Forgot your password?':'نسيت كلمة المرور؟','Signed in as':'تم تسجيل الدخول باسم','Signed out':'تم تسجيل الخروج','Signed out after {n} minutes without activity':'تم تسجيل الخروج بعد {n} دقيقة بدون نشاط','Read-only: sign in to make changes.':'قراءة فقط: سجّل الدخول لإجراء التغييرات.','Only an administrator can do this.':'هذه العملية للمدير فقط.','Your account cannot do this. Ask an administrator.':'حسابك لا يسمح بهذه العملية. اطلبها من المدير.','Protection is off: everyone who opens the program can make changes.':'الحماية متوقفة: كل من يفتح البرنامج يستطيع التعديل.','Add users to choose who can make changes. Everyone else will only be able to view, search, print and export.':'أضف مستخدمين لتحدد من يستطيع التعديل. الباقون يستطيعون العرض والبحث والطباعة والتصدير فقط.','Protection is on: only signed-in users can make changes.':'الحماية مفعّلة: التعديل للمستخدمين المسجّلين فقط.','You are not signed in: read-only.':'أنت غير مسجّل الدخول: قراءة فقط.','Roles':'الصلاحيات','Edits all data, manages users, restores backups and can delete all data.':'يعدّل كل البيانات، ويدير المستخدمين، ويسترجع النسخ الاحتياطية، ويستطيع حذف كل البيانات.','Adds, edits and deletes companies, fields, wells, casing, NPT, problems, images, lists and custom fields.':'يضيف ويعدّل ويحذف الشركات والحقول والآبار والبطانات وNPT والمشاكل والصور والقوائم والحقول المخصصة.','Can view, search, print and export only.':'يستطيع العرض والبحث والطباعة والتصدير فقط.','Passwords are kept only in a form that cannot be read back. Users and passwords are not taken from backups: the current users stay.':'كلمات المرور تُحفظ بصيغة لا يمكن قراءتها أو استرجاعها. المستخدمون وكلمات المرور لا تؤخذ من النسخ الاحتياطية: يبقى المستخدمون الحاليون.','This protects changes made in the program. It does not lock the data files themselves: someone with access to the data folder could still change or delete them outside the program.':'هذه الحماية تمنع التعديل من داخل البرنامج، لكنها لا تقفل ملفات البيانات نفسها: من يصل إلى مجلد البيانات يستطيع تعديلها أو حذفها من خارج البرنامج.','In the browser version someone with technical knowledge can get around this protection. Use the desktop version for stronger protection.':'في نسخة المتصفح يستطيع شخص ذو خبرة تقنية تجاوز هذه الحماية. استخدم نسخة سطح المكتب لحماية أقوى.','Automatic sign-out':'تسجيل الخروج التلقائي','Sign out automatically after':'تسجيل الخروج تلقائياً بعد','without activity':'بدون نشاط','10 minutes':'10 دقائق','30 minutes':'30 دقيقة','1 hour':'ساعة','2 hours':'ساعتين','Never':'أبداً','Recovery Key':'مفتاح الاسترجاع','Recovery key':'مفتاح الاسترجاع','The recovery key sets a new password if the administrator passwords are forgotten.':'مفتاح الاسترجاع يسمح بتعيين كلمة مرور جديدة إذا نُسيت كلمات مرور المدراء.','Create a New Recovery Key…':'إنشاء مفتاح استرجاع جديد…','A new recovery key replaces the old one. Continue?':'المفتاح الجديد يلغي المفتاح القديم. متابعة؟','Create':'إنشاء','Created':'أُنشئ','Added':'تاريخ الإضافة','Copied':'تم النسخ','you':'أنت','Write this key down and keep it in a safe place. It lets you set a new password if the administrator passwords are forgotten. It is shown only once.':'اكتب هذا المفتاح واحفظه في مكان آمن. يسمح لك بتعيين كلمة مرور جديدة إذا نُسيت كلمات مرور المدراء. يظهر مرة واحدة فقط.','I have saved the key':'حفظت المفتاح','Reset Password with the Recovery Key':'تعيين كلمة مرور جديدة بمفتاح الاسترجاع','Reset Password':'تعيين كلمة المرور','Enter the recovery key that was shown when the first administrator was added.':'أدخل مفتاح الاسترجاع الذي ظهر عند إضافة أول مدير.','Invalid recovery key':'مفتاح الاسترجاع غير صحيح','No such user':'لا يوجد مستخدم بهذا الاسم','Password changed':'تم تغيير كلمة المرور','Turn Off Protection':'إيقاف الحماية','Turn Off Protection…':'إيقاف الحماية…','Removes all users. Everyone will be able to make changes again.':'يحذف كل المستخدمين. سيتمكن الجميع من التعديل مجدداً.','Remove all users and turn protection off? Everyone will be able to make changes again.':'حذف كل المستخدمين وإيقاف الحماية؟ سيتمكن الجميع من التعديل مجدداً.','Protection is off':'تم إيقاف الحماية','Protection is on. People who are not signed in can only view.':'تم تفعيل الحماية. غير المسجّلين يستطيعون العرض فقط.','User saved':'تم حفظ المستخدم','User deleted':'تم حذف المستخدم','Delete this user?':'حذف هذا المستخدم؟','You cannot delete the account you are signed in with.':'لا يمكنك حذف الحساب الذي سجّلت الدخول به.','There must be at least one administrator.':'يجب أن يبقى مدير واحد على الأقل.','This username is already used':'اسم المستخدم هذا مستخدم مسبقاً','At least 6 characters':'6 أحرف على الأقل','The passwords do not match':'كلمتا المرور غير متطابقتين','Used to sign in. Not case-sensitive.':'يُستخدم لتسجيل الدخول، ولا يفرّق بين الأحرف الكبيرة والصغيرة.','Leave empty to keep the current password':'اتركه فارغاً للإبقاء على كلمة المرور الحالية','Change password (optional)':'تغيير كلمة المرور (اختياري)','Last updated':'آخر تعديل','Updated By':'عُدّل بواسطة','Delete ALL companies, fields, wells, NPT, problems and images? Settings, lists and users are kept.':'حذف كل الشركات والحقول والآبار وNPT والمشاكل والصور؟ تبقى الإعدادات والقوائم والمستخدمون.','This browser cannot encrypt passwords here. Use the desktop version, or open the file in Chrome or Edge.':'هذا المتصفح لا يستطيع تشفير كلمات المرور هنا. استخدم نسخة سطح المكتب، أو افتح الملف في Chrome أو Edge.'
 };
 let LANG='en';
 const t=s=>LANG==='ar'?(AR[s]??s):s;
@@ -839,11 +875,14 @@ const DFS={cache:null,
   if(dels.length)await DESK.fileDelete(dels);}
 };
 const DB=DESK?DFS:IDB;
+/* every write passes the permission check (see "users & permissions"); the desktop main process checks again */
+{const w=DB.write;DB.write=async ops=>{const why=writeBlock(ops||[]);if(why)throw roErr(why);
+ try{return await w(ops);}catch(e){const m=String(e&&e.message||e);if(/WDM_RO/.test(m))throw roErr('ro');if(/WDM_ADMIN/.test(m))throw roErr('admin');throw e;}};}
 let DINFO=null; /* desktop: {version,dataDir,recovered,lastBackup,…} */
 
 /* ---------------- in-memory state ---------------- */
 const S={};[...MEM,'trash'].forEach(k=>S[k]=new Map());
-const META={settings:{lang:'en',theme:'light',unit:'m',currency:'USD',wellCols:null},lists:{},defs:[]};
+const META={settings:{lang:'en',theme:'light',unit:'m',currency:'USD',wellCols:null},lists:{},defs:[],users:null};
 const LST=k=>META.lists[k]||[];
 const U=()=>META.settings.unit||'m';
 const CUR=()=>META.settings.currency||'USD';
@@ -852,17 +891,17 @@ const defsFor=e=>META.defs.filter(d=>d.entity===e);
 async function loadAll(){
  await DB.open();
  for(const k of [...MEM,'trash']){const rows=await DB.all(k);S[k]=new Map(rows.filter(r=>r&&r.id!=null).map(r=>[r.id,r]));}
- for(const m of await DB.all('meta')){if(m.id==='settings')Object.assign(META.settings,m.v||{});if(m.id==='lists')META.lists=m.v||{};if(m.id==='defs')META.defs=Array.isArray(m.v)?m.v:[];}
+ META.users=null;for(const m of await DB.all('meta')){if(m.id==='users')META.users=m.v||null;if(m.id==='settings')Object.assign(META.settings,m.v||{});if(m.id==='lists')META.lists=m.v||{};if(m.id==='defs')META.defs=Array.isArray(m.v)?m.v:[];}
  for(const k in DEF_LISTS)if(!Array.isArray(META.lists[k]))META.lists[k]=[...DEF_LISTS[k]];
- DFS.cache=null;IX=null;
+ loadPrefs();DFS.cache=null;IX=null;
 }
 async function saveMeta(){await DB.write([{store:'meta',put:{id:'settings',v:META.settings}},{store:'meta',put:{id:'lists',v:META.lists}},{store:'meta',put:{id:'defs',v:META.defs}}]);touched();}
-async function save(store,obj){const n=nowISO();if(!obj.id)obj.id=uid();obj.createdAt=obj.createdAt||n;obj.updatedAt=n;await DB.write([{store,put:obj}]);S[store].set(obj.id,obj);IX=null;touched();return obj;}
+async function save(store,obj){const n=nowISO(),by=who()||undefined;if(!obj.id)obj.id=uid();if(!obj.createdAt){obj.createdAt=n;obj.createdBy=by;}obj.updatedAt=n;obj.updatedBy=by;await DB.write([{store,put:obj}]);S[store].set(obj.id,obj);IX=null;touched();return obj;}
 async function applyOps(ops){if(!ops.length)return;await DB.write(ops);for(const o of ops){if(!S[o.store])continue;if(o.clear)S[o.store].clear();else if(o.del!=null)S[o.store].delete(o.del);else S[o.store].set(o.put.id,o.put);}IX=null;touched();}
 /* browser: keep several open tabs of the program in step */
 const BC=!DESK&&'BroadcastChannel' in window?new BroadcastChannel('wdm-sync'):null;
 const bcast=DEBOUNCE(()=>{try{BC&&BC.postMessage({t:Date.now()});}catch(e){}},300);
-if(BC)BC.onmessage=DEBOUNCE(async()=>{try{await loadAll();applyChrome();rerender();toast(t('Data was changed in another window'));}catch(e){console.error(e);}},400);
+if(BC)BC.onmessage=DEBOUNCE(async()=>{try{await loadAll();syncSession();applyChrome();rerender();toast(t('Data was changed in another window'));}catch(e){console.error(e);}},400);
 
 /* ---------------- indexes (rebuilt lazily after any change) ---------------- */
 let IX=null;
@@ -912,9 +951,9 @@ function toast(msg,type,action){const box=$('#toasts');if(!box)return;const el=d
  if(action){const b=document.createElement('button');b.className='tact';b.textContent=action.label;b.onclick=()=>{el.remove();action.fn();};el.appendChild(b);}
  box.appendChild(el);while(box.children.length>4)box.firstChild.remove();setTimeout(()=>el.remove(),action?9000:type==='err'?6000:2800);}
 const ESC=[];const pushEsc=f=>ESC.push(f);const popEsc=f=>{const i=ESC.lastIndexOf(f);if(i>=0)ESC.splice(i,1);};
-function openModal({title,body,foot='',wide=false,onClose}){
+function openModal({title,body,foot='',wide=false,onClose,cls=''}){
  const el=document.createElement('div');el.className='mback';
- el.innerHTML=`<div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true"><div class="mhead"><span>${title}</span><button class="ibtn" data-close>${ic('x')}</button></div><div class="mbody">${body}</div>${foot?`<div class="mfoot">${foot}</div>`:''}</div>`;
+ el.innerHTML=`<div class="modal ${wide?'wide':''} ${cls}" role="dialog" aria-modal="true"><div class="mhead"><span>${title}</span><button class="ibtn" data-close>${ic('x')}</button></div><div class="mbody">${body}</div>${foot?`<div class="mfoot">${foot}</div>`:''}</div>`;
  $('#modals').appendChild(el);
  let closed=false;const close=()=>{if(closed)return;closed=true;el.remove();popEsc(close);onClose&&onClose();};el._close=close;
  el.addEventListener('click',e=>{if(e.target.closest('[data-close]'))close();});
@@ -964,7 +1003,7 @@ function formModal({title,fields,data={},wide=false,saveLabel='Save',onSave,vali
      if(fe)fe.focus();toast(errs.length>1?t('Please correct the highlighted fields'):errs[0].m,'err');return;}
     if(warns.length&&!(await confirmBox(`<p>${esc(t('Please check:'))}</p><ul class="wlist">${warns.map(w=>`<li>${esc(w.m)}</li>`).join('')}</ul>`,{ok:'Save anyway',danger:false})))return;}
    const r=await onSave(vals);if(r!==false)m.close();}
-  catch(err){console.error(err);toast(t('Could not save')+': '+(err&&err.message||String(err)),'err');}finally{busy=false;}
+  catch(err){if(err&&err.ro){signInDialog({need:err.need,then:submit});return;}console.error(err);toast(t('Could not save')+': '+(err&&err.message||String(err)),'err');}finally{busy=false;}
  };
  $('[data-save]',m.el).onclick=submit;form.onsubmit=e=>{e.preventDefault();submit();};
  form.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit();}});
@@ -1134,8 +1173,8 @@ function editField(id,presetCo){if(!S.companies.size){toast(t('Add a company fir
 function editWell(id,presetFi){if(!S.fields.size){toast(t('Add a field first'),'err');return editField(null,ctx().co);}const cur=id?S.wells.get(id):{fieldId:presetFi||(S.fields.size===1?[...S.fields.keys()][0]:''),status:'',drillOp:LST('drillOp')[0]||''};if(id&&!cur)return;
  formModal({title:esc(id?t('Edit Well')+' — '+cur.name:t('New Well')),wide:true,fields:wellFields(),data:withCustom(cur),validate:v=>validateWell(v,id),onSave:async v=>{const {base,custom}=splitCustom(v);
   const o=await save('wells',{...cur,...base,custom:{...(cur.custom||{}),...custom}});toast(t('Well saved'));if(!id)go('#/well/'+o.id);else rerender();}});}
-async function dupWell(id){const w=S.wells.get(id);if(!w)return;const now=nowISO();const nw={...w,id:uid(),name:w.name+' ('+t('copy')+')',createdAt:now,updatedAt:now,extra:(w.extra||[]).map(e=>({...e})),custom:{...(w.custom||{})},demo:undefined};
- const ops=[{store:'wells',put:nw}];for(const c of ix().byWell.casing.get(id)||[])ops.push({store:'casing',put:{...c,id:uid(),wellId:nw.id,createdAt:now,updatedAt:now}});
+async function dupWell(id){const w=S.wells.get(id);if(!w)return;const now=nowISO();const nw={...w,id:uid(),name:w.name+' ('+t('copy')+')',createdAt:now,updatedAt:now,...BY(1),extra:(w.extra||[]).map(e=>({...e})),custom:{...(w.custom||{})},demo:undefined};
+ const ops=[{store:'wells',put:nw}];for(const c of ix().byWell.casing.get(id)||[])ops.push({store:'casing',put:{...c,id:uid(),wellId:nw.id,createdAt:now,updatedAt:now,...BY(1)}});
  await applyOps(ops);toast(t('Well duplicated (with casing program)'));go('#/well/'+nw.id);editWell(nw.id);}
 /* ---------------- recycle bin ----------------
    Deleting moves the record and everything under it into one trash entry
@@ -1159,7 +1198,7 @@ function gather(kind,id){const X=ix();const rec={},files=[];const add=(s,r)=>{if
  return {rec,files};}
 function trashOps(kind,id){const obj=S[storeOf(kind)].get(id);if(!obj)return null;const {rec,files}=gather(kind,id);const ops=[];
  for(const [s,arr] of Object.entries(rec))for(const r of arr)ops.push({store:s,del:r.id});
- const entry={id:uid(),kind,refId:id,name:recName(kind,obj),path:recPath(kind,obj),deletedAt:nowISO(),records:rec,fileIds:files};
+ const entry={id:uid(),kind,refId:id,name:recName(kind,obj),path:recPath(kind,obj),deletedAt:nowISO(),by:who()||undefined,records:rec,fileIds:files};
  ops.push({store:'trash',put:entry});return {ops,entry,rec,obj};}
 async function restoreTrash(ids,quiet){const entries=[].concat(ids).map(i=>S.trash.get(i)).filter(Boolean);if(!entries.length)return 0;
  const coming={companies:new Set(),fields:new Set(),wells:new Set()};
@@ -1198,10 +1237,10 @@ async function delChild(store,id){const T=trashOps(store,id);if(!T)return;
 function makeThumb(blob,max=360){return new Promise((res,rej)=>{const url=URL.createObjectURL(blob);const img=new Image();
  img.onload=()=>{try{const w0=img.naturalWidth||400,h0=img.naturalHeight||400;const s=Math.min(1,max/Math.max(w0,h0));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w0*s));c.height=Math.max(1,Math.round(h0*s));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.78));}catch(e){URL.revokeObjectURL(url);rej(e);}};
  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Unsupported image'));};img.src=url;});}
-async function uploadFiles(wellId,files,category){files=[...files].filter(Boolean);if(!files.length)return;toast(t('Uploading…'));const ops=[];
+async function uploadFiles(wellId,files,category){files=[...files].filter(Boolean);if(!files.length)return;if(!allowed('editor'))return signInDialog({need:'editor',then:()=>uploadFiles(wellId,files,category)});toast(t('Uploading…'));const ops=[];
  for(const f of files){const id=uid();const mime=f.type||'application/octet-stream';let thumb=null;if(mime.startsWith('image/'))thumb=await makeThumb(f).catch(()=>null);
   const name=f.name||('pasted-'+today()+'.png');
-  ops.push({store:'files',put:{id,blob:f,name}});ops.push({store:'attachments',put:{id,wellId,name,mime,size:f.size,category:category||'Other',desc:'',thumb,createdAt:nowISO(),updatedAt:nowISO()}});}
+  ops.push({store:'files',put:{id,blob:f,name}});ops.push({store:'attachments',put:{id,wellId,name,mime,size:f.size,category:category||'Other',desc:'',thumb,createdAt:nowISO(),updatedAt:nowISO(),...BY(1)}});}
  try{await applyOps(ops);toast(files.length+' '+t('file(s) uploaded'));}catch(e){console.error(e);toast(e.message||String(e),'err');}
  rerender();}
 function attCard(a){const img=(a.mime||'').startsWith('image/');const ext=(a.name.split('.').pop()||'').slice(0,5).toUpperCase();
@@ -1297,7 +1336,7 @@ function renderSummary(){const box=$('#wsum');if(!box)return;const X=ix(),u=U(),
   title=t('Well summary')+' — '+w.name;
   rows=[[t('Status'),w.status?badge(w.status):'—','h'],[t('Field'),f?f.name:'—'],[t('Company'),co?co.name:'—'],[t('Trajectory'),w.trajectory||'—'],[t('Spud Date'),...N(w.spudDate||'—')],
    [t('Total Depth (MD)'),...N(isNum(w.md)?fmt(w.md)+' '+u:'—')],['TVD',...N(isNum(w.tvd)?fmt(w.tvd)+' '+u:'—')],[t('Days (Spud → TD)'),...N(days!=null?fmt(days):'—')],
-   [t('Casing strings'),...N(fmt((X.byWell.casing.get(w.id)||[]).length))],['NPT',...N(fmt(X.nptHrs.get(w.id)||0,1)+' h')],[t('Problems'),...N(`${fmt(X.openProbs.get(w.id)||0)} / ${fmt(prob.length)}`)],[t('Images & Files'),...N(fmt((X.byWell.attachments.get(w.id)||[]).length))]];}
+   [t('Casing strings'),...N(fmt((X.byWell.casing.get(w.id)||[]).length))],['NPT',...N(fmt(X.nptHrs.get(w.id)||0,1)+' h')],[t('Problems'),...N(`${fmt(X.openProbs.get(w.id)||0)} / ${fmt(prob.length)}`)],[t('Images & Files'),...N(fmt((X.byWell.attachments.get(w.id)||[]).length))],[t('Last updated'),(w.updatedAt?fmtDT(w.updatedAt):'—')+(w.updatedBy?' · '+w.updatedBy:'')]];}
  else if(c&&c.kind==='field'){const f=S.fields.get(c.id),co=S.companies.get(f.companyId);const ws=X.wellsByField.get(f.id)||[];const dd=ws.map(w=>daysBetween(w.spudDate,w.tdDate||w.completionDate)).filter(v=>v!=null&&v>=0);
   title=t('Field summary')+' — '+f.name;
   rows=[[t('Company'),co?co.name:'—'],[t('Wells'),...N(fmt(ws.length))],[t('Producing'),...N(prodN(ws))],[t('Drilling now'),...N(drillN(ws))],[t('Total NPT'),...N(nptOf(ws))],[t('Open Problems'),...N(openOf(ws))],[t('Avg. days spud → TD'),...N(dd.length?fmt(sum(dd)/dd.length,1):'—')]];}
@@ -1334,7 +1373,7 @@ function viewHome(){
  tiles([[t('Companies'),fmt(S.companies.size)],[t('Fields'),fmt(S.fields.size)],[t('Wells'),fmt(wells.length)],[t('Drilling now'),fmt(wells.filter(w=>stCls(w.status)==='st-drill').length)],[t('Producing'),fmt(wells.filter(w=>stCls(w.status)==='st-prod').length)],[t('Total NPT'),fmt(totN,1)+' h',fmt(totN/24,1)+' '+t('Days')],[t('Open Problems'),fmt(openP)],[t('Attachments'),fmt(S.attachments.size)]])+
  `<div class="cols2"><div class="card"><h3>${ic('chart')} ${esc(t('Wells by Status'))}</h3>${statusChart(wells,{})}</div><div class="card"><h3>${ic('chart')} ${esc(t('Wells Spudded per Year'))}</h3>${vbar(yItems)}</div>
  <div class="card"><h3>${ic('clock')} ${esc(t('NPT Hours by Category'))}</h3>${hbar(cItems,{d:1})}</div><div class="card"><h3>${ic('field')} ${esc(t('Top Fields by Number of Wells'))}</h3>${hbar(fItems)}</div></div>
- <div class="card"><div class="chead">${ic('well')} ${esc(t('Recently Updated Wells'))}</div>${simpleTable(wellCols().filter(c=>['name','company','field','status','spudDate','md','npt','updatedAt'].includes(c.k)),recent,w=>`data-act="go" data-h="#/well/${w.id}"`)}</div>`;}
+ <div class="card"><div class="chead">${ic('well')} ${esc(t('Recently Updated Wells'))}</div>${simpleTable(wellCols().filter(c=>['name','company','field','status','spudDate','md','npt','updatedAt',...(PROT()?['updatedBy']:[])].includes(c.k)),recent,w=>`data-act="go" data-h="#/well/${w.id}"`)}</div>`;}
 
 /* ---------------- views: company / field ---------------- */
 function viewCompany(id){const c=S.companies.get(id);if(!c)return notFound();TREE.open.add(id);saveTree();
@@ -1379,15 +1418,15 @@ function wellCols(){const X=ix(),u=U();const base=[
  {k:'formation',lbl:t('Target Formation'),get:w=>w.formation},{k:'mudType',lbl:t('Mud Type'),get:w=>w.mudType},
  {k:'npt',lbl:t('NPT (hrs)'),num:true,get:w=>X.nptHrs.get(w.id)||0,fmt:v=>fmt(v,1)},{k:'probs',lbl:t('Problems'),num:true,get:w=>(X.byWell.problems.get(w.id)||[]).length,fmt:v=>fmt(v)},
  {k:'open',lbl:t('Open Problems'),num:true,get:w=>X.openProbs.get(w.id)||0,fmt:v=>fmt(v)},{k:'atts',lbl:t('Attachments'),num:true,get:w=>(X.byWell.attachments.get(w.id)||[]).length,fmt:v=>fmt(v)},
- {k:'updatedAt',lbl:t('Last Updated'),get:w=>(w.updatedAt||'').slice(0,10),cls:'nowrap'}];
+ {k:'updatedAt',lbl:t('Last Updated'),get:w=>(w.updatedAt||'').slice(0,10),cls:'nowrap'},{k:'updatedBy',lbl:t('Updated By'),get:w=>w.updatedBy||''}];
  for(const d of defsFor('well'))base.push({k:'cf_'+d.id,lbl:d.label+(d.unit?` (${d.unit})`:''),num:d.type==='number',get:w=>{const v=w.custom?.[d.id];return d.type==='number'?num(v):d.type==='checkbox'?(v?t('Yes'):''):v;},fmt:d.type==='number'?(v=>fmt(v,4)):undefined});
  return base;}
 function visibleCols(){const keys=META.settings.wellCols||DEF_COLS;return wellCols().filter(c=>c.always||keys.includes(c.k));}
 function colChooser(){const all=wellCols();const cur=META.settings.wellCols||DEF_COLS;
  const m=openModal({title:esc(t('Table Columns')),body:`<div class="colgrid">${all.map(c=>`<label class="chk"><input type="checkbox" value="${c.k}" ${c.always?'checked disabled':cur.includes(c.k)?'checked':''}> ${esc(c.lbl)}</label>`).join('')}</div>`,
   foot:`<button class="btn" data-x="def" style="margin-inline-end:auto">${esc(t('Reset to default'))}</button><button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" data-x="ok">${esc(t('Apply'))}</button>`});
- $('[data-x=ok]',m.el).onclick=async()=>{META.settings.wellCols=$$('input:checked:not(:disabled)',m.el).map(i=>i.value);await saveMeta();m.close();rerender();};
- $('[data-x=def]',m.el).onclick=async()=>{META.settings.wellCols=null;await saveMeta();m.close();rerender();};}
+ $('[data-x=ok]',m.el).onclick=async()=>{const v=$$('input:checked:not(:disabled)',m.el).map(i=>i.value);m.close();await setSetting('wellCols',v);};
+ $('[data-x=def]',m.el).onclick=async()=>{m.close();await setSetting('wellCols',null);};}
 
 /* ---------------- views: well ---------------- */
 let ATTF='',LASTW='';
@@ -1426,7 +1465,7 @@ function wellCasing(w,cas){const u=U();const rows=[...cas].sort((a,b)=>(frac(b.o
 function wellAtt(w,att){const cats=LST('attCategory');const used=countBy(att,a=>a.category||'Other');
  const list=att.filter(a=>!ATTF||a.category===ATTF).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
  VIEW.after=()=>{const dz=$('#drop');['dragenter','dragover'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.add('over');}));['dragleave','drop'].forEach(e=>dz.addEventListener(e,()=>dz.classList.remove('over')));
-  dz.addEventListener('drop',ev=>{ev.preventDefault();uploadFiles(w.id,ev.dataTransfer.files,$('#attCat').value);});dz.addEventListener('click',()=>ACT.upload({dataset:{w:w.id}}));
+  dz.addEventListener('drop',ev=>{ev.preventDefault();uploadFiles(w.id,ev.dataTransfer.files,$('#attCat').value);});dz.addEventListener('click',()=>runAct('upload',{dataset:{w:w.id}}));
   VIEW.onPaste=e=>{const fs=[...(e.clipboardData?.files||[])];if(fs.length){e.preventDefault();uploadFiles(w.id,fs,$('#attCat').value);}};};
  return `<div class="card"><div class="chead">${ic('img')} ${esc(t('Images & Files'))}<span class="sp"></span><span style="text-transform:none;letter-spacing:0;font-weight:400">${esc(t('Category'))}</span><select id="attCat" style="text-transform:none;letter-spacing:0;font-weight:400">${optsHTML(cats,ATTF||cats[0])}</select><button class="btn sm pri" data-act="upload" data-w="${w.id}">${ic('up')} ${esc(t('Upload'))}</button></div>
  <div class="drop" id="drop" style="cursor:pointer">${ic('up')} ${esc(t('Drag & drop images or files here, or paste an image with Ctrl+V'))}<br><small>${esc(t('Well schematics, casing / liner diagrams, logs, reports, photos, PDF…'))}</small></div>
@@ -1567,7 +1606,7 @@ function gsRun(){const q=$('#gs').value;const box=$('#gres');if(!q.trim()){hideG
  box.innerHTML=h;box.style.display='block';GSI=-1;}
 
 /* ---------------- views: settings ---------------- */
-const SET_SECS=[['general','gear','General'],['custom','layers','Custom Fields'],['lists','list','Dropdown Lists'],['data','db','Data & Backup'],['demo','warn','Demo & Reset']];
+const SET_SECS=[['general','gear','General'],['users','users','Users & Permissions'],['custom','layers','Custom Fields'],['lists','list','Dropdown Lists'],['data','db','Data & Backup'],['demo','warn','Demo & Reset']];
 function searchTips(){return `• ${esc(t('Ctrl+K — jump to the search box from anywhere.'))}<br>• ${esc(t('Type any part of a well name, code, rig, formation, contractor, note or custom field value.'))}<br>
  • ${esc(t('Combine words to narrow results; put phrases in quotes, e.g. "stuck pipe".'))}<br>
  • ${esc(t('Filter by property:'))} <code>status:producing</code> <code>field:alpha</code> <code>company:"demo oil"</code> <code>rig:101</code> <code>year:2021</code> <code>type:horizontal</code> <code>purpose:injection</code> <code>formation:mishrif</code> <code>op:sidetrack</code> <code>contractor:xyz</code><br>
@@ -1583,6 +1622,7 @@ function viewSettings(params){const sec=SET_SECS.some(x=>x[0]===params.get('sec'
   <p class="hint">${esc(t('The depth unit is used as a label only; values are stored exactly as you enter them.'))}</p></div>
   <div class="card"><h3>${ic('info')} ${esc(t('About Well Data Manager'))}</h3><div class="cbody"><dl class="kv"><dt>${esc(t('Version'))}</dt><dd>${esc(appVersion())}</dd><dt>${esc(t('Storage'))}</dt><dd>${esc(t(DESK?'Desktop edition':'Browser edition'))}</dd>${DESK?`<dt>${esc(t('Data folder'))}</dt><dd><bdi>${esc(DINFO&&DINFO.dataDir||'')}</bdi></dd>`:''}</dl>
   <button class="btn sm" data-act="help">${ic('key')} ${esc(t('Keyboard Shortcuts & Search Tips'))}</button></div></div>`;
+ else if(sec==='users')body=usersSection();
  else if(sec==='custom'){const ent={well:t('Wells'),field:t('Fields'),company:t('Companies')};const typ={text:t('Text'),number:t('Number'),date:t('Date'),select:t('Dropdown list'),textarea:t('Long text'),checkbox:t('Yes / No')};
   body=`<div class="card"><div class="chead">${ic('layers')} ${esc(t('Custom Fields'))} <span class="cnt">${defs.length}</span><span class="sp"></span><button class="btn sm pri" data-act="add-def">${ic('plus')} ${esc(t('Add Custom Field'))}</button></div>
   <p class="hint">${esc(t('Custom fields appear in the forms and detail pages of every well (or field / company). Use them for any extra information you want to track, e.g. API gravity, H2S %, license number…'))}</p>
@@ -1654,12 +1694,12 @@ async function doImportCSV(rows,map){const ops=[];const now=nowISO();
  for(let i=1;i<rows.length;i++){const r=rows[i];const rec={},custom={},extra=[];
   map.forEach((m,j)=>{const v=(r[j]??'').trim();if(!v)return;if(m.kind==='std')rec[m.k]=v;else if(m.kind==='cf')custom[m.id]=v;else if(m.kind==='extra')extra.push({k:m.k,v});});
   if(!rec.name){skip++;continue;}
-  const coName=rec.company||t('Unassigned Company');let co=coBy.get(norm(coName));if(!co){co={id:uid(),name:coName,createdAt:now,updatedAt:now};coBy.set(norm(coName),co);ops.push({store:'companies',put:co});nC++;}
-  const fiName=rec.field||t('Unassigned Field');const fk=co.id+'|'+norm(fiName);let fi=fiBy.get(fk);if(!fi){fi={id:uid(),companyId:co.id,name:fiName,createdAt:now,updatedAt:now};fiBy.set(fk,fi);ops.push({store:'fields',put:fi});nF++;}
+  const coName=rec.company||t('Unassigned Company');let co=coBy.get(norm(coName));if(!co){co={id:uid(),name:coName,createdAt:now,updatedAt:now,...BY(1)};coBy.set(norm(coName),co);ops.push({store:'companies',put:co});nC++;}
+  const fiName=rec.field||t('Unassigned Field');const fk=co.id+'|'+norm(fiName);let fi=fiBy.get(fk);if(!fi){fi={id:uid(),companyId:co.id,name:fiName,createdAt:now,updatedAt:now,...BY(1)};fiBy.set(fk,fi);ops.push({store:'fields',put:fi});nF++;}
   const data={};for(const [k,v] of Object.entries(rec)){if(k==='company'||k==='field')continue;if(NUMK.has(k)){const n=parseFloat(v.replace(/,/g,''));if(!isNaN(n))data[k]=n;}else if(DATEK.has(k))data[k]=normDate(v);else{data[k]=v;if(LISTK[k])(newVals[LISTK[k]]=newVals[LISTK[k]]||new Set()).add(v);}}
   const wk=fi.id+'|'+norm(rec.name);let w=weBy.get(wk);
-  if(w){const ex=(w.extra||[]).map(e=>({...e}));for(const e of extra){const o=ex.find(x=>x.k===e.k);if(o)o.v=e.v;else ex.push(e);}w={...w,...data,custom:{...(w.custom||{}),...custom},extra:ex,updatedAt:now};nU++;}
-  else{w={id:uid(),fieldId:fi.id,...data,custom,extra,createdAt:now,updatedAt:now};nN++;}
+  if(w){const ex=(w.extra||[]).map(e=>({...e}));for(const e of extra){const o=ex.find(x=>x.k===e.k);if(o)o.v=e.v;else ex.push(e);}w={...w,...data,custom:{...(w.custom||{}),...custom},extra:ex,updatedAt:now,...BY()};nU++;}
+  else{w={id:uid(),fieldId:fi.id,...data,custom,extra,createdAt:now,updatedAt:now,...BY(1)};nN++;}
   weBy.set(wk,w);ops.push({store:'wells',put:w});}
  await applyOps(ops);
  let ch=false;for(const [lk,set] of Object.entries(newVals))for(const v of set)if(!LST(lk).includes(v)){META.lists[lk].push(v);ch=true;}if(ch)await saveMeta();
@@ -1782,7 +1822,7 @@ function viewTrash(){VIEW.crumbs=[{l:t('Recycle Bin'),i:'del'}];
  const tcls={company:'company',field:'field'};
  const rows=list.map(e=>`<tr><td style="width:1%"><input type="checkbox" class="trchk" value="${esc(e.id)}" ${TRSEL.has(e.id)?'checked':''}></td>
   <td><span class="lnk">${ic(KIND_IC[e.kind]||'file','tico '+(tcls[e.kind]||'well'))} ${esc(e.name||'—')}</span>${e.path?`<div class="small muted">${esc(e.path)}</div>`:''}</td>
-  <td>${esc(t(KIND_LBL[e.kind]||e.kind))}</td><td class="wrap">${esc(what(e))}</td><td class="nowrap">${esc(fmtDT(e.deletedAt))}</td>
+  <td>${esc(t(KIND_LBL[e.kind]||e.kind))}</td><td class="wrap">${esc(what(e))}</td><td class="nowrap">${esc(fmtDT(e.deletedAt))}${e.by?`<div class="muted small">${esc(e.by)}</div>`:''}</td>
   <td style="width:1%"><span class="rbtns"><button class="btn sm" data-act="trash-restore" data-id="${esc(e.id)}">${ic('restore')} ${esc(t('Restore'))}</button><button class="ibtn del" data-act="trash-purge" data-id="${esc(e.id)}" data-tip="${esc(t('Delete permanently'))}">${ic('del')}</button></span></td></tr>`).join('');
  VIEW.after=()=>{const box=$('#trwrap');if(!box)return;const upd=()=>{const n=TRSEL.size;$('#trsel').textContent=n?`${fmt(n)} ${t('selected')}`:'';$$('[data-act=trash-restore-sel],[data-act=trash-purge-sel]').forEach(b=>b.disabled=!n);const all=$('#trall');if(all){all.checked=n>0&&n===list.length;all.indeterminate=n>0&&n<list.length;}};
   box.addEventListener('change',e=>{const c=e.target;if(c.classList.contains('trchk')){c.checked?TRSEL.add(c.value):TRSEL.delete(c.value);}else if(c.id==='trall'){TRSEL=c.checked?new Set(list.map(x=>x.id)):new Set();$$('.trchk',box).forEach(x=>x.checked=c.checked);}upd();});upd();};
@@ -1802,14 +1842,14 @@ function menuItems(name){const D=!!DESK,cur=curRecord(),isW=!!cur&&cur.kind==='w
   file:[{l:'New Company',i:'co',a:'add-company'},{l:'New Field',i:'field',a:'add-field'},{l:'New Well',i:'well',a:'add-well',k:D?'Ctrl+N':''},'-',
    {l:'Import Wells (CSV)',i:'up',a:'import-csv'},{l:'Export Wells (CSV)',i:'down',a:'export-wells'},'-',
    {l:'Backup…',i:'save',a:'backup'},{l:'Restore…',i:'restore',a:'restore'},D&&{l:'Automatic Backups…',i:'clock',a:'auto-backups'},D&&{l:'Open Data Folder',i:'folder',a:'open-data'},'-',
-   {l:'Well Report / Print',i:'print',a:'print',k:'Ctrl+P'},D&&{l:'Export PDF…',i:'file',a:'pdf',dis:!isW},'-',D&&{l:'Exit',i:'exit',a:'quit',k:'Alt+F4'}],
+   {l:'Well Report / Print',i:'print',a:'print',k:'Ctrl+P'},D&&{l:'Export PDF…',i:'file',a:'pdf',dis:!isW},'-',PROT()&&(meUser()?{l:'Sign Out',i:'exit',a:'sign-out'}:{l:'Sign In…',i:'user',a:'sign-in'}),'-',D&&{l:'Exit',i:'exit',a:'quit',k:'Alt+F4'}],
   edit:[D&&{l:'Undo',i:'rot',a:'ed-undo',k:'Ctrl+Z'},D&&{l:'Redo',a:'ed-redo',k:'Ctrl+Y'},'-',D&&{l:'Cut',a:'ed-cut',k:'Ctrl+X'},D&&{l:'Copy',i:'copy',a:'ed-copy',k:'Ctrl+C'},D&&{l:'Paste',a:'ed-paste',k:'Ctrl+V'},D&&{l:'Select All',a:'ed-selectAll',k:'Ctrl+A'},'-',
    {l:'Edit Current Record',i:'edit',a:'edit-cur',k:'F2',dis:!cur},{l:'Duplicate Well',i:'copy',a:'dup-cur',dis:!isW},{l:'Delete Current Record',i:'del',a:'del-cur',dis:!cur},'-',{l:'Find…',i:'search',a:'find',k:'Ctrl+K'}],
   view:[{l:'Dashboard',i:'home',h:'#/home',k:'Ctrl+1'},{l:'Wells Manager',i:'list',h:'#/wells',k:'Ctrl+2'},{l:'NPT Analysis',i:'clock',h:'#/npt',k:'Ctrl+3'},{l:'Problems & Lessons Learned',i:'warn',h:'#/problems',k:'Ctrl+4'},{l:'Recycle Bin',i:'del',h:'#/trash'},'-',
    {l:'Well Explorer',chk:navOn,a:'nav-toggle',k:'Ctrl+B'},'-',{l:'Dark Theme',chk:!light,a:'theme-dark'},{l:'Light Theme',chk:light,a:'theme-light'},'-',{l:'English',raw:1,chk:LANG==='en',a:'lang-en'},{l:'العربية',raw:1,chk:LANG==='ar',a:'lang-ar'},'-',
    D&&{l:'Zoom In',a:'zoom-in',k:'Ctrl +'},D&&{l:'Zoom Out',a:'zoom-out',k:'Ctrl −'},D&&{l:'Reset Zoom',a:'zoom-0',k:'Ctrl+0'},D&&{l:'Full Screen',a:'fullscreen',k:'F11'},'-',{l:'Table Columns…',i:'cols',a:'cols'}],
   tools:[{l:'Custom Fields…',i:'layers',h:'#/settings?sec=custom'},{l:'Dropdown Lists…',i:'list',h:'#/settings?sec=lists'},'-',{l:'Generate Demo Data…',i:'layers',a:'demo'},{l:'Remove Demo Data',a:'clear-demo'},'-',
-   D&&{l:'Remove Unused Files…',a:'clean-orphans'},D&&{l:'Change Data Folder…',i:'folder',a:'change-folder'},'-',{l:'Settings',i:'gear',h:'#/settings',k:'Ctrl+,'}],
+   D&&{l:'Remove Unused Files…',a:'clean-orphans'},D&&{l:'Change Data Folder…',i:'folder',a:'change-folder'},'-',{l:'Users & Permissions…',i:'users',h:'#/settings?sec=users'},{l:'Settings',i:'gear',h:'#/settings',k:'Ctrl+,'}],
   help:[{l:'Keyboard Shortcuts & Search Tips',i:'key',a:'help',k:'F1'},'-',{l:'About Well Data Manager',i:'info',a:'about'}]};
  return tidy(M[name]||[]);}
 function showDrop(items,pos,opt={}){closeMenu();items=tidy(items);if(!items.length)return;const box=$('#menus');
@@ -1823,7 +1863,7 @@ function showDrop(items,pos,opt={}){closeMenu();items=tidy(items);if(!items.leng
 function closeMenu(){if(!MENU)return;if(MENU.btn)MENU.btn.classList.remove('on');$('#menus').innerHTML='';MENU=null;}
 function menuMove(d){if(!MENU)return;const its=MENU.items;let i=MENU.idx;for(let k=0;k<its.length;k++){i=(i+d+its.length)%its.length;if(its[i]!=='-'&&!its[i].dis)break;}MENU.idx=i;$$('.mi',MENU.el).forEach(m=>m.classList.toggle('act',+m.dataset.i===i));}
 function menuRun(i){const x=MENU&&MENU.items[i];if(!x||x==='-'||x.dis)return;closeMenu();
- try{const r=x.fn?x.fn():x.h?go(x.h):(x.a&&ACT[x.a])?ACT[x.a]({dataset:x.data||{}}):null;if(r&&r.catch)r.catch(e=>{console.error(e);toast(e.message||String(e),'err');});}catch(e){console.error(e);toast(e.message||String(e),'err');}}
+ try{const r=x.fn?x.fn():x.h?go(x.h):(x.a&&ACT[x.a])?runAct(x.a,{dataset:x.data||{}}):null;if(r&&r.catch)r.catch(onErr);}catch(e){onErr(e);}}
 function openMenu(name,kbd){const btn=$(`.mm[data-menu="${name}"]`);if(!btn)return;if(MENU&&MENU.name===name&&!kbd){closeMenu();return;}
  if(getComputedStyle($('#menubar')).display==='none')return showDrop(menuItems(name),{rect:$('.brand').getBoundingClientRect()},{name,kbd});
  showDrop(menuItems(name),{rect:btn.getBoundingClientRect()},{btn,name,kbd});}
@@ -1911,7 +1951,7 @@ const ACT={
  'sb-db':()=>DESK?DESK.openDataFolder():go('#/settings?sec=data'),
  demo:()=>formModal({title:esc(t('Generate Demo Data')),fields:[{k:'n',label:'Number of wells',type:'number',req:true,span:3}],data:{n:300},saveLabel:'Generate',onSave:async v=>{const n=Math.min(20000,Math.max(1,Math.round(v.n)));toast(t('Generating…'));await sleep(40);await genDemo(n);toast(t('Demo data created')+' ('+fmt(n)+')');go('#/home');}}),
  'clear-demo':()=>removeDemo(),
- wipe:async()=>{if(!await confirmBox(esc(t('Delete ALL companies, fields, wells, NPT, problems and images? Settings and lists are kept.')),{typeWord:'DELETE'}))return;
+ wipe:async()=>{if(!await confirmBox(esc(t('Delete ALL companies, fields, wells, NPT, problems and images? Settings, lists and users are kept.')),{typeWord:'DELETE'}))return;
   if(DESK){try{await DESK.backupNow('before-delete-all');}catch(e){toast(t('Could not save')+': '+(e.message||e),'err');return;}}
   await applyOps([...MEM,'trash','files'].map(k=>({store:k,clear:true})));toast(t('All data deleted'));go('#/home');refreshDesk();},
  persist:async()=>{let ok=false;try{ok=await navigator.storage.persist();}catch(e){}toast(ok?t('Persistent storage enabled'):t('The browser did not grant persistent storage'),ok?'':'err');storageInfo();},
@@ -1942,6 +1982,9 @@ const ACT={
  'ed-undo':()=>DESK.edit('undo'),'ed-redo':()=>DESK.edit('redo'),'ed-cut':()=>DESK.edit('cut'),'ed-copy':()=>DESK.edit('copy'),'ed-paste':()=>DESK.edit('paste'),'ed-selectAll':()=>DESK.edit('selectAll'),
  'zoom-in':()=>DESK.zoom(1),'zoom-out':()=>DESK.zoom(-1),'zoom-0':()=>DESK.zoom(0),fullscreen:()=>DESK.fullscreen(),
  tab:el=>{const x=TABS.list.find(y=>y.k===el.dataset.k);if(x)go(x.h);},'tab-close':el=>closeTab(el.dataset.k),
+ 'sign-in':()=>signInDialog({}),'sign-out':()=>signOut(),'my-password':()=>myPasswordDialog(),
+ 'user-menu':el=>showDrop([{l:'Change My Password…',i:'pkey',a:'my-password'},ROLE()==='admin'&&{l:'Users & Permissions…',i:'users',h:'#/settings?sec=users'},'-',{l:'Sign Out',i:'exit',a:'sign-out'}],{rect:el.getBoundingClientRect()}),
+ 'add-user':()=>userForm(null),'edit-user':el=>userForm(el.dataset.id),'del-user':el=>delUser(el.dataset.id),'new-reckey':()=>newRecoveryKey(),'users-off':()=>usersOff(),
  'trash-restore':async el=>{await restoreTrash(el.dataset.id);rerender();},
  'trash-purge':async el=>{const e=S.trash.get(el.dataset.id);if(!e)return;if(!await confirmBox(esc(t('Permanently delete the selected items? This cannot be undone.'))+`<br><b>${esc(e.name)}</b>`,{ok:'Delete permanently'}))return;await purgeTrash([e.id]);toast(t('Deleted'));rerender();},
  'trash-restore-sel':async()=>{await restoreTrash([...TRSEL]);TRSEL.clear();rerender();},
@@ -1951,9 +1994,15 @@ const ACT={
 const CHG={
  psize:el=>{const s=TS(el.dataset.ctx);s.size=+el.value;s.page=0;redraw(el.dataset.ctx);},
  set:el=>setSetting(el.dataset.k,el.value),
+ idle:async el=>{await saveUsers({...META.users,idle:+el.value});toast(t('Saved'));},
  extra:async el=>{const w=S.wells.get(el.dataset.w);if(!w)return;const ex=(w.extra||[]).map(e=>({...e}));const i=+el.dataset.i;if(!ex[i])return;ex[i][el.dataset.p]=el.value;await save('wells',{...w,extra:ex});toast(t('Saved'));}
 };
-async function setSetting(k,v){META.settings[k]=v;await saveMeta();applyChrome();rerender();}
+/* language, theme and table columns are this computer's choice (kept locally); a viewer may change them too */
+async function setSetting(k,v){META.settings[k]=v;const pref=PREF_KEYS.includes(k);
+ if(pref){savePrefs();applyChrome();rerender();}
+ if(!pref||allowed('editor'))await DB.write([{store:'meta',put:{id:'settings',v:META.settings}}]);touched();if(!pref){applyChrome();rerender();}}
+function savePrefs(){try{const s=META.settings;localStorage.setItem('wdm.prefs',JSON.stringify({lang:s.lang,theme:s.theme,wellCols:s.wellCols}));}catch(e){}}
+function loadPrefs(){try{const p=JSON.parse(localStorage.getItem('wdm.prefs')||'null');if(p)for(const k of PREF_KEYS)if(p[k]!==undefined)META.settings[k]=p[k];}catch(e){}}
 function applyChrome(){LANG=META.settings.lang==='ar'?'ar':'en';const de=document.documentElement;const theme=META.settings.theme==='light'?'light':'dark';
  de.lang=LANG;de.dir=LANG==='ar'?'rtl':'ltr';de.dataset.theme=theme;
  $$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$$('[data-tph]').forEach(e=>e.placeholder=t(e.dataset.tph));$$('[data-ttip]').forEach(e=>e.dataset.tip=t(e.dataset.ttip));
@@ -1962,7 +2011,7 @@ function applyChrome(){LANG=META.settings.lang==='ar'?'ar':'en';const de=documen
  $('#mbinfo').textContent=['WDM',t('depth')+' ('+U()+')',t('cost')+' '+CUR(),t(DESK?'Desktop edition':'Browser edition')].join(' · ');
  try{localStorage.setItem('wdm.boot',JSON.stringify({lang:LANG,theme,uiv:2}));}catch(e){}
  if(DESK){try{DESK.setLang(LANG);DESK.setTheme(theme==='light'?{color:'#1f3a61',symbolColor:'#ffffff',bg:'#e6e9ed',theme}:{color:'#14273f',symbolColor:'#ffffff',bg:'#1a1d22',theme});}catch(e){console.error(e);}}
- renderTabs();renderTitle();renderSummary();fitToolbar();updateStatus();}
+ renderUser();renderTabs();renderTitle();renderSummary();fitToolbar();updateStatus();}
 /* the toolbar drops its least important labels (then more) when the window is narrow */
 function fitToolbar(){const tb=$('#toolbar');if(!tb)return;tb.classList.remove('c1','c2','c3','c4');for(const c of ['c1','c2','c3','c4']){if(tb.scrollWidth<=tb.clientWidth+1)break;tb.classList.add(c);}}
 const updateStatus=DEBOUNCE(async()=>{
@@ -1976,7 +2025,7 @@ const updateStatus=DEBOUNCE(async()=>{
  b.className='sbi click '+(warn?'sb-warn':'sb-ok');b.dataset.tip=t('Click to make a backup');
  $('#sb-v').textContent='v'+appVersion();
  const tb=$('#trashBadge');if(tb){const n=S.trash.size;tb.textContent=n>99?'99+':String(n);tb.classList.toggle('show',n>0);}
- renderTitle();renderSummary();},150);
+ renderUser();renderTitle();renderSummary();},150);
 let askedPersist=false;
 let LASTSAVE=null;
 function saveLine(){const s=$('#sb-t');if(s)s.innerHTML=LASTSAVE?`${ic('check')} ${esc(t('Saved'))} <bdi>${p2(LASTSAVE.getHours())}:${p2(LASTSAVE.getMinutes())}:${p2(LASTSAVE.getSeconds())}</bdi>`:`${ic('check')} ${esc(t('Ready'))}`;}
@@ -1988,6 +2037,173 @@ function updWco(){if(!DESK)return;const o=navigator.windowControlsOverlay;let r=
  else if(DESK.platform==='win32')r=138;
  document.documentElement.style.setProperty('--wco',r+'px');document.documentElement.style.setProperty('--wcol',l+'px');}
 function hideSplash(){const s=$('#splash');if(s){s.classList.add('gone');setTimeout(()=>s.remove(),350);}}
+
+/* ---------------- users & permissions ----------------
+   No users: the program works as before and anyone can make changes. Once users exist, only a
+   signed-in Editor or Administrator can change data; everyone else can view, search, print and
+   export. Passwords and the recovery key are kept only as PBKDF2-SHA256 hashes. In the desktop
+   edition the main process checks the password and every write again, so the rules hold even with
+   the developer tools open. Users are never taken from a backup: the current users stay. */
+const PW_IT=600000,PREF_KEYS=['lang','theme','wellCols'];
+let SESSION=null,FAILS=0,LOCK_UNTIL=0,IDLE_AT=Date.now();
+const USERS=()=>(META.users&&Array.isArray(META.users.list))?META.users.list:[];
+const PROT=()=>USERS().length>0;
+const meUser=()=>(SESSION&&USERS().find(u=>u.id===SESSION.id))||null;
+const ROLE=()=>PROT()?(meUser()||{}).role||null:'admin';
+const allowed=need=>!need||(need==='admin'?ROLE()==='admin':!!ROLE());
+const who=()=>{const u=PROT()&&meUser();return u?u.name:'';};
+const BY=c=>{const b=who()||undefined;return c?{createdBy:b,updatedBy:b}:{updatedBy:b};};
+const roleL=r=>r==='admin'?'Administrator':'Editor';
+const unameKey=s=>String(s||'').normalize('NFC').trim().toLowerCase();
+const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
+/* the actions that change data, and who may run them */
+const NEED={};
+('add-company edit-company del-company add-field edit-field del-field add-well edit-well del-well dup-well add-casing edit-casing del-casing add-npt edit-npt del-npt '+
+ 'add-prob edit-prob del-prob upload edit-att del-att add-extra del-extra import-csv add-def edit-def del-def save-list reset-list schem-save edit-cur dup-cur del-cur '+
+ 'trash-restore trash-purge trash-restore-sel trash-purge-sel trash-empty clean-orphans my-password').split(' ').forEach(a=>NEED[a]='editor');
+'restore rs-folder rs-json auto-backups demo clear-demo wipe change-folder add-user edit-user del-user new-reckey users-off'.split(' ').forEach(a=>NEED[a]='admin');
+const CHG_NEED={extra:'editor',idle:'admin'};
+function roErr(why){const e=new Error(t(why==='admin'?'Only an administrator can do this.':'Read-only: sign in to make changes.'));e.ro=true;e.need=why==='admin'?'admin':'editor';return e;}
+function onErr(err){if(err&&err.ro)return signInDialog({need:err.need});console.error(err);toast((err&&err.message)||String(err),'err');}
+/* what a write may touch: nothing when signed out; the users list only for an administrator,
+   or for a user changing their own password */
+function usersChangeOK(next){const r=ROLE();if(r==='admin')return true;const me=meUser();if(!r||!me||!next||!Array.isArray(next.list))return false;
+ const strip=v=>stable({...(v||{}),list:((v&&v.list)||[]).map(u=>u.id===me.id?{...u,salt:0,hash:0,it:0,pwAt:0}:u)});return strip(META.users)===strip(next);}
+function writeBlock(ops){const r=ROLE();if(r==='admin')return null;if(!r)return 'ro';
+ for(const o of ops)if(o&&o.store==='meta'&&(o.clear||(o.put?o.put.id:o.del)==='users')&&!(o.put&&usersChangeOK(o.put.v)))return 'admin';
+ return null;}
+function guard(need,fn,onCancel){if(allowed(need))return fn();signInDialog({need,then:fn,onCancel});}
+function runAct(name,el,e){const fn=ACT[name];if(!fn)return;return guard(NEED[name],()=>fn(el||{dataset:{}},e));}
+
+/* passwords */
+const b64=u=>btoa(String.fromCharCode(...u));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const canHash=()=>!!(window.crypto&&crypto.subtle);
+async function pwHash(pw,salt,it){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pw).normalize('NFC').trim()),'PBKDF2',false,['deriveBits']);
+ return b64(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:it},k,256)));}
+async function pwMake(pw){if(!canHash())throw new Error(t('This browser cannot encrypt passwords here. Use the desktop version, or open the file in Chrome or Edge.'));
+ const salt=crypto.getRandomValues(new Uint8Array(16));return {salt:b64(salt),hash:await pwHash(pw,salt,PW_IT),it:PW_IT,pwAt:nowISO()};}
+async function pwOk(pw,rec){if(!rec||!rec.salt||!rec.hash||!canHash())return false;try{return await pwHash(pw,unb64(rec.salt),rec.it||PW_IT)===rec.hash;}catch(e){return false;}}
+const RK='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const rkNorm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const newRecKey=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>RK[x%32]).join('').match(/.{4}/g).join('-');
+async function recHash(key){const p=await pwMake(rkNorm(key));return {salt:p.salt,hash:p.hash,it:p.it,at:nowISO()};}
+function pwIssues(pw,pw2,optional){if(optional&&!pw&&!pw2)return [];if(String(pw||'').length<6)return [{k:'pw',m:t('At least 6 characters')}];if(pw!==pw2)return [{k:'pw2',m:t('The passwords do not match')}];return [];}
+const tooMany=s=>t('Too many attempts. Try again in {n} seconds.').replace('{n}',s);
+function failed(){if(++FAILS>=5){FAILS=0;LOCK_UNTIL=Date.now()+30000;}}
+
+/* session */
+async function loadSession(){SESSION=null;if(!PROT())return;let id=null;
+ if(DESK){try{const s=await DESK.authSession();id=s&&s.id;}catch(e){console.error(e);}}else{try{id=sessionStorage.getItem('wdm.sess');}catch(e){}}
+ if(id&&USERS().some(u=>u.id===id))SESSION={id};}
+function syncSession(){if(SESSION&&!meUser())setSession(null,true);}
+function setSession(id,quiet){SESSION=id?{id}:null;IDLE_AT=Date.now();if(!DESK){try{id?sessionStorage.setItem('wdm.sess',id):sessionStorage.removeItem('wdm.sess');}catch(e){}}
+ if(!id&&DESK)DESK.authLogout().catch(()=>{});renderUser();if(!quiet)rerender();}
+async function signInAs(user,pw){
+ if(DESK){const r=await DESK.authLogin(user,pw);if(r&&r.ok)setSession(r.id);return r||{ok:false};}
+ if(Date.now()<LOCK_UNTIL)return {ok:false,wait:Math.ceil((LOCK_UNTIL-Date.now())/1000)};
+ const u=USERS().find(x=>unameKey(x.user)===unameKey(user));
+ if(!u||!await pwOk(pw,u)){failed();return {ok:false};}
+ FAILS=0;setSession(u.id);return {ok:true,id:u.id};}
+function signOut(msg){setSession(null);toast(msg||t('Signed out'));}
+function startIdle(){const touch=()=>{IDLE_AT=Date.now();};['pointerdown','pointermove','keydown','wheel'].forEach(ev=>document.addEventListener(ev,touch,{capture:true,passive:true}));
+ setInterval(()=>{if(!SESSION||!PROT())return;const m=+((META.users&&META.users.idle)??30);if(m>0&&Date.now()-IDLE_AT>m*60000)signOut(t('Signed out after {n} minutes without activity').replace('{n}',fmt(m)));},15000);}
+async function saveUsers(v){await DB.write([{store:'meta',put:{id:'users',v}}]);META.users=v;syncSession();touched();renderUser();}
+async function setOwnPassword(pw){const me=meUser();if(!me)throw roErr('ro');const p=await pwMake(pw);await saveUsers({...META.users,list:USERS().map(u=>u.id===me.id?{...u,...p}:u)});}
+
+/* title bar: who is signed in, or "read-only" */
+function renderUser(){const el=$('#tuser');if(!el)return;const p=PROT(),u=meUser();document.documentElement.classList.toggle('ro',p&&!u);el.hidden=!p;
+ if(!p){el.innerHTML='';return;}
+ el.innerHTML=u?`<button class="tusr" data-act="user-menu" data-tip="${esc(t('Signed in as')+' '+u.user)}">${ic('user')}<b>${esc(u.name)}</b><span class="trl">${esc(t(roleL(u.role)))}</span>${ic('expand')}</button>`
+  :`<button class="tusr ro" data-act="sign-in" data-tip="${esc(t('Only authorised users can make changes. Sign in to continue.'))}">${ic('lock')}<span>${esc(t('Read-only'))}</span><b>${esc(t('Sign In'))}</b></button>`;}
+
+/* dialogs */
+function signInDialog({need='editor',then=null,onCancel=null}={}){
+ if(!PROT()){if(then)Promise.resolve().then(then).catch(onErr);return;}
+ const cur=meUser();let ok=false;
+ const text=t(cur&&need==='admin'?'This needs an administrator. Sign in with an administrator account.':'Only authorised users can make changes. Sign in to continue.');
+ const m=openModal({title:esc(t('Sign In')),cls:'narrow',onClose:()=>{if(!ok&&onCancel)onCancel();},
+  body:`<div class="sihead">${ic('lock')}<p>${esc(text)}</p></div><form class="fgrid sif" autocomplete="off" novalidate>
+   <div class="fld s3"><span class="fl">${esc(t('Username'))}</span><span class="fi"><input name="u" autocomplete="username" spellcheck="false"></span></div>
+   <div class="fld s3"><span class="fl">${esc(t('Password'))}</span><span class="fi"><input name="p" type="password" autocomplete="current-password"></span></div><button type="submit" hidden></button></form><div class="sierr" hidden></div>`,
+  foot:`<button class="btn lnkb" data-x="forgot" style="margin-inline-end:auto">${esc(t('Forgot your password?'))}</button><button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" data-x="go">${ic('user')} ${esc(t('Sign In'))}</button>`});
+ const f=$('form',m.el),err=$('.sierr',m.el),go=$('[data-x=go]',m.el);
+ const showErr=s=>{err.textContent=s;err.hidden=!s;};
+ const submit=async()=>{const u=f.elements.u.value.trim(),p=f.elements.p.value;if(!u||!p){showErr(t('Please fill the required fields'));(u?f.elements.p:f.elements.u).focus();return;}
+  go.disabled=true;showErr('');
+  try{const r=await signInAs(u,p);
+   if(!r.ok){showErr(r.wait?tooMany(r.wait):t('Wrong username or password'));f.elements.p.value='';f.elements.p.focus();return;}
+   ok=true;m.close();const me=meUser();toast(t('Signed in as')+' '+(me?me.name:u));
+   if(then){if(allowed(need))Promise.resolve().then(then).catch(onErr);else{toast(t('Your account cannot do this. Ask an administrator.'),'warn');onCancel&&onCancel();}}}
+  catch(e){console.error(e);showErr(e.message||String(e));}finally{go.disabled=false;}};
+ go.onclick=submit;f.onsubmit=e=>{e.preventDefault();submit();};
+ $('[data-x=forgot]',m.el).onclick=()=>{m.close();recoverDialog();};
+ f.elements.u.focus();}
+function recoverDialog(){
+ formModal({title:esc(t('Reset Password with the Recovery Key')),saveLabel:'Reset Password',
+  fields:[{k:'key',label:'Recovery key',req:true,span:3,ph:'XXXX-XXXX-XXXX-XXXX',hint:'Enter the recovery key that was shown when the first administrator was added.'},{k:'user',label:'Username',req:true,span:3},
+   {k:'pw',label:'New password',type:'password',req:true,span:3},{k:'pw2',label:'Confirm password',type:'password',req:true,span:3}],
+  validate:v=>pwIssues(v.pw,v.pw2),
+  onSave:async v=>{let id=null;
+   if(DESK){const r=await DESK.authRecover(rkNorm(v.key),v.user);if(!r||!r.ok){toast(r&&r.wait?tooMany(r.wait):t(r&&r.bad==='user'?'No such user':'Invalid recovery key'),'err');return false;}id=r.id;}
+   else{if(Date.now()<LOCK_UNTIL){toast(tooMany(Math.ceil((LOCK_UNTIL-Date.now())/1000)),'err');return false;}
+    if(!await pwOk(rkNorm(v.key),META.users&&META.users.rec)){failed();toast(t('Invalid recovery key'),'err');return false;}
+    const u=USERS().find(x=>unameKey(x.user)===unameKey(v.user));if(!u){toast(t('No such user'),'err');return false;}FAILS=0;id=u.id;}
+   setSession(id);await setOwnPassword(v.pw);toast(t('Password changed')+' — '+t('Signed in as')+' '+meUser().name);}});}
+function myPasswordDialog(){const me=meUser();if(!me)return signInDialog({});
+ formModal({title:esc(t('Change Password')),fields:[{k:'cur',label:'Current password',type:'password',req:true,span:3},{k:'pw',label:'New password',type:'password',req:true,span:3},{k:'pw2',label:'Confirm password',type:'password',req:true,span:3}],
+  validate:v=>pwIssues(v.pw,v.pw2),
+  onSave:async v=>{if(!await pwOk(v.cur,meUser())){toast(t('Wrong password'),'err');return false;}await setOwnPassword(v.pw);toast(t('Password changed'));}});}
+function userForm(id){const u=id?USERS().find(x=>x.id===id):null;if(id&&!u)return;const first=!PROT();
+ formModal({title:esc(t(u?'Edit User':first?'Add the First User (Administrator)':'Add User')),
+  fields:[{k:'name',label:'Full name',req:true,span:3},{k:'user',label:'Username',req:true,span:3,hint:'Used to sign in. Not case-sensitive.'},
+   {k:'role',label:'Role',type:'select',noEmpty:true,span:3,opts:first?[{v:'admin',l:t('Administrator')}]:[{v:'editor',l:t('Editor')},{v:'admin',l:t('Administrator')}]},
+   {type:'sect',label:u?'Change password (optional)':'Password'},
+   {k:'pw',label:u?'New password':'Password',type:'password',req:!u,span:3,hint:u?'Leave empty to keep the current password':'At least 6 characters'},{k:'pw2',label:'Confirm password',type:'password',req:!u,span:3}],
+  data:u?{name:u.name,user:u.user,role:u.role}:{role:first?'admin':'editor'},
+  validate:v=>{const out=[];if(USERS().some(x=>x.id!==id&&unameKey(x.user)===unameKey(v.user)))out.push({k:'user',m:t('This username is already used')});
+   if(u&&u.role==='admin'&&v.role!=='admin'&&!USERS().some(x=>x.id!==u.id&&x.role==='admin'))out.push({k:'role',m:t('There must be at least one administrator.')});
+   return out.concat(pwIssues(v.pw,v.pw2,!!u));},
+  onSave:async v=>{const rec={...(u||{id:uid(),createdAt:nowISO()}),name:v.name,user:v.user,role:first?'admin':v.role};
+   if(v.pw)Object.assign(rec,await pwMake(v.pw));
+   const nv={idle:30,...(META.users||{}),list:u?USERS().map(x=>x.id===u.id?rec:x):[...USERS(),rec]};
+   let key=null;if(first||!nv.rec){key=newRecKey();nv.rec=await recHash(key);}
+   await saveUsers(nv);
+   if(first){if(DESK){const r=await DESK.authLogin(v.user,v.pw);if(r&&r.ok)setSession(r.id);}else setSession(rec.id);}else rerender();
+   toast(t(first?'Protection is on. People who are not signed in can only view.':'User saved'));
+   if(key)showRecKey(key);}});}
+async function delUser(id){const u=USERS().find(x=>x.id===id);if(!u)return;const me=meUser();
+ if(me&&me.id===id){toast(t('You cannot delete the account you are signed in with.'),'warn');return;}
+ if(u.role==='admin'&&!USERS().some(x=>x.id!==id&&x.role==='admin')){toast(t('There must be at least one administrator.'),'warn');return;}
+ if(!await confirmBox(esc(t('Delete this user?'))+` <b>${esc(u.name)}</b> (<bdi>${esc(u.user)}</bdi>)`))return;
+ await saveUsers({...META.users,list:USERS().filter(x=>x.id!==id)});toast(t('User deleted'));rerender();}
+async function usersOff(){if(!await confirmBox(esc(t('Remove all users and turn protection off? Everyone will be able to make changes again.')),{ok:'Turn Off Protection',typeWord:'OFF'}))return;
+ await saveUsers({list:[]});setSession(null);toast(t('Protection is off'));}
+async function newRecoveryKey(){if(!await confirmBox(esc(t('A new recovery key replaces the old one. Continue?')),{ok:'Create',danger:false}))return;
+ const key=newRecKey();await saveUsers({...META.users,rec:await recHash(key)});rerender();showRecKey(key);}
+function showRecKey(key){const m=openModal({title:esc(t('Recovery Key')),cls:'narrow',
+  body:`<p style="margin-top:0">${esc(t('Write this key down and keep it in a safe place. It lets you set a new password if the administrator passwords are forgotten. It is shown only once.'))}</p><div class="reckey">${esc(key)}</div>`,
+  foot:`<button class="btn" data-x="copy">${ic('copy')} ${esc(t('Copy'))}</button><button class="btn pri" data-close>${esc(t('I have saved the key'))}</button>`});
+ $('[data-x=copy]',m.el).onclick=async()=>{try{await navigator.clipboard.writeText(key);}catch(e){const r=document.createRange();r.selectNodeContents($('.reckey',m.el));const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');}toast(t('Copied'));};}
+
+/* Settings → Users & Permissions */
+function usersSection(){const L=USERS(),me=meUser(),adm=ROLE()==='admin';
+ const roles=`<div class="card"><h3>${ic('info')} ${esc(t('Roles'))}</h3><div class="cbody"><dl class="kv roles"><dt>${esc(t('Administrator'))}</dt><dd>${esc(t('Edits all data, manages users, restores backups and can delete all data.'))}</dd>
+  <dt>${esc(t('Editor'))}</dt><dd>${esc(t('Adds, edits and deletes companies, fields, wells, casing, NPT, problems, images, lists and custom fields.'))}</dd><dt>${esc(t('Not signed in'))}</dt><dd>${esc(t('Can view, search, print and export only.'))}</dd></dl>
+  <p class="hint" style="margin-inline:0">${esc(t('Passwords are kept only in a form that cannot be read back. Users and passwords are not taken from backups: the current users stay.'))} ${esc(t(DESK?'This protects changes made in the program. It does not lock the data files themselves: someone with access to the data folder could still change or delete them outside the program.':'In the browser version someone with technical knowledge can get around this protection. Use the desktop version for stronger protection.'))}</p></div></div>`;
+ if(!L.length)return `<div class="card"><h3>${ic('users')} ${esc(t('Users & Permissions'))}</h3><div class="cbody"><p class="stline off">${ic('lock')} ${esc(t('Protection is off: everyone who opens the program can make changes.'))}</p>
+  <p>${esc(t('Add users to choose who can make changes. Everyone else will only be able to view, search, print and export.'))}</p><button class="btn pri" data-act="add-user">${ic('plus')} ${esc(t('Add the First User (Administrator)'))}</button></div></div>`+roles;
+ const status=`<p class="stline on">${ic('lock')} ${esc(t('Protection is on: only signed-in users can make changes.'))}</p><p>${me?`${esc(t('Signed in as'))} <b>${esc(me.name)}</b> (${esc(t(roleL(me.role)))})`:esc(t('You are not signed in: read-only.'))}</p>`;
+ const mine=`<div class="row">${me?`<button class="btn" data-act="my-password">${ic('pkey')} ${esc(t('Change My Password…'))}</button><button class="btn" data-act="sign-out">${ic('exit')} ${esc(t('Sign Out'))}</button>`:`<button class="btn pri" data-act="sign-in">${ic('user')} ${esc(t('Sign In'))}</button>`}</div>`;
+ if(!adm)return `<div class="card"><h3>${ic('users')} ${esc(t('Users & Permissions'))}</h3><div class="cbody">${status}${mine}</div></div>`+roles;
+ const v=META.users||{},idle=+(v.idle??30);
+ const rows=[...L].sort((a,b)=>(a.role===b.role?0:a.role==='admin'?-1:1)||String(a.name).localeCompare(String(b.name)));
+ const tbl=simpleTable([{lbl:t('Name'),get:x=>x.name,html:x=>`${esc(x.name)}${me&&x.id===me.id?`<span class="you">${esc(t('you'))}</span>`:''}`},{lbl:t('Username'),get:x=>x.user,html:x=>`<bdi class="mono">${esc(x.user)}</bdi>`},
+  {lbl:t('Role'),get:x=>t(roleL(x.role)),html:x=>`<span class="rtag ${x.role==='admin'?'admin':''}">${esc(t(roleL(x.role)))}</span>`},{lbl:t('Added'),get:x=>(x.createdAt||'').slice(0,10),cls:'nowrap'},{lbl:'',get:()=>'',html:x=>rowBtns('user',x.id)}],rows,x=>`data-act="edit-user" data-id="${x.id}"`);
+ return `<div class="card"><div class="chead">${ic('users')} ${esc(t('Users & Permissions'))} <span class="cnt">${L.length}</span><span class="sp"></span><button class="btn sm pri" data-act="add-user">${ic('plus')} ${esc(t('Add User'))}</button></div><div class="cbody">${status}${mine}</div>${tbl}</div>
+  <div class="cols2"><div class="card"><h3>${ic('clock')} ${esc(t('Automatic sign-out'))}</h3><div class="cbody"><label class="sgl">${esc(t('Sign out automatically after'))} <select data-chg="idle">${[[10,'10 minutes'],[30,'30 minutes'],[60,'1 hour'],[120,'2 hours'],[0,'Never']].map(([n,l])=>`<option value="${n}" ${idle===n?'selected':''}>${esc(t(l))}</option>`).join('')}</select> ${esc(t('without activity'))}</label></div></div>
+  <div class="card"><h3>${ic('pkey')} ${esc(t('Recovery Key'))}</h3><div class="cbody"><p class="small" style="margin-top:0">${esc(t('The recovery key sets a new password if the administrator passwords are forgotten.'))}${v.rec&&v.rec.at?` ${esc(t('Created'))}: <bdi>${esc(fmtDT(v.rec.at))}</bdi>`:''}</p><button class="btn" data-act="new-reckey">${ic('pkey')} ${esc(t('Create a New Recovery Key…'))}</button></div></div></div>
+  <div class="card"><h3>${ic('warn')} ${esc(t('Turn Off Protection'))}</h3><div class="cbody"><p class="small" style="margin-top:0">${esc(t('Removes all users. Everyone will be able to make changes again.'))}</p><button class="btn danger" data-act="users-off">${esc(t('Turn Off Protection…'))}</button></div></div>`+roles;}
 
 /* ---------------- events ---------------- */
 function bindEvents(){
@@ -2001,8 +2217,10 @@ function bindEvents(){
   const el=e.target.closest('[data-act]');if(!el)return;const fn=ACT[el.dataset.act];if(!fn||el.disabled)return;
   if(el.dataset.act==='go'&&e.target.closest('a[href]')&&(e.ctrlKey||e.metaKey||e.shiftKey))return;
   e.preventDefault();e.stopPropagation();
-  try{const r=fn(el,e);if(r&&r.catch)r.catch(err=>{console.error(err);toast(err.message||String(err),'err');});}catch(err){console.error(err);toast(err.message||String(err),'err');}});
- document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg]){const r=CHG[el.dataset.chg](el,e);if(r&&r.catch)r.catch(err=>{console.error(err);toast(err.message||String(err),'err');});}});
+  try{const r=runAct(el.dataset.act,el,e);if(r&&r.catch)r.catch(onErr);}catch(err){onErr(err);}});
+ document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(!el||!CHG[el.dataset.chg])return;const c=el.dataset.chg;
+  const need=c==='set'?(PREF_KEYS.includes(el.dataset.k)?null:'editor'):CHG_NEED[c];const run=()=>{const r=CHG[c](el,e);if(r&&r.catch)r.catch(onErr);};
+  try{guard(need,run,rerender);}catch(err){onErr(err);}});
  document.addEventListener('contextmenu',e=>{
   if(e.target.closest('#menus')){e.preventDefault();return;}
   const tn=e.target.closest('#tree .tn');if(tn){e.preventDefault();treeMenu(tn,e);return;}
@@ -2024,7 +2242,7 @@ function bindEvents(){
    if(k==='ArrowLeft'){e.preventDefault();history.back();return;}if(k==='ArrowRight'){e.preventDefault();history.forward();return;}}
   if(ctrl&&!e.altKey){const kk=k.toLowerCase();
    if(kk==='k'){e.preventDefault();ACT.find();return;}
-   if(kk==='n'&&!e.shiftKey){e.preventDefault();ACT['add-well']({dataset:{}});return;}
+   if(kk==='n'&&!e.shiftKey){e.preventDefault();runAct('add-well',{dataset:{}});return;}
    if(kk==='p'){e.preventDefault();ACT.print();return;}
    if(kk==='b'){e.preventDefault();ACT['nav-toggle']();return;}
    if(kk==='s'){e.preventDefault();toast(t('All changes are saved automatically'));return;}
@@ -2034,7 +2252,7 @@ function bindEvents(){
     if(k==='Tab'){e.preventDefault();cycleTab(e.shiftKey?-1:1);return;}
     if(k==='='||k==='+'){e.preventDefault();DESK.zoom(1);return;}if(k==='-'||k==='_'){e.preventDefault();DESK.zoom(-1);return;}if(k==='0'){e.preventDefault();DESK.zoom(0);return;}}}
   if(k==='F1'){e.preventDefault();helpDialog();return;}
-  if(k==='F2'){e.preventDefault();ACT['edit-cur']();return;}
+  if(k==='F2'){e.preventDefault();runAct('edit-cur',{dataset:{}});return;}
   if(DESK&&k==='F11'){e.preventDefault();DESK.fullscreen();return;}
   if(DESK&&k==='F5'){e.preventDefault();rerender();return;}});
  document.addEventListener('paste',e=>{if(VIEW.onPaste&&!ESC.length)VIEW.onPaste(e);});
@@ -2061,12 +2279,15 @@ function bindEvents(){
  try{const nw=localStorage.getItem('wdm.navw');if(nw)document.documentElement.style.setProperty('--navw',nw.trim());if(localStorage.getItem('wdm.nav')==='0')$('.main').classList.add('navhidden');}catch(e){}
  if(innerWidth<760)$('.main').classList.add('navhidden');
 }
-window.addEventListener('unhandledrejection',e=>{console.error(e.reason);try{toast((e.reason&&e.reason.message)||String(e.reason),'err');}catch(x){}});
+window.addEventListener('unhandledrejection',e=>{if(e.reason&&e.reason.ro){e.preventDefault();try{signInDialog({need:e.reason.need});}catch(x){}return;}console.error(e.reason);try{toast((e.reason&&e.reason.message)||String(e.reason),'err');}catch(x){}});
 async function init(){
  try{await loadAll();if(DESK)DINFO=await DESK.info();
-  if((META.settings.uiv||0)<2){META.settings.uiv=2;META.settings.theme='light';try{await DB.write([{store:'meta',put:{id:'settings',v:META.settings}}]);}catch(e){console.error(e);}}}
+  await loadSession();
+  /* v2.0 databases switch once to the classic light theme (unless this computer already chose one); saved only by someone who may change settings */
+  if((META.settings.uiv||0)<2){META.settings.uiv=2;let hp=false;try{hp=!!localStorage.getItem('wdm.prefs');}catch(e){}if(!hp)META.settings.theme='light';
+   if(allowed('editor'))try{await DB.write([{store:'meta',put:{id:'settings',v:META.settings}}]);}catch(e){console.error(e);}}}
  catch(e){console.error(e);hideSplash();$('#view').innerHTML=`<div class="empty"><b>${esc(t('Unable to open the local database'))}</b><br>${esc(e&&e.message||e)}${DESK?'':'<br><br>Use Chrome, Edge or Firefox (not a private window).'}</div>`;bindEvents();return;}
- applyChrome();bindEvents();render();updWco();hideSplash();
+ applyChrome();bindEvents();startIdle();render();updWco();hideSplash();
  saveLine();
  try{const m=sessionStorage.getItem('wdm.toast');if(m){sessionStorage.removeItem('wdm.toast');toast(m);}}catch(e){}
  if(DINFO&&DINFO.recovered)recoveredNotice(DINFO.recovered);

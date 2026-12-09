@@ -15,6 +15,11 @@ contextBridge.exposeInMainWorld('wdmDesktop', {
   fileClear: () => inv('file:clear'),
   fileOpen: id => inv('file:open', id),
   fileReveal: id => inv('file:reveal', id),
+  // users (the password is checked in the main process)
+  authLogin: (user, pw) => inv('auth:login', user, pw),
+  authRecover: (key, user) => inv('auth:recover', key, user),
+  authLogout: () => inv('auth:logout'),
+  authSession: () => inv('auth:session'),
   // data folder & backups
   openDataFolder: () => inv('data:open-folder'),
   openBackupsFolder: () => inv('data:open-backups'),

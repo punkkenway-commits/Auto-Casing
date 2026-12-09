@@ -7,6 +7,7 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu, session, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const { FileStore, exists } = require('./store');
 
 const APP_NAME = 'Well Data Manager';
@@ -63,6 +64,47 @@ const dataDir = () => process.env.WDM_DATA_DIR || cfg.dataDir || defaultDataDir(
 let win = null;
 let store = null;
 let backupTimer = null;
+
+/* ---------------- users: who may change the data ----------------
+   The page shows the sign-in dialog, but the password is checked here, and so is every write.
+   With users set up, a signed-out window can only read, an Editor can change the data, and only an
+   Administrator can change the users list (anyone signed in may change their own password).
+   Passwords and the recovery key are stored as PBKDF2-SHA256 hashes in the database's meta store. */
+const PW_IT = 600000;
+let sess = null;                 // { id } of the signed-in user
+let fails = 0, lockUntil = 0;
+function usersV() { const r = store && store.maps.meta.get('users'); return r && r.v && Array.isArray(r.v.list) ? r.v : { list: [] }; }
+const prot = () => usersV().list.length > 0;
+const sessUser = () => (sess && usersV().list.find(u => u.id === sess.id)) || null;
+function role() { if (!prot()) return 'admin'; const u = sessUser(); return u ? u.role : null; }
+function need(r) { const have = role(); if (r === 'admin' ? have === 'admin' : !!have) return; throw new Error(have ? 'WDM_ADMIN' : 'WDM_RO'); }
+const stable = o => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((a, x) => ((a[x] = v[x]), a), {}) : v));
+function ownPasswordOnly(next) {
+  const me = sessUser();
+  if (!me || !next || !Array.isArray(next.list)) return false;
+  const strip = v => stable({ ...(v || {}), list: ((v && v.list) || []).map(u => (u.id === me.id ? { ...u, salt: 0, hash: 0, it: 0, pwAt: 0 } : u)) });
+  return strip(usersV()) === strip(next);
+}
+function checkCommit(ops) {
+  const r = role();
+  if (r === 'admin') return;
+  if (!r) throw new Error('WDM_RO');
+  for (const o of Array.isArray(ops) ? ops : []) {
+    if (o && o.store === 'meta' && (o.clear || (o.put ? o.put.id : o.del) === 'users') && !(o.put && ownPasswordOnly(o.put.v))) throw new Error('WDM_ADMIN');
+  }
+}
+const pbkdf2 = (pw, salt, it) => new Promise((res, rej) => crypto.pbkdf2(pw, salt, it, 32, 'sha256', (e, k) => (e ? rej(e) : res(k))));
+const DUMMY = { salt: Buffer.alloc(16).toString('base64'), hash: '', it: PW_IT };
+async function pwOk(pw, rec) {
+  rec = rec && rec.salt ? rec : DUMMY;   // the same work for a user name that does not exist
+  const got = await pbkdf2(Buffer.from(String(pw || '').normalize('NFC').trim(), 'utf8'), Buffer.from(rec.salt, 'base64'), rec.it || PW_IT);
+  const want = Buffer.from(rec.hash || '', 'base64');
+  return want.length === got.length && crypto.timingSafeEqual(got, want);
+}
+const unameKey = s => String(s || '').normalize('NFC').trim().toLowerCase();
+const findUser = name => usersV().list.find(u => unameKey(u.user) === unameKey(name)) || null;
+const tooSoon = () => (Date.now() < lockUntil ? { ok: false, wait: Math.ceil((lockUntil - Date.now()) / 1000) } : null);
+function failed() { if (++fails >= 5) { fails = 0; lockUntil = Date.now() + 30000; } }
 
 /* ---------------- single instance ---------------- */
 if (!app.requestSingleInstanceLock()) {
@@ -123,10 +165,13 @@ function createWindow() {
     if (/^https?:/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  win.webContents.on('devtools-opened', () => { if (role() !== 'admin') win.webContents.closeDevTools(); });
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type !== 'keyDown') return;
     if (input.key === 'F12' || (input.control && input.shift && input.key.toLowerCase() === 'i')) {
-      win.webContents.toggleDevTools(); e.preventDefault();
+      e.preventDefault();
+      // with users set up, only a signed-in administrator may open the developer tools
+      if (role() === 'admin') win.webContents.toggleDevTools();
     }
   });
   win.webContents.on('did-finish-load', () => { if (cfg.zoom) win.webContents.setZoomLevel(cfg.zoom); });
@@ -215,13 +260,35 @@ H('app:info', () => {
   };
 });
 H('db:open', () => needStore().dump());
-H('db:commit', ops => needStore().commit(ops));
-H('file:write', (id, name, bytes) => needStore().writeFile(id, name, bytes));
+H('db:commit', ops => { const s = needStore(); checkCommit(ops); return s.commit(ops); });
+H('file:write', (id, name, bytes) => { const s = needStore(); need('editor'); return s.writeFile(id, name, bytes); });
 H('file:read', id => needStore().readFile(id));
-H('file:delete', ids => needStore().deleteFiles(ids));
-H('file:clear', () => needStore().clearFiles());
+H('file:delete', ids => { const s = needStore(); need('editor'); return s.deleteFiles(ids); });
+H('file:clear', () => { const s = needStore(); need('editor'); return s.clearFiles(); });
 H('file:open', async id => { const p = needStore().filePath(id); if (!p) return 'File not found'; return shell.openPath(p); });
 H('file:reveal', id => { const p = needStore().filePath(id); if (p) shell.showItemInFolder(p); return !!p; });
+
+/* ---------------- IPC: users ---------------- */
+H('auth:login', async (user, pw) => {
+  needStore();
+  const wait = tooSoon(); if (wait) return wait;
+  const u = findUser(user);
+  const ok = await pwOk(pw, u);
+  if (!u || !ok) { failed(); return { ok: false }; }
+  fails = 0; sess = { id: u.id };
+  return { ok: true, id: u.id };
+});
+H('auth:recover', async (key, user) => {
+  needStore();
+  const wait = tooSoon(); if (wait) return wait;
+  if (!(await pwOk(String(key || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), usersV().rec))) { failed(); return { ok: false, bad: 'key' }; }
+  const u = findUser(user);
+  if (!u) return { ok: false, bad: 'user' };
+  fails = 0; sess = { id: u.id };
+  return { ok: true, id: u.id };
+});
+H('auth:logout', () => { sess = null; if (win && prot()) { try { win.webContents.closeDevTools(); } catch (e) { /* ignore */ } } return true; });
+H('auth:session', () => (sessUser() ? { id: sess.id } : null));
 
 /* ---------------- IPC: data folder & backups ---------------- */
 H('data:open-folder', () => shell.openPath(needStore().dir));
@@ -229,10 +296,10 @@ H('data:open-backups', () => shell.openPath(needStore().bkDir));
 H('data:stats', () => needStore().stats());
 H('data:backup-now', tag => needStore().backupNow(tag || ''));
 H('data:list-backups', () => needStore().listBackups());
-H('data:restore-auto', name => needStore().restoreBackup(name));
+H('data:restore-auto', name => { const s = needStore(); need('admin'); return s.restoreBackup(name); });
 H('data:orphans', () => needStore().orphans());
-H('data:clean-orphans', () => needStore().cleanOrphans());
-H('data:import-files', dir => needStore().importFilesFrom(dir));
+H('data:clean-orphans', () => { const s = needStore(); need('editor'); return s.cleanOrphans(); });
+H('data:import-files', dir => { const s = needStore(); need('admin'); return s.importFilesFrom(dir); });
 H('data:backup-folder', async () => {
   const r = await dialog.showOpenDialog(win, { title: T().chooseBackup, defaultPath: lastDir(), properties: ['openDirectory', 'createDirectory'] });
   if (r.canceled || !r.filePaths[0]) return null;
@@ -251,6 +318,7 @@ H('data:read-backup-folder', async () => {
 });
 H('data:change-folder', async () => {
   const s = needStore();
+  need('admin');
   const r = await dialog.showOpenDialog(win, { title: T().chooseData, defaultPath: s.dir, properties: ['openDirectory', 'createDirectory'] });
   if (r.canceled || !r.filePaths[0]) return { changed: false };
   let target = r.filePaths[0];
@@ -275,7 +343,7 @@ H('data:change-folder', async () => {
       fs.cpSync(s.bkDir, path.join(target, 'backups'), { recursive: true });
     }
   }
-  s.close(); store = null;
+  s.close(); store = null; sess = null;
   cfg.dataDir = target; saveCfg();
   return { changed: true, dir: target };
 });

@@ -5,7 +5,7 @@ The desktop edition of `Well_Data_Manager.html`: the same program, installed on 
 ## بالعربي
 
 ### التنصيب
-1. شغّل `WellDataManager-Setup-2.1.0.exe`.
+1. شغّل `WellDataManager-Setup-2.2.0.exe`.
 2. إذا ظهرت رسالة Windows SmartScreen («Windows protected your PC») اضغط **More info** ثم **Run anyway** — تظهر لأن البرنامج غير موقّع رقمياً بشهادة تجارية.
 3. اختر «لي فقط» (لا يحتاج صلاحيات مدير) أو «لكل المستخدمين»، ثم المجلد، ثم Install.
 4. يُنشأ اختصار على سطح المكتب وفي قائمة Start.
@@ -18,6 +18,29 @@ The desktop edition of `Well_Data_Manager.html`: the same program, installed on 
 - **شريط أدوات** بأزرار ونصوص: جديد، استيراد، تصدير، نسخة احتياطية، بئر جديدة، والصفحات الرئيسية، والتقرير. عندما تضيق النافذة تختفي النصوص وتبقى الأيقونات.
 - الجداول بخط أرقام ثابت العرض والوحدة تحت اسم العمود.
 - السمة الفاتحة هي الافتراضية، والداكنة متاحة من زر السمة أو من الإعدادات.
+
+### المستخدمون والصلاحيات (الإصدار 2.2)
+بدون مستخدمين يعمل البرنامج مثل قبل: أي شخص يفتحه يستطيع التعديل. لتحديد من يعدّل:
+
+1. الإعدادات ← **المستخدمون والصلاحيات** ← «إضافة أول مستخدم (مدير)».
+2. يظهر **مفتاح الاسترجاع** مرة واحدة فقط. اكتبه واحفظه بمكان آمن: يسمح بتعيين كلمة مرور جديدة إذا نُسيت كلمات مرور المدراء.
+3. أضف بقية المستخدمين من نفس الصفحة («إضافة مستخدم»).
+
+| الصلاحية | ماذا يستطيع |
+|---|---|
+| **مدير** | كل التعديلات، وإدارة المستخدمين، واسترجاع النسخ الاحتياطية، وحذف كل البيانات |
+| **محرر** | إضافة وتعديل وحذف الشركات والحقول والآبار والبطانات وNPT والمشاكل والصور والقوائم والحقول المخصصة |
+| **غير مسجّل الدخول** | العرض والبحث والطباعة والتصدير فقط |
+
+- **تسجيل الدخول:** زر «قراءة فقط · تسجيل الدخول» أعلى النافذة، أو ملف ← تسجيل الدخول. وإذا ضغط شخص غير مسجّل على زر تعديل يُطلب منه تسجيل الدخول ثم يكمل العملية.
+- **تسجيل الخروج التلقائي** بعد 30 دقيقة بدون نشاط (يمكن تغييرها: 10 دقائق إلى ساعتين، أو أبداً). وعند إغلاق البرنامج يُسجَّل الخروج.
+- **5 محاولات خاطئة** لكلمة المرور ← انتظار 30 ثانية.
+- **نسيت كلمة المرور؟** من نافذة تسجيل الدخول، بمفتاح الاسترجاع.
+- كل سجل يحفظ اسم آخر من عدّله: يظهر في «آخر تعديل» بملخص البئر، وفي عمود «عُدّل بواسطة» بجدول «آخر الآبار المحدثة» في لوحة المعلومات. ويمكن إضافة العمود لجدول الآبار من عرض ← أعمدة الجدول.
+- كلمات المرور لا تُحفظ كما هي، بل بصيغة لا يمكن قراءتها أو استرجاعها (PBKDF2-SHA256)، ولا تدخل في النسخ الاحتياطية: الاسترجاع يُبقي المستخدمين الحاليين.
+- اللغة والسمة إعدادات خاصة بكل حاسبة، ولا تحتاج تسجيل دخول.
+- **حدود الحماية:** الحماية تمنع التعديل من داخل البرنامج (ويتحقق منها البرنامج نفسه، لا الواجهة فقط). لكنها لا تقفل ملفات البيانات: من يصل إلى مجلد البيانات يستطيع تعديل الملفات أو حذفها من خارج البرنامج. وفي نسخة المتصفح (HTML) يستطيع شخص عنده خبرة تقنية تجاوز الحماية.
+- لإلغاء الحماية: الإعدادات ← المستخدمون والصلاحيات ← إيقاف الحماية (للمدير فقط).
 
 ### أين تُحفظ البيانات؟
 في المجلد: `المستندات\Well Data Manager` (يمكن تغييره من الإعدادات ← البيانات والنسخ الاحتياطي).
@@ -54,11 +77,11 @@ npm run dist       # build dist/WellDataManager-Setup-<version>.exe
 - The user interface is the single file `../Well_Data_Manager.html`. `scripts/sync.js` copies it to `renderer/index.html` before `start` and `dist`, so edit the HTML file, not the copy.
 - `npm run icons` redraws `build/icon.ico`, `assets/icon.png` and the installer images from code (`scripts/make-icons.js`).
 - `WDM_DATA_DIR=<folder>` opens a different data folder (useful for testing).
-- F12 opens the developer tools.
+- F12 opens the developer tools. Once users are set up, only a signed-in administrator can open them.
 
 | File | Role |
 |---|---|
-| `main.js` | Window, dialogs, PDF export, IPC handlers |
+| `main.js` | Window, dialogs, PDF export, IPC handlers, sign-in and the permission check on every write |
 | `preload.js` | The `window.wdmDesktop` bridge the page uses (context-isolated, sandboxed) |
 | `store.js` | File database: snapshot + fsync'd journal, attachments, daily backups, recovery, folder lock |
 | `scripts/` | `sync.js` (copy the HTML), `make-icons.js` (icons and installer images) |
