@@ -2052,7 +2052,18 @@ table.xt-tbl tfoot td{border-top:2px solid var(--ws-border);}
 </div>
 
 <!-- hidden inputs & legacy status elements kept for compatibility -->
-<input type="file" id="fi" accept=".las,.LAS,.dlis,.DLIS,.txt,.TXT,.csv,.CSV,.tsv,.dat,.asc,.xml,.witsml,.xlsx,.xlsm,.lis,.LIS" onchange="handleFile(event)" style="display:none">
+<input type="file" id="fi" accept=".las,.LAS,.dlis,.DLIS,.txt,.TXT,.csv,.CSV,.tsv,.dat,.asc,.xml,.witsml,.xlsx,.xlsm,.lis,.LIS,.zip,.ZIP" onchange="handleFile(event)" style="display:none">
+<script>
+// iOS and Android know no file type for .las / .dlis, so an accept list greys those
+// files out in the picker. On touch devices every file stays selectable; the app
+// checks the format itself after the pick.
+(function(){
+  var touch=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!touch) return;
+  function open(){ var l=document.querySelectorAll('input[type=file][accept]'); for(var i=0;i<l.length;i++) l[i].removeAttribute('accept'); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',open); else open();
+})();
+</script>
 <input type="file" id="fiCompare" accept=".las,.LAS" onchange="handleCompareFile(event)" style="display:none">
 <div class="status-bar" id="statusBar"><div class="spinner"></div><span id="statusText"></span></div>
 <div class="prog-wrap" id="progWrap"><div class="prog-bg"><div class="prog-fill" id="progFill"></div></div><span id="progPct"></span></div>
@@ -2284,7 +2295,7 @@ function toggleTheme(){
 
 let allData=[],wellMeta={},curveMeta=[],vdlCurveNames=[],hasVDL=false,fileName='',tocResult=null;
 let detectedVendor='Unknown',curveMapping=null,isWFT_BI=false,bakerNormalized=false;
-let lastParsed=null, depthUnitFile='m', paramMeta={}, parseNotes=[], LAST_LAS_TEXT=null;
+let lastParsed=null, depthUnitFile='m', paramMeta={}, parseNotes=[], LAST_LAS_TEXT=null, LOAD_PENDING=false;
 // ── Depth display unit (data are always held in metres internally) ──
 let DISPLAY_DU='m';
 function toDU(m){ return DISPLAY_DU==='ft' ? m/0.3048 : m; }
@@ -2304,7 +2315,15 @@ const LARGE_FILE_BYTES   = 60 * 1024 * 1024;   // >60 MB → stream + auto-downs
 const MAX_PARSE_ROWS     = 25000;              // target max depth rows after downsampling
 
 function finishProcessing(res){
-  if(!res.rawData.length){showStatus('No CBL data found in this file.',true);return;}
+  if(!res.rawData.length){
+    const cm=res.curveMap||{};
+    const why = cm.cblCurve
+      ? 'The curve taken as CBL amplitude ('+cm.cblCurve.name+') has no valid readings in this file.'
+      : 'No CBL amplitude curve was recognised in this file.';
+    const oh=(res.curveMeta||[]).some(c=>/^(RHOB|RHOZ|DEN|ZDEN|DT|DTC|DTCO|DTP|AC|NPHI|TNPH|NPOR|ILD|LLD|RT|RES\w*|PEF|PE)$/i.test(c.name));
+    showStatus('No CBL data found in this file.',true,{curves:res.curveMeta, why, openhole:oh});
+    return;
+  }
   lastParsed=res;
   wellMeta=res.wellMeta; curveMeta=res.curveMeta; paramMeta=res.paramMeta||{};
   depthUnitFile=res.depthUnitFile||'m'; parseNotes=res.notes||[];
@@ -2313,9 +2332,45 @@ function finishProcessing(res){
   isWFT_BI = detectedVendor==='Weatherford' && !!(curveMapping&&curveMapping.hasBI);
   bakerNormalized = !!(curveMapping&&curveMapping.cblKind==='att');
   vdlCurveNames  = curveMapping ? curveMapping.waveformCurves.map(w=>w.name) : [];
+  LOAD_PENDING=false;
   autoCalibrate(res);
   runAnalysis();
   if(window.APP&&APP.onDataLoaded) APP.onDataLoaded(res);
+  const cc=curveMapping&&curveMapping.cblCurve;
+  if(cc&&cc.fallback&&!CBL_FORCE) showLoadNotice({
+    title:'Check the CBL curve',
+    msg:'The amplitude mnemonic was not recognised, so '+cc.name+(cc.unit?' ('+cc.unit+')':'')+' was taken as the CBL amplitude. If that is wrong, pick the right curve:',
+    curves:res.curveMeta, current:cc.name, kind:'warn'});
+}
+
+// A dialog that is visible on every screen size (the console panel is hidden on phones).
+function showLoadNotice(o){
+  let m=document.getElementById('loadNotice'); if(m) m.remove();
+  m=document.createElement('div'); m.id='loadNotice';
+  m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px';
+  const e=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const curves=(o.curves||[]).slice(1).filter(c=>!/\[\d+\]$/.test(c.name));
+  const pick = (o.curves&&LAST_LAS_TEXT) ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px">'+
+      curves.slice(0,120).map(c=>'<button data-c="'+e(c.name)+'" style="padding:6px 10px;border-radius:6px;border:1px solid '+(c.name===o.current?'#f59e0b':'#475569')+';background:'+(c.name===o.current?'rgba(245,158,11,.18)':'#1e293b')+';color:#e2e8f0;font:12px system-ui;cursor:pointer">'+e(c.name)+(c.unit?' <span style="color:#94a3b8">'+e(c.unit)+'</span>':'')+'</button>').join('')+'</div>'+
+      '<div style="font-size:11.5px;color:#94a3b8">Pick the CBL amplitude (mV) curve. An open-hole log (density, sonic, resistivity) has no cement-bond curve: load the cased-hole CBL/VDL file instead.</div>'
+    : '';
+  const list = (!pick&&o.curves&&o.curves.length) ? '<div style="font-size:12px;color:#94a3b8;margin-top:8px">Curves in the file: '+e(o.curves.map(c=>c.name).slice(0,60).join(', '))+'</div>' : '';
+  m.innerHTML='<div style="background:#111827;border:1px solid '+(o.kind==='warn'?'#f59e0b':'#ef4444')+';border-radius:12px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:18px;color:#e2e8f0;font:13px/1.55 system-ui">'+
+    '<div style="font-weight:700;font-size:15px;margin-bottom:6px;color:'+(o.kind==='warn'?'#f59e0b':'#f87171')+'">'+e(o.title||'File not read')+'</div>'+
+    '<div>'+e(o.msg)+'</div>'+
+    (o.openhole&&window.FP&&LAST_LAS_TEXT ? '<div style="margin:10px 0 2px;padding:10px;border-radius:8px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.35)">It has density / sonic curves, so it looks like an open-hole log. Those go into the pore- &amp; fracture-pressure document.<div style="margin-top:8px"><button data-ppfg style="padding:7px 14px;border-radius:7px;border:1px solid #38bdf8;background:#0c4a6e;color:#fff;font:13px system-ui;cursor:pointer">Open in PPFG</button></div></div>' : '')+
+    pick+list+
+    '<div style="text-align:right;margin-top:14px"><button data-close style="padding:7px 16px;border-radius:7px;border:1px solid #475569;background:#334155;color:#fff;font:13px system-ui;cursor:pointer">'+(o.kind==='warn'?'Keep':'OK')+'</button></div></div>';
+  m.addEventListener('click',ev=>{
+    const b=ev.target.closest('button');
+    if(ev.target===m||(b&&b.hasAttribute('data-close'))){ m.remove(); return; }
+    if(b&&b.hasAttribute('data-ppfg')){ m.remove();
+      if(window.APP&&APP.openDoc) APP.openDoc('frac');
+      FP.processFile(new File([LAST_LAS_TEXT], String(fileName||'well').replace(/\.[^.]+$/,'')+'.las'));
+      return; }
+    if(b&&b.dataset.c){ m.remove(); CBL_FORCE=b.dataset.c; if(window.XT) XT.resetWell(); processLASText(LAST_LAS_TEXT,'CBL amplitude curve set to '+b.dataset.c+'.'); }
+  });
+  document.body.appendChild(m);
 }
 
 // Re-run the interpretation with the current calibration (CAL). Called after a
@@ -2429,7 +2484,7 @@ function downsampleLAS(text, targetRows){
 }
 
 function processLASText(text, note){
-  LAST_LAS_TEXT=text;
+  LAST_LAS_TEXT=text; LOAD_PENDING=true;
   fakeProgress(()=>{
     try{
       const res=parseLAS(text);
@@ -2451,9 +2506,29 @@ function showToast(msg){
 }
 
 function processFile(f){
-  fileName=f.name; VDL_FORCE=null;
+  fileName=f.name; VDL_FORCE=null; CBL_FORCE=null; LOAD_PENDING=true;
   if(window.XT) XT.resetWell();
   const lower=f.name.toLowerCase();
+
+  // ── .zip: open the log file inside it ─────────────────────────────────
+  if(/\.zip$/.test(lower)){
+    showStatus('Opening zip archive...');
+    const r=new FileReader();
+    r.onload=async e=>{
+      try{
+        const z=await IO.unzip(e.target.result);
+        const rank=n=>{ const x=n.toLowerCase(); return /\.las$/.test(x)?0:/\.dlis$/.test(x)?1:/\.(xlsx|xlsm)$/.test(x)?2:/\.(xml|witsml)$/.test(x)?3:/\.(csv|txt|tsv|dat|asc)$/.test(x)?4:9; };
+        const cands=z.names.filter(n=>!/(^|\/)(__MACOSX|\.)/.test(n)&&rank(n)<9).sort((a,b)=>rank(a)-rank(b)||z.size(b)-z.size(a));
+        if(!cands.length){ showStatus('No LAS, DLIS, Excel, WITSML or CSV file inside '+f.name+'.',true); return; }
+        const bytes=await z.bytes(cands[0]);
+        const inner=new File([bytes], cands[0].split('/').pop());
+        processFile(inner);
+        if(cands.length>1) showToast('Opened '+inner.name+' from the zip ('+cands.length+' log files inside — the first LAS was used).');
+      }catch(err){ showStatus('Could not open the zip: '+err.message,true); console.error(err); }
+    };
+    r.onerror=()=>showStatus('Could not read the zip file.',true);
+    r.readAsArrayBuffer(f); return;
+  }
 
   // ── formats that are not plain LAS text ───────────────────────────────
   if(/\.(lis|tif)$/.test(lower)){ showStatus('LIS / TIF binary files are not read yet — export the log to LAS, DLIS, WITSML or CSV.',true); return; }
@@ -2770,6 +2845,10 @@ function familyKind(f){
 }
 // User override from Properties → "VDL source": null = automatic, 'none', or a family key.
 let VDL_FORCE=null;
+// User choice of the CBL amplitude curve when the mnemonic is not recognised (null = automatic).
+let CBL_FORCE=null;
+// Open-hole and auxiliary curves that are never a CBL amplitude.
+const NOT_CBL_RE=/^(GR\w*|SGR|CGR|POTA|THOR|URAN|CCL\w*|TENS\w*|HTEN|TEMP\w*|MTEM|SPD|LSPD|SPEED|CS|TIME|ETIM|INDEX|MD|TVD\w*|DEPT\w*|DEPTH|TDEP|DEVI|HAZI|AZI\w*|CAL\w*|HCAL|BS|BIT\w*|TT\w*|RHO\w*|DEN\w*|ZDEN|DRHO|DPHI\w*|NPHI\w*|NPOR|TNPH|NPHS|PHI\w*|POR\w*|DT|DTC\w*|DTS\w*|DT4P|DT4S|AC|SON\w*|PEF?\w*|IL[DM]\w*|LL[DS]\w*|HLL[DS]|RT|RES\w*|RD|RS|RXO\w*|MSFL|SFL\w*|AT\d0|AF\d0|M2R\d|SP|SW\w*|VSH\w*|BVW|PERM\w*)$/i;
 const SECTOR_NUM_RE  = /^(AMP|AM|SA|SEG|NM|SBA)\d+[A-Z]?$/i;   // AMP1..AMP8 style
 
 // ── Vendor-specific curve mapping ───────────────────────────────────────────
@@ -2859,12 +2938,20 @@ function mapCurves(vendor, curveMeta) {
     }
   }
 
-  // Final fallback: first non-depth curve that is not obviously something else
+  // Other common amplitude mnemonics, whichever vendor wrote the file.
+  if (!cblCurve) cblCurve = firstOf('CBL','CBLAMP','CBL_AMP','CBAMP','CBLA','CBLM','CBL1','CBL3','CBLF','CBLC','CBL3FT','CBL_3FT','AMP3','AMP3FT','AMP_3FT','A3FT','E1','AMPL');
+  // The user picked the amplitude curve: that wins over every guess.
+  if (CBL_FORCE){
+    const c=firstOf(CBL_FORCE);
+    if(c){ cblCurve=Object.assign(c,{user:true}); cblKind='amp'; }
+  }
+  // Final fallback: a scalar curve that is not obviously something else (a curve in mV
+  // first). Open-hole curves (density, sonic, neutron, resistivity…) are never taken:
+  // reading RHOB as a CBL amplitude would give a confident, meaningless log.
   if (!cblCurve && curveMeta.length > 1){
-    const skip=/^(GR|CCL|TENS|TEMP|SPD|LSPD|CAL|TT|TTAV|DEPT|DEPTH|TDEP|TIME|ETIM|INDEX|MD|TVD|CS|SPEED|MTEM|HTEN|DEVI|HAZI)/i;
-    const j = curveMeta.findIndex((c,ix)=>ix>0 && !/\[\d+\]$/.test(c.name) && !skip.test(c.name));
-    const ix = j>0 ? j : 1;
-    cblCurve = { i:ix, name:curveMeta[ix].name, unit:curveMeta[ix].unit||'', fallback:true };
+    const cand = curveMeta.map((c,ix)=>ix).filter(ix=>ix>0 && !/\[\d+\]$/.test(curveMeta[ix].name) && !NOT_CBL_RE.test(curveMeta[ix].name.trim()));
+    const ix = cand.find(i=>/^m\s*v$/i.test((curveMeta[i].unit||'').trim())) ?? cand[0];
+    if(ix!=null) cblCurve = { i:ix, name:curveMeta[ix].name, unit:curveMeta[ix].unit||'', fallback:true };
   }
   // A curve whose unit is dB/ft is attenuation regardless of its mnemonic.
   if(cblCurve && /DB/i.test(cblCurve.unit||'') ) cblKind='att';
@@ -2939,9 +3026,11 @@ function parseInches(raw, unit){
   return (v>=2.5&&v<=30) ? +v.toFixed(3) : null;
 }
 
-function parseLAS(text){
+// Header and data sections of a LAS 1.2 / 2.0 / 3.0 file. Shared by the CBL loader
+// (parseLAS) and the PPFG loader, so both read the same files the same way.
+function lasCore(text){
   const lines=text.split(/\r?\n/);
-  let sec=''; const wellMeta={},curveMeta=[],paramMeta={}; let nullVal=-999.25, wrap=false, vers=2.0;
+  let sec=''; const wellMeta={},curveMeta=[],paramMeta={}; let nullVal=-999.25, wrap=false, vers=2.0, dlm='';
   const notes=[];
   const reFull=/^([^.]+)\.([^\s]*)\s+(.*?)\s*:\s*(.*)$/;
   const reNoVal=/^([^.]+)\.([^\s:]*)\s*:\s*(.*)$/;
@@ -2950,8 +3039,12 @@ function parseLAS(text){
     const line=lines[li].trim();
     if(!line||line[0]==='#') continue;
     if(line[0]==='~'){
-      const u=line.toUpperCase();
-      sec = u.startsWith('~V')?'v':u.startsWith('~W')?'w':u.startsWith('~C')?'c':u.startsWith('~P')?'p':u.startsWith('~A')?'a':'o';
+      const u=line.toUpperCase().replace(/\s+/g,'');
+      // LAS 3.0 names its log sections ~Log_Definition / ~Log_Parameter / ~Log_Data;
+      // other *_Definition / *_Data sections (core, tops, inclinometry) are not the log.
+      sec = /^~LOG_DEF/.test(u)?'c':/^~LOG_PAR/.test(u)?'p':/^~LOG_DATA/.test(u)?'a'
+          : /_(DEFINITION|DATA|PARAMETER)/.test(u)?'o'
+          : u.startsWith('~V')?'v':u.startsWith('~W')?'w':u.startsWith('~C')?'c':u.startsWith('~P')?'p':u.startsWith('~A')?'a':'o';
       if(sec==='a'){ aStart=li+1; break; }
       continue;
     }
@@ -2962,6 +3055,7 @@ function parseLAS(text){
     if(sec==='v'){
       if(k==='WRAP') wrap=/^Y/i.test(v);
       if(k==='VERS'){ const n=parseFloat(v); if(isFinite(n)) vers=n; }
+      if(k==='DLM') dlm=(v||'').toUpperCase();
     } else if(sec==='w'){
       // LAS 1.2 keeps the value in the description field for most mnemonics
       const isNum=/^(STRT|STOP|STEP|NULL)$/.test(k);
@@ -2981,22 +3075,42 @@ function parseLAS(text){
 
   // ── numeric data (wrapped files are re-assembled token by token) ──
   const nCurves=curveMeta.length, rows=[];
+  // Data lines: blank-separated (LAS 2.0), or comma / tab as LAS 3.0 DLM allows.
+  // Commas are also accepted when no DLM is given, and "1500,25" style decimal
+  // commas are read as decimal points when the line splits into whole columns on blanks.
+  const toNum=x=>{ x=x.trim(); return x===''?NaN:Number(x); };
+  let commaNote=false;
+  const splitRow=s=>{
+    if(dlm==='COMMA') return s.split(',').map(toNum);
+    if(dlm==='TAB') return s.split('\t').map(toNum);
+    const t=s.split(/\s+/);
+    if(s.indexOf(',')<0) return t.map(Number);
+    if(t.length>=nCurves && t.some(x=>/^[-+]?\d+,\d+$/.test(x))){ commaNote=true; return t.map(x=>toNum(x.replace(',','.'))); }
+    return s.split(/\s*[,;]\s*|\s+/).map(toNum);
+  };
   if(aStart>=0){
     if(wrap){
       let buf=[];
       for(let li=aStart;li<lines.length;li++){
         const s=lines[li].trim(); if(!s||s[0]==='#') continue; if(s[0]==='~') break;
-        const t=s.split(/\s+/); for(const x of t){ if(x!=='') buf.push(Number(x)); }
+        for(const x of splitRow(s)) buf.push(x);
         while(buf.length>=nCurves) rows.push(buf.splice(0,nCurves));
       }
     } else {
       for(let li=aStart;li<lines.length;li++){
         const s=lines[li].trim(); if(!s||s[0]==='#') continue; if(s[0]==='~') break;
-        const vals=s.split(/\s+/).map(Number);
+        const vals=splitRow(s);
         if(vals.length>=2) rows.push(vals);
       }
     }
   }
+  if(commaNote) notes.push('Decimal commas in the data section were read as decimal points.');
+  if(vers>=3) notes.push('LAS '+vers.toFixed(1)+' file read (log definition and log data sections).');
+  return {wellMeta,curveMeta,paramMeta,rows,nullVal,wrap,vers,notes};
+}
+
+function parseLAS(text){
+  const {wellMeta,curveMeta,paramMeta,rows,nullVal,wrap,notes}=lasCore(text);
 
   // ── depth unit → metres ──
   const depUnitRaw = (curveMeta[0]&&curveMeta[0].unit) || wellMeta._STRT_UNIT || '';
@@ -5572,7 +5686,13 @@ function showPDFModal(uri){
 }
 
 // Status messages go to the workstation status bar and the Output console.
-function showStatus(m,e){
+function showStatus(m,e,extra){
+  // A failed load opens a dialog; other errors show a toast. Both are visible on phones,
+  // where the console panel that logs errors is hidden.
+  if(e&&document.body){
+    if(LOAD_PENDING){ LOAD_PENDING=false; showLoadNotice({title:'File not read', msg:(extra&&extra.why)||m, curves:extra&&extra.curves, openhole:extra&&extra.openhole}); }
+    else showToast(m);
+  }
   if(window.APP&&APP.status){ APP.status(m, e?'error':'busy'); return; }
   const b=document.getElementById('statusBar'); if(!b) return;
   document.getElementById('statusText').textContent=m; b.classList.add('show');
@@ -6306,6 +6426,29 @@ IO.xlsxToLAS=async function(buf){
     grid.push(row); });
   const csv=grid.map(r=>{ const a=[]; for(let i=0;i<r.length;i++) a.push(r[i]==null?'':String(r[i]).replace(/\t/g,' ')); return a.join('\t'); }).join('\n');
   return IO.textTableToLAS(csv);
+};
+// Minimal zip reader: entry names, sizes and bytes (stored or deflate).
+IO.unzip=async function(buf){
+  const u8=new Uint8Array(buf), dv=new DataView(buf);
+  let e=-1; for(let i=u8.length-22;i>=Math.max(0,u8.length-66000);i--){ if(dv.getUint32(i,true)===0x06054b50){ e=i; break; } }
+  if(e<0) throw new Error('not a zip archive');
+  const cnt=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true); const files={};
+  for(let k=0;k<cnt;k++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    const meth=dv.getUint16(p+10,true), csz=dv.getUint32(p+20,true), usz=dv.getUint32(p+24,true), nl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl)); if(!name.endsWith('/')) files[name]={meth,csz,usz,off}; p+=46+nl+xl+cl;
+  }
+  return {
+    names:Object.keys(files),
+    size:n=>files[n]?files[n].usz:0,
+    bytes:async n=>{ const f=files[n]; if(!f) return null;
+      const lnl=dv.getUint16(f.off+26,true), lxl=dv.getUint16(f.off+28,true), st=f.off+30+lnl+lxl, data=u8.subarray(st,st+f.csz);
+      if(f.meth===0) return data.slice();
+      if(f.meth!==8) throw new Error('unsupported zip compression (method '+f.meth+')');
+      if(typeof DecompressionStream==='undefined') throw new Error('this browser cannot unzip — extract the file first');
+      const ds=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return new Uint8Array(await new Response(ds).arrayBuffer()); }
+  };
 };
 // Sniff a text file: LAS, WITSML or a plain table
 IO.textToLAS=function(text,name){
@@ -8215,38 +8358,12 @@ if ('serviceWorker' in navigator &&
   }
 
   // ---------- LAS parser (self-contained, does not touch app parseLAS) ----------
+  // Same reader as the CBL loader: LAS 1.2 / 2.0 / 3.0, wrapped lines, comma or tab data.
   function parseLAS(text){
-    var lines = text.split(/\r?\n/), well = {}, curveMeta = [], nullVal = -999.25, sec = '';
-    for (var i=0;i<lines.length;i++){
-      var line = lines[i].trim();
-      if(!line || line[0]==='#') continue;
-      if(line[0]==='~'){
-        var u=line.toUpperCase();
-        sec = u.startsWith('~V')?'v':u.startsWith('~W')?'w':u.startsWith('~C')?'c':u.startsWith('~A')?'a':'o';
-        continue;
-      }
-      if(sec==='w'){
-        var mw=line.match(/^([^.]+)\.([^\s]*)\s+(.*?)\s*:\s*(.*)$/);
-        if(mw){var k=mw[1].trim().toUpperCase(),v=mw[3].trim(),d=mw[4].trim();
-          if(k==='NULL') nullVal=parseFloat(v)||-999.25;
-          if(v||d) well[k]=v||d;}
-      }
-      if(sec==='c'){
-        var mc=line.match(/^([^.]+)\.([^\s]*)\s+(.*?)\s*:\s*(.*)$/);
-        if(mc) curveMeta.push({name:mc[1].trim().toUpperCase(),unit:mc[2].trim(),desc:mc[4].trim()});
-      }
-    }
-    var inA=false, rows=[];
-    for (var j=0;j<lines.length;j++){
-      var l2=lines[j].trim();
-      if(!l2||l2[0]==='#') continue;
-      if(l2[0]==='~'){ if(l2.toUpperCase().startsWith('~A')) inA=true; continue; }
-      if(!inA) continue;
-      var vals=l2.split(/\s+/).filter(Boolean).map(Number);
-      if(vals.length<2) continue;
-      rows.push(vals);
-    }
-    return {well:well, curveMeta:curveMeta, rows:rows, nullVal:nullVal};
+    var c=lasCore(text);
+    return {well:c.wellMeta,
+            curveMeta:c.curveMeta.map(function(m){ return {name:m.name.toUpperCase(), unit:m.unit, desc:m.desc}; }),
+            rows:c.rows, nullVal:c.nullVal};
   }
 
   var ALIASES = {

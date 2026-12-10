@@ -104,6 +104,26 @@ Also fixed: the fluid impedance no longer picks up gas-cut sectors next to a gas
 * US EPA Region 8, *Ground Water Section Guidance No. 34: Cement Bond Logging Techniques and Interpretation*: free-pipe amplitude and transit-time tables for the 3-ft receiver, the logarithmic bond-index method, 0 % / 100 % bond intervals read from the log, 80 % bond over a minimum length for isolation. <https://www.epa.gov/sites/default/files/2015-08/documents/r8uic-guide34.pdf>
 * Grosmangin, M., Kokesh, F.P. and Majani, P. (1961), *A sonic method for analyzing the quality of cementation of borehole casings*, J. Pet. Tech.: the bond-index relation used here.
 
+## File reading
+
+`las_formats_check.js` feeds 34 LAS files through the same path as the Open button. They cover:
+
+- LAS 1.2, 2.0 and 3.0, the 3.0 files with `~Log_Definition` / `~Log_Data` and with a core section before the log
+- wrapped lines
+- data separated by blanks, tabs or commas, and decimal commas
+- CRLF line ends, UTF-8 with a byte-order mark, UTF-16, and a Windows code page
+- depth descending and in feet
+- NULL = −9999
+- fourteen CBL mnemonics
+
+All 34 are read as expected. An open-hole file with no CBL curve is refused with a dialog that offers the PPFG document. Before this change, the same Open path:
+
+- read RHOB as the CBL amplitude, without a warning
+- failed on LAS 3.0 and on comma or decimal-comma data (5 files)
+- failed in the PPFG loader on LAS 3.0 and on `GR.GAPI: …` header lines with no blank before the colon
+
+On phones and tablets the file pickers carry no `accept` list, because iOS and Android grey out `.las` and `.dlis` under one. A `.zip` is opened and the log file inside it is used.
+
 ## Reproduce
 
 ```bash
@@ -115,6 +135,7 @@ node validation/run_app.js f16b_ibc_cbl.las app16b_vendor.json \
 python3 -I validation/compare16b.py ref16b.npz app16b.json app16b_vendor.json
 node validation/demo_check.js
 node validation/features_check.js f16b_ibc_cbl.las
+node validation/las_formats_check.js
 ```
 
 `run_app.js`, `demo_check.js` and `features_check.js` need Playwright with Chromium. The full output of the last run is in `results.txt`.

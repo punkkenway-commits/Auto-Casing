@@ -81,3 +81,41 @@ console errors 0
    sections: 577-652 ft open · 737-2004 ft open · 2004-2599 ft closes · 2600-3823 ft open · 3839-4195 ft open · 4214-4265 ft open · 4286-4812 ft open
    5-ft receiver: The VDL waveform is clipped at its full scale (32767) on 89% of the free-pipe levels — a display trace, not a calibrated waveform — so the 5-ft casing arrival cannot be measured and does not vote
 console errors 0 []
+
+=== las_formats_check.js ===
+base             {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+crlf             {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+wrap             {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+tabs             {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+commaDelim       {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+acols            {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+feet             {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+descending       {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+nullBig          {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+lowercase        {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+las12            {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+las30            {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+mnem_CBLF        {"dialog":null,"pick":0,"rows":300,"cbl":"CBLF","depth0":"1500.0","cbl0":"54.09","err":""}
+mnem_AMP3FT      {"dialog":null,"pick":0,"rows":300,"cbl":"AMP3FT","depth0":"1500.0","cbl0":"54.09","err":""}
+mnem_CBL_AMP     {"dialog":null,"pick":0,"rows":300,"cbl":"CBL_AMP","depth0":"1500.0","cbl0":"54.09","err":""}
+mnem_CBLAMP      {"dialog":null,"pick":0,"rows":300,"cbl":"CBLAMP","depth0":"1500.0","cbl0":"54.09","err":""}
+mnem_E1          {"dialog":null,"pick":0,"rows":300,"cbl":"E1","depth0":"1500.0","cbl0":"54.09","err":""}
+mnem_AMP         {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so AMP (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI TT US","pick":3,"rows":300,"cbl":"AMP (fallback)","depth0":"1500.0","cbl0":"54.09","err":""}
+mnem_CBAMP       {"dialog":null,"pick":0,"rows":300,"cbl":"CBAMP","depth0":"1500.0","cbl0":"54.09","err":""}
+mnem_BOND        {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so BOND (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI TT U","pick":3,"rows":300,"cbl":"BOND (fallback)","depth0":"1500.0","cbl0":"54.09","err":""}
+mnem_A3FT        {"dialog":null,"pick":0,"rows":300,"cbl":"A3FT","depth0":"1500.0","cbl0":"54.09","err":""}
+mnem_CBL3        {"dialog":null,"pick":0,"rows":300,"cbl":"CBL3","depth0":"1500.0","cbl0":"54.09","err":""}
+mnem_AMPL        {"dialog":null,"pick":0,"rows":300,"cbl":"AMPL","depth0":"1500.0","cbl0":"54.09","err":""}
+mnem_SA          {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so SA (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI TT US ","pick":3,"rows":300,"cbl":"SA (fallback)","depth0":"1500.0","cbl0":"54.09","err":""}
+mnem_CBLC        {"dialog":null,"pick":0,"rows":300,"cbl":"CBLC","depth0":"1500.0","cbl0":"54.09","err":""}
+mnem_AMP3        {"dialog":null,"pick":0,"rows":300,"cbl":"AMP3","depth0":"1500.0","cbl0":"54.09","err":""}
+commaDecimal     {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+las30space       {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+las30core        {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+unknownMV        {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so XYZAMP (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI FO","pick":4,"rows":300,"cbl":"XYZAMP (fallback)","depth0":"1500.0","cbl0":"54.09","err":""}
+noCBLopenhole    {"dialog":null,"pick":0,"rows":0,"cbl":"XYZAMP (fallback)","err":"No CBL data found in this file."}
+utf16            {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+cp1256           {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+utf8bom          {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+
+read as expected: 34 of 34
