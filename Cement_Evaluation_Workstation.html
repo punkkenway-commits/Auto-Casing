@@ -1423,18 +1423,37 @@ table.xt-tbl tfoot td{border-top:2px solid var(--ws-border);}
     <div class="panel-title">&#128300; Cross-check — CBL against the ultrasonic image (physics only, no machine learning)</div>
     <div class="formula-box">
       <span style="color:var(--acc);font-weight:700">1 · Coverage.</span> The ultrasonic impedance image gives the fraction <b>c</b> of the circumference with solid behind the casing (Z &ge; cement threshold, default 2.6 MRayl). <i>Weighted</i> counts sectors between the measured fluid impedance and the threshold partially. With no ultrasonic image, the azimuthal sectors of a segmented bond tool stand in (same run, other receivers — a weaker check).<br>
-      <span style="color:var(--acc);font-weight:700">2 · Prediction.</span> A<sub>pred</sub> = A<sub>fp</sub>&middot;(A<sub>gb</sub>/A<sub>fp</sub>)<sup>c</sup> — the log-linear bond law behind the Bond Index, run backwards. A<sub>fp</sub> is measured in the same pass on free pipe that the ultrasonic confirms (so an OBM or brine effect is measured, not assumed); A<sub>gb</sub> is the 15th percentile of the CBL where the image shows cement all round. Both can be entered by hand.<br>
+      <span style="color:var(--acc);font-weight:700">2 · Prediction.</span> A<sub>pred</sub> = A<sub>fp</sub>&middot;(A<sub>gb</sub>/A<sub>fp</sub>)<sup>c</sup> — the log-linear bond law behind the Bond Index, run backwards. A<sub>fp</sub> is measured in the same pass on free pipe that the ultrasonic confirms (so an OBM or brine effect is measured, not assumed); A<sub>gb</sub> is the 15th percentile of the CBL where the image shows cement all round &mdash; unless that reads above 35 % of free pipe (less than ~9 dB of attenuation, which no coupled cement gives over the 3-ft span), in which case the calibration value is used and the loud full-ring levels are themselves reported as micro-annulus evidence. Both can be entered by hand. Unless the calibration was typed in Properties, the measured values also become the Bond Index references (A<sub>free</sub>, A<sub>100%</sub>), replacing the chart or percentile.<br>
       <span style="color:var(--acc);font-weight:700">3 · Disagreement and its cause.</span> R = A<sub>meas</sub>/A<sub>pred</sub>. Inside &divide;k&hellip;&times;k (k = 2) the tools agree &rarr; <b>Bonded</b>, <b>Partial</b>, <b>Channel</b> (liquid arc &ge; 30&deg;) or <b>Free pipe</b>. Outside it:<br>
       &nbsp;&nbsp;&bull; R &gt; k and transit time short by &gt; 4 &micro;s &rarr; <b>Fast formation</b> (formation arrival inside the E1 gate)<br>
       &nbsp;&nbsp;&bull; R &gt; k and image &ge; 70 % solid &rarr; <b>Micro-annulus likely</b> &rarr; pressure pass<br>
+      &nbsp;&nbsp;&bull; R &gt; k and image 30&ndash;70 % solid &rarr; <b>Channel + micro-annulus likely</b>: the CBL is louder than the cemented part allows, so that part is not coupled either &rarr; pressure pass, then judge the channel<br>
       &nbsp;&nbsp;&bull; R &lt; 1/k and transit time short &rarr; <b>Sonic tool eccentred</b> (amplitude lost to eccentering)<br>
       &nbsp;&nbsp;&bull; R &lt; 1/k and the &ldquo;liquid&rdquo; sectors read well above the fluid impedance &rarr; <b>Light / soft cement</b> that the ultrasonic under-reads<br>
       &nbsp;&nbsp;&bull; R &lt; 1/k and liquid all round &rarr; <b>Casing-fluid effect</b> (gas, mud change)<br>
-      &nbsp;&nbsp;&bull; ultrasonic eccentering above the limit or a broken image &rarr; <b>Ultrasonic not valid</b>; anything else &rarr; <b>Unexplained</b> (never forced into a class). A median measured/predicted far from 1 over the whole log is reported as a <b>calibration</b> offset.<br>
+      &nbsp;&nbsp;&bull; ultrasonic eccentering above the limit or a broken image &rarr; <b>Ultrasonic not valid</b>; anything else &rarr; <b>Unexplained</b> (never forced into a class). Gas or air behind the casing (Z &lt; 0.3 MRayl, often slightly negative after inversion) is a valid ultrasonic answer, not a broken image. A median measured/predicted far from 1 <i>on the free-pipe levels</i> is reported as a <b>calibration</b> offset; free pipe on the prediction with loud cemented levels is reported as a <b>well-wide micro-annulus</b>.<br>
       <span style="color:var(--acc);font-weight:700">4 · Confidence, not one answer.</span> Each depth is re-classified under 27 parameter choices: A<sub>fp</sub> &times;0.9 / 1 / 1.1, threshold &minus;0.4 / 0 / +0.4 MRayl, k &times;0.75 / 1 / 1.5. <i>Interpretations agree</i> = share of runs giving the same answer; <i>same in every interpretation</i> = share of depths where all 27 agree.<br>
-      <span style="color:var(--acc);font-weight:700">5 · Pressure pass by the metre.</span> Only the micro-annulus intervals (merged within 3 m, padded 1 m) need a pressure pass; the report gives their length against the whole pass.<br>
+      <span style="color:var(--acc);font-weight:700">5 · Pressure pass by the metre.</span> Only the micro-annulus intervals, with or without a channel beside them (merged within 3 m, padded 1 m), need a pressure pass; the report gives their length against the whole pass.<br>
       <span style="color:var(--acc);font-weight:700">6 · Seals, channels, packers, zones.</span> A seal is an unbroken full-ring run &ge; &ldquo;seal at least&rdquo;; a channel is a liquid arc that stays connected level to level for &ge; &ldquo;channel from&rdquo;; each packer is checked for the seal it sits in; two zones are isolated when a seal &ge; the barrier length lies between them.<br>
       <span style="color:var(--txt3);font-size:11px">Limits: the bond law assumes uniform cement; very light or contaminated cement, thin casing and heavy mud shift A<sub>gb</sub>. Confirm critical barrier decisions with a pressure pass, the cement-job record or a pressure test.</span>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:0">
+    <div class="panel-title">&#9989; Validation — real well against Schlumberger, synthetic well against known answers</div>
+    <div class="formula-box" style="line-height:1.75">
+      <b>Real well:</b> Utah FORGE 16B(78)-32, 11.75&Prime; casing, logged by Schlumberger (Isolation Scanner + ASLT CBL/VDL, 8 May 2023; US DOE Geothermal Data Repository, submission 1531). The app reads only the measurements (CBL, TT, ECCE, VDL, 72-sector impedance) and is scored against Schlumberger&rsquo;s own answer curves from the same file.<br>
+      <table class="xt-tbl small" style="margin:8px 0">
+        <thead><tr><th>Check</th><th>Reference</th><th>Result</th></tr></thead><tbody>
+        <tr><td>Solid / liquid / gas, sector by sector (339,149)</td><td>SLB solid-liquid-gas map</td><td><b>90.9 %</b> agree</td></tr>
+        <tr><td>Cement coverage per depth</td><td>SLB cement ratio</td><td>r = <b>0.92</b>, mean |&Delta;| 0.066</td></tr>
+        <tr><td>Free pipe measured where the image shows no cement</td><td>chart 45 mV &middot; SLB 47 mV</td><td><b>44.8 mV</b></td></tr>
+        <tr><td>Top of cement from the image</td><td>same rule on SLB cement ratio: 750 ft</td><td><b>753 ft</b> (CBL alone: none)</td></tr>
+        <tr><td>Bond Index with the same references (47 / 6.6 mV)</td><td>SLB bond index</td><td>mean |&Delta;| <b>0.015</b></td></tr>
+        <tr><td>Micro-annulus present, yes / no</td><td>SLB micro-debonding</td><td>precision <b>96 %</b> &middot; recall <b>96 %</b></td></tr>
+        <tr><td>Five-way finding (free, bonded, channel, channel + micro-annulus, micro-annulus)</td><td>SLB cement ratio + micro-debonding</td><td><b>81 %</b> of all depths</td></tr>
+        </tbody></table>
+      <b>Synthetic well</b> (Demo button, every cause planted at a known depth): <b>99.4 %</b> of 3,450 depths found, lowest interval 95 %; Bond Index against the true references, mean |error| <b>0.012</b>.<br>
+      <span style="color:var(--txt3);font-size:11px">Not proven: one real well only, and its reference is Schlumberger&rsquo;s interpretation (no pressure pass was run). It has almost no bonded cement, so <i>bonded</i> is checked on the synthetic well only. Where SLB sees a plain channel (partial cover, no micro-debonding), the app agrees on 24 % of the levels: it reads the CBL as too loud for the coverage. The default 100 %-bond amplitude (2 mV) is generic; SLB used 6.6 mV for this 11.75&Prime; casing, so enter the service company&rsquo;s values in Properties &rarr; Calibration to match its Bond Index. Scripts and full results: <code>validation/</code> in the repository.</span>
     </div>
   </div>
 </div>
@@ -2254,6 +2273,7 @@ let DISPLAY_DU='m';
 function toDU(m){ return DISPLAY_DU==='ft' ? m/0.3048 : m; }
 function fromDU(v){ return DISPLAY_DU==='ft' ? v*0.3048 : v; }
 function fmtDepth(m,dp){ return toDU(m).toFixed(dp==null?1:dp)+' '+DISPLAY_DU; }
+function fmtLen(m,dp){ return toDU(m).toFixed(dp==null?1:dp)+' '+DISPLAY_DU; }   // a length, same unit as depths
 let currentFilter='all',currentPage=1,filteredData=[];
 let chartCBL=null,chartBI=null,chartCLS=null;
 let vdlViewStart=0,vdlViewEnd=0,vdlIsDrag=false,vdlDragY0=0,vdlVS0=0,vdlOffscreen=null,vdlWaveData=[];
@@ -2291,8 +2311,38 @@ function runAnalysis(){
   hasVDL = allData.some(d=>d.waveform&&d.waveform.length>=8);
   tocResult=detectTOC(allData);
   if(window.XT){ try{ XT.run(); }catch(e){ console.error('Cross-check failed',e); } }
+  // Free pipe / bonded cement confirmed by the ultrasonic image are a better Bond
+  // Index reference than a chart or a percentile: adopt them, then recompute once.
+  if(window.XT && adoptImageCalibration()){
+    allData=analyzeAll(lastParsed);
+    hasVDL = allData.some(d=>d.waveform&&d.waveform.length>=8);
+    tocResult=detectTOC(allData);
+    try{ XT.run(); }catch(e){ console.error('Cross-check failed',e); }
+  }
   filteredData=[...allData]; currentPage=1;
   renderAll(); hideStatus();
+}
+
+// Use the cross-check's measured references for the Bond Index when the
+// ultrasonic image confirms them (never over values typed by the user).
+function adoptImageCalibration(){
+  const R=window.XT&&XT.res;
+  if(CAL.locked||!R||!R.available||!R.hasUS) return false;
+  if((curveMapping||{}).cblKind==='att') return false;
+  let ch=false;
+  const notes=[];
+  if(XT.P.afpMode==='measure' && R.afpMeas && Math.abs(CAL.freePipe-R.afpMeas)>0.02*R.afpMeas){
+    notes.push('A_free set to '+R.afpMeas.toFixed(1)+' mV — measured on '+R.nFree+' levels the ultrasonic image shows free (was '+CAL.freePipe.toFixed(1)+' mV from '+CAL.source+').');
+    CAL.freePipe=+R.afpMeas.toFixed(2); ch=true;
+  }
+  if(XT.P.agbMode==='measure' && R.agbMeas && !R.agbRejected && Math.abs(CAL.bonded-R.Agb)>0.05*R.Agb){
+    notes.push('A_100% set to '+R.Agb.toFixed(2)+' mV — P15 of '+R.nBond+' levels the image shows cemented all round (was '+CAL.bonded.toFixed(2)+' mV).');
+    CAL.bonded=+R.Agb.toFixed(2); ch=true;
+  }
+  if(R.agbRejected && !CAL.notes.some(n=>/too loud for bonded/.test(n)))
+    CAL.notes.push('A_100% kept at '+CAL.bonded.toFixed(1)+' mV: the levels the image shows cemented all round read '+R.agbMeas.toFixed(1)+' mV — too loud for bonded cement (micro-annulus), so they cannot set it. Enter the service company\'s value in Properties if you have it.');
+  if(ch){ CAL.source='ultrasonic'; CAL.notes.push(...notes); }
+  return ch;
 }
 
 // Fill CAL from the LAS header (casing OD) and a data sanity check.
@@ -5126,8 +5176,9 @@ function exportPDF(){
       ['Good bond A_gb', R.Agb.toFixed(2)+' mV', R.agbSrc],
       ['Chart free pipe', R.chartFree?R.chartFree.toFixed(1)+' mV':'—', CAL.casingOD?('casing '+CAL.casingOD+' in, water'):'casing OD unknown'],
       ['Casing-fluid effect', R.fluidPct!=null?((R.fluidPct>0?'+':'')+R.fluidPct.toFixed(0)+' %'):'—', R.fluidPct!=null?'measured free pipe vs chart — measured, not assumed':'no free pipe confirmed by the image'],
+      ['Top of cement (image)', R.tocImg!=null?R.tocImg.toFixed(1)+' m':'—', R.tocImg!=null?'cement on >= half the circumference over 80 % of the next 10 m'+(tocResult&&tocResult.tocDepth!=null?' — CBL-only TOC '+tocResult.tocDepth.toFixed(1)+' m':' — the CBL alone finds no TOC'):'no sustained cement in the image'],
       ['Fluid impedance', R.zFluid!=null?R.zFluid.toFixed(2)+' MRayl':'—', R.zFluidMeasured?'measured where liquid is seen all round':'default'],
-      ['Median meas / pred', R.medR!=null?R.medR.toFixed(2)+'×':'—', R.calWarn?'OUTSIDE 0.71–1.4 — check calibration':'inside 0.71–1.4 — calibration consistent']];
+      ['Median meas / pred', R.medR!=null?R.medR.toFixed(2)+'×':'—', XT.calText(R,false)]];
     doc.autoTable({startY:yx,margin:{left:12,right:12},body:cal,theme:'plain',
       styles:{fontSize:7,cellPadding:1.2,textColor:TXT},columnStyles:{0:{fontStyle:'bold',cellWidth:42,textColor:TXT2},1:{cellWidth:30,fontStyle:'bold'},2:{textColor:TXT3}}});
     yx=doc.lastAutoTable.finalY+4;
@@ -5137,7 +5188,7 @@ function exportPDF(){
         R.pp.map(p=>p.from.toFixed(1)+'–'+p.to.toFixed(1)+' m').join('   '),14,yx+2,TXT,7.2,'normal'); yx+=8;
     }
     yx=sectionBar('FINDINGS BY INTERVAL',yx);
-    const rows=R.intervals.filter(v=>v.code!==XT.FI.NOUS).map(v=>{ const f=XF[v.code];
+    const rows=R.intervals.filter(v=>v.code!==XT.FI.NOUS&&v.code!==XT.FI.NOCBL).map(v=>{ const f=XF[v.code];
       return [v.from.toFixed(1)+'–'+v.to.toFixed(1), v.len.toFixed(1), f.label, v.cbl.toFixed(1), v.pred!=null?v.pred.toFixed(1):'—', v.ratio!=null?v.ratio.toFixed(2):'—',
               v.cov!=null?(v.cov*100).toFixed(0)+'%':'—', v.both!=null?(v.both*100).toFixed(0)+'%':'—', v.flagged+'/27', v.fm||'', f.next]; });
     doc.autoTable({startY:yx,margin:{left:12,right:12,top:16,bottom:14},
@@ -5510,11 +5561,13 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // the label names the physical reason.
 const F=[
   {key:'NOUS',   label:'No ultrasonic here',            short:'No US',     color:'#cfd8dc', agree:null,  next:'Cross-check not possible — CBL/VDL only'},
+  {key:'NOCBL',  label:'No CBL reading',                short:'No CBL',    color:'#b0bec5', agree:null,  next:'Cross-check not possible — CBL zero or missing (dropout, above fluid level)'},
   {key:'BONDED', label:'Bonded — tools agree',           short:'Bonded',    color:'#1a9850', agree:true,  next:'None'},
   {key:'PARTIAL',label:'Partial cover — tools agree',    short:'Partial',   color:'#c7e57a', agree:true,  next:'Check against isolation needs'},
   {key:'CHANNEL',label:'Channel — tools agree',          short:'Channel',   color:'#8e6bbf', agree:true,  next:'Squeeze candidate if it links zones'},
   {key:'FREE',   label:'Free pipe — tools agree',        short:'Free pipe', color:'#d73027', agree:true,  next:'No cement — remedial only if isolation is needed'},
   {key:'MICRO',  label:'Micro-annulus likely',           short:'Micro-ann.',color:'#2fa8cc', agree:false, next:'Pressure pass'},
+  {key:'MICROCH',label:'Channel + micro-annulus likely', short:'Chan+MA',   color:'#5b6fd6', agree:false, next:'Pressure pass, then judge the channel on the new log'},
   {key:'FAST',   label:'Fast formation',                 short:'Fast fm',   color:'#f08a24', agree:false, next:'Trust ultrasonic/VDL — CBL gate holds formation arrival'},
   {key:'ECCS',   label:'Sonic tool eccentred',           short:'Sonic ecc.',color:'#e6b400', agree:false, next:'Do not use CBL here — check centralisers'},
   {key:'ECCU',   label:'Ultrasonic not valid',           short:'US invalid',color:'#8d99a6', agree:false, next:'Use CBL/VDL only — ultrasonic eccentred or noisy'},
@@ -5528,6 +5581,12 @@ const POT=[{label:'Low',color:'#d73027'},{label:'Medium',color:'#fdae61'},{label
 const LEAK_COL=[[176,141,87],[120,170,230],[142,107,191],[214,48,39],[170,40,40]]; // cement · liquid · channel · gas · free ring
 const LEAK_LBL=['cement','liquid','channel','gas','free pipe'];
 
+// Fully bonded cement attenuates the 3-ft casing arrival by at least ~9 dB even for
+// light slurries (≈4.5 dB/ft over the ~2 ft effective span); A_gb above 35 % of free
+// pipe (−9.1 dB) is therefore not a bonded reading.
+const AGB_MAX=0.35;
+// Below 0.1 mV a 3-ft CBL reads its noise floor (even fully bonded small casing gives ~1 mV).
+const CBL_FLOOR=0.1;
 const XT={
   F, FI, POT, LEAK_COL, LEAK_LBL,
   P:{ zThr:2.6, covModel:'solid', k:2.0, afpMode:'measure', afp:null, agbMode:'measure', agb:null,
@@ -5535,12 +5594,20 @@ const XT={
   tops:[], packers:[], zones:[], res:null, version:0, demoTruth:null, tab:'find',
 
   available(){ return !!(this.res&&this.res.available); },
+  // one sentence on the measured/predicted offset; html=true for the page, false for the PDF
+  calText(R,html){
+    const b=(t,c)=>html?'<b style="color:'+c+'">'+t+'</b>':t;
+    const f=v=>v.toFixed(2)+(html?'×':'x');
+    if(R.calWarn) return b('Free-pipe levels read '+f(R.medRf!=null?R.medRf:R.medR)+' the prediction — a calibration or casing-fluid offset, not a cement problem. Check A_fp / A_gb.','#c9302c');
+    if(R.wideMicro) return b('Free pipe sits on the prediction (calibration consistent) but the cemented levels read '+f(R.medRc)+' louder: cement is present and not coupled to the casing over much of the log — a well-wide micro-annulus. A pressure pass decides it.','#2fa8cc');
+    return 'median measured/predicted over valid levels — no systematic offset';
+  },
   formationAt(z){ let f=null; for(const t of this.tops){ if(t.top<=z+1e-6) f=t; else break; } return f?f.name:null; },
 
   // ── main entry ─────────────────────────────────────────────────────────
   run(){
     const D=(typeof allData!=='undefined')?allData:[];
-    this.version++;
+    this.version++; this._du=(typeof DISPLAY_DU!=='undefined')?DISPLAY_DU:'m';
     if(!D.length){ this.res=null; return; }
     const n=D.length, P=this.P, cm=(typeof curveMapping!=='undefined'&&curveMapping)||{};
     for(let i=0;i<n;i++) D[i]._xi=i;
@@ -5565,7 +5632,10 @@ const XT={
       hasImg[i]=1;
       let ok=0, s=0; for(const v of a){ if(isFinite(v)){ ok++; s+=v; } }
       let valid = ok>=0.8*a.length;
-      if(hasUS){ const m=ok?s/ok:0; if(!(m>0.05&&m<15)) valid=false; }
+      // A mean impedance near or below zero is gas or air behind the casing (the
+      // inversion returns Z < 0.3 MRayl, often slightly negative) — a valid answer,
+      // not a broken image. Only physically impossible means are rejected.
+      if(hasUS){ const m=ok?s/ok:0; if(!(m>-1.5&&m<15)) valid=false; }
       if(D[i].ecce!=null && Math.abs(D[i].ecce)>P.eccUS) valid=false;
       usValid[i]=valid?1:0;
     }
@@ -5573,7 +5643,8 @@ const XT={
     let zFluid=1.5, zFluidMeasured=false;
     if(hasUS){
       const zs=[];
-      for(let i=0;i<n;i++){ if(!usValid[i]) continue; const a=vals[i]; let liq=0; for(const v of a) if(v<P.zThr) liq++; if(liq>=0.95*a.length) for(const v of a) if(v>0.3&&v<P.zThr) zs.push(v); }
+      // liquid all round and no gas: gas-cut sectors next to a gas annulus would pull the value down
+      for(let i=0;i<n;i++){ if(!usValid[i]) continue; const a=vals[i]; let liq=0; for(const v of a) if(v>0.3&&v<P.zThr) liq++; if(liq>=0.95*a.length) for(const v of a) if(v>0.3&&v<P.zThr) zs.push(v); }
       if(zs.length>50){ zFluid=med(zs); zFluidMeasured=true; }
     }
     // coverage / liquid arc / liquid-sector impedance for each threshold variant
@@ -5604,7 +5675,7 @@ const XT={
     }
     const deficit=new Float32Array(n).fill(NaN);
     if(ttRef!=null) for(let i=0;i<n;i++) if(tt[i]!=null) deficit[i]=ttRef-tt[i];
-    const sonicOK=i=>{ const d=D[i]; if(!(d.cbl>0)) return false; const df=deficit[i]; if(isFinite(df)&&(df>P.eccTT||df<-15)) return false; return true; };
+    const sonicOK=i=>{ const d=D[i]; if(!(d.cbl>=CBL_FLOOR)) return false; const df=deficit[i]; if(isFinite(df)&&(df>P.eccTT||df<-15)) return false; return true; };
     // 4 ─ free-pipe & good-bond amplitudes measured in this pass
     const step = n>1 ? (D[n-1].depth-D[0].depth)/(n-1) : 0.15;
     const needN=Math.max(10, Math.ceil(2/Math.max(step,0.01)));
@@ -5624,18 +5695,20 @@ const XT={
     else { Afp=CAL.freePipe; afpSrc='calibration ('+CAL.source+') — no free pipe confirmed by the '+src+' image'; }
     let Agb, agbSrc;
     if(P.agbMode==='enter' && P.agb>0){ Agb=P.agb; agbSrc='entered'; }
-    else if(agbMeas){ Agb=clamp(agbMeas, 0.3, Afp*0.35); agbSrc='measured in this pass (P15 of '+bondA.length+' full-ring levels)'; }
+    else if(agbMeas && agbMeas<=Afp*AGB_MAX){ Agb=Math.max(0.3,agbMeas); agbSrc='measured in this pass (P15 of '+bondA.length+' full-ring levels)'; }
+    else if(agbMeas){ Agb=Math.min(CAL.bonded, Afp*AGB_MAX); agbSrc='calibration ('+CAL.bonded.toFixed(1)+' mV) — the levels the image shows cemented all round read '+agbMeas.toFixed(1)+' mV (P15), '+(agbMeas/Afp*100).toFixed(0)+'% of free pipe: too loud for coupled cement, so they cannot set the bonded reference'; }
     else { Agb=CAL.bonded; agbSrc='calibration'; }
     if(!(Afp>Agb*1.5)){ Agb=Math.min(Agb, Afp/3); }
     // 5 ─ classify under 27 parameter choices
     const kBase=Math.max(1.2,P.k), kV=[Math.max(1.15,kBase*0.75), kBase, kBase*1.5], aV=[0.9,1,1.1];
     const code=(i,afp,vi,k)=>{
       if(!hasImg[i]) return FI.NOUS;
+      if(!(D[i].cbl>=CBL_FLOOR)) return FI.NOCBL;   // at the noise floor: dropout or tool above the fluid level
       if(!usValid[i]) return FI.ECCU;
       const c=cov[vi][i]; if(!isFinite(c)) return FI.NOUS;
       const A=Math.max(0.05,D[i].cbl), pred=afp*Math.pow(Agb/afp,c), R=A/pred, df=deficit[i];
       if(R<=k && R>=1/k){ if(c>=0.9) return FI.BONDED; if(c<=0.15) return FI.FREE; return arc[vi][i]>=P.chanArc?FI.CHANNEL:FI.PARTIAL; }
-      if(R>k){ if(isFinite(df)&&df>P.eccTT) return FI.FAST; if(c>=0.7) return FI.MICRO; return FI.UNEXP; }
+      if(R>k){ if(isFinite(df)&&df>P.eccTT) return FI.FAST; if(c>=0.7) return FI.MICRO; if(c>=0.3) return FI.MICROCH; return FI.UNEXP; }
       if(isFinite(df)&&df>P.eccTT) return FI.ECCS;
       if(hasUS && isFinite(zLiq[vi][i]) && zLiq[vi][i]>=zFluid+0.45 && c<=0.7) return FI.LIGHT;
       if(c<=0.15) return FI.FLUID;
@@ -5652,7 +5725,7 @@ const XT={
     for(let i=0;i<n;i++){ let c=0; for(const r of runs) if(r[i]===base[i]) c++; agree[i]=c; }
     // 6 ─ per-depth fields
     let nImg=0, nBoth=0, nAll=0, sumAg=0;
-    const logR=[];
+    const logR=[], logRf=[], logRc=[];
     for(let i=0;i<n;i++){
       const d=D[i], c=cov[B][i];
       d.xtCov = isFinite(c)?c:null;
@@ -5665,7 +5738,7 @@ const XT={
       d.xtBoth = hasImg[i] ? (d.xtUS&&d.xtSonic) : null;
       d.xtFm = this.tops.length ? this.formationAt(d.depth) : null;
       if(hasImg[i]){ nImg++; if(d.xtBoth) nBoth++; if(agree[i]===27) nAll++; sumAg+=agree[i];
-        if(d.xtBoth&&d.xtRatio) logR.push(Math.log(d.xtRatio)); }
+        if(d.xtBoth&&d.xtRatio){ logR.push(Math.log(d.xtRatio)); if(c<=0.15) logRf.push(Math.log(d.xtRatio)); else if(c>=0.7) logRc.push(Math.log(d.xtRatio)); } }
     }
     // 7 ─ sector codes for the leak-path image + channel components
     const chan=this._channels(D, vals, usValid, hasImg, cov[B], thrs[B], hasUS, step);
@@ -5683,11 +5756,11 @@ const XT={
       else d.xtPot=0;
       d.xtSeal = s?si2txt(s):null;
     }
-    function si2txt(s){ return s.len.toFixed(1)+' m full-ring seal'; }
+    function si2txt(s){ return fmtLen(s.len)+' full-ring seal'; }
     const packers=this.packers.map(p=>this._packer(p, seals, D));
     const zones=this._zones(seals);
     // pressure pass = micro-annulus intervals, merged within 3 m, padded 1 m
-    const micro=intervals.filter(v=>v.code===FI.MICRO);
+    const micro=intervals.filter(v=>v.code===FI.MICRO||v.code===FI.MICROCH);
     const pp=[];
     for(const v of micro){
       const a=Math.max(D[0].depth, v.from-1), b=Math.min(D[n-1].depth, v.to+1);
@@ -5695,21 +5768,35 @@ const XT={
       else pp.push({from:a,to:b,parts:[v]});
     }
     pp.forEach(p=>{ p.len=p.to-p.from; p.agree=p.parts.reduce((s,v)=>s+v.agree*v.len,0)/Math.max(1e-6,p.parts.reduce((s,v)=>s+v.len,0)); });
+    let tocImg=null;
+    { const w=Math.max(5,Math.round(10/Math.max(step,0.01)));
+      for(let i=0;i+w<n && tocImg==null;i++){
+        if(!(usValid[i]&&cov[B][i]>=0.5)) continue;
+        let ok=0, cnt=0; for(let j=i;j<i+w;j++){ if(!usValid[j]) continue; cnt++; if(cov[B][j]>=0.5) ok++; }
+        if(cnt>=0.5*w && ok>=0.8*cnt) tocImg=D[i].depth;
+      } }
     const imgDepths=D.filter((d,i)=>hasImg[i]);
     const passLen = imgDepths.length ? imgDepths[imgDepths.length-1].depth-imgDepths[0].depth+step : 0;
     const ppLen = pp.reduce((s,p)=>s+p.len,0);
     const medR = logR.length ? Math.exp(med(logR)) : null;
+    const medRf = logRf.length>=needN ? Math.exp(med(logRf)) : null, medRc = logRc.length>=needN ? Math.exp(med(logRc)) : null;
     // length per finding
     const lenBy=new Float64Array(F.length); intervals.forEach(v=>lenBy[v.code]+=v.len);
     const res={available:true, src, hasUS, thrs, kV, aV, Afp, Agb, afpSrc, agbSrc, afpMeas, agbMeas, chartFree,
       nFree:freeA.length, nBond:bondA.length, zFluid, zFluidMeasured, ttRef, hasTT,
+      tocImg, medRf, medRc, agbRejected: !!(agbMeas && agbMeas>Afp*AGB_MAX && !(P.agbMode==='enter'&&P.agb>0)),
       n, nImg, bothPct: nImg? nBoth/nImg*100 : 0, sameAllPct: nImg? nAll/nImg*100 : 0, meanAgree: nImg? sumAg/nImg/27*100 : 0,
       intervals, seals, channels:chan.components, packers, zones, pp, ppLen, passLen, medR, lenBy, step,
       ppFm: pp.length&&this.tops.length ? [this.formationAt(pp[0].from), this.formationAt(pp[pp.length-1].to)] : null,
       hasECCE: D.some(d=>d.ecce!=null)};
     // fluid factor
     if(afpMeas && chartFree) res.fluidPct=(afpMeas/chartFree-1)*100;
-    res.calWarn = medR!=null && (medR>1.4||medR<1/1.4);
+    // A calibration or casing-fluid offset shifts every level, free pipe included.
+    // When the free-pipe levels sit on the prediction and only the cemented levels
+    // read loud, the offset is in the cement (well-wide micro-annulus), not the gain.
+    const off=v=>v!=null&&(v>1.4||v<1/1.4);
+    res.calWarn = medRf!=null ? off(medRf) : off(medR);
+    res.wideMicro = !res.calWarn && medRc!=null && medRc>1.4;
     this.res=res;
     if(this.demoTruth) res.validation=this._validate(D);
   },
@@ -5814,7 +5901,7 @@ const XT={
       if(good){ if(s<0) s=i; gap=0; continue; }
       if(s>=0 && i<n && gap<1){ gap++; continue; }          // tolerate a single bad level
       if(s>=0){ const e=i-1-gap; const from=D[s].depth, to=D[e].depth+step, len=to-from;
-        if(len>=P.sealMin){ let bo=0, mi=0; for(let j=s;j<=e;j++){ if(base[j]===FI.BONDED) bo++; else if(base[j]===FI.MICRO) mi++; }
+        if(len>=P.sealMin){ let bo=0, mi=0; for(let j=s;j<=e;j++){ if(base[j]===FI.BONDED) bo++; else if(base[j]===FI.MICRO||base[j]===FI.MICROCH) mi++; }
           const c=e-s+1; out.push({i0:s,i1:e,from,to,len, both:bo/c, micro:mi/c,
             kind: bo/c>=0.6?'confirmed by both tools':(mi/c>=0.4?'ultrasonic only — CBL says micro-annulus':'ultrasonic full ring'),
             fm: this.tops.length?this.formationAt(from):null}); }
@@ -5826,10 +5913,10 @@ const XT={
   _packer(p, seals){
     const z=p.depth, s=seals.find(x=>z>=x.from&&z<=x.to);
     if(s) return Object.assign({}, p, {inSeal:true, seal:s, above:z-s.from, below:s.to-z,
-      verdict: 'Sits inside a '+s.len.toFixed(1)+' m full-ring seal ('+s.kind+'); '+(z-s.from).toFixed(1)+' m above, '+(s.to-z).toFixed(1)+' m below'});
+      verdict: 'Sits inside a '+fmtLen(s.len)+' full-ring seal ('+s.kind+'); '+fmtLen(z-s.from)+' above, '+fmtLen(s.to-z)+' below'});
     const up=seals.filter(x=>x.to<=z).pop(), dn=seals.find(x=>x.from>=z);
     return Object.assign({}, p, {inSeal:false, up, dn,
-      verdict:'Not inside a seal'+(up?' — nearest seal ends '+(z-up.to).toFixed(1)+' m above':'')+(dn?(up?';':' —')+' next seal starts '+(dn.from-z).toFixed(1)+' m below':'')});
+      verdict:'Not inside a seal'+(up?' — nearest seal ends '+fmtLen(z-up.to)+' above':'')+(dn?(up?';':' —')+' next seal starts '+fmtLen(dn.from-z)+' below':'')});
   },
 
   _zones(seals){
@@ -5840,7 +5927,7 @@ const XT={
       const best=inside.reduce((m,s)=>(!m||s.len>m.len)?s:m,null), tot=inside.reduce((t,s)=>t+s.len,0);
       out.push({upper:a.name, lower:b.name, from:lo, to:hi, gap:hi-lo, best, total:tot,
         isolated: !!best && best.len>=this.P.isoMin,
-        verdict: hi<=lo ? 'Zones overlap — no interval to seal' : (best ? (best.len>=this.P.isoMin?'Isolated':'Not isolated')+' — longest seal '+best.len.toFixed(1)+' m ('+best.from.toFixed(1)+'–'+best.to.toFixed(1)+'), total '+tot.toFixed(1)+' m' : 'Not isolated — no full-ring seal between the zones')});
+        verdict: hi<=lo ? 'Zones overlap — no interval to seal' : (best ? (best.len>=this.P.isoMin?'Isolated':'Not isolated')+' — longest seal '+fmtLen(best.len)+' ('+toDU(best.from).toFixed(1)+'–'+toDU(best.to).toFixed(1)+'), total '+fmtLen(tot) : 'Not isolated — no full-ring seal between the zones')});
     }
     return out;
   },
@@ -6065,7 +6152,7 @@ XT.recompute=function(msg){
 };
 XT.summaryLine=function(){
   const R=this.res; if(!R||!R.available) return 'no cross-check';
-  return `${R.bothPct.toFixed(0)}% both tools valid · ${R.sameAllPct.toFixed(0)}% same in all 27 runs · pressure pass ${R.ppLen.toFixed(0)} m of ${R.passLen.toFixed(0)} m`;
+  return `${R.bothPct.toFixed(0)}% both tools valid · ${R.sameAllPct.toFixed(0)}% same in all 27 runs · pressure pass ${fmtLen(R.ppLen,0)} of ${fmtLen(R.passLen,0)}`;
 };
 XT.resetWell=function(){ this.tops=[]; this.packers=[]; this.zones=[]; this.demoTruth=null; this.res=null;
   ['xtTopsIn','xtPkIn','xtZnIn'].forEach(id=>{ const e=$(id); if(e) e.value=''; }); };
@@ -6104,7 +6191,7 @@ XT.renderChips=function(){
   const fm=R.ppFm&&R.ppFm[0]?(' · '+R.ppFm[0]+(R.ppFm[1]&&R.ppFm[1]!==R.ppFm[0]?' to '+R.ppFm[1]:'')):'';
   host.innerHTML=c(R.bothPct.toFixed(0)+'%','both tools valid',R.bothPct>=80?'ok':R.bothPct>=60?'mid':'bad',"APP.openDoc('xcheck')")+
     c(R.sameAllPct.toFixed(0)+'%','same in every interpretation',R.sameAllPct>=70?'ok':R.sameAllPct>=40?'mid':'bad',"XT.showTab('find')")+
-    (R.pp.length? c(R.ppLen.toFixed(0)+' m','pressure pass'+fm,'pp',"XT.showTab('pp')") : c('0 m','pressure pass needed','ok',"APP.openDoc('xcheck')"));
+    (R.pp.length? c(fmtLen(R.ppLen,0),'pressure pass'+fm,'pp',"XT.showTab('pp')") : c(fmtLen(0,0),'pressure pass needed','ok',"APP.openDoc('xcheck')"));
 };
 XT.render=function(){
   this.renderChips();
@@ -6121,11 +6208,11 @@ XT.render=function(){
   $('xtKpis').innerHTML=
     k('Both tools valid',R.bothPct.toFixed(0)+'%',R.nImg.toLocaleString()+' levels with an image',R.bothPct>=80?'#0f8a5f':'#c27c0e')+
     k('Same in all 27 runs',R.sameAllPct.toFixed(0)+'%','mean agreement '+R.meanAgree.toFixed(0)+'%',R.sameAllPct>=60?'#0f8a5f':'#c27c0e')+
-    k('Pressure pass',R.ppLen.toFixed(1)+' m','of a '+R.passLen.toFixed(0)+' m pass · '+R.pp.length+' interval(s)','#2fa8cc')+
+    k('Pressure pass',fmtLen(R.ppLen),'of a '+fmtLen(R.passLen,0)+' pass · '+R.pp.length+' interval(s)','#2fa8cc')+
     k('Free pipe A<sub>fp</sub>',R.Afp.toFixed(1)+' mV',R.afpMeas?'measured in this well':'from calibration','#d73027')+
     k('Good bond A<sub>gb</sub>',R.Agb.toFixed(2)+' mV',R.agbMeas?'measured (full ring)':'from calibration','#1a9850')+
-    k('Micro-annulus',lb[FI.MICRO].toFixed(1)+' m',R.intervals.filter(v=>v.code===FI.MICRO).length+' interval(s)','#2fa8cc')+
-    k('Channels',R.channels.length,R.channels.reduce((s,c)=>s+c.len,0).toFixed(1)+' m connected liquid','#8e6bbf');
+    k('Micro-annulus',fmtLen(lb[FI.MICRO]+lb[FI.MICROCH]),lb[FI.MICROCH]>0?(fmtLen(lb[FI.MICROCH])+' of it beside a channel'):(R.intervals.filter(v=>v.code===FI.MICRO).length+' interval(s)'),'#2fa8cc')+
+    k('Channels',R.channels.length,fmtLen(R.channels.reduce((s,c)=>s+c.len,0))+' connected liquid','#8e6bbf');
   // fluid & calibration
   const fp=[];
   fp.push(`<tr><td>Free-pipe amplitude used</td><td><b>${R.Afp.toFixed(1)} mV</b></td><td>${esc(R.afpSrc)}</td></tr>`);
@@ -6133,18 +6220,19 @@ XT.render=function(){
   else fp.push(`<tr><td>Chart comparison</td><td>—</td><td>Casing OD unknown — enter it in Properties → Calibration to compare the measured free pipe with the water chart</td></tr>`);
   fp.push(`<tr><td>Good-bond amplitude used</td><td><b>${R.Agb.toFixed(2)} mV</b></td><td>${esc(R.agbSrc)}</td></tr>`);
   if(R.hasUS) fp.push(`<tr><td>Casing-fluid impedance</td><td>${R.zFluid.toFixed(2)} MRayl</td><td>${R.zFluidMeasured?'read by the ultrasonic on free pipe':'default (water) — no free pipe in the image'}</td></tr>`);
+  if(R.hasUS) fp.push(`<tr><td>Top of cement (image)</td><td>${R.tocImg!=null?fmtDepth(R.tocImg):'—'}</td><td>${R.tocImg!=null?'shallowest depth below which the image shows cement on at least half the circumference over 80 % of the next 10 m'+(typeof tocResult!=='undefined'&&tocResult&&tocResult.tocDepth!=null?' · CBL-only TOC '+fmtDepth(tocResult.tocDepth):' · the CBL alone finds no TOC here'):'no sustained cement in the image'}</td></tr>`);
   if(R.ttRef!=null) fp.push(`<tr><td>Transit-time reference</td><td>${R.ttRef.toFixed(1)} µs</td><td>centred tool; a drop &gt; ${XT.P.eccTT} µs flags eccentering or fast formation</td></tr>`);
-  if(R.medR!=null) fp.push(`<tr><td>Calibration check</td><td>${R.medR.toFixed(2)}×</td><td>${R.calWarn?'<b style="color:#c9302c">Median measured/predicted is far from 1 — a calibration or fluid offset, not a cement problem. Check A<sub>fp</sub> / A<sub>gb</sub>.</b>':'median measured/predicted over valid levels — no systematic offset'}</td></tr>`);
+  if(R.medR!=null) fp.push(`<tr><td>Calibration check</td><td>${R.medR.toFixed(2)}×${R.medRf!=null?'<br><span style="font-size:11px">free pipe '+R.medRf.toFixed(2)+'×</span>':''}${R.medRc!=null?'<br><span style="font-size:11px">cemented '+R.medRc.toFixed(2)+'×</span>':''}</td><td>${XT.calText(R,true)}</td></tr>`);
   $('xtFluid').innerHTML=`<table class="xt-tbl small"><tbody>${fp.join('')}</tbody></table>`;
   // pressure pass plan
   const pph=[];
   if(!R.pp.length) pph.push('<div class="xt-note ok">No interval needs a pressure pass: nowhere does the CBL read above what the ultrasonic image predicts with full coverage.</div>');
   else {
     const fm=R.ppFm&&R.ppFm[0]?` — from <b>${esc(R.ppFm[0])}</b>${R.ppFm[1]&&R.ppFm[1]!==R.ppFm[0]?' to <b>'+esc(R.ppFm[1])+'</b>':''}`:'';
-    pph.push(`<div class="xt-big">Re-log <b>${R.ppLen.toFixed(1)} m</b> under pressure in ${R.pp.length} interval(s) — ${(R.ppLen/Math.max(1,R.passLen)*100).toFixed(0)}% of the ${R.passLen.toFixed(0)} m pass${fm}.</div>`);
+    pph.push(`<div class="xt-big">Re-log <b>${fmtLen(R.ppLen)}</b> under pressure in ${R.pp.length} interval(s) — ${(R.ppLen/Math.max(1,R.passLen)*100).toFixed(0)}% of the ${fmtLen(R.passLen,0)} pass${fm}.</div>`);
     pph.push('<div class="xt-note">The CBL there reads higher than the ultrasonic predicts although the ultrasonic sees cement all round: the textbook signature of a micro-annulus. If the amplitude falls toward the prediction under pressure, the cement is sound and no squeeze is needed.</div>');
     pph.push('<table class="xt-tbl"><thead><tr><th>Log under pressure</th><th>Length</th><th>Micro-annulus inside</th><th>Runs agreeing</th><th>Formation</th></tr></thead><tbody>'+
-      R.pp.map(p=>`<tr class="clk" onclick="LV.showInterval(${p.from},${p.to})"><td>${dz(p.from)}–${dz(p.to)}</td><td>${p.len.toFixed(1)} m</td><td>${p.parts.map(v=>dz(v.from)+'–'+dz(v.to)).join(', ')}</td><td>${(p.agree*100).toFixed(0)}%</td><td>${esc(XT.tops.length?XT.formationAt(p.from)||'':'')}</td></tr>`).join('')+'</tbody></table>');
+      R.pp.map(p=>`<tr class="clk" onclick="LV.showInterval(${p.from},${p.to})"><td>${dz(p.from)}–${dz(p.to)}</td><td>${fmtLen(p.len)}</td><td>${p.parts.map(v=>dz(v.from)+'–'+dz(v.to)).join(', ')}</td><td>${(p.agree*100).toFixed(0)}%</td><td>${esc(XT.tops.length?XT.formationAt(p.from)||'':'')}</td></tr>`).join('')+'</tbody></table>');
   }
   $('xtPP').innerHTML=pph.join('');
   this.renderTabs(); this.renderTable();
@@ -6163,7 +6251,7 @@ XT.render=function(){
 XT.showTab=function(t){ if(window.APP) APP.openDoc('xcheck'); if(t==='pp'){ const e=$('xtPP'); if(e) e.scrollIntoView({block:'start'}); return; } this.tab=t; this.renderTabs(); this.renderTable(); };
 XT.renderTabs=function(){
   const R=this.res, host=$('xtTabs'); if(!host||!R) return;
-  const nf=R.intervals.filter(v=>v.code!==FI.BONDED&&v.code!==FI.NOUS).length, nb=R.intervals.filter(v=>v.code===FI.BONDED).length;
+  const nf=R.intervals.filter(v=>v.code!==FI.BONDED&&v.code!==FI.NOUS&&v.code!==FI.NOCBL).length, nb=R.intervals.filter(v=>v.code===FI.BONDED).length;
   const T=[['find','Findings',nf],['chan','Channels',R.channels.length],['seal','Seals',R.seals.length],['zone','Zones and packers',R.packers.length+R.zones.length],['bond','Bonded',nb]];
   host.innerHTML=T.map(([id,l,n])=>`<button class="${this.tab===id?'active':''}" onclick="XT.showTab('${id}')">${l} <span>${n}</span></button>`).join('');
 };
@@ -6173,17 +6261,17 @@ XT.renderTable=function(){
   const pc=v=>v==null?'—':(v*100).toFixed(0)+'%';
   let h='';
   if(this.tab==='find'||this.tab==='bond'){
-    const rows=R.intervals.filter(v=>this.tab==='bond'?v.code===FI.BONDED:(v.code!==FI.BONDED&&v.code!==FI.NOUS));
+    const rows=R.intervals.filter(v=>this.tab==='bond'?v.code===FI.BONDED:(v.code!==FI.BONDED&&v.code!==FI.NOUS&&v.code!==FI.NOCBL));
     h='<table class="xt-tbl"><thead><tr><th>Interval ('+DISPLAY_DU+')</th><th>Length</th><th>Finding</th><th>CBL, mV</th><th>Predicted</th><th>Ratio</th><th>Coverage</th><th>Both tools valid</th><th>Interpretations agree</th><th>Formation</th><th>Next step</th></tr></thead><tbody>'+
       (rows.length?rows.map(v=>`<tr class="clk" onclick="LV.showInterval(${v.from},${v.to})"><td>${dz(v.from)}–${dz(v.to)}</td><td>${(du(v.to)-du(v.from)).toFixed(1)}</td><td>${pill(v.code)}</td><td>${v.cbl.toFixed(1)}</td><td>${v.pred!=null?v.pred.toFixed(1):'—'}</td><td>${v.ratio!=null?v.ratio.toFixed(2)+'×':'—'}</td><td>${pc(v.cov)}</td><td>${pc(v.both)}</td><td><span class="xt-ag" style="--p:${(v.agree*100).toFixed(0)}%"></span>${(v.agree*100).toFixed(0)}% <span class="mut">(${v.flagged}/27)</span></td><td>${esc(v.fm||'')}</td><td>${esc(F[v.code].next)}</td></tr>`).join('')
        :'<tr><td colspan="11" class="mut">None</td></tr>')+'</tbody></table>';
   } else if(this.tab==='chan'){
-    h='<div class="xt-note">A channel is a liquid (or gas) arc of the ultrasonic image that stays connected from level to level for at least '+XT.P.chanMin+' m. Free pipe all round is not counted.</div>'+
+    h='<div class="xt-note">A channel is a liquid (or gas) arc of the ultrasonic image that stays connected from level to level for at least '+fmtLen(XT.P.chanMin)+'. Free pipe all round is not counted.</div>'+
       '<table class="xt-tbl"><thead><tr><th>Interval</th><th>Length</th><th>Azimuth (centre)</th><th>Widest arc</th><th>Lowest impedance</th><th>Formations</th></tr></thead><tbody>'+
       (R.channels.length?R.channels.map(c=>`<tr class="clk" onclick="LV.showInterval(${c.from},${c.to})"><td>${dz(c.from)}–${dz(c.to)}</td><td>${(du(c.to)-du(c.from)).toFixed(1)}</td><td>${c.az.toFixed(0)}°</td><td>${c.width.toFixed(0)}°</td><td>${c.zMin!=null?c.zMin.toFixed(2)+' MRayl'+(c.gas?' — <b style="color:#c9302c">gas</b>':''):'—'}</td><td>${esc(c.fmTop&&c.fmBot?(c.fmTop===c.fmBot?c.fmTop:c.fmTop+' → '+c.fmBot+' (leak path between formations)'):'')}</td></tr>`).join('')
        :'<tr><td colspan="6" class="mut">No connected channel</td></tr>')+'</tbody></table>';
   } else if(this.tab==='seal'){
-    h='<div class="xt-note">A seal is an unbroken run with cement all round in the image for at least '+XT.P.sealMin+' m. "Confirmed by both tools" means the CBL agrees over most of it.</div>'+
+    h='<div class="xt-note">A seal is an unbroken run with cement all round in the image for at least '+fmtLen(XT.P.sealMin)+'. "Confirmed by both tools" means the CBL agrees over most of it.</div>'+
       '<table class="xt-tbl"><thead><tr><th>Interval</th><th>Length</th><th>Kind</th><th>Formation</th></tr></thead><tbody>'+
       (R.seals.length?R.seals.map(s=>`<tr class="clk" onclick="LV.showInterval(${s.from},${s.to})"><td>${dz(s.from)}–${dz(s.to)}</td><td><b>${(du(s.to)-du(s.from)).toFixed(1)}</b></td><td>${esc(s.kind)}</td><td>${esc(s.fm||'')}</td></tr>`).join('')
        :'<tr><td colspan="4" class="mut">No full-ring seal</td></tr>')+'</tbody></table>';
@@ -6191,7 +6279,7 @@ XT.renderTable=function(){
     h='<table class="xt-tbl"><thead><tr><th>Packer</th><th>Depth</th><th>Verdict</th></tr></thead><tbody>'+
       (R.packers.length?R.packers.map(p=>`<tr class="clk" onclick="LV.goTo(${p.depth})"><td>${esc(p.name)}</td><td>${dz(p.depth)}</td><td><b style="color:${p.inSeal?'#0f8a5f':'#c9302c'}">${p.inSeal?'✔':'✖'}</b> ${esc(p.verdict)}</td></tr>`).join('')
        :'<tr><td colspan="3" class="mut">No packers entered (below)</td></tr>')+'</tbody></table>'+
-      '<table class="xt-tbl" style="margin-top:10px"><thead><tr><th>Between zones</th><th>Interval</th><th>Verdict (barrier ≥ '+XT.P.isoMin+' m)</th></tr></thead><tbody>'+
+      '<table class="xt-tbl" style="margin-top:10px"><thead><tr><th>Between zones</th><th>Interval</th><th>Verdict (barrier ≥ '+fmtLen(XT.P.isoMin)+')</th></tr></thead><tbody>'+
       (R.zones.length?R.zones.map(z=>`<tr class="clk" onclick="LV.showInterval(${z.from},${z.to})"><td>${esc(z.upper)} ↔ ${esc(z.lower)}</td><td>${dz(z.from)}–${dz(z.to)}</td><td><b style="color:${z.isolated?'#0f8a5f':'#c9302c'}">${z.isolated?'✔':'✖'}</b> ${esc(z.verdict)}</td></tr>`).join('')
        :'<tr><td colspan="3" class="mut">Enter at least two zones (below) to check isolation between them</td></tr>')+'</tbody></table>';
   }
@@ -6225,7 +6313,7 @@ XT.drawCross=function(){
 XT.drawHist=function(){
   const cv=$('xtHist'), R=this.res; if(!cv||!R) return;
   const ctx=cv.getContext('2d'), W=cv.width, H=cv.height, L=light(), b=new Array(28).fill(0);
-  for(const d of allData) if(d.xtFind!=null&&d.xtFind!==FI.NOUS) b[d.xtAgree]++;
+  for(const d of allData) if(d.xtFind!=null&&d.xtFind!==FI.NOUS&&d.xtFind!==FI.NOCBL) b[d.xtAgree]++;
   const mx=Math.max(1,...b), pad=30, bw=(W-pad-8)/28;
   ctx.fillStyle=L?'#fff':'#16181b'; ctx.fillRect(0,0,W,H);
   for(let i=0;i<28;i++){ const h=b[i]/mx*(H-34); ctx.fillStyle=i===27?'#1a9850':i>=20?'#91cf60':i>=14?'#fee08b':'#fc8d59'; ctx.fillRect(pad+i*bw+1,H-18-h,bw-2,h); }
@@ -7105,7 +7193,8 @@ const APP={
     DISPLAY_DU=(u==='ft')?'ft':'m'; const sel=$('tbUnit'); if(sel) sel.value=DISPLAY_DU; $('sbUnit').textContent=DISPLAY_DU;
     if(window.LV) LV.draw(); try{ renderTOC(); }catch(e){} if(allData.length) this.renderTree();
     if(window.FP&&FP.ppfgRedraw) FP.ppfgRedraw();
-    if(window.XT&&XT.res){ try{ XT.render(); XT.fillInputs(); }catch(e){} }
+    // run-time texts (seal / packer / zone verdicts) carry lengths: rebuild them in the new unit
+    if(window.XT&&XT.res){ try{ if(XT.res.available&&XT._du!==DISPLAY_DU) XT.run(); XT.render(); XT.fillInputs(); if(window.LV) LV.draw(); }catch(e){} }
   },
   // ── tracks menu ──
   showTracksMenu(btn){
@@ -7239,7 +7328,7 @@ const APP={
       if(XT.available()){ const R=XT.res, iv=R.intervals.find(v=>XT.F[v.code].agree===false)||R.intervals[Math.floor(R.intervals.length/2)];
         if(iv){ const d=allData[Math.floor((iv.i0+iv.i1)/2)]; const x=$('pgXt'); if(x&&d) x.innerHTML=XT.readout(d); if(d) XT.onCursor(d); } }
       else { const x=$('pgXt'); if(x) x.innerHTML=`<tr><td class="k">—</td><td class="v">${esc(XT.res?XT.res.reason:'')}</td></tr>`; }
-      if(XT.res){ if(XT.res.available){ this.log('Cross-check: '+XT.summaryLine(),'ok'); if(XT.res.calWarn) this.log('Cross-check: median measured / predicted CBL = '+XT.res.medR.toFixed(2)+'× over the whole log — check the CBL calibration or the free-pipe / good-bond amplitudes.','warn'); this.markWf(['xcheck']); } else this.log('Cross-check: '+XT.res.reason,'warn'); } }catch(e){ console.error(e); } }
+      if(XT.res){ if(XT.res.available){ this.log('Cross-check: '+XT.summaryLine(),'ok'); if(XT.res.calWarn) this.log('Cross-check: median measured / predicted CBL = '+XT.res.medR.toFixed(2)+'× over the whole log — check the CBL calibration or the free-pipe / good-bond amplitudes.','warn'); else if(XT.res.wideMicro) this.log('Cross-check: free pipe matches the prediction but the cemented levels read '+XT.res.medRc.toFixed(2)+'× louder — well-wide micro-annulus likely.','warn'); if(XT.res.tocImg!=null) this.log('Cross-check: top of cement from the ultrasonic image '+fmtDepth(XT.res.tocImg)+(tocResult&&tocResult.tocDepth!=null?' (CBL-only TOC '+fmtDepth(tocResult.tocDepth)+')':' — the CBL alone finds none'),'ok'); this.markWf(['xcheck']); } else this.log('Cross-check: '+XT.res.reason,'warn'); } }catch(e){ console.error(e); } }
     if(tocResult) this.log(tocResult.tocDepth!=null?`TOC ${fmtDepth(tocResult.tocDepth)} (confidence ${tocResult.confidence}%)`:'TOC: '+(tocResult.reason||'not detected'), tocResult.tocDepth!=null?'ok':'warn');
     $('sumSub').textContent=(wellMeta.WELL||fileName)+' · '+detectedVendor+' · '+allData.length.toLocaleString()+' levels';
   },

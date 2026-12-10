@@ -1,0 +1,90 @@
+# Validation of the CBL × ultrasonic cross-check
+
+This folder checks the workstation's answers against two kinds of reference:
+
+1. **A real well, processed by the service company.** Utah FORGE 16B(78)-32 was logged by Schlumberger on 8 May 2023 with the Isolation Scanner (IBC/USIT-E) and the ASLT CBL/VDL. The answers here are compared with Schlumberger's own answer curves from the same DLIS file.
+2. **A synthetic well where every answer is known** (the *Demo* button). Every cause is planted at a known depth, and the amplitudes are built from known references (A_fp 52 mV, A_gb 3.4 mV).
+
+No result here is a claim of 100 %. Each number is the measured agreement with a named reference, and the limits are listed at the end.
+
+## Data
+
+| Item | Value |
+|---|---|
+| Well | Utah FORGE 16B(78)-32, Beaver County, Utah |
+| Source | US DOE Geothermal Data Repository, submission 1531 ("Wireline data"): <https://gdr.openei.org/submissions/1531> |
+| File | `1044903_UnivUtah_Forge_16B78-32_IBC-CBL_MainPass_rev1-Customer.dlis` (720 MB) |
+| Casing | 11.75 in, 65 lb/ft, in a 14.75 in hole below 1,100 ft. Above that it sits inside the 22 in-hole string. Fresh water in the casing. Cement 14 ppg, 549 bbl. |
+| Logged interval | −11 to 4,812 ft, 0.5 ft step, 9,647 levels with CBL |
+| Image | AIBK, 72-sector acoustic impedance (MRayl) |
+| SLB parameters (log print) | CBRA 47 mV (free-pipe reference), GOBO 6.6 mV (good bond), MATT 8.35 dB/ft, ZTCM 2.6 MRayl (cement), ZTGS 0.3 MRayl (gas). CBL adjustment factor 0.81 from 90 to 1,100 ft and 1.0 below. |
+
+`conv16b.py` turns the DLIS into an ordinary LAS that holds only measurements (GR, CCL, TT, CBL, ECCE, VDL waveform, AIBK image). The app is given that LAS and nothing else: it sees none of Schlumberger's answers. SLB's answer curves go to a separate file (`ref16b.npz`) and are used only for scoring.
+
+## Results: FORGE 16B(78)-32 against Schlumberger
+
+| Check | Reference | Result |
+|---|---|---|
+| Impedance classes, sector by sector (339,149 sectors) | SLB solid/liquid/gas map (USLG) | **90.9 %** agree. Solid 91.2 %, liquid 89.0 %, gas 93.9 %. |
+| Cement coverage per depth | SLB cement ratio USLGCR | r = **0.922**, mean \|Δ\| = 0.066 |
+| Free-pipe amplitude, measured where the image shows no cement | SLB CBRA 47 mV · chart for 11.75 in, 45 mV | **44.8 mV** (−0.5 % from the chart, −4.8 % from SLB) |
+| Fluid impedance, measured where liquid is seen all round | fresh water ≈ 1.5 MRayl · SLB mud 1.59 | **1.53 MRayl** |
+| Top of cement from the image | same rule applied to SLB's cement ratio | **753 ft** vs **750 ft** (the CBL alone finds no TOC: it reads free pipe almost everywhere) |
+| Bond Index, same references as SLB (47 / 6.6 mV) | SLB BI | mean \|Δ\| = **0.015**, r = 0.979 |
+| Micro-annulus present, yes/no | SLB micro-debonding ratio (MDR ≥ 0.5) | precision **96.1 %**, recall **96.3 %**, accuracy **94.0 %** |
+| Five-way category (free · bonded · channel · channel + micro-annulus · micro-annulus) | SLB cement ratio + MDR | **80.6 %** of all depths, **85.3 %** of the depths the app put in one of the five |
+
+On this well the whole cemented section reads near free pipe on the CBL, while the ultrasonic shows cement. Schlumberger's own micro-debonding answer says the same. The app reaches that conclusion by itself: free pipe sits on the prediction (1.04×) while the cemented levels read about 16× louder than predicted. It reports a **well-wide micro-annulus** and plans a pressure pass over 4,094 ft of the 4,823 ft pass.
+
+## Results: synthetic well with known answers
+
+| Check | Result |
+|---|---|
+| Planted causes found (22 intervals, 3,450 depths) | **99.4 %** overall, lowest interval 95.0 % |
+| Free pipe / good bond measured from the image | 50.4 mV (true 52) · 3.23 mV (true 3.4) |
+| Bond Index against the true references | mean \|error\| **0.012**, p95 0.019 (it was 0.12 with the chart value) |
+| Borderline intervals (planted at the decision edge) | 67 % and 66 % of the 27 runs agree, which is what the confidence measure is for |
+
+## What the real well changed in the engine
+
+The first run on the real well found six problems, all of them fixed:
+
+| Before | Evidence | Now |
+|---|---|---|
+| A gas- or air-filled annulus (Z ≈ 0, often negative after inversion) was thrown out as "ultrasonic not valid" on 877 levels | SLB calls those sectors gas with probability 0.99 (median Z −0.45 MRayl) | Valid measurement. The levels read as free pipe with gas behind. |
+| The good-bond amplitude was clamped to 35 % of free pipe when the "full-ring" levels read 80 % of free pipe | Fully bonded cement attenuates ≥ ~9 dB over the 3-ft span, so a level that loud is not bonded | That reading is rejected, the calibration value is used, and the loud full-ring levels are reported as micro-annulus evidence |
+| CBL louder than predicted on 30–70 % coverage was labelled "unexplained" | SLB: hydraulic communication on 93 % of those levels and micro-debonding 0.74 | New finding, **channel + micro-annulus likely**. It goes into the pressure-pass plan. |
+| A median measured/predicted far from 1 was always called a calibration offset | Free pipe sat on the prediction (1.04×) and only the cemented levels were loud | The check is split into free-pipe and cemented levels. Calibration offset and well-wide micro-annulus are now told apart. |
+| Bond Index free pipe raised to the 99.5th percentile of the log (55.9 mV) | Chart 45 mV, SLB 47 mV, image-confirmed free pipe 44.8 mV | Image-confirmed references become the Bond Index references unless typed by hand |
+| Zero CBL (tool above the fluid level) labelled "sonic tool eccentred" | CBL 0.00–0.02 mV at the top of the log | New finding, **No CBL reading** (below 0.1 mV) |
+
+Also fixed: the fluid impedance no longer picks up gas-cut sectors next to a gas annulus (1.05 → 1.53 MRayl), and lengths on the cross-check page follow the depth unit (ft/m) instead of always printing metres.
+
+## Limits: what this does not prove
+
+* **One real well.** It is the only public well found with both a CBL and an ultrasonic image in machine-readable form. Its bonded class has 2 depths in SLB's own answers, so *bonded* is checked only on the synthetic well.
+* **The reference is an interpretation, not ground truth.** No pressure pass or pressure test was run on 16B. The scores measure agreement with Schlumberger's processing, not with what is in the annulus.
+* **Partial cover without micro-debonding** (SLB cement ratio 0.15–0.7, MDR < 0.5): the app agrees on only 24 % of those levels. It reads the CBL as too loud for the coverage, where SLB sees a plain channel. A pressure pass would decide between them.
+* **The 100 %-bond amplitude for large casing.** The default A_100% (2 mV) is generic. Schlumberger used 6.6 mV for this 11.75 in casing, derived from 8.35 dB/ft. With the automatic references, the Bond Index reads 0.10 lower than SLB on the bonded part. Enter the vendor's values in *Properties → Calibration* to match (mean \|Δ\| 0.015).
+* **Zone-dependent CBL scaling** (SLB used ×0.81 from 90 to 1,100 ft only) is invisible to a LAS reader. The cross-check uses one free-pipe value for the whole pass.
+* Some references could not be opened from the build environment (US patents 5036496 and 11015427, the BSEE cement-evaluation study, PetroWiki), so they are not used as evidence here.
+
+## Sources
+
+* Utah FORGE 16B(78)-32 wireline data, DOE GDR submission 1531: <https://gdr.openei.org/submissions/1531>. Schlumberger IBC-CBL main pass DLIS and log prints (parameter listings, calibration report).
+* US EPA Region 8, *Ground Water Section Guidance No. 34: Cement Bond Logging Techniques and Interpretation*: free-pipe amplitude and transit-time tables for the 3-ft receiver, the logarithmic bond-index method, 0 % / 100 % bond intervals read from the log, 80 % bond over a minimum length for isolation. <https://www.epa.gov/sites/default/files/2015-08/documents/r8uic-guide34.pdf>
+* Grosmangin, M., Kokesh, F.P. and Majani, P. (1961), *A sonic method for analyzing the quality of cementation of borehole casings*, J. Pet. Tech.: the bond-index relation used here.
+
+## Reproduce
+
+```bash
+pip install dlisio numpy           # converter only
+python3 validation/conv16b.py main.dlis f16b_ibc_cbl.las ref16b.npz
+node validation/run_app.js f16b_ibc_cbl.las app16b.json
+node validation/run_app.js f16b_ibc_cbl.las app16b_vendor.json \
+  "CAL.locked=true;CAL.freePipe=47;CAL.bonded=6.6;CAL.source='manual';runAnalysis();"
+python3 -I validation/compare16b.py ref16b.npz app16b.json app16b_vendor.json
+node validation/demo_check.js
+```
+
+`run_app.js` and `demo_check.js` need Playwright with Chromium. The full output of the last run is in `results.txt`.

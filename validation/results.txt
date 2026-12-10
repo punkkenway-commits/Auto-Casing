@@ -1,0 +1,61 @@
+# FORGE 16B(78)-32 — python3 -I validation/compare16b.py ref16b.npz app16b.json app16b_vendor.json
+====================================================================================================
+1. Sector level - impedance thresholds (2.6 MRayl cement, 0.3 MRayl gas) against the SLB solid/liquid/gas map
+sector agreement S/L/G                       n=339149  agree=90.9%
+  SLB S -> ours S/L/G                        counts=[203811, 19719, 22]  recall=91.2%
+  SLB L -> ours S/L/G                        counts=[8937, 74655, 274]  recall=89.0%
+  SLB G -> ours S/L/G                        counts=[118, 1806, 29807]  recall=93.9%
+====================================================================================================
+2. Depth level - the app (automatic settings) against SLB answer curves
+CBL read by the app vs SLB CBLF              n=9647  r=1.000  mean_abs=0.003  bias=+0.000  p95_abs=0.005
+coverage vs SLB cement ratio USLGCR          n=9647  r=0.922  mean_abs=0.066  bias=-0.022  p95_abs=0.194
+Bond Index vs SLB BI (auto references)       n=9647  r=0.956  mean_abs=0.030  bias=-0.030  p95_abs=0.166
+free pipe A_fp (app, measured)               value=44.76 mV  chart=45 mV  SLB_CBRA=47 mV
+casing-fluid impedance (app, measured)       value=1.53 MRayl  fresh_water=~1.5 MRayl  SLB_mud=1.59 MRayl
+top of cement from the image (same rule)     app=753.0 ft  SLB_cement_ratio=750.0 ft  CBL_only=None
+
+   SLB category (rows) against the app finding (columns)
+                      FREE     BONDED    CHANNEL CHAN+MICRO      MICRO    other   recall
+   FREE               1038          0         34         11         51      108    83.6%
+   BONDED                0          0          1          1          0        0     0.0%
+   CHANNEL             116          0        214        234          0      315    24.3%
+   CHAN+MICRO           10          0        135       2194        173       95    84.2%
+   MICRO                 1          0         16        552       4325       23    88.0%
+same category as SLB                         of_all=80.6%  of_classified=85.3%
+micro-annulus present (yes/no) vs SLB MDR    precision=96.1%  recall=96.3%  accuracy=94.0%
+findings outside the five categories         ECCS=3  ECCU=55  FAST=19  NOCBL=73  UNEXP=391
+pressure pass                                length=4094 ft  of_pass=4823 ft  both_tools_valid=98%  same_in_27=63%
+====================================================================================================
+3. Bond Index law - same formula, different references
+  BI = log(Afp/A)/log(Afp/A100), SLB references 47 / 6.6 mV mean_abs=0.015  p95_abs=0.065  bonded_part_bias=+0.014
+  BI = log(Afp/A)/log(Afp/A100), app automatic mean_abs=0.030  p95_abs=0.166  bonded_part_bias=-0.103
+  app with SLB references entered            n=9647  r=0.979  mean_abs=0.015  bias=+0.006  p95_abs=0.065
+
+# Synthetic well — node validation/demo_check.js
+2300-2380 m  FREE                    400/400  100.0%   runs agreeing 100%
+2390-2470 m  BONDED                  400/400  100.0%   runs agreeing 100%
+2470-2486 m  CHANNEL                  79/80    98.8%   runs agreeing 100%
+2486-2550 m  BONDED                  319/320   99.7%   runs agreeing 100%
+2550-2577 m  MICRO                   134/135   99.3%   runs agreeing 100%
+2577-2610 m  BONDED                  164/165   99.4%   runs agreeing 100%
+2610-2622 m  MICRO                    57/60    95.0%   runs agreeing 67%
+2622-2640 m  BONDED                   89/90    98.9%   runs agreeing 100%
+2640-2648 m  FAST                     39/40    97.5%   runs agreeing 100%
+2648-2695 m  BONDED                  234/235   99.6%   runs agreeing 100%
+2695-2700 m  CHANNEL                  24/25    96.0%   runs agreeing 100%
+2700-2712 m  ECCS                     59/60    98.3%   runs agreeing 100%
+2712-2720 m  CHANNEL                  39/40    97.5%   runs agreeing 100%
+2720-2760 m  BONDED                  199/200   99.5%   runs agreeing 100%
+2760-2790 m  LIGHT                   149/150   99.3%   runs agreeing 100%
+2790-2820 m  BONDED                  149/150   99.3%   runs agreeing 100%
+2820-2826 m  ECCU                     29/30    96.7%   runs agreeing 100%
+2826-2840 m  BONDED                   69/70    98.6%   runs agreeing 100%
+2840-2870 m  BONDED/PARTIAL/LIGHT    149/150   99.3%   runs agreeing 66%
+2870-2905 m  BONDED                  175/175  100.0%   runs agreeing 100%
+2905-2918 m  MICRO                    64/65    98.5%   runs agreeing 100%
+2918-3000 m  BONDED                  409/410   99.8%   runs agreeing 100%
+overall 99.4% of 3450 depths · min interval 95.0%
+A_fp measured 50.41 mV (true 52) · A_gb measured 3.23 mV (true 3.4) · BI references 50.41 / 3.23 mV (ultrasonic)
+Bond Index vs truth: mean |error| 0.012, p95 0.019
+96% both tools valid · 94% same in all 27 runs · pressure pass 58 m of 700 m
+console errors 0
