@@ -38,7 +38,7 @@ pressure pass                                length=4094 ft  of_pass=4823 ft  bo
 2486-2550 m  BONDED                  319/320   99.7%   runs agreeing 100%
 2550-2577 m  MICRO                   134/135   99.3%   runs agreeing 100%
 2577-2610 m  BONDED                  164/165   99.4%   runs agreeing 100%
-2610-2622 m  MICRO                    57/60    95.0%   runs agreeing 67%
+2610-2622 m  MICRO                    55/60    91.7%   runs agreeing 67%
 2622-2640 m  BONDED                   89/90    98.9%   runs agreeing 100%
 2640-2648 m  FAST                     39/40    97.5%   runs agreeing 100%
 2648-2695 m  BONDED                  234/235   99.6%   runs agreeing 100%
@@ -54,8 +54,30 @@ pressure pass                                length=4094 ft  of_pass=4823 ft  bo
 2870-2905 m  BONDED                  175/175  100.0%   runs agreeing 100%
 2905-2918 m  MICRO                    64/65    98.5%   runs agreeing 100%
 2918-3000 m  BONDED                  409/410   99.8%   runs agreeing 100%
-overall 99.4% of 3450 depths · min interval 95.0%
-A_fp measured 50.41 mV (true 52) · A_gb measured 3.23 mV (true 3.4) · BI references 50.41 / 3.23 mV (ultrasonic)
-Bond Index vs truth: mean |error| 0.012, p95 0.019
+overall 99.3% of 3450 depths · min interval 91.7%
+A_fp measured 50.41 mV (true 52) · A_gb measured 3.28 mV (true 3.4) · BI references 50.41 / 3.28 mV (ultrasonic)
+Bond Index vs truth: mean |error| 0.010, p95 0.013
 96% both tools valid · 94% same in all 27 runs · pressure pass 58 m of 700 m
 console errors 0
+
+# Cement job, pressure pass, 5-ft receiver — node validation/features_check.js f16b_ibc_cbl.las
+1. Cement job (synthetic well, 10.5 ppg lead above 2,550 m)
+   Lead (extended): 10.5 ppg, expected 2.90 MRayl, threshold 2.16, image reads 2.90 (1.00x) — As designed
+   Tail (neat G): 15.8 ppg, expected 6.34 MRayl, threshold 2.60, image reads 6.11 (0.96x) — As designed
+   bonded lead levels found as bonded: 99.9 % with the job, 63.6 % without · all planted causes 99.3 % / 91.8 %
+2. Pressure pass (synthetic, planted: closes / partly / does not close)
+   press.las: shift -0.599 m on GR (true -0.600, r 0.998) · gain 1.039 (true 1.040) · 2550-2577 m expected closes, found closes OK · 2610-2622 m expected partial, found partial OK · 2905-2918 m expected open, found open OK
+   press.csv: shift -0.599 m on GR (true -0.600, r 0.998) · gain 1.039 (true 1.040) · 2550-2577 m expected closes, found closes OK · 2610-2622 m expected partial, found partial OK · 2905-2918 m expected open, found open OK
+3. 5-ft receiver (synthetic well)
+   MICRO 2550-2577 m: sides with CBL 100 % of 135
+   MICRO 2610-2622 m: sides with CBL 100 % of 60
+   FAST 2640-2648 m: sides with image 100 % of 40
+   ECCS 2700-2712 m: sides with image 100 % of 60
+   LIGHT 2760-2790 m: sides with CBL 100 % of 150
+   MICRO 2905-2918 m: sides with CBL 100 % of 65
+   window: VDL casing-arrival window, samples 11–22 of 96 (set on free pipe), 5-ft/3-ft dB scale 0.97
+4. FORGE 16B (real log, pressure pass built from it)
+   shift -1.18 ft on GR (true -1.20, r 1.000) · gain 0.950 (true 0.950, free pipe, 898 levels)
+   sections: 577-652 ft open · 737-2004 ft open · 2004-2599 ft closes · 2600-3823 ft open · 3839-4195 ft open · 4214-4265 ft open · 4286-4812 ft open
+   5-ft receiver: The VDL waveform is clipped at its full scale (32767) on 89% of the free-pipe levels — a display trace, not a calibrated waveform — so the 5-ft casing arrival cannot be measured and does not vote
+console errors 0 []

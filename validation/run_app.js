@@ -23,8 +23,11 @@ const page='file://'+path.resolve(__dirname,'..','Cement_Evaluation_Workstation.
     s.tocCBL=tocResult?tocResult.tocDepth:null;
     s.lenBy={}; (R.lenBy||[]).forEach((v,i)=>{ if(v>0) s.lenBy[XT.F[i].key]=v; });
     // depth (m), CBL, BI, coverage, predicted, ratio, finding, runs agreeing (of 27)
-    s.cols=['depth_m','cbl','bi','cov','pred','ratio','find','agree'];
-    s.rows=allData.map(d=>[d.depth,d.cbl,d.bondIndex,d.xtCov,d.xtPred,d.xtRatio,d.xtFind==null?null:XT.F[d.xtFind].key,d.xtAgree]);
+    s.cols=['depth_m','cbl','bi','cov','pred','ratio','find','agree','ma_runs','db5','vote5','thr','press'];
+    s.rows=allData.map(d=>[d.depth,d.cbl,d.bondIndex,d.xtCov,d.xtPred,d.xtRatio,d.xtFind==null?null:XT.F[d.xtFind].key,d.xtAgree,
+      d.xtMaN,d.xt5db,d.xt5vote,d.xtThr,d.xtPress]);
+    s.five=R.five||null; s.job=R.job||[]; s.press=R.press||null;
+    s.pp=(R.pp||[]).map(p=>({from:p.from,to:p.to,len:p.len,v5:p.v5||null,maN:p.maN,press:p.press||null}));
     return s;
   });
   r.errors=errs; r.seconds=(Date.now()-t0)/1000;

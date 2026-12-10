@@ -40,10 +40,39 @@ On this well the whole cemented section reads near free pipe on the CBL, while t
 
 | Check | Result |
 |---|---|
-| Planted causes found (22 intervals, 3,450 depths) | **99.4 %** overall, lowest interval 95.0 % |
-| Free pipe / good bond measured from the image | 50.4 mV (true 52) · 3.23 mV (true 3.4) |
-| Bond Index against the true references | mean \|error\| **0.012**, p95 0.019 (it was 0.12 with the chart value) |
+| Planted causes found (22 intervals, 3,450 depths) | **99.3 %** overall, lowest interval 91.7 % (the weak micro-annulus planted at the decision edge) |
+| Free pipe / good bond measured from the image | 50.4 mV (true 52) · 3.28 mV (true 3.4) |
+| Bond Index against the true references | mean \|error\| **0.010**, p95 0.013 (it was 0.12 with the chart value) |
 | Borderline intervals (planted at the decision edge) | 67 % and 66 % of the 27 runs agree, which is what the confidence measure is for |
+
+The synthetic well now has a 10.5 ppg extended lead (about 2.9 MRayl) above 2,550 m over a 15.8 ppg tail, and its lead cement attenuates the casing slightly less. That is why A_gb and the lowest interval moved a little from the first validation (99.4 %, 95.0 %).
+
+## Cement job, pressure pass and 5-ft receiver
+
+Added after the first validation. `features_check.js` checks each against a known answer.
+
+| Check | Known answer | Result |
+|---|---|---|
+| Lead slurry 10.5 ppg (expected 2.90 MRayl) read as bonded | bonded (synthetic) | **99.9 %** with the cement job entered, 63.6 % without it |
+| Each slurry against what the image reads | lead 2.9, tail 6.2 MRayl planted | lead 2.90 (1.00×), tail 6.11 (0.96×): both "as designed" |
+| Pressure pass loaded from a LAS file and from a CSV file | shift −0.600 m, gain 1.040; one interval closes, one partly, one not | shift −0.599 m on GR, gain 1.039; **3 of 3** verdicts right, from both files |
+| Pressure pass built from the real FORGE 16B log | shift −1.20 ft, gain 0.950, micro-annulus closed only at 2,000–2,600 ft | shift −1.18 ft (r 1.000), gain 0.950 from 898 free-pipe levels; **2,004–2,599 ft closes**, every other section does not |
+| 5-ft receiver on the synthetic well | micro-annulus and light cement side with the CBL; fast formation and eccentring side with the image | **100 %** of the voting levels each way |
+| 5-ft receiver on FORGE 16B | — | **No vote.** The VDL in this file is a display trace: the negative half is zeroed and the casing arrival is clipped at full scale (32767) on 89 % of the free-pipe levels. Its amplitude cannot be measured, and the app says so instead of voting. |
+
+How each works:
+
+* **Cement job.** Expected set-cement impedance Z = 1.5 + 5.41·(ρ − 1) MRayl, with ρ in g/cm³. The line runs through water (1.0 g/cm³, 1.5 MRayl) and the 14.0 ppg cement measured behind casing on FORGE 16B (5.17 MRayl, median of solid sectors at fully covered levels). It gives about 6.3 MRayl for 15.8 ppg neat Class G and 3.2 MRayl for an 11 ppg lead, inside the 2–8 MRayl light-to-neat range quoted in the ultrasonic-evaluation patent literature. Where a slurry is light, the solid threshold at those depths drops half-way between the casing fluid and that impedance (never above the fixed 2.6 MRayl).
+* **Pressure pass.**
+  1. The pass is depth-matched by cross-correlating GR (else CCL, else the CBL) over ±3 m, with sub-sample refinement.
+  2. It is gain-matched on free pipe (else on levels both tools call bonded).
+  3. Each section is judged by *gap closed* = log(A / A_press) ÷ log(A / A_pred): ≥ 50 % confirms a micro-annulus, < 20 % means it does not close. A micro-annulus closes under pressure and the amplitude falls; a channel does not change (EPA Guidance 34).
+* **5-ft receiver.**
+  1. The casing-arrival window is set on free pipe from the median VDL envelope, or an AM5F curve is used.
+  2. At each depth where CBL and image disagree by more than 3 dB, the 5-ft reading sides with the one it is closer to, after scaling by the 5-ft/3-ft dB ratio measured where they agree.
+  3. There is no vote from a clipped display trace, or from a VDL recorded with automatic gain.
+
+Not proven: the cement-job relation is anchored on the same FORGE well it was measured on, so checking it there would be circular. The pressure-pass and 5-ft logic is checked against planted answers, not against a real pressure pass. No public well with a real pressure pass was found.
 
 ## What the real well changed in the engine
 
@@ -85,6 +114,7 @@ node validation/run_app.js f16b_ibc_cbl.las app16b_vendor.json \
   "CAL.locked=true;CAL.freePipe=47;CAL.bonded=6.6;CAL.source='manual';runAnalysis();"
 python3 -I validation/compare16b.py ref16b.npz app16b.json app16b_vendor.json
 node validation/demo_check.js
+node validation/features_check.js f16b_ibc_cbl.las
 ```
 
-`run_app.js` and `demo_check.js` need Playwright with Chromium. The full output of the last run is in `results.txt`.
+`run_app.js`, `demo_check.js` and `features_check.js` need Playwright with Chromium. The full output of the last run is in `results.txt`.
