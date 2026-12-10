@@ -10,7 +10,7 @@ sector agreement S/L/G                       n=339149  agree=90.9%
 CBL read by the app vs SLB CBLF              n=9647  r=1.000  mean_abs=0.003  bias=+0.000  p95_abs=0.005
 coverage vs SLB cement ratio USLGCR          n=9647  r=0.922  mean_abs=0.066  bias=-0.022  p95_abs=0.194
 Bond Index vs SLB BI (auto references)       n=9647  r=0.956  mean_abs=0.030  bias=-0.030  p95_abs=0.166
-free pipe A_fp (app, measured)               value=44.76 mV  chart=45 mV  SLB_CBRA=47 mV
+free pipe A_fp (app, measured)               value=44.75 mV  chart=45 mV  SLB_CBRA=47 mV
 casing-fluid impedance (app, measured)       value=1.53 MRayl  fresh_water=~1.5 MRayl  SLB_mud=1.59 MRayl
 top of cement from the image (same rule)     app=753.0 ft  SLB_cement_ratio=750.0 ft  CBL_only=None
 
@@ -19,11 +19,11 @@ top of cement from the image (same rule)     app=753.0 ft  SLB_cement_ratio=750.
    FREE               1038          0         34         11         51      108    83.6%
    BONDED                0          0          1          1          0        0     0.0%
    CHANNEL             116          0        214        234          0      315    24.3%
-   CHAN+MICRO           10          0        135       2194        173       95    84.2%
+   CHAN+MICRO           10          1        135       2194        173       94    84.2%
    MICRO                 1          0         16        552       4325       23    88.0%
 same category as SLB                         of_all=80.6%  of_classified=85.3%
 micro-annulus present (yes/no) vs SLB MDR    precision=96.1%  recall=96.3%  accuracy=94.0%
-findings outside the five categories         ECCS=3  ECCU=55  FAST=19  NOCBL=73  UNEXP=391
+findings outside the five categories         ECCS=3  ECCU=55  FAST=19  NOCBL=73  UNEXP=390
 pressure pass                                length=4094 ft  of_pass=4823 ft  both_tools_valid=98%  same_in_27=63%
 ====================================================================================================
 3. Bond Index law - same formula, different references
@@ -82,40 +82,40 @@ console errors 0
    5-ft receiver: The VDL waveform is clipped at its full scale (32767) on 89% of the free-pipe levels — a display trace, not a calibrated waveform — so the 5-ft casing arrival cannot be measured and does not vote
 console errors 0 []
 
-=== las_formats_check.js ===
-base             {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-crlf             {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-wrap             {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-tabs             {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-commaDelim       {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-acols            {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-feet             {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-descending       {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-nullBig          {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-lowercase        {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-las12            {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-las30            {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-mnem_CBLF        {"dialog":null,"pick":0,"rows":300,"cbl":"CBLF","depth0":"1500.0","cbl0":"54.09","err":""}
-mnem_AMP3FT      {"dialog":null,"pick":0,"rows":300,"cbl":"AMP3FT","depth0":"1500.0","cbl0":"54.09","err":""}
-mnem_CBL_AMP     {"dialog":null,"pick":0,"rows":300,"cbl":"CBL_AMP","depth0":"1500.0","cbl0":"54.09","err":""}
-mnem_CBLAMP      {"dialog":null,"pick":0,"rows":300,"cbl":"CBLAMP","depth0":"1500.0","cbl0":"54.09","err":""}
-mnem_E1          {"dialog":null,"pick":0,"rows":300,"cbl":"E1","depth0":"1500.0","cbl0":"54.09","err":""}
-mnem_AMP         {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so AMP (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI TT US","pick":3,"rows":300,"cbl":"AMP (fallback)","depth0":"1500.0","cbl0":"54.09","err":""}
-mnem_CBAMP       {"dialog":null,"pick":0,"rows":300,"cbl":"CBAMP","depth0":"1500.0","cbl0":"54.09","err":""}
-mnem_BOND        {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so BOND (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI TT U","pick":3,"rows":300,"cbl":"BOND (fallback)","depth0":"1500.0","cbl0":"54.09","err":""}
-mnem_A3FT        {"dialog":null,"pick":0,"rows":300,"cbl":"A3FT","depth0":"1500.0","cbl0":"54.09","err":""}
-mnem_CBL3        {"dialog":null,"pick":0,"rows":300,"cbl":"CBL3","depth0":"1500.0","cbl0":"54.09","err":""}
-mnem_AMPL        {"dialog":null,"pick":0,"rows":300,"cbl":"AMPL","depth0":"1500.0","cbl0":"54.09","err":""}
-mnem_SA          {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so SA (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI TT US ","pick":3,"rows":300,"cbl":"SA (fallback)","depth0":"1500.0","cbl0":"54.09","err":""}
-mnem_CBLC        {"dialog":null,"pick":0,"rows":300,"cbl":"CBLC","depth0":"1500.0","cbl0":"54.09","err":""}
-mnem_AMP3        {"dialog":null,"pick":0,"rows":300,"cbl":"AMP3","depth0":"1500.0","cbl0":"54.09","err":""}
-commaDecimal     {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-las30space       {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-las30core        {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-unknownMV        {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so XYZAMP (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI FO","pick":4,"rows":300,"cbl":"XYZAMP (fallback)","depth0":"1500.0","cbl0":"54.09","err":""}
+# LAS dialects — node validation/las_formats_check.js
+base             {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+crlf             {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+wrap             {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+tabs             {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+commaDelim       {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+acols            {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+feet             {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+descending       {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+nullBig          {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+lowercase        {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+las12            {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+las30            {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+mnem_CBLF        {"dialog":null,"pick":0,"rows":300,"cbl":"CBLF","depth0":"1500.0","cbl0":"54.67","err":""}
+mnem_AMP3FT      {"dialog":null,"pick":0,"rows":300,"cbl":"AMP3FT","depth0":"1500.0","cbl0":"54.67","err":""}
+mnem_CBL_AMP     {"dialog":null,"pick":0,"rows":300,"cbl":"CBL_AMP","depth0":"1500.0","cbl0":"54.67","err":""}
+mnem_CBLAMP      {"dialog":null,"pick":0,"rows":300,"cbl":"CBLAMP","depth0":"1500.0","cbl0":"54.67","err":""}
+mnem_E1          {"dialog":null,"pick":0,"rows":300,"cbl":"E1","depth0":"1500.0","cbl0":"54.67","err":""}
+mnem_AMP         {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so AMP (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI TT US","pick":3,"rows":300,"cbl":"AMP (fallback)","depth0":"1500.0","cbl0":"54.67","err":""}
+mnem_CBAMP       {"dialog":null,"pick":0,"rows":300,"cbl":"CBAMP","depth0":"1500.0","cbl0":"54.67","err":""}
+mnem_BOND        {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so BOND (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI TT U","pick":3,"rows":300,"cbl":"BOND (fallback)","depth0":"1500.0","cbl0":"54.67","err":""}
+mnem_A3FT        {"dialog":null,"pick":0,"rows":300,"cbl":"A3FT","depth0":"1500.0","cbl0":"54.67","err":""}
+mnem_CBL3        {"dialog":null,"pick":0,"rows":300,"cbl":"CBL3","depth0":"1500.0","cbl0":"54.67","err":""}
+mnem_AMPL        {"dialog":null,"pick":0,"rows":300,"cbl":"AMPL","depth0":"1500.0","cbl0":"54.67","err":""}
+mnem_SA          {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so SA (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI TT US ","pick":3,"rows":300,"cbl":"SA (fallback)","depth0":"1500.0","cbl0":"54.67","err":""}
+mnem_CBLC        {"dialog":null,"pick":0,"rows":300,"cbl":"CBLC","depth0":"1500.0","cbl0":"54.67","err":""}
+mnem_AMP3        {"dialog":null,"pick":0,"rows":300,"cbl":"AMP3","depth0":"1500.0","cbl0":"54.67","err":""}
+commaDecimal     {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+las30space       {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+las30core        {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+unknownMV        {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so XYZAMP (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI FO","pick":4,"rows":300,"cbl":"XYZAMP (fallback)","depth0":"1500.0","cbl0":"54.67","err":""}
 noCBLopenhole    {"dialog":null,"pick":0,"rows":0,"cbl":"XYZAMP (fallback)","err":"No CBL data found in this file."}
-utf16            {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-cp1256           {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
-utf8bom          {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.09","err":""}
+utf16            {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+cp1256           {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
+utf8bom          {"dialog":null,"pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.67","err":""}
 
 read as expected: 34 of 34

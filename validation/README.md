@@ -124,6 +124,25 @@ All 34 are read as expected. An open-hole file with no CBL curve is refused with
 
 On phones and tablets the file pickers carry no `accept` list, because iOS and Android grey out `.las` and `.dlis` under one. A `.zip` is opened and the log file inside it is used.
 
+## Operator LAS files
+
+Four operator LAS exports were loaded through the Open button: a Schlumberger SCMT CBL with eight sector amplitudes, a long SCMT log run from surface, a Baker SBT, and a Schlumberger USIT export. All four were read with no console errors. They showed seven faults, now fixed:
+
+- **Free-pipe reference.** It came from the 99.5th percentile, so spikes and an interval reading above free pipe raised it. On the long log this was 145 mV against a measured 75 mV free pipe, and 819 m of free pipe were classed as poor bond. The reference is now the level of the longest steady high-amplitude interval. Intervals that read more than 20 % above it are reported, because cement cannot raise the amplitude.
+- **Top of cement.** A TOC is now called only where free pipe lies above it. A log that starts in partial bond had been given a TOC inside the cement. The search for free pipe reaches four windows up, so a gradual change from free pipe to cement is still found.
+- **Sector tools.** SCMT `NM1A`–`NM8A` were not recognised. The sector checks also had three problems:
+  - Coverage used a solid/not-solid count, so a ring of partial bond predicted free pipe and was called "fluid". It is now the mean sector bond index.
+  - A channel needed only one sector a little under the threshold. It now needs a poorly bonded sector beside a bonded one.
+  - Free pipe and the TT reference came from levels where no sector was solid, which took in partial bond. Now every sector must read free.
+- **Noise floor.** In good cement both the measured and the predicted amplitude are at the tool's noise floor, and their ratio flagged a false micro-annulus. Amplitudes are now compared above 3 % of free pipe.
+- **TT stretch.** In good cement the TT detector fires late or sits at the end of its gate. That reading was rejected as a cycle skip. A long TT at low amplitude is now kept as valid.
+- **Average impedance only.** An `AIAV` curve with no image was not used. It is now shown as a track, with a quick check for intervals where the CBL and the average disagree outright.
+- **Casing size and gamma ray.** The casing size is now read from `ERAV` (2 × external radius) or from a single size named in the header text. `GR_EDTC` and similar suffixed gamma-ray names are now recognised.
+
+The FORGE and synthetic results above are unchanged by these fixes, except one FORGE depth in 9,647.
+
+`inspect_file.js` prints what the workstation made of any file: curve mapping, calibration, top of cement, and findings by depth.
+
 ## Reproduce
 
 ```bash
@@ -136,6 +155,7 @@ python3 -I validation/compare16b.py ref16b.npz app16b.json app16b_vendor.json
 node validation/demo_check.js
 node validation/features_check.js f16b_ibc_cbl.las
 node validation/las_formats_check.js
+node validation/inspect_file.js <any log file> [bin m]
 ```
 
 `run_app.js`, `demo_check.js` and `features_check.js` need Playwright with Chromium. The full output of the last run is in `results.txt`.

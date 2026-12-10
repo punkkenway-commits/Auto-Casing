@@ -2438,21 +2438,68 @@ function autoCalibrate(res){
     CAL.source='data';
     CAL.notes.push(cm.cblCurve.name+' is an ATTENUATION curve (dB/ft): Bond Index = (α − '+CAL.attFree.toFixed(1)+') / ('+CAL.attBond.toFixed(1)+' − '+CAL.attFree.toFixed(1)+'). α_100% = 98th percentile of the log.');
     if(od){ CAL.freePipe=+freePipeForOD(od).toFixed(1); }
+    else if(res.casingSizes&&res.casingSizes.length>1) CAL.notes.push('The header names several casing sizes ('+res.casingSizes.map(x=>x+'"').join(', ')+'). Set the one for this interval in Properties.');
     return;
   }
   let free = od ? freePipeForOD(od) : 80, src = od ? 'chart' : 'default';
-  if(od) CAL.notes.push('Casing OD '+od+'" read from the LAS header → chart free-pipe amplitude '+free.toFixed(0)+' mV.');
+  const odFrom = res.casingKey&&res.casingKey!=='header text'&&!/radius/.test(res.casingKey) ? 'the LAS header ('+res.casingKey+')' : (res.casingKey||'the LAS header');
+  if(od) CAL.notes.push('Casing OD '+od+'" read from '+odFrom+' → chart free-pipe amplitude '+free.toFixed(0)+' mV.');
+  else if(res.casingSizes&&res.casingSizes.length>1) CAL.notes.push('The header names several casing sizes ('+res.casingSizes.map(x=>x+'"').join(', ')+') — set the one for this interval in Properties. Default free-pipe reference 80 mV until then.');
   else   CAL.notes.push('Casing OD not found in the LAS header → default free-pipe reference 80 mV. Set the casing OD in Properties for a casing-specific value.');
   const p995=q(0.995);
+  const pl = freePipePlateau(res.rawData);
   if(p995!=null && p995>250){
     CAL.notes.push('Primary curve reaches '+p995.toFixed(0)+' (99.5th percentile) — far above any CBL amplitude in mV. Check the curve mapping / units; the free-pipe reference was NOT raised.');
+  } else if(pl){
+    // A long, steady high-amplitude interval is free pipe: its level is the measured reference.
+    // Spikes and short excursions above it do not move the reference.
+    CAL.notes.push('Free pipe measured at '+pl.level.toFixed(1)+' mV (median over '+pl.from.toFixed(0)+'–'+pl.to.toFixed(0)+' m, '+pl.len.toFixed(0)+' m of steady amplitude) — used as A_free.'
+      +(od&&Math.abs(pl.level/free-1)>0.3?' The chart gives '+free.toFixed(0)+' mV for '+od+'": tool calibration or casing size differs from the chart.':''));
+    free=pl.level; src='data';
+    if(pl.above.length) CAL.notes.push('Amplitude stays above that free-pipe level at '+pl.above.map(a=>a[0].toFixed(0)+'–'+a[1].toFixed(0)+' m').join(', ')+'. No cement can raise the amplitude, so the casing size or the tool calibration differs there: the bond index in those intervals is not valid.');
   } else if(p995!=null && p995>free*1.05){
-    CAL.notes.push('Measured amplitudes reach '+p995.toFixed(1)+' mV (99.5th percentile), above the reference — A_free raised to the measured free-pipe level.');
+    CAL.notes.push('No steady free-pipe interval in this log. Measured amplitudes reach '+p995.toFixed(1)+' mV (99.5th percentile), above the reference — A_free raised to that level.');
     free=p995; src='data';
   }
   CAL.freePipe=+free.toFixed(2);
   CAL.bonded=2;
   CAL.source=src;
+}
+
+// Free pipe in the amplitude log: the longest interval (≥ 5 m) where the amplitude,
+// smoothed over ~3 m, stays steady (≥ 75 % of levels within ±15 % of its median) at a
+// high level. Returns {level, from, to, len, above:[[from,to]…]} or null. "above" lists
+// intervals (≥ 3 m) that read more than 20 % above that level.
+function freePipePlateau(raw){
+  const z=[], v=[];
+  for(const r of raw){ if(r.cblRaw!=null&&isFinite(r.cblRaw)&&isFinite(r.depth)){ z.push(r.depth); v.push(Math.abs(r.cblRaw)); } }
+  const n=v.length; if(n<40) return null;
+  const step=Math.abs(z[n-1]-z[0])/(n-1)||0.1524;
+  const h=Math.max(2,Math.round(1.5/step)), s=new Float64Array(n), buf=[];
+  for(let i=0;i<n;i++){ buf.length=0; for(let j=Math.max(0,i-h);j<=Math.min(n-1,i+h);j++) buf.push(v[j]); buf.sort((a,b)=>a-b); s[i]=buf[buf.length>>1]; }
+  const ss=Array.from(s).sort((a,b)=>a-b), hi=ss[Math.floor(0.99*(n-1))];
+  if(!(hi>0)) return null;
+  const thrC=0.35*hi, runs=[];
+  let a=-1;
+  const close=(i0,i1)=>{ const len=Math.abs(z[i1]-z[i0]); if(len<5) return;
+    const seg=Array.from(s.subarray(i0,i1+1)).sort((x,y)=>x-y), m=seg[seg.length>>1];
+    let ok=0; for(let i=i0;i<=i1;i++) if(Math.abs(s[i]-m)<=0.15*m) ok++;
+    if(ok>=0.75*(i1-i0+1)) runs.push({from:Math.min(z[i0],z[i1]),to:Math.max(z[i0],z[i1]),len,level:m}); };
+  for(let i=0;i<n;i++){
+    const cand=s[i]>=thrC && (i===0||Math.abs(z[i]-z[i-1])<1.0);
+    if(s[i]>=thrC){ if(a<0) a=i; else if(!cand){ close(a,i-1); a=i; } }
+    else if(a>=0){ close(a,i-1); a=-1; }
+  }
+  if(a>=0) close(a,n-1);
+  if(!runs.length) return null;
+  const best=runs.reduce((b,r)=>r.len>b.len?r:b);
+  const above=[]; let b0=-1;
+  for(let i=0;i<=n;i++){
+    const hiHere=i<n&&s[i]>1.2*best.level;
+    if(hiHere&&b0<0) b0=i;
+    if(!hiHere&&b0>=0){ const i1=i-1; if(Math.abs(z[i1]-z[b0])>=3) above.push([Math.min(z[b0],z[i1]),Math.max(z[b0],z[i1])]); b0=-1; }
+  }
+  return {level:best.level, from:best.from, to:best.to, len:best.len, above};
 }
 
 // Down-sample the ~A data section of a LAS string by keeping every Nth row.
@@ -2900,6 +2947,9 @@ function mapCurves(vendor, curveMeta) {
     }
     // M1TT..M8TT = segmented transit times (eccentering QC) — NOT amplitudes.
     ttSectorCurves = meta.filter(m=>/^M[1-8]TT$/i.test(m.name));
+    // SCMT: eight pad-receiver amplitudes normalised to the CBL scale (mV)
+    const nm = numberedFamily(meta, /^NM[1-8]A$/i);
+    if(nm.length>=6){ sectorCurves=nm; secSourceName='NM1A–NM'+nm.length+'A sector amplitudes (SCMT, mV)'; }
     if(!waveformCurves.length) interpMethod='CBL amplitude only (no VDL waveform)';
   } else if (vendor === 'Baker Hughes') {
     toolType = 'Segmented Bond Tool (SBT)';
@@ -3012,6 +3062,7 @@ function depthFactor(u){
   return null;
 }
 // Casing OD from the header: CSGO / CASG / CSD … ("7", "9 5/8", "9-5/8", "244.5 mm")
+const STD_CASING_OD=[4.5,5,5.5,6.625,7,7.625,8.625,9.625,10.75,11.75,13.375,16,18.625,20];
 const CASING_KEYS=['CSGO','CASG','CSOD','CS_OD','CSIZ','CSGSIZE','CSGS','CASOD','CSGD','CASING','CSD','CSG','CS','CDIA','CASD','CBOD'];
 function parseInches(raw, unit){
   if(raw==null) return null;
@@ -3029,7 +3080,7 @@ function parseInches(raw, unit){
 // Header and data sections of a LAS 1.2 / 2.0 / 3.0 file. Shared by the CBL loader
 // (parseLAS) and the PPFG loader, so both read the same files the same way.
 function lasCore(text){
-  const lines=text.split(/\r?\n/);
+  const lines=text.split(/\r?\n/), other=[];
   let sec=''; const wellMeta={},curveMeta=[],paramMeta={}; let nullVal=-999.25, wrap=false, vers=2.0, dlm='';
   const notes=[];
   const reFull=/^([^.]+)\.([^\s]*)\s+(.*?)\s*:\s*(.*)$/;
@@ -3048,6 +3099,7 @@ function lasCore(text){
       if(sec==='a'){ aStart=li+1; break; }
       continue;
     }
+    if(sec==='o'){ if(other.length<400) other.push(line); continue; }
     let k,unit,v,d;
     const m=line.match(reFull);
     if(m){k=m[1].trim().toUpperCase();unit=m[2].trim();v=m[3].trim();d=m[4].trim();}
@@ -3106,11 +3158,11 @@ function lasCore(text){
   }
   if(commaNote) notes.push('Decimal commas in the data section were read as decimal points.');
   if(vers>=3) notes.push('LAS '+vers.toFixed(1)+' file read (log definition and log data sections).');
-  return {wellMeta,curveMeta,paramMeta,rows,nullVal,wrap,vers,notes};
+  return {wellMeta,curveMeta,paramMeta,rows,nullVal,wrap,vers,notes,other};
 }
 
 function parseLAS(text){
-  const {wellMeta,curveMeta,paramMeta,rows,nullVal,wrap,notes}=lasCore(text);
+  const {wellMeta,curveMeta,paramMeta,rows,nullVal,wrap,notes,other}=lasCore(text);
 
   // ── depth unit → metres ──
   const depUnitRaw = (curveMeta[0]&&curveMeta[0].unit) || wellMeta._STRT_UNIT || '';
@@ -3126,6 +3178,27 @@ function parseLAS(text){
     const od=parseInches(p.value, p.unit);
     if(od){ casingOD=od; casingKey=key; break; }
   }
+  // An ultrasonic tool's external-radius curve gives the OD (2 × radius), snapped to a standard size.
+  let casingSizes=[];
+  if(!casingOD){
+    const ri=curveMeta.findIndex(c=>/^(ERAV|ERAD|EXRA|ROAV)$/i.test(c.name));
+    if(ri>=0){
+      const u=(curveMeta[ri].unit||'').toUpperCase(), f=/MM/.test(u)?1/25.4:/CM/.test(u)?1/2.54:1;
+      const vs=[]; for(const r of rows){ const x=r[ri]; if(isFinite(x)&&Math.abs(x-nullVal)>1e-6&&x>0) vs.push(x*f); }
+      if(vs.length>20){ vs.sort((a,b)=>a-b); const od=2*vs[vs.length>>1];
+        const snap=STD_CASING_OD.reduce((b,x)=>Math.abs(x-od)<Math.abs(b-od)?x:b, STD_CASING_OD[0]);
+        if(Math.abs(snap-od)<=0.15){ casingOD=snap; casingKey=curveMeta[ri].name+' (2 × external radius)'; } }
+    }
+  }
+  // Free text such as "CASING SIZE  7", 9 5/8"" in ~Other: used only when it names one size.
+  if(!casingOD && other.length){
+    for(const ln of other){
+      if(!/CASING|CSG/i.test(ln) || !/SIZE|O\.?D\b|DIAM/i.test(ln)) continue;
+      const re=/(\d{1,2}(?:\.\d+)?)(?:\s*[- ]\s*(\d{1,2})\s*\/\s*(\d{1,2}))?\s*(?:"|''|IN\b|INCH)/gi; let mm;
+      while((mm=re.exec(ln))){ const v=+mm[1]+(mm[2]?(+mm[2])/(+mm[3]):0); if(v>=3.5&&v<=30&&!casingSizes.includes(v)) casingSizes.push(v); }
+    }
+    if(casingSizes.length===1){ casingOD=casingSizes[0]; casingKey='header text'; }
+  }
 
   // ── Multi-vendor auto-detection ──
   const vendor    = detectVendor(wellMeta, curveMeta);
@@ -3136,7 +3209,7 @@ function parseLAS(text){
   const biIdx     = curveMap.biCurve   ? curveMap.biCurve.i   : -1;
   const findC = re => curveMeta.findIndex(c=>re.test(c.name));
   const cclIdx    = findC(/^(CCL|CCLU|CCLD|CCL_1)$/i);
-  const grIdx     = findC(/^(GR|GRD|SGR|CGR|GRGC|ECGR|GR_1|GRCH|GRC)$/i);
+  const grIdx     = findC(/^(GR|GRD|SGR|CGR|GRGC|ECGR|GRCH|GRC|EHGR|HGR|GR_[A-Z0-9_]+)$/i);
   const ttavIdx   = findC(/^(TTAV|TTSL|TT|TT3|TT3F|CBTT|TT_3FT)$/i);
   const ammnIdx   = findC(/^AMMN$/i);
   const ammxIdx   = findC(/^AMMX$/i);
@@ -3220,7 +3293,7 @@ function parseLAS(text){
   }
 
   return{wellMeta, curveMeta, paramMeta, vendor, curveMap, rawData:ded, nullVal, notes,
-         depthUnitFile, depthFactor:dFac, casingOD, casingKey, biScale,
+         depthUnitFile, depthFactor:dFac, casingOD, casingKey, casingSizes, biScale,
          hasCCL: cclIdx>=0, hasGR: grIdx>=0, grName: grIdx>=0?curveMeta[grIdx].name:null,
          ttName: ttavIdx>=0?curveMeta[ttavIdx].name:null,
          hasTTAV: ttavIdx>=0, hasAzMinMax: ammnIdx>=0&&ammxIdx>=0, hasIMAV: imavIdx>=0, hasIMMP: immpIdx.length>=8, usFamName, hasECCE: ecceIdx>=0, hasDualRx: am3fIdx>=0&&am5fIdx>=0};
@@ -3502,17 +3575,24 @@ function detectTOC(data, thr=0.40){
   const z0=data[0].depth, z1=data[n-1].depth, span=z1-z0;
   if(!(span>0)) return {tocDepth:null,confidence:0,reason:'zero depth span'};
   const L=Math.max(3,Math.min(15,span*0.03));
-  const cem=new Float64Array(n+1);
-  for(let i=0;i<n;i++) cem[i+1]=cem[i]+(data[i].bondIndex>=thr?1:0);
+  const cem=new Float64Array(n+1), fp=new Float64Array(n+1), any=new Float64Array(n+1);
+  for(let i=0;i<n;i++){ const b=data[i].bondIndex; cem[i+1]=cem[i]+(b>=thr?1:0); fp[i+1]=fp[i]+(b<0.15?1:0); any[i+1]=any[i]+(b>=0.15?1:0); }
   const idxAt=(z)=>{let lo=0,hi=n;while(lo<hi){const m=(lo+hi)>>1;if(data[m].depth<z)lo=m+1;else hi=m;}return lo;};
-  const frac=(a,b)=>{const i=idxAt(a),j=idxAt(b);return j>i?(cem[j]-cem[i])/(j-i):null;};
+  const frac=(a,b,c=cem)=>{const i=idxAt(a),j=idxAt(b);return j>i?(c[j]-c[i])/(j-i):null;};
+  // Free pipe above the candidate: a run of BI < 0.15 at least min(5 m, L) long within 4 L above.
+  // The change from free pipe to cement is often gradual (contaminated cement at the top),
+  // so free pipe is looked for above that transition, not right at it.
+  const freeRunAbove=(z)=>{ const i0=idxAt(z-4*L), i1=idxAt(z), need=Math.min(5,L); let a=-1;
+    for(let k=i0;k<i1;k++){ if(data[k].bondIndex<0.15){ if(a<0) a=k; if(data[k].depth-data[a].depth>=need) return true; } else a=-1; }
+    return false; };
   for(let i=0;i<n;i++){
     const z=data[i].depth;
     if(z-L<z0-1e-9 || z+3*L>z1+1e-9) continue;
     if(data[i].bondIndex<thr) continue;          // TOC sits on a cemented level
     const above=frac(z-L,z), below=frac(z,z+L), sustain=frac(z,z+3*L);
     if(above==null||below==null||sustain==null) continue;
-    if(above<=0.5 && below>=0.6 && sustain>=0.7){
+    // the top of cement has free pipe above it; partial bond above means cement continues upward
+    if(above<=0.5 && below>=0.6 && sustain>=0.7 && freeRunAbove(z)){
       const contrast=below-above;
       return {tocDepth:z, confidence:Math.round(Math.min(99,40+60*contrast*sustain)),
               window:L, above, below, sustain, method:'shallowest sustained BI ≥ '+thr};
@@ -3522,6 +3602,10 @@ function detectTOC(data, thr=0.40){
   if(fTop!=null && fTop>=0.7)
     return {tocDepth:null, confidence:0, aboveLog:true,
             reason:'Annulus is cemented from the top of the logged interval — TOC is at or above '+z0.toFixed(1)+' m'};
+  const aTop=frac(z0, z0+Math.min(span,3*L), any);
+  if(aTop!=null && aTop>=0.7)
+    return {tocDepth:null, confidence:0, aboveLog:true,
+            reason:'Cement (partial bond) from the top of the logged interval and no free pipe in this log — TOC is above '+z0.toFixed(1)+' m'};
   return {tocDepth:null, confidence:0, reason:'No sustained cemented interval found (BI ≥ '+thr+')'};
 }
 
@@ -3756,6 +3840,32 @@ function computeImpedance(data){
     const tot=avg.length;
     out.pct=[0,1,2].map(i=>Math.round(out.counts[i]/tot*100));
   }
+  return out;
+}
+
+// Quick CBL × average-impedance check, for files that carry only the average (AIAV / IMAV).
+// Intervals ≥ 1.5 m where the two disagree outright:
+//   CBL bonded (BI ≥ 0.6) but the average reads liquid or gas (< 2.6 MRayl): double casing,
+//     fast formation or a tool effect on the CBL — not cement;
+//   CBL free (BI < 0.2) but the average reads solid (≥ 3.0 MRayl): micro-annulus or light cement.
+function avgImpedanceCheck(D){
+  const ok=D.filter(d=>d.imav!=null&&isFinite(d.imav)&&d.imav>-1.5&&d.imav<15);
+  if(ok.length<50) return null;
+  const name=(lastParsed&&lastParsed.curveMeta&&(lastParsed.curveMeta.find(c=>/^(IMAV|AIAV)$/i.test(c.name))||{}).name)||'average impedance';
+  const tag=d=>{ if(d.imav==null||!isFinite(d.imav)||d.bondIndex==null) return 0;
+    if(d.bondIndex>=0.6&&d.imav<IMP_LIQ) return 1; if(d.bondIndex<0.2&&d.imav>=3.0) return 2; return 0; };
+  const out={name, a:[], b:[]};
+  let s=-1, t=0;
+  for(let i=0;i<=D.length;i++){
+    const k=i<D.length?tag(D[i]):0;
+    if(k!==t){ if(t&&s>=0){ const z0=D[s].depth, z1=D[i-1].depth; if(Math.abs(z1-z0)>=1.5) (t===1?out.a:out.b).push([Math.min(z0,z1),Math.max(z0,z1)]); } s=i; t=k; }
+  }
+  const du=(typeof DISPLAY_DU!=='undefined'&&DISPLAY_DU==='ft')?'ft':'m', f=du==='ft'?3.28084:1;
+  const fmt=L=>L.slice(0,8).map(x=>(x[0]*f).toFixed(0)+'–'+(x[1]*f).toFixed(0)+' '+du).join(', ')+(L.length>8?' and '+(L.length-8)+' more':'');
+  const len=L=>L.reduce((t,x)=>t+x[1]-x[0],0)*f;
+  out.summary=(out.a.length?'CBL bonded where the average reads liquid or gas over '+len(out.a).toFixed(0)+' '+du+' ('+fmt(out.a)+') — double casing, fast formation or a tool effect, not cement. ':'')
+    +(out.b.length?'CBL free where the average reads solid over '+len(out.b).toFixed(0)+' '+du+' ('+fmt(out.b)+') — possible micro-annulus or light cement. ':'')
+    +(!out.a.length&&!out.b.length?'no interval where the CBL and the average disagree outright.':'');
   return out;
 }
 
@@ -5809,7 +5919,10 @@ const XT={
     const hasUS=D.some(d=>d.immp&&d.immp.length>=8);
     const hasSeg=!hasUS && D.some(d=>d.sectors&&d.sectors.length>=6);
     if(!hasUS&&!hasSeg){
-      this.res={available:false, reason:'No ultrasonic impedance image and no azimuthal sectors in this file — the CBL cannot be cross-checked against a second measurement.'};
+      const av=avgImpedanceCheck(D);
+      this.res={available:false, avgCheck:av, reason: av
+        ? 'Only the average impedance ('+av.name+') is in this file, not the azimuthal image, so the full cross-check cannot run: an average cannot tell a channel from light cement. Load the DLIS (or a LAS with the AIBK / IMMP image) for the full check. Quick check on the average: '+av.summary
+        : 'No ultrasonic impedance image and no azimuthal sectors in this file — the CBL cannot be cross-checked against a second measurement.'};
       for(const d of D){ d.xtFind=null; d.xtPred=null; }
       return;
     }
@@ -5852,34 +5965,45 @@ const XT={
     if(hasUS&&job.length) for(let i=0;i<n;i++){ const j=jobIdx[i]; if(j<0) continue; const dz=job[j].zExp-zFluid;
       for(let vi=0;vi<3;vi++) thrA[vi][i]=Math.max(zFluid+0.25, Math.min(thrs[vi], zFluid+(P.jobFrac+(vi-1)*0.1)*dz)); }
     // coverage / liquid arc / liquid-sector impedance for each threshold variant
-    const cov=thrs.map(()=>new Float32Array(n).fill(NaN)), arc=thrs.map(()=>new Float32Array(n)), zLiq=thrs.map(()=>new Float32Array(n).fill(NaN));
+    const cov=thrs.map(()=>new Float32Array(n).fill(NaN)), arc=thrs.map(()=>new Float32Array(n)), zLiq=thrs.map(()=>new Float32Array(n).fill(NaN)), sol=thrs.map(()=>new Uint8Array(n));
     thrs.forEach((_t,vi)=>{
       for(let i=0;i<n;i++){
         const a=vals[i]; if(!hasImg[i]) continue; const thr=thrA[vi][i];
         const m=a.length; let solid=0, w=0, cnt=0, run=0, best=0; const lz=[];
         for(let k=0;k<2*m;k++){
-          const v=a[k%m]; const liq=!(v>=thr);
-          if(k<m){ if(isFinite(v)){ cnt++; if(!liq) solid++; else if(hasUS) lz.push(v);
+          // ultrasonic: below the solid threshold is liquid; sectors: an open sector reads poor bond
+          // (BI under half the threshold), not merely a little under it
+          const v=a[k%m]; const liq=hasUS ? !(v>=thr) : !(v>=0.5*thr);
+          if(k<m){ if(isFinite(v)){ cnt++; if(hasUS?!liq:v>=thr) solid++; else if(hasUS) lz.push(v);
                      w += hasUS ? clamp((v-zFluid)/Math.max(0.2,thr-zFluid),0,1) : clamp(v,0,1); } }
           if(liq){ run++; if(run>best) best=run; } else run=0;
         }
         if(!cnt) continue;
-        cov[vi][i] = (P.covModel==='weighted') ? w/cnt : solid/cnt;
-        arc[vi][i] = Math.min(m,best)/m*360;
+        // Sector tools measure bond in each sector, not solid-or-liquid: the coverage is the mean
+        // sector bond index, so a ring of partial bond predicts a partial CBL, not free pipe.
+        cov[vi][i] = (P.covModel==='weighted'||!hasUS) ? w/cnt : solid/cnt;
+        arc[vi][i] = Math.min(m,best)/m*360; sol[vi][i]=Math.min(255,solid);
         if(lz.length) zLiq[vi][i]=med(lz);
       }
     });
     const B=1; // baseline variant index
     // 3 ─ transit-time reference (centred tool in free pipe)
+    // Sector tools: a level is free pipe only when every sector reads free (sector BI < 0.15);
+    // "no sector solid" would also take partly bonded levels, which read far below free pipe.
+    const segFree=i=>{ const a=vals[i]; if(!a) return false; for(const v of a) if(isFinite(v)&&v>=0.15) return false; return true; };
     const tt=D.map(d=>d.ttav), hasTT=tt.some(v=>v!=null);
     let ttRef=null;
     if(hasTT){
-      const fp=[]; for(let i=0;i<n;i++) if(tt[i]!=null&&cov[B][i]<=0.1&&usValid[i]) fp.push(tt[i]);
+      const fp=[]; for(let i=0;i<n;i++) if(tt[i]!=null&&(hasUS?cov[B][i]<=0.1:segFree(i))&&usValid[i]) fp.push(tt[i]);
       ttRef = fp.length>=20 ? med(fp) : pct(tt.filter(v=>v!=null),0.6);
     }
     const deficit=new Float32Array(n).fill(NaN);
     if(ttRef!=null) for(let i=0;i<n;i++) if(tt[i]!=null) deficit[i]=ttRef-tt[i];
-    const sonicOK=i=>{ const d=D[i]; if(!(d.cbl>=CBL_FLOOR)) return false; const df=deficit[i]; if(isFinite(df)&&(df>P.eccTT||df<-15)) return false; return true; };
+    // TT much longer than the reference is a cycle skip, except at low amplitude: there the
+    // detector fires late or not at all (TT pegged at the end of its gate in good cement),
+    // and the low amplitude itself is a valid reading.
+    const sonicOK=i=>{ const d=D[i]; if(!(d.cbl>=CBL_FLOOR)) return false; const df=deficit[i];
+      if(isFinite(df)&&(df>P.eccTT||(df<-15&&!(d.cbl<=0.3*CAL.freePipe)))) return false; return true; };
     // 4 ─ free-pipe & good-bond amplitudes measured in this pass
     const step = n>1 ? (D[n-1].depth-D[0].depth)/(n-1) : 0.15;
     const needN=Math.max(10, Math.ceil(2/Math.max(step,0.01)));
@@ -5887,7 +6011,7 @@ const XT={
     for(let i=0;i<n;i++){
       if(!usValid[i]||!sonicOK(i)) continue;
       const c=cov[B][i];
-      if(c<=0.05) freeA.push(D[i].cbl);
+      if(hasUS?c<=0.05:segFree(i)) freeA.push(D[i].cbl);
       else if(c>=0.98) bondA.push(D[i].cbl);
     }
     const chartFree = (CAL.casingOD ? freePipeForOD(CAL.casingOD) : null);
@@ -5910,8 +6034,10 @@ const XT={
       if(!(D[i].cbl>=CBL_FLOOR)) return FI.NOCBL;   // at the noise floor: dropout or tool above the fluid level
       if(!usValid[i]) return FI.ECCU;
       const c=cov[vi][i]; if(!isFinite(c)) return FI.NOUS;
-      const A=Math.max(0.05,D[i].cbl), pred=afp*Math.pow(Agb/afp,c), R=A/pred, df=deficit[i];
-      if(R<=k && R>=1/k){ if(c>=0.9) return FI.BONDED; if(c<=0.15) return FI.FREE; return arc[vi][i]>=P.chanArc?FI.CHANNEL:FI.PARTIAL; }
+      // Below ~3 % of free pipe both amplitudes sit at the tool's noise floor: compare them there, not their ratio.
+      const fl=0.03*afp, A=Math.max(fl,D[i].cbl), pred=Math.max(fl,afp*Math.pow(Agb/afp,c)), R=A/pred, df=deficit[i];
+      // a channel is an open arc beside solid cement; sectors: mean BI ≥ 0.8 is the usual good-bond cut-off
+      if(R<=k && R>=1/k){ if(c>=(hasUS?0.9:0.8)) return FI.BONDED; if(c<=0.15) return FI.FREE; return arc[vi][i]>=P.chanArc&&sol[vi][i]>0?FI.CHANNEL:FI.PARTIAL; }
       if(R>k){ if(isFinite(df)&&df>P.eccTT) return FI.FAST; if(c>=0.7) return FI.MICRO; if(c>=0.3) return FI.MICROCH; return FI.UNEXP; }
       if(isFinite(df)&&df>P.eccTT) return FI.ECCS;
       if(hasUS && isFinite(zLiq[vi][i]) && zLiq[vi][i]>=zFluid+0.45 && c<=0.7) return FI.LIGHT;
@@ -5935,7 +6061,7 @@ const XT={
       d.xtCov = isFinite(c)?c:null;
       d.xtArc = hasImg[i]?arc[B][i]:null;
       d.xtPred = isFinite(c) ? Afp*Math.pow(Agb/Afp,c) : null;
-      d.xtRatio = d.xtPred ? Math.max(0.05,d.cbl)/d.xtPred : null;
+      d.xtRatio = d.xtPred ? Math.max(0.03*Afp,d.cbl)/Math.max(0.03*Afp,d.xtPred) : null;
       d.xtFind = base[i]; d.xtAgree = agree[i]; d.xtMaN = hasImg[i]?maN[i]:null;
       d.xtThr = hasUS&&hasImg[i] ? thrA[B][i] : null;
       d.xtZexp = jobIdx[i]>=0 ? job[jobIdx[i]].zExp : null; d.xtSlurry = jobIdx[i]>=0 ? job[jobIdx[i]].name : null;
@@ -7504,6 +7630,13 @@ const LV={
         legend:[['bonded','rgb(30,160,50)'],['partial','rgb(255,205,50)'],['free','rgb(255,35,30)']],
         tip:d=>d.azBondedPct!=null?`bonded ${d.azBondedPct.toFixed(0)}% · widest gap ${d.azChannelDeg.toFixed(0)}°`:''});
     }
+    // ── average impedance only (no image) ──
+    if(!D.some(d=>d.immp)&&D.filter(d=>d.imav!=null).length>=50){
+      const nm=(lastParsed&&lastParsed.curveMeta&&(lastParsed.curveMeta.find(c=>/^(IMAV|AIAV)$/i.test(c.name))||{}).name)||'Z avg';
+      T.push({id:'zavg',type:'curves',title:'Avg impedance',width:120,curves:[{name:nm,unit:'MRayl',get:d=>d.imav,min:0,max:10,color:light?'#1c1c1c':'#e8e8e8',width:1.1,
+        fill:{to:'left',alpha:0.7,colorFn:(d,v)=>v<IMP_GAS?'#d73027':v<IMP_LIQ?'#3a78dc':'#9c7b4f'}}],
+        refs:[{curve:0,value:IMP_GAS,color:'#d73027',dash:[2,3]},{curve:0,value:IMP_LIQ,color:'#9c7b4f',dash:[4,3]}]});
+    }
     // ── impedance sectors ──
     if(D.some(d=>d.immp)&&!(xt&&xt.hasUS)) T.push({id:'imp',type:'image',title:'Impedance map',imgName:'Z (MRayl)',axis:['0°','360°'],width:120,img:{get:d=>d.immp,palette:'imp'},
         legend:[['gas <0.3','rgb(220,50,47)'],['liquid','rgb(52,120,220)'],['cement >2.6','rgb(120,98,64)']]});
@@ -7799,7 +7932,8 @@ const APP={
       if(XT.available()){ const R=XT.res, iv=R.intervals.find(v=>XT.F[v.code].agree===false)||R.intervals[Math.floor(R.intervals.length/2)];
         if(iv){ const d=allData[Math.floor((iv.i0+iv.i1)/2)]; const x=$('pgXt'); if(x&&d) x.innerHTML=XT.readout(d); if(d) XT.onCursor(d); } }
       else { const x=$('pgXt'); if(x) x.innerHTML=`<tr><td class="k">—</td><td class="v">${esc(XT.res?XT.res.reason:'')}</td></tr>`; }
-      if(XT.res){ if(XT.res.available){ this.log('Cross-check: '+XT.summaryLine(),'ok'); if(XT.res.calWarn) this.log('Cross-check: median measured / predicted CBL = '+XT.res.medR.toFixed(2)+'× over the whole log — check the CBL calibration or the free-pipe / good-bond amplitudes.','warn'); else if(XT.res.wideMicro) this.log('Cross-check: free pipe matches the prediction but the cemented levels read '+XT.res.medRc.toFixed(2)+'× louder — well-wide micro-annulus likely.','warn'); if(XT.res.tocImg!=null) this.log('Cross-check: top of cement from the ultrasonic image '+fmtDepth(XT.res.tocImg)+(tocResult&&tocResult.tocDepth!=null?' (CBL-only TOC '+fmtDepth(tocResult.tocDepth)+')':' — the CBL alone finds none'),'ok'); this.markWf(['xcheck']); } else this.log('Cross-check: '+XT.res.reason,'warn'); } }catch(e){ console.error(e); } }
+      if(XT.res){ if(XT.res.available){ this.log('Cross-check: '+XT.summaryLine(),'ok');
+        if(XT.res.src==='segmented') this.log('Cross-check: the sectors come from the same tool as the bond curve ('+((curveMapping||{}).secSourceName||'sectors')+'). They show where the bond sits around the casing, but they are not an independent second measurement like an ultrasonic image, and the average curve is often computed from them.','warn'); if(XT.res.calWarn) this.log('Cross-check: median measured / predicted CBL = '+XT.res.medR.toFixed(2)+'× over the whole log — check the CBL calibration or the free-pipe / good-bond amplitudes.','warn'); else if(XT.res.wideMicro) this.log('Cross-check: free pipe matches the prediction but the cemented levels read '+XT.res.medRc.toFixed(2)+'× louder — well-wide micro-annulus likely.','warn'); if(XT.res.tocImg!=null) this.log('Cross-check: top of cement from the '+(XT.res.src==='segmented'?'sector amplitudes ':'ultrasonic image ')+fmtDepth(XT.res.tocImg)+(tocResult&&tocResult.tocDepth!=null?' (CBL-only TOC '+fmtDepth(tocResult.tocDepth)+')':' — the CBL alone finds none'),'ok'); this.markWf(['xcheck']); } else this.log('Cross-check: '+XT.res.reason,'warn'); } }catch(e){ console.error(e); } }
     if(tocResult) this.log(tocResult.tocDepth!=null?`TOC ${fmtDepth(tocResult.tocDepth)} (confidence ${tocResult.confidence}%)`:'TOC: '+(tocResult.reason||'not detected'), tocResult.tocDepth!=null?'ok':'warn');
     $('sumSub').textContent=(wellMeta.WELL||fileName)+' · '+detectedVendor+' · '+allData.length.toLocaleString()+' levels';
   },
