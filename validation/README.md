@@ -31,10 +31,13 @@ No result here is a claim of 100 %. Each number is the measured agreement with a
 | Fluid impedance, measured where liquid is seen all round | fresh water ≈ 1.5 MRayl · SLB mud 1.59 | **1.53 MRayl** |
 | Top of cement from the image | same rule applied to SLB's cement ratio | **753 ft** vs **750 ft** (the CBL alone finds no TOC: it reads free pipe almost everywhere) |
 | Bond Index, same references as SLB (47 / 6.6 mV) | SLB BI | mean \|Δ\| = **0.015**, r = 0.979 |
-| Micro-annulus present, yes/no | SLB micro-debonding ratio (MDR ≥ 0.5) | precision **96.1 %**, recall **96.3 %**, accuracy **94.0 %** |
-| Five-way category (free · bonded · channel · channel + micro-annulus · micro-annulus) | SLB cement ratio + MDR | **80.6 %** of all depths, **85.3 %** of the depths the app put in one of the five |
+| Bond Index, automatic references (A_100% from the 65 lb/ft wall: 6.9 mV) | SLB BI (GOBO 6.6 mV) | mean \|Δ\| = **0.014**, r = 0.978 (0.030 with the old generic 2 mV) |
+| Micro-annulus present, yes/no | SLB micro-debonding ratio (MDR ≥ 0.5) | precision **98.1 %**, recall **91.1 %**, accuracy **91.6 %** |
+| Five-way category (free · bonded · channel · channel + micro-annulus · micro-annulus) | SLB cement ratio + MDR | **82.0 %** of all depths, **83.5 %** of the depths the app put in one of the five |
 
-On this well the whole cemented section reads near free pipe on the CBL, while the ultrasonic shows cement. Schlumberger's own micro-debonding answer says the same. The app reaches that conclusion by itself: free pipe sits on the prediction (1.04×) while the cemented levels read about 16× louder than predicted. It reports a **well-wide micro-annulus** and plans a pressure pass over 4,094 ft of the 4,823 ft pass.
+On this well the whole cemented section reads near free pipe on the CBL, while the ultrasonic shows cement. Schlumberger's own micro-debonding answer says the same. The app reaches that conclusion by itself: free pipe sits on the prediction (1.03×) while the cemented levels read about 5× louder than predicted. It reports a **well-wide micro-annulus** and plans a pressure pass over 3,976 ft of the 4,823 ft pass.
+
+The rows above changed when A_100% began to follow the casing wall (see *Through-tubing SCMT log against its print* below). Before, with the generic 2 mV: Bond Index mean |Δ| 0.030, micro-annulus precision 96.1 % / recall 96.3 % / accuracy 94.0 %, five-way 80.6 % of all depths and 85.3 % of those classified. Per SLB category the recall moved as follows: plain channel 24.3 % → **76.1 %**, channel + micro-annulus 84.2 % → 73.8 %, micro-annulus 88.0 % → 87.1 %, free pipe unchanged at 83.6 %. The 27 runs now give the same answer on 50 % of the levels (63 % before): more levels sit near the line between a plain channel and channel + micro-annulus.
 
 ## Results: synthetic well with known answers
 
@@ -56,7 +59,7 @@ Added after the first validation. `features_check.js` checks each against a know
 | Lead slurry 10.5 ppg (expected 2.90 MRayl) read as bonded | bonded (synthetic) | **99.9 %** with the cement job entered, 63.6 % without it |
 | Each slurry against what the image reads | lead 2.9, tail 6.2 MRayl planted | lead 2.90 (1.00×), tail 6.11 (0.96×): both "as designed" |
 | Pressure pass loaded from a LAS file and from a CSV file | shift −0.600 m, gain 1.040; one interval closes, one partly, one not | shift −0.599 m on GR, gain 1.039; **3 of 3** verdicts right, from both files |
-| Pressure pass built from the real FORGE 16B log | shift −1.20 ft, gain 0.950, micro-annulus closed only at 2,000–2,600 ft | shift −1.18 ft (r 1.000), gain 0.950 from 898 free-pipe levels; **2,004–2,599 ft closes**, every other section does not |
+| Pressure pass built from the real FORGE 16B log | shift −1.20 ft, gain 0.950, micro-annulus closed only at 2,000–2,600 ft | shift −1.18 ft (r 1.000), gain 0.950 from 897 free-pipe levels; **2,004–2,599 ft closes**, every other section does not |
 | 5-ft receiver on the synthetic well | micro-annulus and light cement side with the CBL; fast formation and eccentring side with the image | **100 %** of the voting levels each way |
 | 5-ft receiver on FORGE 16B | — | **No vote.** The VDL in this file is a display trace: the negative half is zeroed and the casing arrival is clipped at full scale (32767) on 89 % of the free-pipe levels. Its amplitude cannot be measured, and the app says so instead of voting. |
 
@@ -89,12 +92,37 @@ The first run on the real well found six problems, all of them fixed:
 
 Also fixed: the fluid impedance no longer picks up gas-cut sectors next to a gas annulus (1.05 → 1.53 MRayl), and lengths on the cross-check page follow the depth unit (ft/m) instead of always printing metres.
 
+## Through-tubing SCMT log against its print
+
+An operator SCMT log was checked against the service company's log print. It is a 7 in, 29 lb/ft liner logged through 2-7/8 in tubing, with oil above water in the casing. The print lists the parameters the service company used: tubing zone CBRA 104 mV / GOBO 1.3 mV, casing zone CBRA 63 mV / GOBO 5.13 mV, MATT 34.75 dB/m. No interpretation report came with it, so the reference below is a reading of the print, not a vendor answer.
+
+**Print against file.** The CBL curve was digitised from six pages of the print and compared with the LAS: best depth shift 0.04 m, median |Δ| 0.30 mV over 5,388 points. They are the same data.
+
+| Interval | On the print | App before | App now |
+|---|---|---|---|
+| Top 46 m | inside the tubing: collars every ~9.6 m, end of tubing at the strongest CCL signal, CBL falls from ~90 to ~3 mV | read as free pipe; its 86 mV became the free-pipe reference | found as tubing and left out (end of tubing at the CCL peak) |
+| Top of cement | cement from the first casing level | TOC called at the end of tubing | "cemented from the top of the logged interval; the casing above the end of tubing was not measured" |
+| Cemented interval in oil (~160 m) | CBL 0.9–4.7 mV, below GOBO: good bond | excellent by class, but the cross-check 59 % bonded, 39 % partial | BI ≥ 0.8 on 94–99 % of the levels; cross-check 81–92 % bonded (automatic, 7 in 29 lb/ft entered, or the vendor's 63 / 5.13 mV) |
+| Step at the oil–water contact | CBL jumps from ~1 to ~48 mV where the fluid-density log changes | not flagged | flagged as a possible fluid effect, to check before reading it as a change in the cement |
+| Perforated water interval (~90 m) | partial to poor bond, near free pipe at the perforations | partial / poor / free; near-free intervals called poor (86 mV reference) | partial / poor / free; near-free intervals called free pipe; no 3 m interval at BI ≥ 0.8 |
+
+What changed in the engine:
+
+* **Through-tubing logs.** The end of tubing is found from the collar spacing (tubing joints ~9.5 m above, casing joints ~12 m below), the strongest CCL signal there and the fall of the amplitude. The log above it is left out; *Properties → End of tubing* sets it by hand. No end of tubing is found on the other three operator files, the synthetic well or FORGE.
+* **No casing size in the file.** A dialog asks for the size and weight. It can be skipped.
+* **A_100% from the casing wall:** A_100% = A_free · 10^(−(14.2/t)·0.62/20). It gives 5.25 mV against the vendor's 5.13 mV here, and 6.9 against 6.6 mV on FORGE.
+* **Bond Index classes on the textbook scale.** With A_100% from the casing, or with the vendor's GOBO entered, the old limits (0.56 / 0.27 / 0.05, set for a fixed 2 mV) made BI 0.62 "excellent"; on this log that is 13.5 mV in water at the perforations. The limits are now 0.80 / 0.38 / 0.07, where 0.80 is the usual good-bond cut-off. With no casing size, A_100% is a generic 7.4 % of A_free, so at an 80 mV free pipe the classes are still the classic 10 / 30 mV. The other Bond Index gates (TOC, VDL channelling rule, average-impedance check, two-interface states, sector free pipe) were moved the same way. Attenuation logs (SBT) take their 100 % reference from the best-bonded 2 % of the log itself, so they keep their earlier limits.
+* **Seals from sector tools.** A sector tool's coverage is the mean sector Bond Index, so the image rule for a seal (coverage ≥ 0.97) almost never fired, and the cemented interval showed as *medium* isolating potential on 72–80 % of its levels. A sector seal is now a run where the mean sector Bond Index is at least 0.80 and no sector is open (a high mean can hide one open sector, which is a channel). On this log the cemented interval in oil is now *high* on 69–88 % of its levels (automatic to vendor references), with 137–155 m of seals; the perforated water interval has none. The seal text says that the sectors and the CBL come from the same tool, so a seal there is not a second, independent measurement.
+* **Fluid-change flag.** A sharp step from bonded to poor, with 20 m of good bond above it and the transit time losing the casing arrival above and finding it below, is flagged. On the four operator files it fires once, at the contact. A file with no transit time gets no flag.
+
+Effect on the other files: SBT and synthetic-well results unchanged; on the USIT export the classes move by a few levels per 20 m and the TOC by 0.0 m; on the long SCMT log the TOC moves from 903.7 to 903.9 m.
+
 ## Limits: what this does not prove
 
 * **One real well.** It is the only public well found with both a CBL and an ultrasonic image in machine-readable form. Its bonded class has 2 depths in SLB's own answers, so *bonded* is checked only on the synthetic well.
 * **The reference is an interpretation, not ground truth.** No pressure pass or pressure test was run on 16B. The scores measure agreement with Schlumberger's processing, not with what is in the annulus.
-* **Partial cover without micro-debonding** (SLB cement ratio 0.15–0.7, MDR < 0.5): the app agrees on only 24 % of those levels. It reads the CBL as too loud for the coverage, where SLB sees a plain channel. A pressure pass would decide between them.
-* **The 100 %-bond amplitude for large casing.** The default A_100% (2 mV) is generic. Schlumberger used 6.6 mV for this 11.75 in casing, derived from 8.35 dB/ft. With the automatic references, the Bond Index reads 0.10 lower than SLB on the bonded part. Enter the vendor's values in *Properties → Calibration* to match (mean \|Δ\| 0.015).
+* **Channel against channel + micro-annulus.** With A_100% from the casing wall the app agrees with SLB's plain channels on 76 % of their levels (24 % with the old generic 2 mV), but on 74 % of the channel + micro-annulus levels (84 % before). The line between the two is a ratio of measured to predicted amplitude; a pressure pass is what decides between them.
+* **The 100 %-bond amplitude** now comes from the casing wall (A_100% = A_free · 10^(−(14.2/t)·0.62/20), t in inches). Its two constants are fitted on two Schlumberger parameter sets, this well's (11.75 in, 65 lb/ft: 6.9 vs 6.6 mV) and one operator log (7 in, 29 lb/ft: 5.25 vs 5.13 mV). It is not checked on other casing sizes or on other tools. When the print lists the vendor's values, enter them in *Properties → Calibration*.
 * **Zone-dependent CBL scaling** (SLB used ×0.81 from 90 to 1,100 ft only) is invisible to a LAS reader. The cross-check uses one free-pipe value for the whole pass.
 * Some references could not be opened from the build environment (US patents 5036496 and 11015427, the BSEE cement-evaluation study, PetroWiki), so they are not used as evidence here.
 
