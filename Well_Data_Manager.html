@@ -3640,9 +3640,10 @@ function ocrFoundDlg(st,r,{focus=''}={}){
  // the casing strings
  const types=LST('casingType'),cu=r.casing&&r.casing.unit;
  const iss=x=>t(x[1])+(x[2]!=null&&x[2]!==''?': '+x[2]+(casFac!==1&&/^[\d.]+$/.test(String(x[2]))?' '+cu:''):'')+(x[3]?` (${pgTxt(x[3])})`:'');
- const cin=(rw,k)=>{const w=(rw.issues||[]).filter(x=>x[0]===k),dep=k==='top'||k==='shoe'||k==='toc',x=rw[k],s=dep&&x!=null&&casFac!==1?rnd(x*casFac):x;
+ // grade and connection are words: wider, and written in their own direction; the numbers need less room
+ const cin=(rw,k)=>{const w=(rw.issues||[]).filter(x=>x[0]===k),dep=k==='top'||k==='shoe'||k==='toc',txt=k==='grade'||k==='connection',x=rw[k],s=dep&&x!=null&&casFac!==1?rnd(x*casFac):x;
   const cls=[dep?'dep':'',w.length?'ocwarnf':''].filter(Boolean).join(' ');
-  return `<input name="${k}" value="${esc(D(s))}"${cls?` class="${cls}"`:''}${dep&&x!=null?` data-raw="${esc(D(x))}" data-f="${casFac}" data-shown="${esc(D(s))}"`:''}${w.length?` title="${esc(w.map(iss).join('\n'))}"`:''}>`;};
+  return `<input name="${k}" value="${esc(D(s))}" size="${txt?16:6}"${txt?' dir="auto" autocomplete="off"':''}${cls?` class="${cls}"`:''}${dep&&x!=null?` data-raw="${esc(D(x))}" data-f="${casFac}" data-shown="${esc(D(s))}"`:''}${w.length?` title="${esc(w.map(iss).join('\n'))}"`:''}>`;};
  const cRow=(rw,i)=>{const is=rw.issues||[];
   return `<tr data-i="${i}"${rw.src?` title="${esc(rw.src)}"`:''}><td><input type="checkbox" class="ocon" checked></td><td><select name="type">${optsHTML(['',...types],rw.type)}</select>${rw.guess?`<small class="ocguess">${esc(t('guessed'))}</small>`:''}</td>
    <td>${cin(rw,'od')}</td><td>${cin(rw,'holeSize')}</td><td>${cin(rw,'weight')}</td><td>${cin(rw,'grade')}</td><td>${cin(rw,'connection')}</td>
