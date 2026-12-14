@@ -553,6 +553,30 @@ kbd.k{font:11px/17px var(--mono);border:1px solid var(--line);border-bottom-widt
 .ocrnote .ic{color:var(--acc);flex:none}
 .fld.ocrfill input,.fld.ocrfill select,.fld.ocrfill textarea{background:color-mix(in srgb,#ffd54f 26%,var(--inp));border-color:#d4a72c}
 .fld small.ocrwas{color:var(--warn)}
+.ocrph{display:flex;align-items:center;justify-content:center;width:100%;background:#fff;color:#7a828c;font-size:13px}
+.modal.ocfm{width:min(1260px,100%)}
+.ocfdn{font-weight:400;color:var(--tx2);margin-inline-start:6px}
+.ocfsum{margin:0 0 8px;color:var(--tx2);font-weight:600}
+.ocftgt{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:2px;background:var(--card2)}
+.ocftgt>label{color:var(--tx2);white-space:nowrap}
+.ocftgt select,.ocftgt input:not([type=checkbox]){width:100%;max-width:380px}
+.ocfrow{display:flex;gap:6px;flex-wrap:wrap}.ocfrow>*{flex:1 1 180px;max-width:380px}
+.ocftgt [hidden]{display:none!important}
+.ocfwarn{grid-column:1/-1;display:flex;align-items:center;gap:6px;color:var(--warn);font-weight:600}.ocfwarn .ic{flex:none}
+.ocfh{display:flex;align-items:center;gap:6px;margin:14px 0 5px;font-weight:600;font-size:13px}.ocfh .n{color:var(--tx3);font-weight:400}
+.ocftbl td.lbl{font-weight:600;white-space:nowrap}
+.ocftbl td.val{min-width:180px}
+.ocftbl td.val input[dir=auto]{font-family:inherit}
+.ocftbl .cur{font-family:var(--mono);font-size:11.5px;color:var(--tx2);max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.ocftbl.isnew .cur{display:none}
+.ocftbl tr.chg td.cur{text-decoration:line-through}
+.ocftbl tr.same td:not(:first-child){opacity:.55}
+.ocftbl td.nt{white-space:normal;color:var(--tx2);font-size:11px;min-width:150px;max-width:360px}
+.ocgrid td.pg{color:var(--tx3);font-size:11px;white-space:nowrap}.ocgrid td.pg[title]{cursor:help}
+.ocftbl .ocwn{color:var(--warn);font-weight:600}.ocftbl .ocwn .ic{width:13px;height:13px;vertical-align:-2px}
+.ocgrid input.ocwarnf{border-color:#d4a72c;background:color-mix(in srgb,#ffd54f 26%,var(--inp))}
+.ocfkeep{margin-top:10px}
+.ocfauto{margin-inline-end:auto}
 .att .atxt{display:inline-block;margin-inline-start:4px;padding:0 4px;border:1px solid var(--line);border-radius:2px;font-size:10px;color:var(--tx2)}
 .asnip{color:var(--tx2);white-space:normal;max-width:560px}
 .asnip b{color:var(--tx);background:color-mix(in srgb,#ffd54f 45%,transparent)}
@@ -693,7 +717,7 @@ kbd.k{font:11px/17px var(--mono);border:1px solid var(--line);border-bottom-widt
    desktop app (data kept as files on disk through window.wdmDesktop).
    Hierarchy: Company → Field → Well.
    ===================================================================== */
-const APP_VER='2.3.0';
+const APP_VER='2.4.0';
 const DESK=window.wdmDesktop||null;
 
 /* ---------------- Arabic dictionary (English text is the key) ---------------- */
@@ -957,7 +981,41 @@ const AR={
  'File name':'اسم الملف',
  'Show the Read Text':'عرض النص المقروء',
  'check the decimal point':'تأكد من الفارزة العشرية',
- 'Read Text (OCR)':'قراءة النص (OCR)'
+ 'Read Text (OCR)':'قراءة النص (OCR)',
+ 'Show the well data and casing found in the document, and save them':'عرض بيانات البئر والبطانات الموجودة في المستند وحفظها',
+ 'Use the Data…':'استخدام البيانات…',
+ 'pages not read':'صفحات لم تُقرأ',
+ 'Loading page…':'جارٍ عرض الصفحة…',
+ 'No well data or casing table was found in this document.':'لم يُعثر في هذا المستند على بيانات بئر أو جدول بطانات.',
+ 'p.':'ص',
+ 'Planned value':'قيمة مخططة',
+ 'Also in the document':'ورد في المستند أيضاً',
+ 'Drilling program':'برنامج حفر',
+ 'Well report':'تقرير بئر',
+ 'Casing':'البطانات',
+ 'Depths in the document':'وحدة الأعماق في المستند',
+ 'New company':'شركة جديدة',
+ 'Save to':'الحفظ في',
+ 'Data':'البيان',
+ 'In the well now':'الموجود في البئر',
+ 'Keep the document with the well (its text can then be found by search)':'حفظ المستند مع البئر (ليمكن البحث في نصه)',
+ 'Found in the Document':'الموجود في المستند',
+ 'Check the values against the document, then save. Hover a page number or a casing row to see the line it was read from.':'طابق القيم مع المستند ثم احفظ. مرّر المؤشر على رقم الصفحة أو على سطر البطانة لترى السطر الذي قُرئت منه.',
+ 'Show this after reading a document':'إظهار هذه النافذة بعد قراءة أي مستند',
+ 'Please check':'يرجى التحقق',
+ 'Save anyway?':'هل تريد الحفظ رغم ذلك؟',
+ 'Nothing is selected.':'لم يتم اختيار أي شيء.',
+ 'the document is attached':'أُرفق المستند',
+ 'The shoe is below the section TD':'الحذاء أعمق من نهاية القسم',
+ '{n} scanned pages were not read: up to {m} pages are read by OCR at a time.':'لم تُقرأ {n} صفحة ممسوحة ضوئياً: تُقرأ {m} صفحة كحد أقصى بالـ OCR في كل مرة.',
+ '{a} values · {b} casing strings':'{a} قيمة · {b} عمود بطانة',
+ 'The document is for well {a}, and you are saving to {b}.':'المستند يخص البئر {a}، وأنت تحفظ في البئر {b}.',
+ '{n} values':'{n} قيمة',
+ 'Builds to {a}°, then drops to {b}°':'يزداد الميلان إلى {a}° ثم ينخفض إلى {b}°',
+ 'From the trajectory table':'من جدول المسار',
+ 'The document is a drilling program':'المستند برنامج حفر',
+ 'The TOC column gives':'عمود TOC يعطي',
+ 'Another table in the document gives':'جدول آخر في المستند يعطي'
 };
 let LANG='en';
 const t=s=>LANG==='ar'?(AR[s]??s):s;
@@ -2593,7 +2651,7 @@ const OCRX=(()=>{
  async function pdfText(page,scale){const L=pdfjsLib,vp=page.getViewport({scale});const tc=await page.getTextContent();const items=[];let good=0,all=0;
   for(const it of tc.items){const s=clean((it.str||'').normalize('NFKC'));if(!s.trim())continue;const m=L.Util.transform(vp.transform,it.transform);
    const fh=Math.hypot(m[2],m[3])||Math.abs(it.height*scale)||10;if(Math.abs(m[1])>Math.abs(m[0])*0.2)continue; // skip rotated/vertical text
-   const x0=m[4],y1=m[5],wd=(it.width||0)*scale;items.push({text:s,x0:Math.min(x0,x0+wd),x1:Math.max(x0,x0+wd),y0:y1-fh*0.85,y1:y1+fh*0.15,conf:100,rtl:it.dir==='rtl'});
+   const x0=m[4],y1=m[5],wd=(it.width||0)*scale;items.push({text:s,x0:Math.min(x0,x0+wd),x1:Math.max(x0,x0+wd),y0:y1-fh*0.85,y1:y1+fh*0.15,base:y1,fh,conf:100,rtl:it.dir==='rtl'});
    for(const ch of s){if(/\s/.test(ch))continue;all++;if(/[\p{L}\p{N}\p{P}\p{S}]/u.test(ch)&&!/[-�]/.test(ch))good++;}}
   return {items,chars:all,ok:all>=25&&good/Math.max(1,all)>0.9,w:vp.width,h:vp.height};}
  const pdfScale=page=>{const v=page.getViewport({scale:1});return Math.min(5200/Math.max(v.width,v.height),8);};
@@ -2607,9 +2665,12 @@ const OCRX=(()=>{
  /* direction marks and other invisible controls that OCR and PDFs sprinkle into mixed Arabic/English text */
  const clean=t=>t.replace(/[​-‏‪-‮⁦-⁩﻿]/g,'').replace(/⁄/g,'/');
  function rows(units){const us=units.filter(u=>u.text.trim()).map(u=>({...u,src:u,cy:(u.y0+u.y1)/2,h:Math.max(1,u.y1-u.y0)})).sort((a,b)=>a.cy-b.cy);
-  const out=[];for(const u of us){let row=null;for(let i=out.length-1;i>=0&&i>=out.length-4;i--){const r=out[i];const ov=Math.min(r.y1,u.y1)-Math.max(r.y0,u.y0);
-   if(ov>0.45*Math.min(u.h,r.h)){row=r;break;}}
-   if(row){row.items.push(u);row.y0=Math.min(row.y0,u.y0);row.y1=Math.max(row.y1,u.y1);row.h=Math.min(row.h,u.h);}else out.push({y0:u.y0,y1:u.y1,h:u.h,items:[u]});}
+  // PDF pieces (with a baseline) join a row only on the same baseline, so a table cell centred between two lines of the
+  // next cell stays on its own row instead of pulling both lines into one; OCR words join rows they overlap
+  const out=[];for(const u of us){let row=null;for(let i=out.length-1;i>=0&&i>=out.length-6;i--){const r=out[i];
+    if(u.base!=null&&r.base!=null){if(Math.abs(u.base-r.base)<=0.4*Math.max(u.fh,r.fh)){row=r;break;}continue;}
+    const ov=Math.min(r.y1,u.y1)-Math.max(r.y0,u.y0);if(ov>0.45*Math.min(u.h,r.h)){row=r;break;}}
+   if(row){row.items.push(u);row.y0=Math.min(row.y0,u.y0);row.y1=Math.max(row.y1,u.y1);row.h=Math.min(row.h,u.h);}else out.push({y0:u.y0,y1:u.y1,h:u.h,base:u.base,fh:u.fh,items:[u]});}
   for(const r of out){const s=r.items.map(i=>i.text).join(' ');const ar=(s.match(new RegExp(RTL_RX.source,'g'))||[]).length,la=(s.match(/[A-Za-z0-9]/g)||[]).length;r.rtl=ar>la;
    r.items.sort((a,b)=>r.rtl?b.x1-a.x1:a.x0-b.x0);
    // inside a right-to-left row, a run of left-to-right pieces (numbers, Latin words) keeps its own order
@@ -2619,9 +2680,9 @@ const OCRX=(()=>{
   return out.sort((a,b)=>a.y0-b.y0);}
  /* Neighbouring words with normal word spacing become one phrase; table rules read as "|" are dropped. */
  function phrases(r){const out=[];const hs=r.items.map(i=>i.y1-i.y0);const rh=median(hs)||10;
-  for(const it0 of r.items){const tx=it0.text.replace(/^[|¦\[\]]+|[|¦\[\]]+$/g,'');if(!tx.trim())continue;const it={...it0,text:tx};const last=out[out.length-1];
+  for(const it0 of r.items){const pdf=it0.base!=null,tx=pdf?it0.text:it0.text.replace(/^[|¦\[\]]+|[|¦\[\]]+$/g,'');if(!tx.trim())continue;const it={...it0,text:tx};const last=out[out.length-1];
    const gap=last?(r.rtl?last.x0-it.x1:it.x0-last.x1):1e9;
-   if(last&&gap<rh*0.75){const sep=gap<rh*0.12?'':' ';last.parts.push({u:it0.src||it0,off:last.text.length+sep.length,len:tx.length});last.text+=sep+it.text;last.x0=Math.min(last.x0,it.x0);last.x1=Math.max(last.x1,it.x1);last.y0=Math.min(last.y0,it.y0);last.y1=Math.max(last.y1,it.y1);last.n++;last.cs+=it.conf;}
+   if(last&&gap<rh*(pdf?0.6:0.75)){const sep=gap<rh*0.12?'':' ';last.parts.push({u:it0.src||it0,off:last.text.length+sep.length,len:tx.length});last.text+=sep+it.text;last.x0=Math.min(last.x0,it.x0);last.x1=Math.max(last.x1,it.x1);last.y0=Math.min(last.y0,it.y0);last.y1=Math.max(last.y1,it.y1);last.n++;last.cs+=it.conf;}
    else out.push({...it,n:1,cs:it.conf,parts:[{u:it0.src||it0,off:0,len:tx.length}]});}
   return out.map(p=>({...p,conf:p.cs/p.n}));}
  /* Monospaced layout: each phrase starts near its own column and phrases are at least two spaces
@@ -2844,27 +2905,431 @@ const OCRP=(()=>{
   if(has('tdDate')&&has('completionDate')&&v.completionDate<v.tdDate)out.push(['completionDate','Completion date is before the TD date']);
   if(has('spudDate')&&has('completionDate')&&v.completionDate<v.spudDate)out.push(['completionDate','Completion date is before the spud date']);
   return out;}
- return {size,toNum,grade,conn,stype,cells,casing,well,date,deg,listMatch,similar,best,checkWell,unitOf,keyNorm,STD_OD,STD_HOLE,sizeVal};
+ return {size,toNum,grade,conn,stype,cells,casing,well,date,deg,listMatch,similar,best,checkWell,unitOf,keyNorm,lc,STD_OD,STD_HOLE,sizeVal};
+})();
+
+/* ---------------- Finding well data and casing anywhere in a document ----------------
+   Reads the text of all pages as the OCR window shows it (PDF text or OCR; columns kept apart by spaces; pages
+   marked "—— Page N ——"). A table is found by its header, also a header written over several lines, and its
+   columns are followed down to the end of the table; a cell written over two or three lines is joined to its row.
+   Label–value pairs are read from tables and from "Label: value" lines. Every value keeps the page it came from,
+   and values that disagree inside the document are reported. Nothing is saved here: the caller shows the result. */
+const OCRD=(()=>{
+ const {size,toNum,grade,conn,stype,cells,date,deg,listMatch,unitOf,STD_OD,STD_HOLE,sizeVal,lc}=OCRP;
+ const FRC={'\u00BD':' 1/2','\u00BC':' 1/4','\u00BE':' 3/4','\u215B':' 1/8','\u215C':' 3/8','\u215D':' 5/8','\u215E':' 7/8'};
+ const BIDI=/[\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]/g;
+ const clean=s=>{s=String(s).replace(/[\u00BD\u00BC\u00BE\u215B\u215C\u215D\u215E]/g,c=>FRC[c]);try{s=s.normalize('NFKC');}catch(e){}
+  return s.replace(/\u2044/g,'/').replace(/[\u201C\u201D\u2033]/g,'"').replace(/[\u2018\u2019\u2032]/g,"'").replace(/[\u2010\u2011\u2012\u2013\u2014\u2212]/g,'-').replace(/\s+/g,' ').trim();};
+ const PG=/^\s*\u2014\u2014\s*\S.*?(\d+)\s*\u2014\u2014\s*$/;
+ /* lines \u2192 {page, cs:[{s,e,t}]}; a page marker is a line of its own with br */
+ function prep(text){const L=[];let page=1;
+  for(const raw of String(text||'').replace(BIDI,'').split(/\r?\n/)){const m=raw.match(PG);
+   if(m){page=+m[1];L.push({i:L.length,page,cs:[],br:true});continue;}
+   L.push({i:L.length,page,cs:cells(raw).map(c=>({s:c.s,e:c.e,t:clean(c.t)})).filter(c=>c.t)});}
+  return L;}
+
+ /* ---- cell values ---- */
+ const strip=t=>String(t).replace(/[*\u2020\u2021]+$/,'').replace(/^[~\u00B1\u2248]\s*/,'').trim();
+ const NUM_RX=/^[-+]?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/;
+ const isNum=t=>NUM_RX.test(strip(t).replace(/\s*(m|ft|in|")$/i,''));
+ const num=t=>{if(t==null)return null;const s=strip(t);let v=toNum(s);if(v!=null)return v;const m=s.match(/^[-+]?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?(?![\d\/])/);return m?toNum(m[0]):null;};
+ const SIZE_RX=/^\d{1,2}(\s*-\s*\d{1,2}\/\d{1,2}|\s+\d{1,2}\/\d{1,2}|\.\d{1,3})?\s*("|in\.?|inch(es)?)?$/i;
+ const sizeOf=t=>{const s=strip(t);return SIZE_RX.test(s)||s.length<=8?size(s):'';};
+ /* a size inside other text: 20"Surface, 13-3/8" Intermediate, 9 5/8 in casing */
+ const sizeIn=t=>{t=String(t||'');const m=t.match(/(?:^|[^\d.\/-])(\d{1,2}(?:\s*-\s*\d{1,2}\/\d{1,2}|\s+\d{1,2}\/\d{1,2})?)\s*("|in\b|inch)/i)||t.match(/(?:^|[^\d.\/-])(\d{1,2}-\d{1,2}\/\d{1,2})(?![\d\/])/);return m?size(m[1]):'';};
+ const valCell=t=>{const s=strip(t);return isNum(s)||!!sizeOf(s)||/^[-+]?\d[\d,.]*\s*(m|ft|in|"|ppf|#|\u00B0|sg|ppg|psi|%)$/i.test(s)||/^\d[\d,.]*\s*[~-]\s*\d[\d,.]*$/.test(s);};
+ /* "0~1500", "2400~3100", "70-1500", "1,850 - 2,960", "0 to 1200" → [from,to] */
+ const interval=t=>{const m=strip(t).match(/^(\d[\d,]*(?:\.\d+)?)\s*(?:m|ft)?\s*(?:~|-|to|\u2192)\s*(\d[\d,]*(?:\.\d+)?)/i);if(!m)return null;const a=toNum(m[1]),b=toNum(m[2]);return a!=null&&b!=null&&b>a?[a,b]:null;};
+ const words=t=>(String(t).match(/[A-Za-z\u0600-\u06FF]{2,}/g)||[]).length;
+
+ /* ---- kinds of line ---- */
+ const isProse=Ln=>Ln.cs.some(c=>c.t.length>=45&&words(c.t)>=7);
+ const isCaption=Ln=>Ln.cs.length>0&&/^(table|tab\.|figure|fig\.?|chart|جدول|شكل)\s*\d+/i.test(Ln.cs[0].t);
+ const isNote=Ln=>Ln.cs.length>0&&(/^(notes?|remarks?|comments?|ملاحظه|ملاحظات)\s*[:.]/i.test(Ln.cs[0].t)||/^\*+\s*[A-Za-z\u0600-\u06FF]/.test(Ln.cs[0].t));
+ const isHeading=Ln=>{const c=Ln.cs;if(!c.length||c.length>2)return false;
+  if(c.length===2)return /^\d+(\.\d+)*\.?$/.test(c[0].t)&&!/\d/.test(c[1].t)&&/[A-Za-z\u0600-\u06FF]{3}/.test(c[1].t);
+  return /^\d+(\.\d+)+\.?\s+[A-Za-z\u0600-\u06FF]/.test(c[0].t)&&!/\d\s*$/.test(c[0].t);};
+ const isFooter=Ln=>Ln.cs.length===1&&/^(page\s*)?\d+(\s*(of|\/|من)\s*\d+)?$/i.test(Ln.cs[0].t);
+ const hdrCellOk=t=>t.length<=48&&!/\d/.test(t.replace(/\([^)]*\)|\[[^\]]*\]/g,'').replace(/\b\d+(st|nd|rd|th)\b/gi,''))&&/[a-z\u0600-\u06FF"#%\u00B0]/i.test(t);
+ const isHdr=Ln=>!Ln.br&&Ln.cs.length>0&&Ln.cs.every(c=>hdrCellOk(c.t))&&!isProse(Ln)&&!isCaption(Ln)&&!isNote(Ln);
+ const isData=Ln=>!Ln.br&&Ln.cs.filter(c=>valCell(c.t)).length>=2;
+
+ /* ---- what a column holds, from its header text ---- */
+ const hnorm=t=>lc(t).replace(/[\[\](){}]/g,' ').replace(/[^a-z0-9\u0600-\u06FF\u00B0#"\/.&%~ -]/g,' ').replace(/\s+/g,' ').trim();
+ const KINDS=[
+  ['formation',/formation|lithology|التكوين|الطبقه/],
+  ['toc',/\btoc\b|top of cement|cement top|tops? of (cmt|cement)|قمه الاسمنت|اعلي الاسمنت/],
+  ['slurry',/slurry|\bcement|\bcmt\b|الاسمنت|الملاط/],
+  ['id',/\bid\b|\bi\.d\b|inner dia|inside dia|\bdrift\b|\bwall\b|thickness|burst|collapse|tensile|torque|yield|capacity|displacement|per section|\bklbs?\b|\bkn\b|\btons?\b|gauge|safety|factor|\bsf\b/],
+  ['hole',/\bhole\b|\bbit\b|open ?hole|الحفره|البريمه/],
+  ['weight',/weight|\bwt\b|\bppf\b|lbs? ?\/ ?ft|# ?\/ ?ft|الوزن/],
+  ['grade',/\bgrade\b|\bgr\b|الدرجه|الرتبه/],
+  ['conn',/\bcon\b|\bconn\b|connection|thread|coupling|الوصله|اللولبه/],
+  ['shoe',/\bshoe\b|setting|\bset\b|landing|landed|casing depth|csg depth|الحذاء|التثبيت|الانزال/],
+  ['top',/\btop\b|hanger|\btol\b|\bfrom\b|القمه/],
+  ['td',/sect\w*\.? ?td|section td|\btd\b|total depth|\bdepth\b|interval|\bbottom\b|\bend\b|\bto\b|العمق|الي/],
+  ['start',/\bstart\b|\bmin\b/],
+  ['inc',/\binc\b|\bincl\w*|inclination|\bangle\b|deviation|الميل|الميلان/],
+  ['azi',/\baz\w*|azimuth|direction|الاتجاه/],
+  ['tvd',/\btvd\b|true vertical|العمودي/],
+  ['md',/\bmd\b|measured/],
+  ['od',/casing size|csg size|\bsize\b|\bod\b|\bo\.d\b|outer dia|outside dia|\bcasing\b|\bcsg\b|\bpipe\b|القطر|الحجم/],
+  ['type',/\bitems?\b|\bstrings?\b|\btype\b|description|\bsection\b|\bname\b|\bprogram\b|\bliner\b|العمود|النوع|البطانه/],
+  ['length',/\blength\b|\blen\b|\bqty\b|\bjoints?\b|\bjts\b|الطول/]];
+ const kindOf=t=>{const h=hnorm(t);for(const [k,re] of KINDS)if(re.test(h))return k;return '';};
+ const DEPTHK=new Set(['shoe','top','td','start','md','toc']);
+
+ /* ---- a table: columns from the header lines, rows from the lines below ---- */
+ const ov=(a,b)=>Math.min(a.e,b.e)-Math.max(a.s,b.s);
+ function columns(H){const cols=[];
+  const order=H.map((Ln,li)=>({Ln,li})).sort((a,b)=>b.Ln.cs.length-a.Ln.cs.length||b.li-a.li);
+  for(const {Ln,li} of order)for(const c of Ln.cs){
+   const hit=cols.map(col=>({col,o:ov(col,c)})).filter(x=>x.o>0);
+   const big=hit.filter(x=>x.o>=Math.min(2,x.col.e-x.col.s)&&x.o>=0.4*Math.min(x.col.e-x.col.s,c.e-c.s));
+   if(big.length>=2&&cols.length>1){for(const x of big)x.col.span.push({li,t:c.t});continue;} // a heading over several columns
+   const best=hit.sort((a,b)=>b.o-a.o)[0];
+   if(best){const col=best.col;col.parts.push({li,t:c.t});col.s=Math.min(col.s,c.s);col.e=Math.max(col.e,c.e);}
+   else cols.push({s:c.s,e:c.e,parts:[{li,t:c.t}],span:[]});}
+  cols.sort((a,b)=>a.s-b.s);
+  for(const c of cols){c.own=c.parts.sort((a,b)=>a.li-b.li).map(p=>p.t).join(' ');c.text=[...c.span.sort((a,b)=>a.li-b.li).map(p=>p.t),c.own].join(' ');
+   c.kind=kindOf(c.own)||kindOf(c.text);const h=hnorm(c.text);c.tvd=/\btvd(ss)?\b|\bm\.?tvd\w*|true vertical|sub-?sea|\bss\b/.test(h)&&!/\bmd\b|measured/.test(h);c.unit=unitOf(c.text);}
+  return cols;}
+ /* the column of a cell: most overlap, or the nearest within two characters */
+ function colOf(cols,c){let best=-1,bo=0;cols.forEach((col,k)=>{const o=ov(col,c);if(o>bo){bo=o;best=k;}});if(best>=0)return best;
+  let bd=3;cols.forEach((col,k)=>{const d=c.s>=col.e?c.s-col.e:col.s-c.e;if(d<bd){bd=d;best=k;}});return best;}
+ /* cells of a line by column; "8-1/2 7" over two columns is split into its numbers */
+ function place(cols,Ln){const out=new Map();const add=(k,t)=>{if(k<0)return;const a=out.get(k);out.set(k,a?a+' '+t:t);};
+  for(const c of Ln.cs){const hit=cols.filter(col=>ov(col,c)>0);
+   if(hit.length>=2){const toks=[];const re=/\S+/g;let m;while((m=re.exec(c.t)))toks.push({s:c.s+m.index,e:c.s+m.index+m[0].length,t:m[0]});
+    const joined=[];for(const tk of toks){const p=joined[joined.length-1];if(p&&/^\d{1,2}$/.test(p.t)&&/^\d{1,2}\/\d{1,2}"?$/.test(tk.t)){p.t+=' '+tk.t;p.e=tk.e;}else joined.push({...tk});}
+    if(joined.length>1&&joined.every(x=>valCell(x.t))){for(const x of joined)add(colOf(cols,x),x.t);continue;}}
+   const k=colOf(cols,c);if(k<0&&c.e<=cols[0].s)out.lab=out.lab?out.lab+' '+c.t:c.t;else add(k,c.t);}
+  return out;}
+ function table(L,H,i0){const cols=columns(H);if(cols.length<2)return null;
+  const minS=Math.min(...cols.map(c=>c.s))-8,maxE=Math.max(...cols.map(c=>c.e))+8;
+  const fits=Ln=>Ln.cs.every(c=>c.e>minS&&c.s<maxE);
+  const hdrSet=new Set(H.flatMap(Ln=>Ln.cs.map(c=>c.t)));
+  const lines=[];let blanks=0,k=i0;
+  for(;k<L.length;k++){const Ln=L[k];
+   if(Ln.br){// the table may go on over the page: skip the running head and a repeated header
+    let j=k+1,seen=0;while(j<L.length&&seen<6){const N=L[j];if(N.br)break;if(!N.cs.length){j++;continue;}
+     if(N.cs.length===1&&!isData(N)&&seen<3&&!hdrSet.has(N.cs[0].t)){j++;seen++;continue;}
+     if(isHdr(N)&&N.cs.every(c=>hdrSet.has(c.t)||c.t.length<=3)){j++;seen++;continue;}break;}
+    if(j<L.length&&!L[j].br&&isData(L[j])&&fits(L[j])){k=j-1;blanks=0;continue;}break;}
+   if(!Ln.cs.length){if(++blanks>2)break;continue;}
+   if(isCaption(Ln)||isNote(Ln)||isHeading(Ln)||isProse(Ln)||isFooter(Ln)||!fits(Ln))break;
+   blanks=0;lines.push({Ln,c:place(cols,Ln)});}
+  if(!lines.length)return null;
+  const tr=transposed(cols,lines,H,L,i0);if(tr)return tr;
+  // the anchor column: one value per row (a size, else a depth), so a cell over two lines does not make a row of its own
+  // a column titled "Casing" may hold the names of the strings, or their sizes
+  cols.forEach((c,ci)=>{if(c.kind!=='od'&&c.kind!=='type')return;const v=lines.map(x=>x.c.get(ci)).filter(Boolean);if(!v.length)return;
+   const share=v.filter(t=>sizeOf(t)).length/v.length;
+   if(c.kind==='od'&&share<0.5)c.kind=v.some(t=>stype(t)||sizeIn(t))?'type':'';
+   else if(c.kind==='type'&&share>=0.8&&!cols.some(x=>x.kind==='od'))c.kind='od';});
+  const has=(x,ci)=>{const t=x.c.get(ci);if(t==null)return false;const kd=cols[ci].kind;
+   if(kd==='od'||kd==='hole')return !!sizeOf(t);if(DEPTHK.has(kd)||kd==='inc')return num(t)!=null||!!interval(t);return valCell(t)||!!sizeOf(t)||!!interval(t);};
+  const count=ci=>lines.filter(x=>has(x,ci)).length;
+  let anchor=-1;for(const kd of ['od','hole','shoe','td','md','start','top','inc']){const ci=cols.findIndex(c=>c.kind===kd&&!c.tvd&&count(cols.indexOf(c))>=2);if(ci>=0){anchor=ci;break;}}
+  if(anchor<0){let bn=1;cols.forEach((c,ci)=>{const n=count(ci);if(n>bn){bn=n;anchor=ci;}});}
+  if(anchor<0)return null;
+  const mains=lines.filter(x=>has(x,anchor));if(!mains.length)return null;
+  const rows=mains.map(x=>({main:x,lines:[x]}));
+  // a line of a cell written over several lines goes to the nearest row; between two rows, to the row below
+  // unless both rows already have their own value in that column (then it carries on the cell above)
+  for(const x of lines){if(mains.includes(x))continue;let a=null,b=null;
+   for(const r of rows){if(r.main.Ln.i<x.Ln.i)a=r;else if(!b)b=r;}
+   const da=a?x.Ln.i-a.main.Ln.i:1e9,db=b?b.main.Ln.i-x.Ln.i:1e9;let to;
+   if(da<db)to=a;else if(db<da)to=b;else{const both=[...x.c.keys()].every(ci=>a.main.c.has(ci)&&b.main.c.has(ci));to=both?a:b;}
+   to.lines.push(x);}
+  for(const r of rows){r.lines.sort((p,q)=>p.Ln.i-q.Ln.i);r.page=r.main.Ln.page;r.get=ci=>r.main.c.get(ci);
+   r.all=ci=>r.lines.map(x=>x.c.get(ci)).filter(Boolean).join(' ').trim();
+   r.src=r.lines.map(x=>x.Ln.cs.map(c=>c.t).join('  ')).join(' / ');}
+  return {cols,rows,anchor,page:L[i0].page,head:H[0].i,end:lines[lines.length-1].Ln.i,lineIdx:new Set([...H.map(h=>h.i),...lines.map(x=>x.Ln.i)])};}
+ /* "Conductor | Surface | Intermediate …" across the top and "Hole size", "Casing OD", "Setting depth" … down the side */
+ function transposed(cols,lines,H,L,i0){const sc=cols.map((c,ci)=>({ci,ty:stype(c.own)})).filter(x=>x.ty);if(sc.length<2)return null;
+  const lab=x=>x.c.lab||(()=>{const f=cols.findIndex(c=>!stype(c.own));return f>=0&&f<sc[0].ci?x.c.get(f)||'':'';})();
+  const props=[];for(const x of lines){const l=lab(x);const k=l?kindOf(l):'';if(!k||props.some(p=>p.kind===k&&!p.tvd===!/\btvd/i.test(l)))continue;const h=hnorm(l);
+   props.push({kind:k,text:l,unit:unitOf(l),tvd:/\btvd(ss)?\b|true vertical/.test(h)&&!/\bmd\b|measured/.test(h),x});}
+  if(!props.some(p=>p.kind==='od'||p.kind==='hole')||!props.some(p=>(p.kind==='shoe'||p.kind==='td')&&!p.tvd))return null;
+  const tcols=[{kind:'type',text:'',own:'',unit:''},...props.map(p=>({kind:p.kind,text:p.text,own:p.text,unit:p.unit,tvd:p.tvd}))];
+  const rows=sc.map(s=>{const vals=[cols[s.ci].own,...props.map(p=>p.x.c.get(s.ci)||'')];
+   return {page:L[i0].page,get:ci=>vals[ci]||undefined,all:ci=>vals[ci]||'',src:tcols.map((c,ci)=>(c.text?c.text+': ':'')+(vals[ci]||'')).join(' | ')};});
+  return {cols:tcols,rows,anchor:1,page:L[i0].page,head:H[0].i,end:lines[lines.length-1].Ln.i,lineIdx:new Set([...H.map(h=>h.i),...lines.map(x=>x.Ln.i)]),transposed:true};}
+ function tables(L){const T=[];
+  for(let i=0;i<L.length;i++){if(!isData(L[i]))continue;
+   let j=i-1,bl=0,cont=0;
+   while(j>=0&&!L[j].br){const N=L[j];if(!N.cs.length){if(++bl>2)break;j--;continue;}
+    if(isHdr(N)||isData(N)||cont>=2||isProse(N)||isCaption(N)||isNote(N)||isHeading(N)||isFooter(N))break;cont++;j--;}
+   const H=[];while(j>=0&&!L[j].br&&L[j].cs.length&&isHdr(L[j])&&H.length<7){H.unshift(L[j]);j--;}
+   if(!H.length)continue;let s0=H[H.length-1].i+1;while(s0<i&&!L[s0].cs.length)s0++;
+   const t=table(L,H,s0);if(!t)continue;T.push(t);i=Math.max(i,t.end);}
+  return T;}
+
+ /* ---- what the tables are ---- */
+ const BHA=/\b(pdc bit|tricone|bit sub|stab(ilizer)?s?\b(?!-?in)|dc|nmdc|hwdp|drill ?pipe|drill collars?|jar|x-?o|mwd|lwd|mud motor|pdm|reamer|bha|float sub|shock sub)\b/i;
+ const colK=(t,k,o={})=>t.cols.findIndex(c=>c.kind===k&&(o.tvd==null||!!c.tvd===o.tvd));
+ const rowOd=(t,r)=>{const ci=colK(t,'od');let z=ci>=0?(sizeOf(r.get(ci)||'')||sizeOf(r.all(ci))||sizeIn(r.all(ci))):'';
+  if(!z){const ti=colK(t,'type');if(ti>=0)z=sizeIn(r.all(ti));}return z;};
+ const rowType=(t,r)=>{const ti=colK(t,'type');const s=ti>=0?r.all(ti):'';return stype(s);};
+ const isBha=t=>t.rows.filter(r=>BHA.test(r.src)).length>=2||t.cols.some(c=>/\bbha\b|\bgauge\b/i.test(c.text));
+ function classify(t){const has=k=>colK(t,k)>=0;const ods=t.rows.map(r=>rowOd(t,r)).filter(Boolean);
+  const stdOd=ods.filter(z=>STD_OD.includes(z)).length;
+  t.isBha=isBha(t);
+  if(has('inc')&&(has('md')||has('td')))return t.type='survey';
+  if(t.isBha)return t.type='bha';
+  if(stdOd>=2&&t.rows.length>30&&new Set(ods).size<=3)return t.type='tally';
+  const depth=colK(t,'shoe',{tvd:false})>=0||colK(t,'td',{tvd:false})>=0;
+  const sized=stdOd+t.rows.filter(r=>{const h=colK(t,'hole');return h>=0&&sizeOf(r.all(h));}).length>=2;
+  if(has('slurry')&&!has('shoe')&&(has('od')||has('hole'))&&sized)return t.type='cement';
+  if(stdOd>=2&&depth)return t.type='casing';
+  if(has('toc')&&(has('od')||has('hole'))&&sized)return t.type='cement';
+  if(stdOd>=2&&['weight','grade','conn'].filter(has).length>=2)return t.type='casingData';
+  return t.type='';}
+
+ /* ---- the casing strings ---- */
+ const tocText=(s,prevShoe,top,bare=true)=>{s=lc(s||'');if(!s)return null;
+  const tos=[...s.matchAll(/\bto\s+(surface|(\d[\d,]*(?:\.\d+)?)\s*(m|ft)?)/g)].map(m=>m[1]==='surface'?0:toNum(m[2])).filter(v=>v!=null);
+  if(tos.length)return Math.min(...tos);
+  if(/^\s*(surface|to surface|سطح)/.test(s))return 0;
+  if(/\btol\b|top of liner|liner top/.test(s))return top!=null?top:null;
+  const ab=s.match(/(\d[\d,]*(?:\.\d+)?)\s*(m|ft)?\s*above\s+(the\s+)?(previous|last)\s+(casing\s+)?shoe/);
+  if(ab&&prevShoe!=null)return Math.max(0,prevShoe-toNum(ab[1]));
+  if(!bare)return null;const n=num(s);return n!=null&&/^\s*\d/.test(s)&&!/\d\s*(sg|ppg|psi|bbl|%)/.test(s)?n:null;};
+ const connFull=s=>{s=strip(String(s||'').replace(/\*+/g,'')).replace(/\s*&\s*/g,' & ').replace(/\s+/g,' ').trim();if(!s)return '';
+  if(/&|\//.test(s)&&s.split(/&|\//).filter(p=>p.trim()).length>=2)return s.replace(/\b(tsh|vam)\b/gi,m=>m.toUpperCase()).replace(/\bblue\b/i,'Blue');
+  return conn(s)||(s.length<=24?s:'');};
+ const gradeFull=s=>{s=String(s||'').replace(/\*+/g,'').trim();const g=grade(s);if(!g)return '';
+  const extra=s.match(/\(([A-Z0-9][A-Z0-9 -]{2,14})\)/i);return extra&&!grade(extra[1])?`${g} (${extra[1].toUpperCase()})`:g;};
+ function casingRows(T,unitHint){const prog=T.filter(t=>t.type==='casing');if(!prog.length)return null;
+  // the casing program is the first table that names the strings and gives the shoes; later ones are cross-checks
+  prog.sort((a,b)=>score(b)-score(a)||a.head-b.head);const P=prog[0];
+  const shoeC=colK(P,'shoe',{tvd:false}),tdC=colK(P,'td',{tvd:false}),topC=colK(P,'top',{tvd:false}),holeC=colK(P,'hole');
+  const wC=colK(P,'weight'),gC=colK(P,'grade'),cC=colK(P,'conn'),tocC=colK(P,'toc');
+  let unit=(P.cols[shoeC>=0?shoeC:tdC]||{}).unit||'';
+  const rows=[];
+  for(const r of P.rows){const od=rowOd(P,r);if(!od)continue;
+   const iv=tdC>=0?interval(r.get(tdC)||''):null;
+   let shoe=shoeC>=0?num(r.get(shoeC)):null;if(shoe==null&&tdC>=0)shoe=iv?iv[1]:num(r.get(tdC));
+   if(shoe==null)continue;
+   let top=topC>=0?num(r.get(topC)):null;if(top==null&&iv)top=iv[0];
+   const typeTxt=(()=>{const ti=colK(P,'type');return ti>=0?r.all(ti):'';})();
+   const type=stype(typeTxt)||stype(r.src);
+   rows.push({type,od,holeSize:holeC>=0?(sizeOf(r.get(holeC)||'')||sizeOf(r.all(holeC))):'',weight:wC>=0?num(r.get(wC)):null,grade:gC>=0?gradeFull(r.all(gC)):'',
+    connection:cC>=0?connFull(r.all(cC)):'',top:top!=null?top:(type==='Liner'?null:0),shoe,toc:tocC>=0?tocText(r.all(tocC),null,top):null,
+    sectTD:tdC>=0&&shoeC>=0?(iv?iv[1]:num(r.get(tdC))):null,page:r.page,src:r.src,from:{},issues:[]});}
+  if(!rows.length)return null;
+  const byOd=od=>rows.filter(x=>x.od===od);
+  const note=(x,k,page,src)=>{x.from[k]=page;if(src)x.src+=' | '+src;};
+  // weight, grade and connection from a casing data table
+  for(const t of T.filter(t=>t.type==='casingData'||(t.type==='casing'&&t!==P))){const wC=colK(t,'weight'),gC=colK(t,'grade'),cC=colK(t,'conn');
+   for(const r of t.rows){const od=rowOd(t,r);if(!od)continue;const ty=rowType(t,r);
+    for(const x of byOd(od)){if(ty&&x.type&&ty!==x.type)continue;
+     if(x.weight==null&&wC>=0){const v=num(r.get(wC));if(v!=null){x.weight=v;note(x,'weight',r.page);}}
+     if(!x.grade&&gC>=0){const v=gradeFull(r.all(gC));if(v){x.grade=v;note(x,'grade',r.page);}}
+     if(!x.connection&&cC>=0){const v=connFull(r.all(cC));if(v){x.connection=v;note(x,'connection',r.page);}}}}}
+  // top of cement from a cementing table: the shallowest slurry, else the TOC column
+  const sorted=[...rows].sort((a,b)=>a.shoe-b.shoe);
+  for(const t of T.filter(t=>t.type==='cement')){const tocC=colK(t,'toc'),slC=colK(t,'slurry'),hC=colK(t,'hole');
+   for(const r of t.rows){let od=rowOd(t,r);if(!od&&hC>=0){const h=sizeOf(r.all(hC));const m=rows.find(x=>x.holeSize===h);if(m)od=m.od;}if(!od)continue;
+    for(const x of byOd(od)){const prev=sorted.filter(y=>y.shoe<x.shoe&&y!==x&&(y.type!=='Liner'||x.type==='Liner')).pop();
+     const bySl=slC>=0?tocText(r.all(slC),null,x.top,false):null;const byCol=tocC>=0?tocText(r.all(tocC),prev?prev.shoe:null,x.top):null;
+     const v=bySl!=null?bySl:byCol;if(v==null)continue;
+     if(x.toc==null){x.toc=v;note(x,'toc',r.page);}
+     if(bySl!=null&&byCol!=null&&Math.abs(bySl-byCol)>10)x.issues.push(['toc','The TOC column gives',`${fmt(byCol)} (${t.cols[tocC].text.replace(/\s+/g,' ')}: ${r.all(tocC)})`,r.page]);}}}
+  // the same strings in other tables of the document: report a different shoe or liner top
+  for(const t of T.filter(t=>t!==P&&(t.type==='casing'||t.type==='casingData'||t.type===''))){
+   const sC=colK(t,'shoe',{tvd:false}),dC=colK(t,'td',{tvd:false}),tC=colK(t,'top',{tvd:false});if(sC<0&&dC<0&&tC<0)continue;
+   for(const r of t.rows){const od=rowOd(t,r);if(!od)continue;const ty=rowType(t,r);
+    for(const x of byOd(od)){if(ty&&x.type&&ty!==x.type)continue;
+     const s=sC>=0?num(r.get(sC)):null;if(s!=null&&Math.abs(s-x.shoe)>0.5&&!x.issues.some(i=>i[0]==='shoe'&&i[2]===fmt(s)))x.issues.push(['shoe','Another table in the document gives',fmt(s),r.page]);
+     const iv=dC>=0?interval(r.get(dC)||''):null;const tp=tC>=0?num(r.get(tC)):iv?iv[0]:null;
+     if(tp!=null&&x.top!=null&&Math.abs(tp-x.top)>0.5&&tp>0)x.issues.push(['top','Another table in the document gives',fmt(tp),r.page]);}}}
+  const ft=(unit||unitHint)==='ft';
+  for(const x of rows)if(!x.type&&x.top!=null&&x.top>(ft?100:30)){x.type='Liner';x.guess=1;}
+  const rest=[...rows].filter(x=>!x.type).sort((a,b)=>sizeVal(b.od)-sizeVal(a.od));
+  rest.forEach((x,k)=>{x.guess=1;if(k===0&&sizeVal(x.od)>=18.6&&x.shoe<=(ft?1000:300))x.type='Conductor';
+   else if(!rows.some(y=>y.type==='Surface'))x.type='Surface';else if(k===rest.length-1&&rest.length>1)x.type='Production';else x.type='Intermediate';});
+  for(const x of rows){if(!STD_OD.includes(x.od))x.issues.push(['od','Unusual casing size']);
+   if(x.holeSize&&sizeVal(x.holeSize)<=sizeVal(x.od))x.issues.push(['holeSize','Hole size should be larger than the casing']);
+   if(x.top!=null&&x.top>=x.shoe)x.issues.push(['top','Top is below the shoe']);
+   if(x.toc!=null&&x.toc>x.shoe)x.issues.push(['toc','Top of cement is below the shoe']);
+   if(x.weight!=null&&(x.weight<4||x.weight>600))x.issues.push(['weight','Unusual weight']);
+   if(x.sectTD!=null&&x.sectTD<x.shoe)x.issues.push(['shoe','The shoe is below the section TD']);}
+  if(!unit)unit=unitHint||'';
+  return {rows,unit,page:P.page};}
+ const score=t=>t.rows.filter(r=>rowType(t,r)).length*2+(colK(t,'hole')>=0?2:0)+(colK(t,'shoe',{tvd:false})>=0?2:0)+(colK(t,'top',{tvd:false})>=0?1:0)-(t.isBha?10:0);
+ const fmt=v=>v==null?'':String(Math.round(v*100)/100);
+
+ /* ---- the planned or actual well path ---- */
+ function survey(T){let best=null;
+  for(const t of T.filter(t=>t.type==='survey')){const iC=colK(t,'inc');let mC=colK(t,'md');if(mC<0)mC=colK(t,'td',{tvd:false});
+   const pts=t.rows.map(r=>({md:num(r.get(mC)),inc:num(r.get(iC)),page:r.page})).filter(p=>p.md!=null&&p.inc!=null&&p.inc>=0&&p.inc<=100);
+   if(pts.length<2)continue;pts.sort((a,b)=>a.md-b.md);
+   if(!best||pts.length>best.pts.length)best={pts,page:t.page};}
+  if(!best)return null;const P=best.pts;let mx=P[0];for(const p of P)if(p.inc>mx.inc)mx=p;const last=P[P.length-1];
+  const profile=mx.inc>=80?'Horizontal':mx.inc<5?'Vertical':mx.inc-last.inc>=10?'S-type':'Deviated (J-type)';
+  return {maxInc:mx.inc,lastInc:last.inc,lastMd:last.md,profile,page:mx.page,n:P.length};}
+
+ /* ---- label and value pairs ---- */
+ const LBL=[
+  ['skip',/\bsect\w*\.? ?(td|depth)\b|section (td|depth)|coordinates? system|datum|projection|\bzone\b|tolerance|justification|inline|cross ?line|seismic|uncertainty|^(target|surface|td|bottom ?hole) (coordinates|location|definition)$|offset|nearest|reference well/],
+  ['spudDate',/spud|date spudded|تاريخ (بدء|البدء ب) ?الحفر|تاريخ البدء/],
+  ['tdDate',/td date|date (of )?td|td reached|rig release|تاريخ الوصول|تاريخ تحرير البرج/],
+  ['completionDate',/completion date|date completed|completed on|تاريخ الاكمال/],
+  ['plannedTD',/^(planned|proposed|programm?ed|designed?|target|expected) (well )?(td|total depth|depth|md)\b|^planned depth|العمق المخطط|العمق المقترح/],
+  ['td',/total depth|^td\b|\btd md\b|final depth|driller'?s? (td|depth)|^well depth|^depth \(?md\b|العمق الكلي|العمق النهائي|العمق الفعلي/],
+  ['tvd',/^tvd\b|true vertical depth|total vertical depth|^(final|total) tvd|العمق العمودي/],
+  ['md',/^md$|^measured depth$/],
+  ['airGap',/\b(rkb|kb|rt|rte|df|dfe)\s*-?\s*(to\s*)?(gl|ground|mudline)\b|air ?gap/],
+  ['gl',/\bgl\b|\bgle\b|ground (level|elevation)|منسوب الارض|ارتفاع سطح الارض|ارتفاع الارض/],
+  ['kb',/rotary table|\brkb\b|\brte?\b|\bkb\b|\bdfe?\b|derrick floor|drill floor|kelly bushing|منضده الدوران/],
+  ['x',/easting|\bx\b(?!\s*(and|&)\b)|x[- ]?coord|الاحداثي الشرقي|^الشرقي$/],
+  ['y',/northing|\by\b|y[- ]?coord|الاحداثي الشمالي|^الشمالي$/],
+  ['lat',/latitude|^lat\b|خط العرض/],
+  ['lon',/longitude|^long?\b|خط الطول/],
+  ['maxInc',/max\w*\.? (inclination|inc|incl|angle|deviation|dev)\b|اقصي (ميل|ميلان|انحراف)/],
+  ['name',/well ?name|^well( no\.?| number| #| id)?$|اسم البئر|رقم البئر|^البئر$/],
+  ['code',/well code|\buwi\b|^api( no\.?| number)?$|رمز البئر/],
+  ['field',/^(oil ?|gas ?)?field( name)?$|^oilfield$|^name of (the )?field$|^الحقل$|^اسم الحقل$/],
+  ['company',/^(operator|operating company|company|client|oil company|owner|operator company)( name)?$|^الشركه( المشغله)?$|^المشغل$/],
+  ['contractor',/drilling contractor|rig contractor|^contractor$|مقاول الحفر|^المقاول$/],
+  ['rig',/^(drilling )?rig( name| no\.?| number| #)?$|برج الحفر|^الحفاره$|^البرج$/],
+  ['status',/well status|^status$|حاله البئر|^الحاله$/],
+  ['purpose',/well type|well purpose|well category|well class|^purpose$|type of well|نوع البئر|غرض البئر/],
+  ['trajectory',/trajectory|well profile|^profile$|well path|hole (type|profile)|مسار البئر/],
+  ['formation',/target (geological )?formation|target reservoir|^target$|^(main |primary )?(reservoir|formation)$|primary objective|التكوين المستهدف|^المكمن$/],
+  ['mudType',/mud type|mud system|drilling fluid( type| system)?$|fluid type|نوع (سائل|طين) الحفر|^سائل الحفر$/],
+  ['drillMethod',/drilling method|steering method|طريقه الحفر/],
+  ['drillOp',/operation type|well operation|drilling type|type of operation|نوع العمليه|نوع الحفر/]];
+ const lnorm=t=>lc(t).replace(/\[[^\]]*\]|\([^)]*\)/g,' ').replace(/[:\uFF1A]\s*$/,'').replace(/[^a-z0-9\u0600-\u06FF#&'\/ .-]+/g,' ').replace(/\s+/g,' ').trim();
+ function labelKey(t){const s=lnorm(t);if(!s||s.length>48||s.split(' ').length>7||!/[a-z\u0600-\u06FF]/.test(s))return '';for(const [k,re] of LBL)if(re.test(s))return k;return '';}
+ const NUMK=new Set(['plannedTD','td','tvd','md','kb','gl','airGap','maxInc','x','y']),DATEK=new Set(['spudDate','tdDate','completionDate']);
+ const LISTK={status:'wellStatus',purpose:'wellPurpose',trajectory:'trajectory',mudType:'mudType',drillOp:'drillOp',drillMethod:'drillMethod'};
+ const TEXTK=new Set(['name','code','field','company','contractor','rig','formation']);
+ const BULLET=/^\s*([\u2022\u00B7\u25AA\u25BA\u25CF\u25CB\u25E6\u2713\u2714\u27A2]|[-\u2013*](?=\s)|[\uE000-\uF8FF])\s*/;
+ // a label starts with a capital (or is Arabic) and does not end a clause
+ const labOk=t=>{const x=String(t).replace(BULLET,'').trim();return !!x&&!/^[a-z]/.test(x)&&!/[,;]\s*$/.test(x)&&!(/\.\s*$/.test(x)&&!/\b(no|nr)\.$/i.test(x));};
+ const TARGET=/\btarget\b|td location|bottom ?hole|\bbhl\b|landing point|entry point|\btd definition/i;
+
+ function pairs(L,skip){const out=[];const add=(k,v,Ln,w,lab)=>{v=String(v||'').replace(/^([:=]|[-\u2013](?=\s))\s*/,'').replace(/\s*[;,]$/,'').trim();if(k&&v&&k!=='skip')out.push({k,v,page:Ln.page,i:Ln.i,w,lab,src:Ln.cs.map(c=>c.t).join('  ')});};
+  let svc=-1;
+  for(let n=0;n<L.length;n++){const Ln=L[n];if(Ln.br||skip.has(n)||!Ln.cs.length){if(!Ln.cs.length&&n>svc+1)svc=-1;continue;}const cs=Ln.cs;
+   // a "Service | Contractor" list: the company named for the drilling rig is the drilling contractor
+   if(cs.length===2&&/^(service|services|scope|activity|item|description)s?$/i.test(cs[0].t)&&/contractor|provider|company|vendor|supplier/i.test(cs[1].t)){svc=n;continue;}
+   if(svc>=0&&cs.length===2){svc=n;if(/^(drilling )?(rig|contractor)$|^drilling (services?|contractor)$|^rig (operations?|services?)$/i.test(cs[0].t))add('contractor',cs[1].t.replace(/\s*\([^)]*\)\s*$/,''),Ln,3,cs[0].t);continue;}
+   if(svc>=0)svc=-1;
+   // a label without a colon counts only on a line made of labels and values: not in a sentence (justified text puts two
+   // spaces between words), not in a bullet, and not in the header row of a table
+   const prose=isProse(Ln),spaced=cs.length>=5&&cs.filter(c=>!/\s/.test(c.t)).length>=0.7*cs.length;
+   const alt=cs.every((c,q)=>q%2===0?!!labelKey(c.t):!labelKey(c.t));
+   // except a row of values across the sections that starts with its label ("Mud Type   Water-Based Mud   Oil-Based Mud")
+   const loose=labelKey(cs[0].t)==='mudType'||!(BULLET.test(cs[0].t)||spaced||(cs.length>=3&&isHdr(Ln)&&!cs.some(c=>/[:\uFF1A]/.test(c.t))&&!alt));
+   for(let i=0;i<cs.length;i++){const c=cs[i].t;if(prose&&c.length>=45)continue;let lab='',v='',k='';const ci=c.search(/[:\uFF1A](?!\d{2}\b)/);
+    if(ci>0&&/[A-Za-z\u0600-\u06FF]/.test(c.slice(0,ci))){lab=c.slice(0,ci).replace(BULLET,'').trim();k=labOk(lab)?labelKey(lab):'';v=c.slice(ci+1).trim();
+     if(k&&!v&&i+1<cs.length&&!labelKey(cs[i+1].t)&&!/[:\uFF1A]$/.test(cs[i+1].t)){v=cs[i+1].t;i++;}}
+    else if(loose&&labOk(c)&&(k=labelKey(c))){lab=c;if(i+1<cs.length&&!labelKey(cs[i+1].t.replace(/[:\uFF1A].*$/,''))&&!/[:\uFF1A]$/.test(cs[i+1].t)){v=cs[i+1].t;i++;}else k='';}
+    if(!k||!v)continue;
+    if(NUMK.has(k)&&cs.slice(i+1).filter(x=>valCell(x.t)).length>=2){i=cs.length;continue;} // one value for each section, not one for the well
+    // a row of values across the sections of the well (mud type for each hole size)
+    if(i+1<cs.length&&k==='mudType'){const more=cs.slice(i+1).map(x=>x.t);add(k,[v,...more].join(' \u00B7 '),Ln,3,lab);i=cs.length;continue;}
+    // "Well Type / Target   Deviated Well / Sand A&Sand B": two pairs
+    const lp=lab.split(/\s+\/\s+/),vp=v.split(/\s*\/\s+|\s+\/\s*/);
+    if(lp.length>=2&&lp.length===vp.length){for(let q=0;q<lp.length;q++)add(labelKey(lp[q])||'',vp[q],Ln,3,lp[q]);continue;}
+    add(k,v,Ln,3,lab);}
+   // labels on one line and their values right under them
+   const labs=cs.map(c=>({c,k:labelKey(c.t)})).filter(x=>x.k&&x.k!=='skip');
+   if(labs.length>=2&&labs.length>=cs.length-1&&!cs.some(c=>/[:\uFF1A]./.test(c.t))){let j=n+1;while(j<L.length&&!L[j].br&&!L[j].cs.length&&j<n+3)j++;const V=L[j];
+    const ctx=L.slice(Math.max(0,n-3),n+1).map(x=>x.cs.map(c=>c.t).join(' ')).join(' ');
+    if(V&&!V.br&&!TARGET.test(ctx)&&!V.cs.some(c=>labelKey(c.t))){for(const x of labs){const hit=V.cs.filter(c=>ov(c,x.c)>0||Math.abs((c.s+c.e)/2-(x.c.s+x.c.e)/2)<4);if(hit.length===1)add(x.k,hit[0].t,V,2,x.c.t);}}}}
+  return out;}
+
+ /* ---- the values ---- */
+ function parseVal(p,o){const v=p.v,k=p.k;
+  if(k==='td'||k==='plannedTD'){const md=v.match(/(\d[\d,]*(?:\.\d+)?)\s*(m|ft)?\s*\(?\s*md\b/i),tvd=v.match(/(\d[\d,]*(?:\.\d+)?)\s*(m|ft)?\s*\(?\s*tvd\b(?!ss)/i);
+   let a=md?toNum(md[1]):num(v),b=tvd?toNum(tvd[1]):null;
+   const two=v.match(/^\s*(\d[\d,]*(?:\.\d+)?)\s*(?:m|ft)?\s*\/\s*(\d[\d,]*(?:\.\d+)?)/);if(!md&&!tvd&&two&&/md\s*\/\s*tvd/i.test(p.lab)){a=toNum(two[1]);b=toNum(two[2]);}return a==null||a<=0||!/^\s*~?\d/.test(v)?null:{md:a,tvd:b,unit:unitOf(p.lab+' '+v)};}
+  if(NUMK.has(k)){if(!/^\s*[-+~\u00B1]?\s*\d/.test(v))return null;const n=num(v.replace(/^[~\u00B1]\s*/,''));if(n==null||(n<0&&['md','tvd','maxInc','kb'].includes(k)))return null;return {n,unit:unitOf(p.lab+' '+v)};}
+  if(DATEK.has(k)){const d=date(v);return d?{d}:null;}
+  if(k==='lat'||k==='lon'){const s=v.replace(/\s+/g,' ').trim(),hm=s.match(/([NSEW])\s*$/i);const d=deg(s.replace(/\s*([NSEW])\s*$/i,'$1').replace(/(\d)\s+(?=[\d.]+["']?\s*[NSEW]?$)/,'$1 '));
+   if(d==null)return null;const h=hm?hm[1].toUpperCase():'';const real=h?(/[NS]/.test(h)?'lat':'lon'):k;return {n:d,real};}
+  if(LISTK[k]){if(v.length>60||/^[a-z]/.test(v))return null;const parts=v.split(/\s*\u00B7\s*/);const hits=parts.map(x=>listMatch(x,o.lists[LISTK[k]]||[],o.ar,LISTK[k])).filter(Boolean);
+   const cnt=new Map();for(const h of hits)cnt.set(h,(cnt.get(h)||0)+1);const best=[...cnt].sort((a,b)=>b[1]-a[1])[0];return {m:best?best[0]:'',raw:words(v)<=6&&v.length<=48?v:''};}
+  if(TEXTK.has(k)){const s=v.replace(/\s*&\s*/g,' & ').replace(/\s+/g,' ').trim();if(s.length>60||words(s)>8||!/[A-Za-z0-9\u0600-\u06FF]/.test(s))return null;
+   // not a fragment of a sentence, a column heading or a measurement
+   if(/^[a-z]/.test(s)||/\((m|ft|in|\u00B0|sg|psi|%)\b|\[(m|ft)\b/i.test(s)||/\d\s*\u00B0\s*[cf]\b|\d\s*(psi|sg|ppg|%|bbl)\b/i.test(s))return null;
+   if((k==='name'||k==='code')&&!/\d/.test(s))return null;return {s};}
+  return null;}
+
+ function extract(text,o={}){o={lists:{},ar:{},name:'',...o};const L=prep(text);
+  const T=tables(L);T.forEach(classify);
+  const head=lc(L.filter(x=>x.page<=3).map(x=>x.cs.map(c=>c.t).join(' ')).join(' ')+' '+o.name).replace(/[_\s]+/g,' ');
+  const kind=/end of well|well completion report|completion report|final well report|\beowr\b|daily (drilling )?report|\bddr\b|well summary|تقرير/.test(head)?'report':
+   /drilling program|drilling ?programme|well program|drilling procedure|well proposal|drilling plan|برنامج الحفر|برنامج البئر/.test(head)?'program':'';
+  const skip=new Set();for(const t of T)if(t.type)for(const i of t.lineIdx)skip.add(i);
+  const P=pairs(L,skip);
+  const cand={};const put=(k,v,p,extra={})=>{(cand[k]=cand[k]||[]).push({v,page:p.page,i:p.i,w:p.w,src:p.src,raw:p.v,...extra});};
+  let unitVotes={m:0,ft:0};
+  for(const p of P){const r=parseVal(p,o);if(!r)continue;const k=p.k;
+   if(k==='td'||k==='plannedTD'){const planned=k==='plannedTD'||kind==='program';put(planned?'plannedTD':'md',r.md,p,{planned});if(r.tvd!=null)put('tvd',r.tvd,p,{planned});if(r.unit)unitVotes[r.unit]+=2;continue;}
+   if(NUMK.has(k)){if(k==='x'||k==='y'){if(Math.abs(r.n)<1000)continue;}else if(r.unit)unitVotes[r.unit]+=1;
+    put(k,r.n,p,k==='tvd'&&kind==='program'?{planned:true}:{});continue;}
+   if(DATEK.has(k)){put(k,r.d,p);continue;}
+   if(k==='lat'||k==='lon'){const real=r.real||k;if(Math.abs(r.n)<=(real==='lat'?90:180))put(real,r.n,p,real!==k?{swapped:true}:{});continue;}
+   if(LISTK[k]){if(r.m)put(k,r.m,p);
+    // a well type often says the path too ("Deviated Development Well"), and the other way round
+    const other=k==='purpose'?'trajectory':k==='trajectory'?'purpose':'';if(other){const m2=listMatch(p.v,o.lists[LISTK[other]]||[],o.ar,LISTK[other]);if(m2)put(other,m2,p,{via:k});}
+    if(!r.m&&r.raw&&!(other&&cand[other]&&cand[other].some(c=>c.i===p.i)))put(k+'Raw',r.raw,p);continue;}
+   if(TEXTK.has(k))put(k,r.s,p);}
+  // pick one value for each field; keep the others that disagree
+  const vals={},meta={};
+  for(const k of Object.keys(cand)){const C=cand[k].sort((a,b)=>b.w-a.w||a.i-b.i);let pick=C[0];
+   if(TEXTK.has(k)){const n=s=>lc(s).replace(/[^a-z0-9\u0600-\u06FF]+/g,'');const longer=C.filter(c=>c.w===pick.w&&n(c.v).includes(n(pick.v))&&n(c.v).length>n(pick.v).length).sort((a,b)=>n(b.v).length-n(a.v).length)[0];if(longer)pick=longer;}
+   const same=(a,b)=>typeof a==='number'&&typeof b==='number'?Math.abs(a-b)<=Math.max(0.01,Math.abs(a)*1e-4):lc(String(a)).replace(/[^a-z0-9\u0600-\u06FF]+/g,'')===lc(String(b)).replace(/[^a-z0-9\u0600-\u06FF]+/g,'');
+   const alt=[];for(const c of C)if(!same(c.v,pick.v)&&!(TEXTK.has(k)&&lc(pick.v).includes(lc(c.v)))&&!alt.some(a=>same(a.v,c.v)))alt.push({v:c.v,page:c.page});
+   vals[k]=pick.v;meta[k]={page:pick.page,src:pick.src,raw:pick.raw,planned:pick.planned,alt:alt.slice(0,4)};}
+  // KB from the ground level and the height of the rotary table above it
+  if(vals.airGap!=null&&vals.gl!=null){const sum=Math.round((vals.gl+vals.airGap)*1000)/1000;
+   if(vals.kb==null){vals.kb=sum;meta.kb={page:meta.airGap.page,src:meta.airGap.src,note:['GL + RKB\u2013GL',`${fmt(vals.gl)} + ${fmt(vals.airGap)}`]};}
+   else if(Math.abs(vals.kb-sum)>0.05)(meta.kb.alt=meta.kb.alt||[]).push({v:sum,page:meta.airGap.page,note:'GL + RKB\u2013GL'});}
+  delete vals.airGap;delete meta.airGap;
+  // the well path from the trajectory or survey table
+  const sv=survey(T);
+  if(sv){if(vals.maxInc==null){vals.maxInc=sv.maxInc;meta.maxInc={page:sv.page,note:['From the trajectory table']};}
+   const gen=vals.trajectory==null||vals.trajectory==='Deviated (J-type)';
+   if(gen&&sv.profile&&(o.lists.trajectory||[]).includes(sv.profile)&&!(vals.trajectory==null&&sv.profile==='Deviated (J-type)'&&false)){
+    if(vals.trajectory!==sv.profile){const was=vals.trajectory;vals.trajectory=sv.profile;meta.trajectory={page:sv.page,note:sv.profile==='S-type'?['Builds to {a}\u00B0, then drops to {b}\u00B0',{a:fmt(sv.maxInc),b:fmt(sv.lastInc)}]:['From the trajectory table'],alt:was?[{v:was,page:(meta.trajectory||{}).page}]:[]};}}}
+  if(kind==='program'&&vals.status==null&&(o.lists.wellStatus||[]).includes('Planned')){vals.status='Planned';meta.status={note:['The document is a drilling program'],soft:true};}
+  // depth unit of the document
+  const cas=casingRows(T,'');
+  if(cas&&cas.unit)unitVotes[cas.unit]+=3;
+  const all=lc(L.slice(0,400).map(x=>x.cs.map(c=>c.t).join(' ')).join(' '));if(/\bin feet\b|depths? (are )?in (ft|feet)|بالقدم/.test(all))unitVotes.ft+=5;if(/\bin metres?\b|\bin meters?\b|بالمتر/.test(all))unitVotes.m+=5;
+  const unit=unitVotes.m>unitVotes.ft?'m':unitVotes.ft>unitVotes.m?'ft':'';
+  if(cas&&!cas.unit)cas.unit=unit;
+  return {kind,vals,meta,unit,casing:cas,survey:sv,pairs:o.debug?P:undefined,tables:T.map(t=>({type:t.type,page:t.page,cols:t.cols.map(c=>c.kind+(c.tvd?'(tvd)':'')+':'+c.text),rows:t.rows.length}))};}
+ return {extract,prep,tables,labelKey,kindOf,sizeIn,interval};
 })();
 
 /* ---------------- Read Document: OCR of images and PDFs ----------------
    Everything runs on this computer (OCRX: Tesseract and PDF.js bundled in this file). A PDF page that has
    its own text is read exactly from it; other pages and images are read by OCR. The text is shown beside
-   the page with the doubtful words boxed. It can then fill casing rows or well data, or be kept with the
-   file as a searchable attachment. Nothing is saved before the user has reviewed it. */
-const OCR_LOW=70,OCR_MID=85,OCR_MAXP=60,OCR_TXT_MAX=300000;
+   the page with the doubtful words boxed. When the reading ends, what the document says about the well
+   (its data and the casing strings, found by OCRD) is shown for review and saved in one step, and the file
+   can be kept with its text as a searchable attachment. Nothing is saved before the user has reviewed it. */
+const OCR_LOW=70,OCR_MID=85,OCR_MAXP=60,OCR_TXT_MAX=1500000,OCR_PV=6;
 let OCRS=null,OCR_IDLE=0;
 const ocrPref=(k,d)=>{try{return localStorage.getItem('wdm.ocr.'+k)||d;}catch(e){return d;}};
 const ocrSetPref=(k,v)=>{try{localStorage.setItem('wdm.ocr.'+k,v);}catch(e){}};
 const curWellId=()=>{const c=curRecord();return c&&c.kind==='well'?c.id:null;};
 const ocrDropDoc=st=>{const d=st.doc;st.doc=null;if(!d)return;try{Promise.resolve(d.loadingTask?d.loadingTask.destroy():d.destroy()).catch(()=>{});}catch(e){}};
 const ocrBase=n=>String(n||'document').replace(/\.[^.\\/]{1,5}$/,'');
+const tfm=(k,p)=>t(k).replace(/\{(\w+)\}/g,(m,x)=>p&&p[x]!=null?p[x]:m);
 
 function ocrStart(o={}){
  if(typeof OCRX==='undefined'||!OCRX.ready()){toast(t('Document reading is not available in this copy of the program.'),'err');return;}
  clearTimeout(OCR_IDLE);if(OCRS)OCRS.m.close();
  const st={wellId:o.wellId||curWellId(),attId:o.attId||null,then:o.then||'',langs:ocrPref('lang','eng')==='ara'?['ara','eng']:['eng'],pdfMode:ocrPref('pdf','auto'),
-  rot:0,pages:[],cur:0,offs:[],busy:false,stop:false,zoom:1,doubt:-1,file:null,name:'',closed:false};
+  rot:0,pages:[],cur:0,offs:[],busy:false,stop:false,zoom:1,doubt:-1,file:null,name:'',closed:false,pv:[],skipped:0,found:null};
  const m=openModal({title:`${ic('scan')} ${esc(t('Read Document'))}`,cls:'ocrm',body:ocrBody(st),foot:ocrFoot(st),
   onClose:()=>{st.closed=true;st.stop=true;document.removeEventListener('paste',st.onPaste,true);ocrDropDoc(st);if(OCRS===st)OCRS=null;
    clearTimeout(OCR_IDLE);OCR_IDLE=setTimeout(()=>OCRX.free(),120000);}});
@@ -2893,7 +3358,7 @@ function ocrBody(st){
   <label class="ocrl">${esc(t('Language'))} <select data-o="lang"><option value="eng">English</option><option value="ara">${esc(t('Arabic + English'))}</option></select></label>
   <label class="ocrl ocrpdfl" hidden>PDF <select data-o="pdf"><option value="auto">${esc(t('Use the text inside the PDF'))}</option><option value="ocr">${esc(t('Read every page as an image'))}</option></select></label>
   <button class="btn" data-o="rot" data-tip="${esc(t('Rotate 90° and read again'))}" disabled>${ic('rot')}</button>
-  <button class="btn pri" data-o="read" disabled>${ic('scan')} ${esc(t('Read Again'))}</button>
+  <button class="btn" data-o="read" disabled>${ic('scan')} ${esc(t('Read Again'))}</button>
  </div>
  <div class="ocrprog" hidden><span class="ocrps"></span><span class="ocrpb"><i></i></span><button class="btn sm" data-o="stop">${ic('x')} ${esc(t('Stop'))}</button></div>
  <div class="ocrmain">
@@ -2912,8 +3377,8 @@ function ocrBody(st){
 </div>`;}
 function ocrFoot(st){return `<span class="ocrleg small"><i class="lo"></i>${esc(t('Doubtful'))}<i class="md"></i>${esc(t('Check'))}</span><span class="sp"></span>
  <button class="btn" data-o="copy" disabled>${ic('copy')} ${esc(t('Copy'))}</button><button class="btn" data-o="txt" disabled>${ic('down')} ${esc(t('Save as Text'))}</button>
- <button class="btn" data-o="casing" disabled>${ic('casing')} ${esc(t('Fill Casing…'))}</button><button class="btn" data-o="well" disabled>${ic('well')} ${esc(t('Fill Well Data…'))}</button>
- <button class="btn pri" data-o="attach" disabled>${ic('save')} <span class="ocrat">${esc(t(st.attId?'Save Text with Attachment':'Attach to Well…'))}</span></button><button class="btn" data-close>${esc(t('Close'))}</button>`;}
+ <button class="btn" data-o="attach" disabled>${ic('save')} <span class="ocrat">${esc(t(st.attId?'Save Text with Attachment':'Attach to Well…'))}</span></button>
+ <button class="btn pri" data-o="use" disabled data-tip="${esc(t('Show the well data and casing found in the document, and save them'))}">${ic('well')} ${esc(t('Use the Data…'))}</button><button class="btn" data-close>${esc(t('Close'))}</button>`;}
 
 function ocrAct(st,a){const el=st.m.el,ta=$('.ocrtxt',el);
  if(a==='open')return $('.ocrfile',el).click();
@@ -2925,8 +3390,7 @@ function ocrAct(st,a){const el=st.m.el,ta=$('.ocrtxt',el);
  if(a==='doubt')return ocrNextDoubt(st);
  if(a==='copy')return ocrCopy(ta.value);
  if(a==='txt')return dlBlob(new Blob([String.fromCharCode(0xFEFF)+ta.value.replace(/\r?\n/g,'\r\n')],{type:'text/plain;charset=utf-8'}),ocrBase(st.name)+'.txt');
- if(a==='casing')return guard('editor',()=>ocrCasingDlg(st));
- if(a==='well')return guard('editor',()=>ocrWellDlg(st));
+ if(a==='use')return ocrUse(st);
  if(a==='attach')return guard('editor',()=>st.attId?ocrSaveAttText(st):ocrAttachDlg(st));}
 
 async function ocrCopy(v){try{await navigator.clipboard.writeText(v);}catch(e){const x=document.createElement('textarea');x.value=v;x.style.cssText='position:fixed;opacity:0';document.body.appendChild(x);x.select();try{document.execCommand('copy');}finally{x.remove();}}toast(t('Copied'));}
@@ -2947,8 +3411,8 @@ async function ocrLoad(st,file,name,{noRead=false}={}){if(st.closed)return;
  const pdf=OCRX.isPdf(info),img=!pdf&&(OCRX.isImg(info)||/^image\//.test(info.type));
  if(!pdf&&!img){toast(t('Choose an image (PNG, JPG, BMP, GIF, WebP) or a PDF file.'),'err');return;}
  if(file.size>250*1024*1024){toast(t('This file is too large to read.'),'err');return;}
- ocrDropDoc(st);
- Object.assign(st,{file,name:fname,isPdf:pdf,pages:[],cur:0,offs:[],rot:0,doubt:-1,edited:false,numPages:pdf?0:1});
+ ocrDropDoc(st);ocrFreePv(st);
+ Object.assign(st,{file,name:fname,isPdf:pdf,pages:[],cur:0,offs:[],rot:0,doubt:-1,edited:false,numPages:pdf?0:1,skipped:0,found:null});
  const el=st.m.el;$('.ocrname',el).textContent=fname;$('.ocrpdfl',el).hidden=!pdf;$('.ocrtxt',el).value='';
  if(noRead){await ocrPreviewOnly(st);ocrButtons(st);return;}
  await ocrRun(st);}
@@ -2974,34 +3438,39 @@ function ocrErr(e){const m=String(e&&e.message||e);
  if(/image format/.test(m))return t('This image format cannot be read. Use PNG, JPG, BMP, GIF or WebP.');
  return t('Could not read the document')+': '+m;}
 
+/* Every page of a PDF that has its own text is read, however long the document; pages that need OCR are
+   read up to OCR_MAXP at a time. A page read from its text is drawn only when it is shown (ocrLazy). */
 async function ocrRun(st){if(!st.file||st.busy||st.closed)return;
  const el=st.m.el,ta=$('.ocrtxt',el);
  if((st.edited||st.saved!=null&&ta.value!==st.saved&&ta.value)&&!(await confirmBox(esc(t('Reading again replaces the text and your corrections. Continue?')),{ok:'Read Again',danger:false})))return;
  st.busy=true;st.stop=false;st.saved=null;let done;st.busyP=new Promise(r=>done=r);
- st.pages=[];st.offs=[];st.cur=0;st.doubt=-1;st.edited=false;ta.value='';ta.readOnly=true;const t0=performance.now();
+ ocrFreePv(st);st.pages=[];st.offs=[];st.cur=0;st.doubt=-1;st.edited=false;st.skipped=0;st.found=null;ta.value='';ta.readOnly=true;const t0=performance.now();
  ocrBusy(st,true);ocrShow(st);
- const prog=(msg,f)=>{$('.ocrps',el).textContent=msg;if(f!=null)$('.ocrpb i',el).style.width=Math.round(Math.max(0,Math.min(1,f))*100)+'%';};
+ const prog=(msg,f)=>{if(msg!=null)$('.ocrps',el).textContent=msg;if(f!=null)$('.ocrpb i',el).style.width=Math.round(Math.max(0,Math.min(1,f))*100)+'%';};
  OCRX.onProgress=(slot,p)=>{if(st.pn)prog(null,(st.pi+Math.min(1,p))/st.pn);};
+ let lt=0;const shown=()=>{const now=performance.now();if(st.pages.length===1){ocrText(st);ocrShow(st);lt=now;}else if(now-lt>400){ocrText(st);ocrNav(st);ocrSummary(st,t0);lt=now;}};
  try{
   if(st.isPdf){prog(t('Opening the PDF…'),0);
    if(!st.doc)st.doc=await ocrOpenPdf(st);if(!st.doc){st.stop=true;return;}
-   const n=Math.min(st.doc.numPages,OCR_MAXP);st.numPages=st.doc.numPages;st.pn=n;
-   if(st.doc.numPages>OCR_MAXP)toast(t('Only the first')+' '+OCR_MAXP+' '+t('pages are read.'));
-   for(let i=1;i<=n&&!st.stop;i++){st.pi=i-1;prog(`${t('Reading page')} ${i} / ${n}…`,(i-1)/n);
+   const N=st.doc.numPages;st.numPages=N;st.pn=N;let nOcr=0;
+   for(let i=1;i<=N&&!st.stop;i++){st.pi=i-1;prog(`${t('Reading page')} ${i} / ${N}…`,(i-1)/N);
     const page=await st.doc.getPage(i);let pg=null;
     try{const sc=OCRX.pdfScale(page);
      if(st.pdfMode==='auto'){const tx=await OCRX.pdfText(page,sc);
-      if(tx.ok){const v=page.getViewport({scale:1});const pc=await OCRX.pdfRender(page,Math.min(3,1400/Math.max(v.width,v.height)));pg={n:i,mode:'text',text:OCRX.layout(tx.items),conf:100,words:[],preview:pc,W:pc.width,H:pc.height,angle:0};}}
-     if(!pg&&!st.stop){let c=await OCRX.pdfRender(page,sc);if(st.rot){const r=OCRX.prep(c,{rotate:st.rot,scale:1});c.width=0;c=r;}pg=await ocrPage(st,c,i);}}
+      if(tx.ok){const v=page.getViewport({scale:1});pg={n:i,mode:'text',text:OCRX.layout(tx.items),conf:100,words:[],preview:null,W:v.width,H:v.height,angle:0};}}
+     if(!pg&&!st.stop){if(nOcr>=OCR_MAXP)st.skipped++;
+      else{nOcr++;let c=await OCRX.pdfRender(page,sc);if(st.rot){const r=OCRX.prep(c,{rotate:st.rot,scale:1});c.width=0;c=r;}pg=await ocrPage(st,c,i);}}}
     finally{page.cleanup();}
-    if(pg&&!st.closed){st.pages.push(pg);ocrText(st);if(st.pages.length===1)ocrShow(st);else ocrNav(st);ocrSummary(st,t0);}}}
+    if(pg&&!st.closed){st.pages.push(pg);shown();}}
+   if(st.skipped&&!st.closed)toast(tfm('{n} scanned pages were not read: up to {m} pages are read by OCR at a time.',{n:st.skipped,m:OCR_MAXP}),'err');}
   else{st.pi=0;st.pn=1;prog(t('Reading…'),0);const b=await OCRX.bitmap(st.file);const c=OCRX.prep(b,{rotate:st.rot});b.close&&b.close();
    const pg=await ocrPage(st,c,1);if(!st.closed){st.pages=[pg];ocrText(st);ocrShow(st);}}
   if(st.stop&&!st.closed&&st.pages.length)toast(t('Reading stopped.'));}
  catch(e){if(!st.closed){console.error(e);toast(ocrErr(e),'err');}}
  finally{OCRX.onProgress=null;st.busy=false;
-  if(!st.closed){ta.readOnly=false;ocrBusy(st,false);ocrSummary(st,t0);ocrShow(st);
-   if(st.then&&st.pages.length&&!st.stop){const th=st.then;st.then='';if(th==='casing')ocrCasingDlg(st,true);}}
+  if(!st.closed){if(st.pages.length)ocrText(st);ta.readOnly=false;ocrBusy(st,false);ocrSummary(st,t0);ocrShow(st);
+   const th=st.then;st.then='';
+   if(st.pages.length&&!st.stop)try{ocrAuto(st,th);}catch(e){console.error(e);}}
   done();}}
 
 async function ocrPage(st,c,n){const r=await OCRX.read(c,{langs:st.langs});const all=r.lines.flatMap(l=>l.words);const text=OCRX.layout(all);
@@ -3013,6 +3482,19 @@ async function ocrPage(st,c,n){const r=await OCRX.read(c,{langs:st.langs});const
  return {n,mode:'ocr',text,conf:r.conf,words,preview:pv,W,H,angle:r.angle||0,enhanced:r.enhanced};}
 function ocrPreview(c){const k=Math.min(1,1700/Math.max(c.width,c.height));if(k>=1)return c;const p=document.createElement('canvas');p.width=Math.max(1,Math.round(c.width*k));p.height=Math.max(1,Math.round(c.height*k));
  const g=p.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,0,0,p.width,p.height);return p;}
+/* the drawn pages of the last reading are let go before the next one */
+function ocrFreePv(st){for(const p of st.pages||[])if(p.preview){p.preview.width=p.preview.height=0;p.preview=null;}st.pv=[];}
+/* draw a PDF page that was read from its text when it is shown; only the last few drawn pages are kept */
+async function ocrLazy(st,pg){const doc=st.doc;if(pg.drawing||!doc)return;pg.drawing=true;
+ try{const page=await doc.getPage(pg.n);
+  try{const v=page.getViewport({scale:1});const c=await OCRX.pdfRender(page,Math.min(3,1400/Math.max(v.width,v.height)));
+   if(st.closed||st.doc!==doc||!st.pages.includes(pg)){c.width=c.height=0;return;}
+   pg.preview=c;pg.W=c.width;pg.H=c.height;st.pv.push(pg);
+   for(let k=0;st.pv.length>OCR_PV&&k<st.pv.length;){const o=st.pv[k];if(o===st.pages[st.cur]){k++;continue;}st.pv.splice(k,1);if(o.preview){o.preview.width=o.preview.height=0;o.preview=null;}}}
+  finally{page.cleanup();}}
+ catch(e){console.error(e);}
+ finally{pg.drawing=false;}
+ if(!st.closed&&st.pages[st.cur]===pg&&pg.preview)ocrShow(st,true);}
 
 /* all pages in one text; a page heading only when there is more than one page */
 function ocrText(st){const ta=$('.ocrtxt',st.m.el);const multi=(st.numPages||1)>1;let s='';st.offs=[];
@@ -3021,7 +3503,7 @@ function ocrText(st){const ta=$('.ocrtxt',st.m.el);const multi=(st.numPages||1)>
 function ocrBusy(st,on){const el=st.m.el;$('.ocrprog',el).hidden=!on;$('[data-o="stop"]',el).disabled=false;if(!on)$('.ocrpb i',el).style.width='0';
  for(const n of ['read','rot','lang','pdf'])$(`[data-o="${n}"]`,el).disabled=on||(n!=='lang'&&n!=='pdf'&&!st.file);ocrButtons(st);}
 function ocrButtons(st){const el=st.m.el;if(!el.isConnected)return;const has=!!$('.ocrtxt',el).value.trim();
- for(const n of ['copy','txt','casing','well'])$(`[data-o="${n}"]`,el).disabled=!has||st.busy;
+ for(const n of ['copy','txt','use'])$(`[data-o="${n}"]`,el).disabled=!has||st.busy;
  $('[data-o="attach"]',el).disabled=!st.file||st.busy||(!!st.attId&&!has);
  $('[data-o="doubt"]',el).disabled=st.busy||!st.pages.some(p=>p.words.length);
  for(const n of ['read','rot'])$(`[data-o="${n}"]`,el).disabled=st.busy||!st.file;}
@@ -3032,6 +3514,7 @@ function ocrSummary(st,t0){const el=st.m.el;const P=st.pages;if(!P.length){$('.o
  if(nt)parts.push(t('PDF text')+(nt>1&&no?' ×'+nt:''));
  if(no)parts.push(`OCR${nt?' ×'+no:''} · ${t('confidence')} ${conf}%`);
  if(no)parts.push(nd?`${nd} ${t('words to check')}`:t('no doubtful words'));
+ if(st.skipped)parts.push(`${st.skipped} ${t('pages not read')}`);
  if(t0&&!st.busy&&no)parts.push(((performance.now()-t0)/1000).toFixed(1)+' s');
  $('.ocrsum',el).textContent=parts.join(' · ');}
 
@@ -3046,13 +3529,17 @@ function ocrNav(st){const el=st.m.el,n=st.pages.length,pg=st.pages[st.cur];
 
 function ocrShow(st,keepScroll){const el=st.m.el;if(!el.isConnected)return;const stg=$('.ocrstage',el),view=$('.ocrview',el),pg=st.pages[st.cur];
  $('.ocrdrop',el).hidden=!!st.file;stg.style.width=`calc(${st.zoom*100}% - 20px)`;ocrNav(st);
- if(!pg){stg.hidden=true;stg.textContent='';return;}
- if(stg._pg!==pg){stg.hidden=false;stg.textContent='';stg.appendChild(pg.preview);const bx=document.createElement('div');bx.className='ocrboxes';
+ if(!pg){stg.hidden=true;stg.textContent='';stg._pg=null;stg._pv=null;return;}
+ if(!pg.preview){
+  if(stg._pg!==pg||stg._pv){stg.hidden=false;stg.textContent='';const ph=document.createElement('div');ph.className='ocrph';ph.style.aspectRatio=`${pg.W||3} / ${pg.H||4}`;ph.textContent=t('Loading page…');
+   stg.appendChild(ph);if(stg._pg!==pg&&!keepScroll)view.scrollTop=0;stg._pg=pg;stg._pv=null;}
+  ocrLazy(st,pg);return;}
+ if(stg._pg!==pg||stg._pv!==pg.preview){const fresh=stg._pg!==pg;stg.hidden=false;stg.textContent='';stg.appendChild(pg.preview);const bx=document.createElement('div');bx.className='ocrboxes';
   const cx=pg.W/2,cy=pg.H/2,a=-pg.angle,co=Math.cos(a),si=Math.sin(a); // OCR boxes are on the straightened page: turn them back onto the image
   pg.words.forEach((w,j)=>{const dx=(w.x0+w.x1)/2-cx,dy=(w.y0+w.y1)/2-cy,X=cx+dx*co-dy*si,Y=cy+dx*si+dy*co,bw=w.x1-w.x0+8,bh=w.y1-w.y0+8;
    const d=document.createElement('div');d.className='ocrbox '+(w.conf<OCR_LOW?'lo':'md');d.dataset.j=j;d.title=`${w.text} — ${Math.round(w.conf)}%`+(w.why?' — '+t('check the decimal point'):'');
    d.style.cssText=`left:${(X-bw/2)/pg.W*100}%;top:${(Y-bh/2)/pg.H*100}%;width:${bw/pg.W*100}%;height:${bh/pg.H*100}%;transform:rotate(${a}rad)`;bx.appendChild(d);});
-  stg.appendChild(bx);stg._pg=pg;if(!keepScroll)view.scrollTop=0;}}
+  stg.appendChild(bx);stg._pg=pg;stg._pv=pg.preview;if(fresh&&!keepScroll)view.scrollTop=0;}}
 
 /* select a doubtful word in the text (found again near its place if the text was edited) and mark its box */
 function ocrPick(st,pi,j){const pg=st.pages[pi],w=pg&&pg.words[j];if(!w)return;const el=st.m.el,ta=$('.ocrtxt',el),v=ta.value,s=w._s||w.text,exp=(st.offs[pi]||0)+w._pos;let pos=-1;
@@ -3070,102 +3557,192 @@ function ocrNextDoubt(st){const list=[];st.pages.forEach((p,pi)=>p.words.forEach
 
 /* ---- keep the file and its text ---- */
 const ocrMeta=(st,text)=>{const o=st.pages.filter(p=>p.mode==='ocr');return {text:text.slice(0,OCR_TXT_MAX),ocr:{date:nowISO(),langs:st.langs.join('+'),pages:st.pages.length||null,conf:o.length?Math.round(o.reduce((s,p)=>s+p.conf,0)/o.length):100,edited:!!st.edited||undefined}};};
-function ocrThumb(st){const p=st.pages[0];if(!p||!p.preview)return null;const c=p.preview,k=Math.min(1,360/Math.max(c.width,c.height));const d=document.createElement('canvas');d.width=Math.max(1,Math.round(c.width*k));d.height=Math.max(1,Math.round(c.height*k));
- const g=d.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,d.width,d.height);g.drawImage(c,0,0,d.width,d.height);return d.toDataURL('image/jpeg',0.78);}
+async function ocrThumb(st){let c=st.pages[0]&&st.pages[0].preview,tmp=null;
+ if(!c&&st.doc)try{const page=await st.doc.getPage(st.pages[0]?st.pages[0].n:1);try{const v=page.getViewport({scale:1});tmp=c=await OCRX.pdfRender(page,Math.min(2,720/Math.max(v.width,v.height)));}finally{page.cleanup();}}catch(e){console.error(e);}
+ if(!c)return null;const k=Math.min(1,360/Math.max(c.width,c.height));const d=document.createElement('canvas');d.width=Math.max(1,Math.round(c.width*k));d.height=Math.max(1,Math.round(c.height*k));
+ const g=d.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,d.width,d.height);g.drawImage(c,0,0,d.width,d.height);if(tmp)tmp.width=tmp.height=0;return d.toDataURL('image/jpeg',0.78);}
+const ocrCat=st=>{const cats=LST('attCategory');return (st.isPdf?cats.find(c=>/report|program/i.test(c)):cats.find(c=>/scan|document|photo|image/i.test(c)))||cats[0]||'';};
+/* the saved form of the file: the file itself, and the attachment record with its read text */
+async function ocrAttOps(st,{wellId,name,category,desc,keep,text}){const id=uid(),f=st.file,mime=f.type||(st.isPdf?'application/pdf':'image/png');let thumb=null;
+ if(mime.startsWith('image/'))thumb=await makeThumb(f).catch(()=>null);if(!thumb)thumb=await ocrThumb(st);const n=nowISO();
+ return [{store:'files',put:{id,blob:f,name}},{store:'attachments',put:{id,wellId,name,mime,size:f.size,category:category||'Other',desc:desc||'',thumb,...(keep&&text.trim()?ocrMeta(st,text):{}),createdAt:n,updatedAt:n,...BY(1)}}];}
 const ocrWellOpts=()=>{const g=[];for(const c of [...S.companies.values()].sort(byName))for(const f of ix().fieldsByCo.get(c.id)||[]){const ws=ix().wellsByField.get(f.id)||[];if(ws.length)g.push({label:`${c.name} › ${f.name}`,opts:ws.map(w=>({v:w.id,l:w.name}))});}return g;};
-function ocrAttachDlg(st){if(!S.wells.size){toast(t('Add a well first'),'err');return;}const text=$('.ocrtxt',st.m.el).value;const cats=LST('attCategory');
- const cat=st.isPdf?(cats.find(c=>/report|program/i.test(c))||cats[0]):(cats.find(c=>/scan|document|photo|image/i.test(c))||cats[0]);
+function ocrAttachDlg(st){if(!S.wells.size){toast(t('Add a well first'),'err');return;}const text=$('.ocrtxt',st.m.el).value;
  formModal({title:esc(t('Attach to Well')),fields:[{k:'wellId',label:'Well',type:'select',req:true,groups:ocrWellOpts()},{k:'category',label:'Category',type:'select',list:'attCategory'},{type:'blank'},
   {k:'name',label:'File Name',req:true,span:3},{k:'desc',label:'Description',type:'textarea',span:3,rows:2},{k:'keep',label:'Keep the read text with the file (it can then be found by search)',type:'checkbox',span:3}],
-  data:{wellId:st.wellId&&S.wells.has(st.wellId)?st.wellId:'',category:cat||'',name:st.name,desc:'',keep:!!text.trim()},saveLabel:'Attach',
-  onSave:async v=>{const id=uid(),f=st.file,mime=f.type||(st.isPdf?'application/pdf':'image/png');let thumb=null;
-   if(mime.startsWith('image/'))thumb=await makeThumb(f).catch(()=>null);if(!thumb)thumb=ocrThumb(st);
-   const n=nowISO();await applyOps([{store:'files',put:{id,blob:f,name:v.name}},{store:'attachments',put:{id,wellId:v.wellId,name:v.name,mime,size:f.size,category:v.category||'Other',desc:v.desc,thumb,...(v.keep&&text.trim()?ocrMeta(st,text):{}),createdAt:n,updatedAt:n,...BY(1)}}]);
-   st.attId=id;st.wellId=v.wellId;st.saved=text;st.edited=false;const lb=$('.ocrat',st.m.el);if(lb)lb.textContent=t('Save Text with Attachment');ocrButtons(st);
+  data:{wellId:st.wellId&&S.wells.has(st.wellId)?st.wellId:'',category:ocrCat(st),name:st.name,desc:'',keep:!!text.trim()},saveLabel:'Attach',
+  onSave:async v=>{const ops=await ocrAttOps(st,{...v,text});await applyOps(ops);
+   st.attId=ops[0].put.id;st.wellId=v.wellId;st.saved=text;st.edited=false;const lb=$('.ocrat',st.m.el);if(lb)lb.textContent=t('Save Text with Attachment');ocrButtons(st);
    toast(t('File attached to the well'),'',{label:t('Open Well'),fn:()=>go('#/well/'+v.wellId+'?tab=attachments')});rerender();}});}
 async function ocrSaveAttText(st){const a=S.attachments.get(st.attId);if(!a){toast(t('File not found'),'err');return;}const text=$('.ocrtxt',st.m.el).value;
  try{await save('attachments',{...a,...ocrMeta(st,text),...(text.trim()?{}:{text:undefined,ocr:undefined})});st.saved=text;st.edited=false;toast(t('Text saved with the attachment'));rerender();}
  catch(e){if(e&&e.ro)return signInDialog({need:e.need,then:()=>ocrSaveAttText(st)});toast(t('Could not save')+': '+(e.message||e),'err');}}
 
-/* ---- casing rows out of the text ---- */
-function ocrCasingDlg(st,auto){const text=$('.ocrtxt',st.m.el).value,u=U(),res=OCRP.casing(text,{appUnit:u});
- if(!res.rows.length){toast(t('No casing table was found. The table needs a header row such as OD, Weight, Grade, Shoe.'),'err');return;}
- const conv=!!res.unit&&res.unit!==u,fac=res.unit==='ft'?0.3048:1/0.3048,rnd=v=>v==null?null:Math.round(v*(u==='m'?10:1))/(u==='m'?10:1);
- const types=LST('casingType'),D=v=>v==null?'':String(v);
- const row=(r,i)=>{const cv=k=>conv&&r[k]!=null?rnd(r[k]*fac):r[k];const iss=r.issues.map(x=>t(x[1]));
-  return `<tr data-i="${i}" title="${esc(r.src)}"><td><input type="checkbox" class="ocon" checked></td><td><select name="type">${optsHTML(['',...types],r.type)}</select>${r.guess?`<small class="ocguess">${esc(t('guessed'))}</small>`:''}</td>
-   <td><input name="od" value="${esc(r.od)}" size="6"></td><td><input name="holeSize" value="${esc(r.holeSize)}" size="6"></td><td><input name="weight" value="${esc(D(r.weight))}" size="5"></td>
-   <td><input name="grade" value="${esc(r.grade)}" size="5"></td><td><input name="connection" value="${esc(r.connection)}" size="8"></td>
-   <td><input name="top" class="dep" value="${esc(D(cv('top')))}" size="6"></td><td><input name="shoe" class="dep" value="${esc(D(cv('shoe')))}" size="6"></td><td><input name="toc" class="dep" value="${esc(D(cv('toc')))}" size="6"></td>
-   <td class="ocis">${iss.length?`<span class="ocwarn" title="${esc(iss.join('\n'))}">${ic('warn')}</span>`:''}<span class="ocdup" hidden>${esc(t('Already in this well'))}</span></td></tr>`;};
- const wOpts=`<option value=""></option>`+ocrWellOpts().map(g=>`<optgroup label="${esc(g.label)}">${optsHTML(g.opts,st.wellId)}</optgroup>`).join('');
- const m=openModal({title:`${ic('casing')} ${esc(t('Casing from the Document'))}`,wide:true,cls:'ocrcm',body:`<div class="ocrcbar"><label>${esc(t('Well'))} <select class="ocw">${wOpts}</select></label>
-   ${conv?`<label class="chk"><input type="checkbox" class="occonv" checked> ${esc(t('Convert depths'))} ${res.unit} → ${u} (× ${fac===0.3048?'0.3048':'3.2808'})</label>`:res.unit?'':`<span class="muted small">${esc(t('The document does not say the depth unit; the values are taken as'))} ${u}.</span>`}</div>
-  <div class="tblwrap"><table class="ocgrid"><thead><tr><th><input type="checkbox" class="ocall" checked></th><th>${esc(t('String Type'))}</th><th>${esc(t('OD (in)'))}</th><th>${esc(t('Hole Size (in)'))}</th><th>${esc(t('Weight (ppf)'))}</th><th>${esc(t('Grade'))}</th><th>${esc(t('Connection'))}</th>
-   <th>${esc(t('Top'))} (${u})</th><th>${esc(t('Shoe'))} (${u})</th><th>${esc(t('TOC'))} (${u})</th><th></th></tr></thead><tbody>${res.rows.map(row).join('')}</tbody></table></div>
-  <p class="hint">${esc(t('Check every value against the document before adding. Hover a row to see the line it was read from.'))}</p>`,
-  foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" data-ok>${ic('plus')} <span class="occnt"></span></button>`});
- const el=m.el,tb=$('tbody',el),ws=$('.ocw',el);
- const count=()=>{const n=$$('.ocon:checked',tb).length;$('.occnt',el).textContent=`${t('Add')} ${n} ${t(n===1?'string':'strings')}`;$('[data-ok]',el).disabled=!n;};
- const dups=()=>{const wid=ws.value,ex=wid?(ix().byWell.casing.get(wid)||[]):[];for(const tr of $$('tr',tb)){const g=k=>tr.querySelector(`[name="${k}"]`).value.trim();
-  const od=frac(g('od')),sh=num(g('shoe'));const dup=ex.some(c=>Math.abs((frac(c.od)||0)-(od||-1))<0.01&&Math.abs((num(c.shoe)||0)-(sh==null?-1e9:sh))<1);
-  const sp=$('.ocdup',tr);if(dup&&sp.hidden)$('.ocon',tr).checked=false;sp.hidden=!dup;}count();};
- ws.onchange=dups;tb.addEventListener('change',e=>{if(e.target.matches('.ocon'))count();else if(e.target.name==='od'||e.target.name==='shoe')dups();});
- $('.ocall',el).onchange=e=>{$$('.ocon',tb).forEach(c=>c.checked=e.target.checked);count();};
- const cc=$('.occonv',el);if(cc)cc.onchange=()=>{for(const i of $$('input.dep',tb)){const v=num(i.value);if(v!=null)i.value=String(cc.checked?rnd(v*fac):Math.round(v/fac*100)/100);}dups();};
- dups();
- $('[data-ok]',el).onclick=()=>guard('editor',async()=>{const wid=ws.value;if(!wid){ws.classList.add('invalid');ws.focus();toast(t('Choose the well'),'err');return;}
-  const out=[];let bad=null;
-  for(const tr of $$('tr',tb)){if(!$('.ocon',tr).checked)continue;const g=k=>tr.querySelector(`[name="${k}"]`);const r={};
-   for(const k of ['type','od','holeSize','grade','connection'])r[k]=g(k).value.trim();for(const k of ['weight','top','shoe','toc']){const v=g(k).value.trim();r[k]=v===''?null:num(v);if(v!==''&&r[k]==null){bad=bad||g(k);g(k).classList.add('invalid');}}
-   for(const k of ['type','od'])if(!r[k]){bad=bad||g(k);g(k).classList.add('invalid');}
-   if(r.od&&!frac(r.od)){bad=bad||g('od');g('od').classList.add('invalid');}
-   if(r.shoe==null){bad=bad||g('shoe');g('shoe').classList.add('invalid');}out.push(r);}
-  if(bad){bad.focus();toast(t('Please correct the highlighted fields'),'err');return;}
-  const n=nowISO(),src=t('From document')+': '+st.name;
-  try{await applyOps(out.map(r=>({store:'casing',put:{id:uid(),wellId:wid,...r,notes:src,createdAt:n,updatedAt:n,...BY(1)}})));}
-  catch(e){if(e&&e.ro)return signInDialog({need:e.need,then:()=>$('[data-ok]',el).click()});toast(t('Could not save')+': '+(e.message||e),'err');return;}
-  m.close();toast(`${out.length} ${t(out.length===1?'string added':'strings added')}`);st.wellId=wid;go('#/well/'+wid+'?tab=casing');rerender();});
- if(auto)toast(t('Casing rows found in the document: check them and press Add.'));}
+/* ---- what the document says about the well: shown after reading, checked, then saved in one step ---- */
+const OCR_WELL_KEYS=['code','status','purpose','formation','trajectory','drillOp','drillMethod','rig','contractor','mudType','spudDate','tdDate','completionDate','plannedTD','md','tvd','kb','gl','maxInc','lat','lon','x','y'];
+const OCR_DEPTH=new Set(['plannedTD','md','tvd','kb','gl']);
+function ocrFind(st){const text=$('.ocrtxt',st.m.el).value;if(!text.trim())return null;
+ if(st.found&&st.found.text===text)return st.found;
+ let r=null;try{r=OCRD.extract(text,{lists:Object.fromEntries(Object.keys(META.lists||{}).map(k=>[k,LST(k)])),ar:AR,name:st.name});}catch(e){console.error(e);}
+ r=r||{kind:'',vals:{},meta:{},unit:'',casing:null};
+ // a small casing table read by OCR (a photo of one or two rows) that is not laid out as a table
+ if(!r.casing&&text.length<20000)try{const c=OCRP.casing(text,{appUnit:U()});if(c.rows.length)r.casing={rows:c.rows,unit:c.unit||r.unit||''};}catch(e){console.error(e);}
+ r.text=text;st.found=r;return r;}
+const ocrFoundN=r=>r?['name',...OCR_WELL_KEYS].filter(k=>r.vals[k]!=null&&r.vals[k]!=='').length:0;
+function ocrAuto(st,th){if(th!=='casing'&&ocrPref('auto','1')!=='1')return;
+ const r=ocrFind(st);if(!r)return;const nc=r.casing?r.casing.rows.length:0;
+ if(nc||ocrFoundN(r)>=2)return ocrFoundDlg(st,r,{focus:th});
+ if(th==='casing')toast(t('No casing table was found. The table needs a header row such as OD, Weight, Grade, Shoe.'),'err');}
+function ocrUse(st){const r=ocrFind(st);
+ if(!r||!ocrFoundN(r)&&!(r.casing&&r.casing.rows.length)){toast(t('No well data or casing table was found in this document.'),'err');return;}
+ ocrFoundDlg(st,r,{});}
+/* the field of the document in this database: the same name, or the same main word ("Block-7 Alpha Oilfield" and "Alpha") */
+function ocrFieldMatch(name){const F=[...S.fields.values()];if(!name||!F.length)return null;
+ const b=OCRP.best(name,F,f=>f.name,0.85);if(b)return b.item;
+ const STOP=new Set(['field','fields','oilfield','oil','gas','block','area','the','of','and','حقل','نفط','غاز','رقعة','منطقة']);
+ const tok=s=>OCRP.lc(s).split(/[^\p{L}\p{N}]+/u).filter(x=>x&&!STOP.has(x)&&!/^\d+$/.test(x));
+ const want=tok(name);if(!want.length)return null;let best=null,bs=0;
+ for(const f of F){const have=tok(f.name);const n=want.filter(x=>have.includes(x)).length;if(!n||n<Math.min(want.length,have.length))continue;const sc=n/Math.max(want.length,have.length);if(sc>bs){bs=sc;best=f;}}
+ return bs>=0.5?best:null;}
 
-/* ---- well header out of the text ---- */
-const OCR_WELL_KEYS=['name','code','status','purpose','formation','trajectory','drillOp','drillMethod','rig','contractor','mudType','spudDate','tdDate','completionDate','plannedTD','md','tvd','kb','gl','maxInc','lat','lon','x','y'];
-function ocrWellDlg(st){const text=$('.ocrtxt',st.m.el).value,u=U();
- const res=OCRP.well(text,{lists:Object.fromEntries(['wellStatus','wellPurpose','trajectory','drillOp','drillMethod','mudType'].map(k=>[k,LST(k)])),ar:AR});
- const v=res.vals;if(!OCR_WELL_KEYS.some(k=>v[k]!=null)){toast(t('No well data was found. The text needs lines such as "Well Name: …", "Spud Date: …" or "KB Elevation: …".'),'err');return;}
- const cur=st.wellId&&S.wells.get(st.wellId),named=v.name?[...S.wells.values()].find(w=>norm(w.name)===norm(v.name)):null;
- const opts=[];if(cur)opts.push({id:cur.id,l:`${t('The open well')}: ${cur.name}`});if(named&&(!cur||named.id!==cur.id))opts.push({id:named.id,l:`${t('Well with the same name')}: ${named.name} (${fieldOf(named)?.name||''})`});
- opts.push({id:'',l:t('A new well')+(v.name?': '+v.name:'')});
- if(opts.length===1)return ocrWellForm(st,res,null);
- const def=named?named.id:cur?cur.id:'';
- const m=openModal({title:`${ic('well')} ${esc(t('Fill Well Data'))}`,body:`<p>${esc(t('Use the data from the document for:'))}</p><div class="ocrch">${opts.map(o=>`<label class="chk"><input type="radio" name="ocrw" value="${o.id}" ${o.id===def?'checked':''}> ${esc(o.l)}</label>`).join('')}</div>`,
-  foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" data-ok>${esc(t('Continue'))}</button>`});
- $('[data-ok]',m.el).onclick=()=>{const id=$('input[name=ocrw]:checked',m.el).value;m.close();ocrWellForm(st,res,id||null);};}
-function ocrWellForm(st,res,id){const u=U(),v=res.vals,cur=id?S.wells.get(id):null;
- const fac=res.unit&&res.unit!==u?(res.unit==='ft'?0.3048:1/0.3048):1,rnd=x=>Math.round(x*(u==='m'?10:1))/(u==='m'?10:1);
- const fill={};for(const k of OCR_WELL_KEYS){if(v[k]==null||v[k]==='')continue;fill[k]=fac!==1&&['plannedTD','md','tvd','kb','gl'].includes(k)?rnd(v[k]*fac):v[k];}
- let fieldId=cur?cur.fieldId:'',newField=null;
- if(!cur){const f=v.field?OCRP.best(v.field,[...S.fields.values()],f=>f.name):null;
-  if(f)fieldId=f.item.id;else if(v.field&&v.company)newField={name:v.field,company:v.company};else fieldId=ctx().fi||(S.fields.size===1?[...S.fields.keys()][0]:'');}
- if(!cur&&!S.fields.size&&!newField){toast(t('Add a field first'),'err');return;}
- const data={...(cur?withCustom(cur):{status:'',drillOp:LST('drillOp')[0]||''}),...fill,fieldId:newField?'__new__':fieldId};
- const fields=wellFields().map(f=>f.k==='fieldId'&&newField?{...f,groups:[...f.groups,{label:t('From the document'),opts:[{v:'__new__',l:`${t('New field')}: ${newField.name} — ${newField.company}`}]}]}:f);
- const m=formModal({title:esc(cur?t('Edit Well')+' — '+cur.name:t('New Well')),wide:true,fields,data,
-  validate:x=>[...validateWell(x,cur&&cur.id),...OCRP.checkWell(x,u).filter(i=>i[0]==='kb'||i[0]==='md').map(([k,msg])=>({k,m:t(msg),warn:true}))],
-  onSave:async x=>{let fid=x.fieldId;
-   if(fid==='__new__'){const n=nowISO(),ops=[];const co=OCRP.best(newField.company,[...S.companies.values()],c=>c.name);let coId=co&&co.item.id;
-    if(!coId){const c={id:uid(),name:newField.company,createdAt:n,updatedAt:n,...BY(1)};ops.push({store:'companies',put:c});coId=c.id;}
-    const f={id:uid(),companyId:coId,name:newField.name,createdAt:n,updatedAt:n,...BY(1)};ops.push({store:'fields',put:f});await applyOps(ops);fid=f.id;}
-   const {base,custom}=splitCustom({...x,fieldId:fid});const o=await save('wells',{...(cur||{}),...base,custom:{...(cur&&cur.custom||{}),...custom}});
-   st.wellId=o.id;toast(t('Well saved'));go('#/well/'+o.id);rerender();}});
- const form=$('form',m.el);
- form.insertAdjacentHTML('afterbegin',`<div class="ocrnote">${ic('scan')}<span>${esc(t('Values read from the document are highlighted. Check them before saving.'))}${fac!==1?' '+esc(t('Depths were converted from'))+` ${res.unit} → ${u}.`:''}</span></div>`);
- for(const k of Object.keys(fill)){const e=form.elements[k];if(!e)continue;const fld=e.closest('.fld');fld.classList.add('ocrfill');
-  if(cur&&cur[k]!=null&&cur[k]!==''&&String(cur[k])!==String(fill[k]))fld.insertAdjacentHTML('beforeend',`<small class="ocrwas">${esc(t('Was'))}: ${esc(cur[k])}</small>`);}
- for(const k of Object.keys(v).filter(k=>/Raw$/.test(k))){const e=form.elements[k.slice(0,-3)];if(e)e.closest('.fld').insertAdjacentHTML('beforeend',`<small class="ocrwas">${esc(t('Document says'))}: ${esc(v[k])}</small>`);}
- if(newField){const e=form.elements.fieldId;if(e)e.closest('.fld').classList.add('ocrfill');}
- else if(!cur&&v.field&&!fieldId){const e=form.elements.fieldId;if(e)e.closest('.fld').insertAdjacentHTML('beforeend',`<small class="ocrwas">${esc(t('Document says'))}: ${esc(v.field)}</small>`);}
- else if(!cur&&v.field&&fieldId){const e=form.elements.fieldId;if(e)e.closest('.fld').classList.add('ocrfill');}}
+function ocrFoundDlg(st,r,{focus=''}={}){
+ const u=U(),v=r.vals,M=r.meta,docName=v.name?String(v.name):'',WF={};for(const f of wellFields())if(f.k)WF[f.k]=f;
+ const rnd=x=>Math.round(x*(u==='m'?100:10))/(u==='m'?100:10),facOf=un=>un&&un!==u?(un==='ft'?0.3048:1/0.3048):1;
+ const fac=facOf(r.unit),cas=r.casing&&r.casing.rows||[],casFac=facOf(r.casing&&r.casing.unit);
+ const units=[...new Set([fac!==1?r.unit:'',casFac!==1?r.casing.unit:''].filter(Boolean))];
+ const pgTxt=p=>p?`${t('p.')} ${p}`:'',D=x=>x==null?'':String(x);
+ // which well: the one with the document's name, else the open one, else a new well
+ const wells=[...S.wells.values()],cur=st.wellId&&S.wells.get(st.wellId)||null;
+ const named=docName?wells.find(w=>norm(w.name)===norm(docName)):null;
+ const tgt0=focus==='casing'&&cur?cur.id:named?named.id:cur&&(!docName||OCRP.similar(cur.name,docName)>=0.8)?cur.id:docName||!cur?'__new__':cur.id;
+ const fm=ocrFieldMatch(v.field),c0=ctx();
+ const fid0=fm?fm.id:v.field?'__new__':c0.fi&&S.fields.has(c0.fi)?c0.fi:S.fields.size===1?[...S.fields.keys()][0]:S.fields.size?'':'__new__';
+ const coM=v.company?OCRP.best(v.company,[...S.companies.values()],c=>c.name,0.8):null;
+ const co0=coM?coM.item.id:v.company?'__new__':c0.co&&S.companies.has(c0.co)?c0.co:S.companies.size===1?[...S.companies.keys()][0]:S.companies.size?'':'__new__';
+ // the well data
+ const keys=OCR_WELL_KEYS.filter(k=>WF[k]&&(v[k]!=null&&v[k]!==''||v[k+'Raw']));
+ const shown=k=>{const x=v[k];if(x==null||x==='')return '';return OCR_DEPTH.has(k)&&fac!==1?rnd(x*fac):x;};
+ // values that do not fit together (KB far above GL: OCR has often lost a decimal point) are marked and left unticked
+ const chk={};for(const [k,msg] of OCRP.checkWell(Object.fromEntries(keys.map(k=>[k,shown(k)]).filter(e=>e[1]!=='')),u))(chk[k]=chk[k]||[]).push(t(msg));
+ const noteTxt=n=>{const p=n[1];return p&&typeof p==='object'?tfm(n[0],p):t(n[0])+(p!=null&&p!==''?' = '+p:'');};
+ const altTxt=(k,a)=>{const x=typeof a.v==='number'&&OCR_DEPTH.has(k)&&fac!==1?`${a.v} ${r.unit}`:a.v,w=[a.note?t(a.note):'',pgTxt(a.page)].filter(Boolean).join(', ');return w?`${x} (${w})`:String(x);};
+ const notes=k=>{const m=M[k]||{},o=[];if(m.planned)o.push(t('Planned value'));if(m.note)o.push(noteTxt(m.note));
+  if((v[k]==null||v[k]==='')&&v[k+'Raw'])o.push(t('Document says')+': '+v[k+'Raw']);
+  if(m.alt&&m.alt.length)o.push(t('Also in the document')+': '+m.alt.map(a=>altTxt(k,a)).join('; '));return o;};
+ const inp=k=>{const f=WF[k],x=shown(k);
+  if(f.type==='select'){let o=LST(f.list);if(x!==''&&!o.includes(x))o=[...o,x];return `<select name="${k}"><option value=""></option>${optsHTML(o,x)}</select>`;}
+  if(f.type==='date')return `<input name="${k}" type="date" value="${esc(x)}">`;
+  const cls=[OCR_DEPTH.has(k)&&v[k]!=null?'dep':'',chk[k]?'ocwarnf':''].filter(Boolean).join(' ');
+  if(f.type==='number')return `<input name="${k}" type="number" step="any" value="${esc(x)}"${cls?` class="${cls}"`:''}${OCR_DEPTH.has(k)&&v[k]!=null?` data-raw="${esc(v[k])}" data-f="${fac}" data-shown="${esc(x)}"`:''}>`;
+  return `<input name="${k}" value="${esc(x)}" dir="auto" autocomplete="off">`;};
+ const wRow=k=>{const m=M[k]||{},f=WF[k];return `<tr data-k="${k}"><td><input type="checkbox" class="ocon"></td><td class="lbl">${esc(t(f.label))}${f.unit?` <span class="muted">(${esc(f.unit)})</span>`:''}</td>
+  <td class="val">${inp(k)}</td><td class="cur"></td><td class="pg"${m.src?` title="${esc(m.src)}"`:''}>${esc(pgTxt(m.page))}</td><td class="nt">${(chk[k]||[]).map(s=>`<div class="ocwn">${ic('warn')} ${esc(s)}</div>`).join('')}${notes(k).map(s=>`<div>${esc(s)}</div>`).join('')}</td></tr>`;};
+ // the casing strings
+ const types=LST('casingType'),cu=r.casing&&r.casing.unit;
+ const iss=x=>t(x[1])+(x[2]!=null&&x[2]!==''?': '+x[2]+(casFac!==1&&/^[\d.]+$/.test(String(x[2]))?' '+cu:''):'')+(x[3]?` (${pgTxt(x[3])})`:'');
+ const cin=(rw,k)=>{const w=(rw.issues||[]).filter(x=>x[0]===k),dep=k==='top'||k==='shoe'||k==='toc',x=rw[k],s=dep&&x!=null&&casFac!==1?rnd(x*casFac):x;
+  const cls=[dep?'dep':'',w.length?'ocwarnf':''].filter(Boolean).join(' ');
+  return `<input name="${k}" value="${esc(D(s))}"${cls?` class="${cls}"`:''}${dep&&x!=null?` data-raw="${esc(D(x))}" data-f="${casFac}" data-shown="${esc(D(s))}"`:''}${w.length?` title="${esc(w.map(iss).join('\n'))}"`:''}>`;};
+ const cRow=(rw,i)=>{const is=rw.issues||[];
+  return `<tr data-i="${i}"${rw.src?` title="${esc(rw.src)}"`:''}><td><input type="checkbox" class="ocon" checked></td><td><select name="type">${optsHTML(['',...types],rw.type)}</select>${rw.guess?`<small class="ocguess">${esc(t('guessed'))}</small>`:''}</td>
+   <td>${cin(rw,'od')}</td><td>${cin(rw,'holeSize')}</td><td>${cin(rw,'weight')}</td><td>${cin(rw,'grade')}</td><td>${cin(rw,'connection')}</td>
+   <td>${cin(rw,'top')}</td><td>${cin(rw,'shoe')}</td><td>${cin(rw,'toc')}</td><td class="pg">${esc(pgTxt(rw.page))}</td>
+   <td class="ocis">${is.length?`<span class="ocwarn" title="${esc(is.map(iss).join('\n'))}">${ic('warn')}</span>`:''}<span class="ocdup" hidden>${esc(t('Already in this well'))}</span></td></tr>`;};
+ const nv=keys.length,kindL=r.kind==='program'?t('Drilling program'):r.kind==='report'?t('Well report'):'';
+ const sum=[kindL,`${t('Well Data')}: ${nv}`,`${t('Casing')}: ${cas.length}`,r.unit?`${t('Depths in the document')}: ${r.unit}`:''].filter(Boolean).join(' · ');
+ const tOpts=`<option value="__new__">${esc(t('A new well'))}${docName?': '+esc(docName):''}</option>`+ocrWellOpts().map(g=>`<optgroup label="${esc(g.label)}">${optsHTML(g.opts,tgt0)}</optgroup>`).join('');
+ const fOpts=`<option value=""></option>`+fieldGroups().map(g=>`<optgroup label="${esc(g.label)}">${optsHTML(g.opts,fid0)}</optgroup>`).join('')+`<option value="__new__"${fid0==='__new__'?' selected':''}>${esc(t('New field'))}…</option>`;
+ const cOpts=`<option value=""></option>`+[...S.companies.values()].sort(byName).map(c=>`<option value="${esc(c.id)}"${c.id===co0?' selected':''}>${esc(c.name)}</option>`).join('')+`<option value="__new__"${co0==='__new__'?' selected':''}>${esc(t('New company'))}…</option>`;
+ const tgtSec=`<div class="ocftgt">
+  <label>${esc(t('Save to'))}</label><select class="ocft">${tOpts}</select>
+  <label class="ocfnew">${esc(t('Well Name'))}</label><input class="ocfnew ocfname" value="${esc(docName)}" dir="auto" autocomplete="off">
+  <label class="ocfnew">${esc(t('Field'))}</label><div class="ocfnew ocfrow"><select class="ocff">${fOpts}</select><input class="ocffn" placeholder="${esc(t('Field Name'))}" value="${esc(v.field||'')}" dir="auto" autocomplete="off"></div>
+  <label class="ocfnewf">${esc(t('Company'))}</label><div class="ocfnewf ocfrow"><select class="ocfco">${cOpts}</select><input class="ocfcn" placeholder="${esc(t('Company Name'))}" value="${esc(v.company||'')}" dir="auto" autocomplete="off"></div>
+  <div class="ocfwarn" hidden>${ic('warn')}<span></span></div>
+  ${units.length?`<span></span><label class="chk"><input type="checkbox" class="occonv" checked> ${esc(t('Convert depths'))} ${units[0]} → ${u} (× ${units[0]==='ft'?'0.3048':'3.2808'})</label>`:
+   !r.unit&&(cas.length||keys.some(k=>OCR_DEPTH.has(k)))?`<span></span><span class="muted small">${esc(t('The document does not say the depth unit; the values are taken as'))} ${u}.</span>`:''}
+ </div>`;
+ const wellSec=keys.length?`<div class="ocfh">${ic('well')} ${esc(t('Well Data'))} <span class="n">(${keys.length})</span></div>
+  <div class="tblwrap"><table class="ocgrid ocftbl"><thead><tr><th><input type="checkbox" class="ocall"></th><th>${esc(t('Data'))}</th><th>${esc(t('From the document'))}</th><th class="cur">${esc(t('In the well now'))}</th><th>${esc(t('Page'))}</th><th>${esc(t('Notes'))}</th></tr></thead>
+  <tbody class="ocfwel">${keys.map(wRow).join('')}</tbody></table></div>`:'';
+ const casSec=cas.length?`<div class="ocfh">${ic('casing')} ${esc(t('Casing'))} <span class="n">(${cas.length})</span></div>
+  <div class="tblwrap"><table class="ocgrid"><thead><tr><th><input type="checkbox" class="ocall" checked></th><th>${esc(t('String Type'))}</th><th>${esc(t('OD (in)'))}</th><th>${esc(t('Hole Size (in)'))}</th><th>${esc(t('Weight (ppf)'))}</th><th>${esc(t('Grade'))}</th><th>${esc(t('Connection'))}</th>
+   <th>${esc(t('Top'))} (${u})</th><th>${esc(t('Shoe'))} (${u})</th><th>${esc(t('TOC'))} (${u})</th><th>${esc(t('Page'))}</th><th></th></tr></thead><tbody class="ocfcas">${cas.map(cRow).join('')}</tbody></table></div>`:'';
+ const keepSec=st.file&&!st.attId?`<label class="chk ocfkeep"><input type="checkbox" class="ocfk" checked> ${esc(t('Keep the document with the well (its text can then be found by search)'))}</label>`:'';
+ const m=openModal({title:`${ic('scan')} ${esc(t('Found in the Document'))} <span class="ocfdn" dir="auto">${esc(st.name)}</span>`,wide:true,cls:'ocfm',
+  body:`<div class="ocfsum">${esc(sum)}</div>${tgtSec}${focus==='casing'?casSec+wellSec:wellSec+casSec}${keepSec}<p class="hint">${esc(t('Check the values against the document, then save. Hover a page number or a casing row to see the line it was read from.'))}</p>`,
+  foot:`<label class="chk small ocfauto"><input type="checkbox"${ocrPref('auto','1')==='1'?' checked':''}> ${esc(t('Show this after reading a document'))}</label><span class="ocfcnt muted small"></span>
+   <button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" data-ok>${ic('check')} ${esc(t('Save'))}</button>`});
+ const el=m.el,$q=s=>$(s,el),ts=$q('.ocft'),fs=$q('.ocff'),cs=$q('.ocfco'),wtb=$q('.ocfwel'),ctb=$q('.ocfcas');
+ const same=(a,b)=>{if(a==null||a===''||b==null||b==='')return false;const A=String(a).trim(),B=String(b).trim();
+  if(/^-?\d+(\.\d+)?$/.test(A)&&/^-?\d+(\.\d+)?$/.test(B)){const x=+A,y=+B;return Math.abs(x-y)<=Math.max(0.005,Math.abs(x)*1e-4);}return norm(A)===norm(B);};
+ const defOn=(k,x,cv)=>{if(x===''||x==null||focus==='casing'||chk[k])return false;if(cv==null||cv==='')return true;if(same(cv,x))return false;const mm=M[k]||{};return !(mm.soft||mm.planned);};
+ const mark=tr=>tr.classList.toggle('chg',$('.ocon',tr).checked&&$('.cur',tr).textContent!==''&&!tr.classList.contains('same'));
+ const count=()=>{const nW=wtb?$$('.ocon:checked',wtb).length:0,nC=ctb?$$('.ocon:checked',ctb).length:0,k=$q('.ocfk');
+  $q('.ocfcnt').textContent=tfm('{a} values · {b} casing strings',{a:nW,b:nC});$q('[data-ok]').disabled=!(nW||nC||ts.value==='__new__'||k&&k.checked);};
+ const dups=()=>{if(!ctb)return;const id=ts.value,ex=id&&id!=='__new__'?(ix().byWell.casing.get(id)||[]):[];
+  for(const tr of $$('tr[data-i]',ctb)){const g=k=>tr.querySelector(`[name="${k}"]`).value.trim();const od=frac(g('od')),sh=num(g('shoe'));
+   const dup=ex.some(c=>Math.abs((frac(c.od)||0)-(od||-1))<0.01&&Math.abs((num(c.shoe)||0)-(sh==null?-1e9:sh))<1);const sp=$('.ocdup',tr);
+   if(!tr.dataset.touched&&dup!==!sp.hidden)$('.ocon',tr).checked=!dup;sp.hidden=!dup;}};
+ const refresh=()=>{const id=ts.value,isNew=id==='__new__',w=isNew?null:S.wells.get(id),nf=isNew&&fs.value==='__new__';
+  $$('.ocfnew',el).forEach(x=>x.hidden=!isNew);$$('.ocfnewf',el).forEach(x=>x.hidden=!nf);$q('.ocffn').hidden=fs.value!=='__new__';$q('.ocfcn').hidden=cs.value!=='__new__';
+  const wn=$q('.ocfwarn'),diff=!!(w&&docName&&norm(w.name)!==norm(docName));wn.hidden=!diff;if(diff)$('span',wn).textContent=tfm('The document is for well {a}, and you are saving to {b}.',{a:docName,b:w.name});
+  if(wtb){wtb.closest('table').classList.toggle('isnew',isNew);
+   for(const tr of $$('tr[data-k]',wtb)){const k=tr.dataset.k,e=tr.querySelector('[name]'),cv=w?w[k]:null;$('.cur',tr).textContent=cv==null?'':String(cv);
+    tr.classList.toggle('same',same(cv,e.value));if(!tr.dataset.touched)$('.ocon',tr).checked=defOn(k,e.value,cv);mark(tr);}}
+  dups();count();};
+ ts.onchange=refresh;fs.onchange=refresh;cs.onchange=refresh;
+ el.addEventListener('change',e=>{const x=e.target,tr=x.closest('tr');
+  if(x.matches('.ocall')){for(const c of $$('.ocon',x.closest('table').tBodies[0])){c.checked=x.checked;const r2=c.closest('tr');r2.dataset.touched=1;if(r2.dataset.k)mark(r2);}count();return;}
+  if(x.matches('.ocon')){tr.dataset.touched=1;if(tr.dataset.k)mark(tr);count();return;}
+  if(x.matches('.ocfk'))return count();
+  if(tr&&tr.dataset.k&&x.name){const cb=$('.ocon',tr);if(!cb.checked&&x.value!==''){cb.checked=true;tr.dataset.touched=1;}tr.classList.toggle('same',same($('.cur',tr).textContent,x.value));mark(tr);count();}
+  else if(tr&&tr.dataset.i&&(x.name==='od'||x.name==='shoe'))dups();});
+ $q('.ocfauto input').onchange=e=>ocrSetPref('auto',e.target.checked?'1':'0');
+ const cc=$q('.occonv');if(cc)cc.onchange=()=>{for(const i of $$('input.dep',el)){const f=+i.dataset.f||1;if(f===1)continue;const raw=num(i.dataset.raw);
+   if(i.value===i.dataset.shown&&raw!=null)i.value=String(cc.checked?rnd(raw*f):raw);else{const x=num(i.value);if(x==null)continue;i.value=String(cc.checked?rnd(x*f):rnd(x/f));}i.dataset.shown=i.value;}refresh();};
+ refresh();
+ let busy=false;
+ const doSave=async()=>{$$('.invalid',el).forEach(x=>x.classList.remove('invalid'));let bad=null;const B=e=>{if(e){e.classList.add('invalid');bad=bad||e;}};
+  const id=ts.value,isNew=id==='__new__',w0=isNew?null:S.wells.get(id);if(!isNew&&!w0){B(ts);toast(t('Choose the well'),'err');return;}
+  const n=nowISO(),vals={};
+  for(const tr of wtb?$$('tr[data-k]',wtb):[]){if(!$('.ocon',tr).checked)continue;const k=tr.dataset.k,e=tr.querySelector('[name]'),x=e.value.trim();if(x==='')continue;
+   if(WF[k].type==='number'){const y=num(x);if(y==null){B(e);continue;}vals[k]=y;}else vals[k]=x;}
+  let fid=w0?w0.fieldId:null,newCo=null,newFi=null,name=w0?w0.name:'';
+  if(isNew){const ne=$q('.ocfname');name=ne.value.trim();if(!name)B(ne);
+   if(fs.value==='__new__'){const fe=$q('.ocffn'),fn=fe.value.trim();if(!fn)B(fe);let coId=cs.value;
+    if(coId==='__new__'){const ce=$q('.ocfcn'),cn=ce.value.trim();if(!cn){B(ce);coId='';}else{const ex=[...S.companies.values()].find(c=>norm(c.name)===norm(cn));if(ex)coId=ex.id;else{newCo={id:uid(),name:cn,createdAt:n,updatedAt:n,...BY(1)};coId=newCo.id;}}}
+    else if(!S.companies.has(coId)){B(cs);coId='';}
+    if(fn&&coId){const ex=(ix().fieldsByCo.get(coId)||[]).find(f=>norm(f.name)===norm(fn));if(ex)fid=ex.id;else{newFi={id:uid(),companyId:coId,name:fn,createdAt:n,updatedAt:n,...BY(1)};fid=newFi.id;}}}
+   else if(S.fields.has(fs.value))fid=fs.value;else B(fs);}
+  if(bad){bad.focus();toast(t('Please fill the required fields'),'err');return;}
+  const wid=isNew?uid():w0.id;
+  const well=isNew?{id:wid,fieldId:fid,name,status:'',drillOp:LST('drillOp')[0]||'',...vals,createdAt:n,updatedAt:n,...BY(1)}:{...w0,...vals,updatedAt:n,...BY(0)};
+  const I=validateWell(well,isNew?null:wid),errs=I.filter(i=>!i.warn);
+  if(errs.length){for(const i of errs)B(wtb&&$(`tr[data-k="${i.k}"] [name]`,wtb));toast(errs.map(i=>i.m).join(' · '),'err');bad&&bad.focus();return;}
+  const rows=[];
+  for(const tr of ctb?$$('tr[data-i]',ctb):[]){if(!$('.ocon',tr).checked)continue;const g=k=>tr.querySelector(`[name="${k}"]`),c={};
+   for(const k of ['type','od','holeSize','grade','connection'])c[k]=g(k).value.trim();
+   for(const k of ['weight','top','shoe','toc']){const x=g(k).value.trim();c[k]=x===''?null:num(x);if(x!==''&&c[k]==null)B(g(k));}
+   if(!c.type)B(g('type'));if(!c.od)B(g('od'));if(c.shoe==null)B(g('shoe'));
+   for(const i of validateCasing(c,isNew?null:wid))if(!i.warn)B(g(i.k));
+   rows.push(c);}
+  if(bad){bad.focus();toast(t('Please correct the highlighted fields'),'err');return;}
+  const warns=[...new Set([...I.filter(i=>i.warn).map(i=>i.m),...OCRP.checkWell(well,u).filter(i=>i[0]==='kb'||i[0]==='md').map(i=>t(i[1]))])];
+  if(warns.length&&!(await confirmBox(`<p>${esc(t('Please check'))}:</p><ul>${warns.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p>${esc(t('Save anyway?'))}</p>`,{ok:'Save',danger:false})))return;
+  const ke=$q('.ocfk'),text=$('.ocrtxt',st.m.el).value,att=ke&&ke.checked&&st.file?await ocrAttOps(st,{wellId:wid,name:st.name,category:ocrCat(st),keep:true,text}):[];
+  const ops=[];if(newCo)ops.push({store:'companies',put:newCo});if(newFi)ops.push({store:'fields',put:newFi});
+  const nv2=Object.keys(vals).length;if(isNew||nv2)ops.push({store:'wells',put:well});
+  const src=t('From document')+': '+st.name;for(const c of rows)ops.push({store:'casing',put:{id:uid(),wellId:wid,...c,notes:src,createdAt:n,updatedAt:n,...BY(1)}});
+  ops.push(...att);
+  if(!ops.length){toast(t('Nothing is selected.'),'err');return;}
+  try{await applyOps(ops);}
+  catch(e){if(e&&e.ro)return signInDialog({need:e.need,then:()=>$q('[data-ok]').click()});toast(t('Could not save')+': '+(e.message||e),'err');return;}
+  st.wellId=wid;if(att.length){st.attId=att[0].put.id;st.saved=text;st.edited=false;}
+  const parts=[isNew?t('A new well')+': '+name:nv2?tfm('{n} values',{n:nv2}):'',rows.length?`${rows.length} ${t(rows.length===1?'string added':'strings added')}`:'',att.length?t('the document is attached'):''].filter(Boolean);
+  m.close();st.m.close();toast(t('Saved')+' — '+parts.join(' · '));go('#/well/'+wid+(!isNew&&!nv2&&rows.length?'?tab=casing':''));rerender();};
+ $q('[data-ok]').onclick=()=>guard('editor',async()=>{if(busy)return;busy=true;try{await doSave();}catch(e){console.error(e);toast(t('Could not save')+': '+(e.message||e),'err');}finally{busy=false;}});
+ return m;}
 
 </script>
 </body>
