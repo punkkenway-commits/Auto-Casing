@@ -575,6 +575,19 @@ kbd.k{font:11px/17px var(--mono);border:1px solid var(--line);border-bottom-widt
 .ocgrid td.pg{color:var(--tx3);font-size:11px;white-space:nowrap}.ocgrid td.pg[title]{cursor:help}
 .ocftbl .ocwn{color:var(--warn);font-weight:600}.ocftbl .ocwn .ic{width:13px;height:13px;vertical-align:-2px}
 .ocgrid input.ocwarnf{border-color:#d4a72c;background:color-mix(in srgb,#ffd54f 26%,var(--inp))}
+.ocev td.ocdsc{min-width:260px;white-space:normal}
+.ocev textarea{width:100%;min-width:240px;font:inherit;font-size:11.5px;resize:vertical;padding:2px 4px;line-height:1.35}
+.ocev td.nt{white-space:normal;color:var(--tx2);font-size:11px;min-width:150px;max-width:300px}
+.ocev input[name=date]{min-width:118px}
+.ocev input[name=hours]{width:62px;min-width:56px}
+.ocev input[name=depth]{width:78px;min-width:62px}
+.ocev input[name=formation]{font-family:inherit;min-width:96px}
+.ocev select[name=type]{min-width:178px}
+.ocev select[name=category]{min-width:190px}
+.ocev .ocdup{display:block;margin:2px 0 0;font-weight:600;color:var(--tx2)}
+.ocev .ocdup[hidden]{display:none}
+.ocev .ocwn{color:var(--warn);font-weight:600}
+.ocev .ocwn .ic{width:13px;height:13px;vertical-align:-2px}
 .ocfkeep{margin-top:10px}
 .ocfauto{margin-inline-end:auto}
 .modal.ocwm{width:min(1400px,100%)}
@@ -731,7 +744,7 @@ kbd.k{font:11px/17px var(--mono);border:1px solid var(--line);border-bottom-widt
    desktop app (data kept as files on disk through window.wdmDesktop).
    Hierarchy: Company → Field → Well.
    ===================================================================== */
-const APP_VER='2.5.0';
+const APP_VER='2.6.0';
 const DESK=window.wdmDesktop||null;
 
 /* ---------------- Arabic dictionary (English text is the key) ---------------- */
@@ -1014,7 +1027,7 @@ const AR={
  'In the well now':'الموجود في البئر',
  'Keep the document with the well (its text can then be found by search)':'حفظ المستند مع البئر (ليمكن البحث في نصه)',
  'Found in the Document':'الموجود في المستند','Save this well':'حفظ هذه البئر','Pages':'الصفحات','values':'قيمة','casing':'عمود بطانة','Keep the document with':'حفظ المستند مع البئر','None':'لا شيء','This document holds {n} wells':'عدد الآبار في هذا المستند: {n}','Company of new fields':'شركة الحقول الجديدة','Choose the company of the new fields':'اختر شركة الحقول الجديدة','KB is 0; check the document':'KB = 0؛ راجع المستند','Check each well against the document, then save. Untick a well to leave it out.':'راجع كل بئر مقابل المستند ثم احفظ. أزل علامة الصح عن البئر التي لا تريد حفظها.','Two wells are named {a}. Give each its own name, or untick one.':'هناك بئران باسم {a}. أعطِ كل بئر اسماً مختلفاً، أو أزل علامة الصح عن إحداهما.','Not read':'لم تُقرأ','Read as':'قُرئت','Not a standard size':'ليس قطراً قياسياً','Size not read':'لم يُقرأ القطر','Deepest horizon':'أعمق تكوين','The document gives the completion date':'المستند يذكر تاريخ الإكمال','From the well number on its pages':'من رقم البئر المكتوب على صفحاتها','No first page with the well data was read for this well':'لم تُقرأ صفحة المعلومات العامة لهذه البئر','Same well number as pages {p}':'رقم البئر نفسه في الصفحات {p}','{n} wells · {a} values · {b} casing strings':'{n} بئر · {a} قيمة · {b} عمود بطانة','{n} wells':'{n} بئر','{n} new':'{n} جديدة','As the other wells in the document':'مثل بقية الآبار في المستند',
- 'Check the values against the document, then save. Hover a page number or a casing row to see the line it was read from.':'طابق القيم مع المستند ثم احفظ. مرّر المؤشر على رقم الصفحة أو على سطر البطانة لترى السطر الذي قُرئت منه.',
+ 'Check the values against the document, then save. Hover a page number or a row to see the line it was read from.':'طابق القيم مع المستند ثم احفظ. مرّر المؤشر على رقم الصفحة أو على أي سطر لترى السطر الذي قُرئ منه.',
  'Show this after reading a document':'إظهار هذه النافذة بعد قراءة أي مستند',
  'Please check':'يرجى التحقق',
  'Save anyway?':'هل تريد الحفظ رغم ذلك؟',
@@ -1029,7 +1042,28 @@ const AR={
  'From the trajectory table':'من جدول المسار',
  'The document is a drilling program':'المستند برنامج حفر',
  'The TOC column gives':'عمود TOC يعطي',
- 'Another table in the document gives':'جدول آخر في المستند يعطي'
+ 'Another table in the document gives':'جدول آخر في المستند يعطي',
+ 'No well data, casing, NPT or problems were found in this document.':'لم يُعثر في هذا المستند على بيانات بئر أو بطانات أو NPT أو مشاكل.',
+ 'Date of the daily report page':'تاريخ صفحة التقرير اليومي',
+ 'The year is taken from the well dates':'السنة مأخوذة من تواريخ البئر',
+ 'The year is written with two digits':'السنة مكتوبة برقمين',
+ 'The document gives the day and month only: {a}':'المستند يذكر اليوم والشهر فقط: {a}',
+ 'No date in the document':'المستند لا يذكر التاريخ',
+ 'The hours column says {a}; the From and To times give {b}':'عمود الساعات يذكر {a}، ووقتا البداية والنهاية يعطيان {b}',
+ 'Half an hour read from an unclear mark':'نصف ساعة قُرئت من علامة غير واضحة',
+ 'The time column does not name its unit; taken as hours':'عمود الوقت لا يذكر وحدته، فعُدّ بالساعات',
+ 'The document does not give the category':'المستند لا يذكر التصنيف',
+ 'Taken as NPT from the description':'عُدّ NPT من الوصف',
+ 'A final report: taken as resolved':'تقرير نهائي: عُدّت محلولة',
+ 'From a sentence in the text':'من جملة في النص',
+ 'Interval: {a}':'المدى: {a}',
+ 'Also on pages {a}':'مذكور أيضاً في الصفحات {a}',
+ '{a} NPT · {b} problems':'سجلات NPT: {a} · المشاكل: {b}',
+ '{n} NPT':'سجلات NPT: {n}',
+ '{n} problems':'المشاكل: {n}',
+ '{n} NPT added':'NPT المضافة: {n}',
+ '{n} problems added':'المشاكل المضافة: {n}',
+ 'Deeper than the total depth of the well ({a})':'أعمق من العمق الكلي للبئر ({a})'
 };
 let LANG='en';
 const t=s=>LANG==='ar'?(AR[s]??s):s;
@@ -1371,11 +1405,11 @@ function casingFields(){const u=U();return [{k:'type',label:'String Type',type:'
  {k:'weight',label:'Weight (ppf)',type:'number'},{k:'grade',label:'Grade',type:'datalist',sugg:['H40','J55','K55','N80','L80','C90','T95','C95','P110','Q125','X52']},{k:'connection',label:'Connection',type:'datalist',sugg:['BTC','LTC','STC','Premium','Flush joint']},
  {k:'top',label:'Top Depth (MD)',type:'number',unit:u,hint:'0 for casing; hanger depth for liners'},{k:'shoe',label:'Shoe Depth (MD)',type:'number',unit:u,req:true},{k:'toc',label:'Top of Cement (MD)',type:'number',unit:u},
  {k:'runDate',label:'Run Date',type:'date'},{k:'cementVol',label:'Cement Volume',ph:'350 bbl'},{k:'notes',label:'Notes',type:'textarea',span:3,rows:2}];}
-function nptFields(){const u=U();return [{k:'date',label:'Date',type:'date',req:true},{k:'hours',label:'Duration',type:'number',unit:t('hrs'),req:true},{k:'category',label:'NPT Category',type:'select',list:'nptCategory',req:true},
+function nptFields(){const u=U();return [{k:'date',label:'Date',type:'date'},{k:'hours',label:'Duration',type:'number',unit:t('hrs'),req:true},{k:'category',label:'NPT Category',type:'select',list:'nptCategory',req:true},
  {k:'phase',label:'Operation Phase',type:'select',list:'opPhase'},{k:'party',label:'Responsible Party',type:'select',list:'nptParty'},{k:'holeSection',label:'Hole Section',ph:'12-1/4"'},
  {k:'depth',label:'Depth (MD)',type:'number',unit:u},{k:'cost',label:'Estimated Cost',type:'number',unit:CUR()},{type:'blank'},
  {k:'description',label:'Description',type:'textarea',span:3},{k:'rootCause',label:'Root Cause',type:'textarea',span:3,rows:2},{k:'action',label:'Action Taken / Recovery',type:'textarea',span:3,rows:2}];}
-function probFields(){const u=U();return [{k:'date',label:'Date',type:'date',req:true},{k:'type',label:'Problem Type',type:'select',list:'problemType',req:true},{k:'severity',label:'Severity',type:'select',list:'severity'},
+function probFields(){const u=U();return [{k:'date',label:'Date',type:'date'},{k:'type',label:'Problem Type',type:'select',list:'problemType',req:true},{k:'severity',label:'Severity',type:'select',list:'severity'},
  {k:'status',label:'Status',type:'select',list:'problemStatus'},{k:'depth',label:'Depth (MD)',type:'number',unit:u},{k:'formation',label:'Formation',type:'datalist',sugg:uniq([...S.wells.values()].map(w=>w.formation).concat([...S.problems.values()].map(p=>p.formation)))},
  {k:'description',label:'Description',type:'textarea',span:3,req:true},{k:'cause',label:'Cause',type:'textarea',span:3,rows:2},{k:'solution',label:'Solution / Action Taken',type:'textarea',span:3,rows:2},{k:'lessons',label:'Lessons Learned',type:'textarea',span:3,rows:2}];}
 
@@ -3584,6 +3618,403 @@ const OCRD=(()=>{
  return {extract,wells,pagesTxt,prep,tables,labelKey,kindOf,sizeIn,interval};
 })();
 
+/* Problems and lost time (NPT) that a document tells of: rows of a time log marked NPT, NPT and problem
+   tables, mud-loss and fishing tables, and sentences such as "partial losses of 15 bbl/hr at 2,412 m".
+   A drilling program is left out: the hazards it lists have not happened. */
+const OCRE=(()=>{
+ const {lc,toNum,date:pdate,lev,listMatch,keyNorm}=OCRP;
+ // family → [problem type, NPT category, severity when the text gives none]
+ const FAM={loss:['Lost Circulation','Lost Circulation','Medium'],diff:['Stuck Pipe (Differential)','Stuck Pipe','High'],
+  stuck:['Stuck Pipe (Mechanical)','Stuck Pipe','High'],csgstuck:['Stuck Pipe (Mechanical)','Casing Running Problem','High'],
+  kick:['Kick / Influx','Well Control / Kick','High'],h2s:['H2S','HSE Incident','High'],sgas:['Shallow Gas','Well Control / Kick','High'],
+  cave:['Hole Collapse / Sloughing Shale','Hole Instability / Tight Hole','Medium'],tight:['Tight Hole / Overpull','Hole Instability / Tight Hole','Low'],
+  wash:['Washout','Downhole Tool Failure (BHA/MWD)','Medium'],ball:['Bit Balling','Other','Low'],twist:['Equipment Failure','Fishing','High'],
+  fish:['','Fishing','High'],cement:['Poor Cement Job','Cementing Problem','Medium'],csgdmg:['Casing Wear / Damage','Casing Running Problem','Medium'],
+  dir:['Directional Control','Other','Medium'],rig:['','Rig Equipment Failure','Medium'],tool:['Equipment Failure','Downhole Tool Failure (BHA/MWD)','Medium'],
+  log:['','Logging / Wireline Problem','Medium'],wow:['','Waiting on Weather',''],wom:['','Waiting on Materials',''],woo:['','Waiting on Orders',''],
+  hse:['','HSE Incident','High']};
+ // one event told with several words: the more exact family keeps it
+ const ABSORB={diff:['stuck'],csgstuck:['stuck'],log:['stuck'],twist:['fish'],wash:['fish'],tool:['fish'],sgas:['kick'],h2s:['kick'],cave:['tight']};
+ const RIGEQ='top\\s*drive|\\btds\\b|draw\\s*-?\\s*works|mud\\s*pumps?|\\bpumps?\\b|rotary\\s*table|generators?|engines?|\\bbops?\\b|compressors?|swivel|kelly|travel+ing\\s*block|\\brig\\b|crane|winch|iron\\s*roughneck|hydraulic\\s*(?:motor|system|unit|hose)|منصه|برج|مضخه|مضخات|مولد|محرك|رافعه';
+ const PAT={
+  h2s:/\b(?:h2s|hydrogen\s+sul(?:ph|f)ide)\b[^.;,]{0,25}?\b(?:detected|encountered|observed|recorded|readings?|alarms?|releases?|present\s+in|flowed|influx|in\s+(?:the\s+)?(?:mud|returns|gas))\b|\b(?:detected|encountered|observed|recorded)\b[^.;,]{0,20}?\bh2s\b|\b\d+\s*ppm\s+(?:of\s+)?h2s\b|\bh2s\s+(?:of\s+)?\d+\s*ppm\b|كبريتيد\s+الهيدروجين/g,
+  sgas:/\bshallow\s+gas\b|غاز\s+ضحل/g,
+  kick:/\bkick(?:s|ed)?\b(?!\s*-?\s*(?:off|tolerance|point|out\b|sub\b|drills?|sheets?|intensity|margin|detection|response|simulation|volume\s+limit))|\binflux(?:es)?\b(?!\s+(?:detection|test))|\bblow\s*-?\s*outs?\b(?!\s*preventers?)|\bwell\s+(?:flowed|was\s+flowing|kicked)\b|رفسه|اندفاع\s+(?:غاز|سوائل|نفط|ماء)|تدفق\s+(?:غاز|سوائل|البئر)|انفجار\s+البئر/g,
+  diff:/\bdifferential(?:ly)?\s+(?:pressure\s+)?(?:stuck|sticking|sticks?)\b|\b(?:stuck|sticking)\b[^.;]{0,30}?\bdifferential(?:ly)?\b|(?:التصاق|انحشار|علوق)\s+تفاضلي/g,
+  csgstuck:/\b(?:casing|liner|csg)\b[^.;,]{0,40}?\b(?:got|was|became|were)\s+stuck\b|\bstuck\s+(?:casing|liner)\b|\b(?:casing|liner)\s+stuck\b|(?:انحشار|علوق)\s+(?:ال)?(?:بطانه|تغليف)/g,
+  log:/\b(?:logging|wireline|log(?:ging)?\s+tools?|e-?line)\b[^.;,]{0,30}?\b(?:stuck|failure|failed|misrun|mis-run|problems?)\b|\bmis-?runs?\b/g,
+  twist:/\b[a-z]?wist(?:ed)?\s*-?\s*off\b|\btwist-?offs?\b|\bparted\s+(?:the\s+)?(?:drill\s*)?(?:pipe|string|collars?)\b|\b(?:pipe|string|collars?)\s+(?:was\s+|were\s+)?parted\b|(?:انفصال|انقطاع|كسر)\s+(?:في\s+)?(?:ال)?(?:انابيب|انبوب|عمود|سلسله)/g,
+  wash:/\bwash(?:ed)?\s*-?\s*outs?\b|\b(?:tool\s*joints?|pipe|collars?|d\.?\s*p\.?)\s+(?:was\s+|were\s+)?wash(?:ed|e|er)\b/g,
+  tight:/\btight\s+(?:hole|spots?|sections?|zones?|intervals?|connections?|places?)\b|\bhole\s+(?:was\s+|became\s+)?tight\b|\bover\s*-?\s*pulls?\b(?!\s*(?:margin|limit|allow\w*|capacity|rating|max\w*|of\s+\d+\s*%))|\bbridg(?:es?|ing)\b(?!\s*plugs?)|\b(?:excessive|high)\s+drag\b|تضيق|ضيق\s+(?:ال)?(?:بئر|حفره)|سحب\s+زائد/g,
+  cave:/\bcavings?\b|\bcaved\b|\bsloughing\b|\bhole\s+collapse\b|\bcollapsed\s+hole\b|\bspalling\b|\bhole\s+(?:instability|enlargement)\b|\bunstable\s+(?:hole|shale|formation)\b|انهيار|تساقط\s+(?:ال)?صخور/g,
+  stuck:/\bstuck\b|\bsticking\b|\bpack(?:ed)?\s*-?\s*off\b|انحشار|علوق|التصاق/g,
+  ball:/\bbit\s+ball(?:ing|ed)\b|\bballed\s+(?:up\s+)?(?:bit|bha|stabili[sz]ers?)\b|\bballing\b/g,
+  cement:/\b(?:poor|bad|failed|unsuccessful)\s+(?:primary\s+)?cement(?:ing)?(?:\s+(?:job|bond))?\b|\bcement(?:ing)?\s+(?:job\s+)?(?:failed|failure)\b|\bno\s+cement\s+(?:returns?|to\s+surface)\b/g,
+  csgdmg:/\b(?:casing|csg)\s+(?:wear|damage[sd]?|collapse[sd]?|burst|leak(?:s|ed|ing)?|parted|split)\b(?!\s*(?:rating|pressure|strength|resistance|design|loads?|safety|factors?|test|protector|log))|\b(?:collapsed|damaged|worn|leaking|burst)\s+(?:the\s+)?casing\b/g,
+  dir:/\b(?:directional|deviation|inclination|azimuth|trajectory)\s+(?:control\s+)?(?:problems?|difficult(?:y|ies)|issues?|trouble)\b|\bwell\s+collision\b|\bsevere\s+dog\s*-?\s*legs?\b/g,
+  rig:new RegExp(`(?:${RIGEQ})[^;,]{0,25}?(?:\\b(?:failure|failed|fail(?:s|ing)?|break\\s*-?\\s*downs?|broke(?:n)?(?:\\s+down)?|malfunction(?:ed|ing)?|repair(?:s|ed)?|problems?|trouble|leak(?:s|ing|ed)?)\\b|عطل|تعطل)|\\b(?:repair(?:ed|ing)?|fix(?:ed|ing)?|troubleshot|trouble\\s*-?\\s*shoot(?:ing)?)\\s+(?:the\\s+)?(?:${RIGEQ})|\\brig\\s+(?:repair|down\\s*time|downtime)\\b|(?:عطل|تعطل|عطب)\\s+(?:في\\s+)?(?:ال)?(?:${RIGEQ})`,'g'),
+  tool:/\b(?:mwd|lwd|motor|bha|jars?|turbine|rss|rotary\s+steerable|stabili[sz]ers?|reamer|float\s+valve|bit)\b[^;,.]{0,20}?\b(?:failure|failed|malfunction(?:ed)?|broke(?:n)?|lost\s+in\s+hole)\b|\b(?:failure|failed|malfunction)\s+of\s+(?:the\s+)?(?:mwd|lwd|motor|bha|jars?|rss|turbine)\b|\blost\s+(?:cones?|nozzles?)\b|\bjunk\s+in\s+(?:the\s+)?hole\b/g,
+  wow:/\bwait(?:ed|ing)?\s+on\s+weather\b|\bw\.o\.w\b|\bbad\s+weather\b|\b(?:sand|dust|rain)\s*storms?\b|\bhigh\s+winds?\b|(?:انتظار|توقف)\s+(?:بسبب\s+)?(?:ال)?(?:طقس|جو|رياح|عاصفه)/g,
+  wom:/\bwait(?:ed|ing)?\s+(?:on|for)\s+(?:the\s+)?(?:\w+\s+){0,2}?(?:materials?|equipment|supplies|additives|chemicals|spares?|parts|transport(?:ation)?|trucks?|casing|bits?|tools?|services?|crews?|fuel|vessel|boat|cranes?)\b|انتظار\s+(?:ال)?(?:مواد|معدات)/g,
+  woo:/\bwait(?:ed|ing)?\s+(?:on|for)\s+(?:\w+\s+){0,2}?(?:orders?|instructions?|decisions?|approvals?|permits?)\b|انتظار\s+(?:ال)?(?:اوامر|تعليمات|موافقه)/g,
+  hse:/\b(?:injur(?:y|ies|ed)|accident|spill(?:ed|age)?|lost\s+time\s+incident|lti|medevac|medical\s+evacuation|hse\s+incident|fatality|fire(?!\s*(?:drill|fighting|extinguishers?|alarm|pump|and\s+abandon)))\b|اصابه|حريق|حادث/g,
+  loss:/\b(?:partial|partially|complete|completely|total|totally|severe|severely|heavy|massive|slight|minor|light|static|dynamic|seepage|mud|circulation|whole\s+mud)\s+(?:mud\s+)?loss(?:es)?\b|(?<!\b(?:pressure|friction(?:al)?|annular|heat|power|bit|hydraulic|parasitic|choke|system)\s)\blosses\b|\bloss(?:es)?\s+(?:of\s+)?(?:circulation|returns?|mud|fluid|whole\s+mud)\b|\blost\s+(?:circulation|(?:full\s+|partial\s+|all\s+)?returns?|\d[\d.,]*\s*(?:bbls?|m3|m³|barrels?|cubic))\b|\bloss\b(?=\s+(?:while|whilst|during|at\b|@|in\s+(?:the\s+)?[a-z]{3,}\s+(?:formation|fm)|of\s+\d|rate))|\bseepages?\b(?!\s+loss)|فقدان\s+(?:ال)?(?:دوران|سائل|طين|جزئي|كلي)|فقد\s+(?:ال)?(?:دوران|سائل|طين)|خساره\s+(?:ال)?طين/g};
+ const ORDER=Object.keys(PAT);
+
+ /* words OCR misreads in typed reports ("lossus", "portisl", "complote"): put right before matching */
+ const VOC=['without','losses','circulation','partial','complete','completely','severe','differential','differentially','fishing','twisted','overpull','returns','occurred','sticking','experienced','encountered'];
+ const STOP=new Set(['lenses','leases','losers','lessons','lesson','looses','lasses','retains','rotates','retards','sticky','partials','compete','competes','fishery','twister','sterling','lessees','loesses']);
+ const FIRST={l:'li1|',i:'li1|',p:'pf',f:'pf',c:'ceo',e:'ceo',o:'ceo0',s:'s5'};
+ const okFirst=(a,b)=>a===b||(FIRST[b]||'').includes(a);
+ function fixWords(t){t=t.replace(/([a-z]{2}):([a-z]{3})/g,'$1$2');return t.replace(/[a-z0-9|]{5,}/g,w=>{if(VOC.includes(w)||STOP.has(w)||/^\d+$/.test(w))return w;
+   if(w.length>=5&&w.length<=7&&/^[li1|]/.test(w)&&/s$/.test(w)&&lev(w,'losses')<=2&&(w.match(/[sc5]/g)||[]).length>=2)return 'losses';
+   for(const v of VOC){const d=Math.abs(v.length-w.length);if(v.length>=7?d>1:d>0)continue;if(!okFirst(w[0],v[0]))continue;if(lev(w,v)<=(v.length>=7?2:1))return v;}
+   return w;});}
+
+ const NUMRE=/(?<![\d.,\/#])(?<![a-z]-)(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)(?![\d\/])/g;
+ const UNIT_AFTER=/^\s*(m|ft|mts?|mtrs?|meters?|metres?|feet|foot|ms|me|mn|م|متر)(?![a-z0-9³\/\u0600-\u06FF])(?!\s*(?:\/|per\b|3\b))/;
+ const NOT_DEPTH=/^\s*(?:-?\s*\d+\s*\/\s*\d+|["'”’°%]|x\b|bbls?|barrels?|m3|m³|m\s*\/|cu\b|cubic|hrs?\b|hours?|h\b|sg\b|s\.g|ppg|pcf|psi|kpa|bar\b|klbs?|lbs?|tons?|t\b|gpm|spm|rpm|cp\b|mm\b|cm\b|in\b|inch|jts?\b|joints?|days?|stands?|nos?\b|bit|\/|:|kg|ltr|litres?|liters?|deg|degrees?|°)/;
+ const DEPTH_BEFORE=/(?:\bat|@|\bdepth(?:\s+of)?|\bto|\bfrom|\bbetween|\band|\bot|\bbelow|\babove|\bnear|\baround|\bapprox(?:imately)?\.?|عند|على\s+عمق|عمق)\s*:?\s*$/;
+ const IVBARE=/^\s*(?:-+|–|—|~|=|«|»)+\s*(\d{3,5}(?:\.\d+)?)(?![\d\/])/;
+ // depths told in a sentence, with where they stand, so the one next to the event can be taken
+ function depths(t,unit,lead){const out=[];let m;NUMRE.lastIndex=0;
+  if(lead){const l=t.match(/^\s*(?:\d{1,2}\s*[\/.]\s*\d{1,2}\.?\s+)?(\d{3,5}(?:\.\d+)?)(?=\s+[a-z\d(])(?!\s*(?:in\b|inch|mm\b|"|bbl|m3|kg|psi|hrs?\b|days?\b|tons?))/);
+   if(l){const v=+l[1];const pos=l.index+l[0].length-l[1].length;if(v>=15&&v<=(unit==='ft'?40000:12000))out.push({v,v2:null,pos,end:pos+l[1].length,unit:'',sc:1});NUMRE.lastIndex=pos+l[1].length;}}
+  while((m=NUMRE.exec(t))){const raw=m[1],after=t.slice(m.index+raw.length,m.index+raw.length+14),before=t.slice(Math.max(0,m.index-24),m.index);
+   if(NOT_DEPTH.test(after))continue;const u=after.match(UNIT_AFTER);let sc=0,un='',v2=null,end=m.index+raw.length+(u?u[0].length:0);
+   // "1487 =1490" typed in a list of losses: an interval even without its unit
+   const ivb=!u&&/^\d{3,5}(?:\.\d+)?$/.test(raw)?after.match(IVBARE):null;
+   if(ivb&&+ivb[1]>+raw&&+ivb[1]-+raw<2000){sc=1;v2=+ivb[1];end=m.index+raw.length+ivb[0].length;const u2=t.slice(end,end+8).match(UNIT_AFTER);if(u2){sc=2;un=/^f/.test(u2[1])?'ft':'m';end+=u2[0].length;}NUMRE.lastIndex=end;}
+   else if(u){sc=2;un=/^f/.test(u[1])?'ft':'m';}else if(DEPTH_BEFORE.test(before))sc=1;else continue;
+   const v=toNum(raw.replace(/^(\d+),(\d{1,2})$/,'$1.$2'));if(v==null)continue;const uu=un||unit||'m';
+   if(uu==='ft'?v<60||v>40000:v<15||v>12000)continue;
+   out.push({v,v2,pos:m.index,end,unit:un,sc});}
+  // two depths joined by "-", "to" or "and": an interval
+  for(let i=0;i<out.length-1;i++){const a=out[i],b=out[i+1],mid=t.slice(a.end,b.pos);
+   if(!a.v2&&/^\s*(?:m|ft|ms)?\s*(?:-+|–|—|~|=|«|»|to|and|till|until|الى|-)\s*$/.test(mid)&&b.v>a.v&&b.v-a.v<3000){a.v2=b.v;a.unit=a.unit||b.unit;a.sc=Math.max(a.sc,b.sc);a.end=b.end;out.splice(i+1,1);}}
+  return out;}
+ // the depth next to the event: after it within a line or so, or just before it ("1524 m partial losses")
+ function nearest(ds,pos,e){let best=null,bd=1e9;for(const d of ds){const after=d.pos>=pos;const dist=after?d.pos-(e||pos):pos-d.end;if(after?dist>90:dist>60)continue;const sc=(after?dist:dist*1.5)-d.sc*15;if(sc<bd){bd=sc;best=d;}}return best;}
+
+ const NEG=/(?:without|\b(?:no|not|nor|nil|never|none|zero|free\s+of|absence\s+of|minimal|negligible|did\s*n[o']?t|were\s*n[o']?t|was\s*n[o']?t|neither)\b|لا\s+يوجد|لم\s|بدون|دون|عدم)[^.;:,]{0,30}$/;
+ const NEG_AFTER=/^[^.;,]{0,25}?(?:\b(?:nil|none|not\s+(?:observed|seen|encountered|experienced|recorded|noticed|occurred)|were\s+not|was\s+not)\b|[:\-–—]+\s*nil\b|لا\s+يوجد|لم\s+(?:تحدث|يحدث|تسجل))/;
+ const HYP=/\b(?:potential(?:ly)?|possible|possibly|probable|probability|risks?\s+of|prevent(?:ion|ing|s)?|avoid(?:ing|ance|s)?|precautions?|in\s+case|contingency|might|could(?!\s+not)|would|should|shall|will|must|(?:plan|planned|planning)\s+to|be\s+prepared|if|unless|likely|prone|susceptible|offset\s+wells?|watch\s+(?:out|for)|ensure|minimi[sz]e|mitigat\w*|recommend\w*|hazards?|history\s+of|to\s+be|in\s+order\s+to|av[aeo][il]?d+)\b|(?<!\d\s?)\bmay\b(?!\s*,?\s*\d)|محتمل|متوقع|احتمال|تجنب|لمنع|في\s+حال|اذا|خطر|سوف/;
+ const HYP_NEAR=/\b(?:expected|anticipated|predicted|probable|known|risk|planned)\s+(?:\w+\s+)?$/;
+ const HYP_AFTER=/^[^.;]{0,25}?\b(?:(?:are|is|were|was)\s+(?:expected|anticipated|possible|likely|predicted)|may\s+occur|can\s+occur|could\s+(?:occur|be)|is\s+a\s+known)\b|^[^.;]{0,30}?\b(?:as\s+(?:shown|follows?|below|listed|given)|here\s*-?\s*under|the\s+following)\b|^\s*(?:\(|-|\/)?\s*(?:risks?|hazards?|potential|contingenc\w*|drills?|warning|procedures?|plans?|precautions?|awareness|prevention|management|analysis|work\s*sheets?|decision\s+trees?|flow\s*charts?|incident\s+flow|policy|training|kits?|materials?|tolerance|resistant|service|sensors?|detectors?|equipment|prone|zones?\s*:|if\s+any)\b/;
+ const RES=/\b(?:cured|healed|killed|regained|freed|recovered|retrieved|fished\s+out|back\s*-?\s*reamed|reamed\s+through|worked\s+through|repaired|solved|resolved|brought\s+(?:up|out)|(?:pipe|string)\s+(?:was\s+)?(?:came\s+)?free|(?:jarred|worked|pulled|came)\s+(?:pipe\s+)?free|shut\s+in\s+and\s+(?:killed|circulated\s+out))\b|\b(?:loss(?:es)?|flow|influx|gain|returns?)\s+(?:\w+\s+){0,3}?(?:ceased|stopped|cured|healed|regained|controlled|dropped)\b|تمت?\s+(?:معالجه|السيطره)|تم\s+(?:تحرير|استرجاع|قتل)/;
+ const SEVW=[[/\bblow\s*-?\s*outs?\b|\buncontrolled\b|انفجار/,'Critical'],[/\b(?:complete|completely|total|totally|severe|severely|heavy|massive|full\s+loss|no\s+returns|very\s+severe)\b|كلي|شديد/,'High'],
+  [/\b(?:partial|partially|moderate)\b|جزئي/,'Medium'],[/\b(?:slight|minor|light|small|seepages?)\b|طفيف|بسيط/,'Low']];
+ const SEVRANK={Low:1,Medium:2,High:3,Critical:4};
+ function sevNear(t,s,e){const w=t.slice(Math.max(0,s-32),Math.min(t.length,e+16));let best='';for(const [re,v] of SEVW)if(re.test(w)&&(!best||SEVRANK[v]>SEVRANK[best]))best=v;return best;}
+
+ const FMSTOP=new Set(['the','this','that','these','hole','section','casing','order','addition','spite','despite','case','place','total','rig','well','drilling','open','accordance','general','particular','which','what','all','one','two','three','some','both','each','such','depth','interval','mud','water','oil','gas','spite','north','south','east','west','field','fact','return','returns','time','view','turn','summary','table','figure','note','between','while','during','reservoir','area','zone','zones','formation','formations','top','bottom','surface','shoe','liner','report','spud','march','april','may','june','july','august','september','october','november','december','january','february']);
+ // a formation named in the sentence: "in Sand B", "in the Alpha formation", "Beta Fm."
+ function formationIn(raw,fmset){let m;const cand=[];
+  const re=/\b(?:in|into|within|across|through|of)\s+(?:the\s+)?([A-Z][A-Za-z'’]{2,}(?:[\s-](?:[A-Z][A-Za-z'’]*|[A-Z0-9]))?)(\s+(?:formation|fm\.?|limestone|sandstone|shale|reservoir|member))?/g;
+  while((m=re.exec(raw))){const nm=m[1].replace(/[’']/g,"'").trim(),k=nm.toLowerCase().split(/[\s-]/)[0];if(FMSTOP.has(k))continue;if(m[2]||fmset.has(nm.toLowerCase())||/^in$/i.test(raw.slice(m.index,m.index+2)))cand.push({nm,pos:m.index,strong:!!m[2]||fmset.has(nm.toLowerCase())});}
+  const re2=/\b([A-Z][A-Za-z'’]{2,}(?:\s[A-Z][a-z'’]{2,})?)\s+(?:formation|fm\b)/gi;
+  while((m=re2.exec(raw))){const nm=m[1].trim(),k=nm.toLowerCase().split(/\s/)[0];if(FMSTOP.has(k)||!/^[A-Z]/.test(nm))continue;cand.push({nm,pos:m.index,strong:true});}
+  return cand;}
+
+ // dates in a sentence: full, or day and month alone (the year is then taken from the well's dates)
+ const MONS={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+ const DRE=/\b(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{4}|\d{2})\b|\b(\d{4})-(\d{1,2})-(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?(?:,?\s+(\d{4}))?\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b/g;
+ const p2=n=>String(n).padStart(2,'0');
+ const ymd=(y,m,d)=>y>1900&&y<2200&&m>=1&&m<=12&&d>=1&&d<=31?`${y}-${p2(m)}-${p2(d)}`:'';
+ function datesIn(t){const out=[];let m;DRE.lastIndex=0;
+  while((m=DRE.exec(t))){let d,mo,y;
+   if(m[1]){d=+m[1];mo=+m[2];y=+m[3];if(y<100)y+=y<50?2000:1900;if(mo>12&&d<=12)[d,mo]=[mo,d];}
+   else if(m[4]){y=+m[4];mo=+m[5];d=+m[6];}
+   else if(m[7]){d=+m[7];mo=MONS[m[8].slice(0,3)];y=m[9]?+m[9]:0;}
+   else{mo=MONS[m[10].slice(0,3)];d=+m[11];y=m[12]?+m[12]:0;}
+   if(!(mo>=1&&mo<=12&&d>=1&&d<=31))continue;
+   out.push(y?{date:ymd(y,mo,d),pos:m.index}:{dm:[d,mo],pos:m.index});}
+  if(!out.length){const m0=t.match(/^\s*(\d{1,2})\s*[\/.]\s*(\d{1,2})\b(?!\s*[\/.]\s*\d)/);if(m0&&+m0[1]>=1&&+m0[1]<=31&&+m0[2]>=1&&+m0[2]<=12)out.push({dm:[+m0[1],+m0[2]],pos:0});}
+  return out.filter(x=>x.date||x.dm);}
+ // a date cell of a table; a typed date read by OCR keeps its day and month even when the year is lost ("1. 5. ¥1")
+ function cellDate(raw){const s=String(raw||'').trim();if(!s)return null;const d=pdate(s);if(d)return {date:d};
+  const m=s.match(/^(\d{1,2})\s*[.,\/\s-]\s*(\d{1,2})\s*[.,\/-]?\s*(\S{0,4})/);if(!m)return null;const dd=+m[1],mo=+m[2];if(!(dd>=1&&dd<=31&&mo>=1&&mo<=12))return null;
+  const y=/^\d{2}$/.test(m[3])?+m[3]+(+m[3]<50?2000:1900):/^\d{4}$/.test(m[3])?+m[3]:0;return y?{date:ymd(y,mo,dd),yGuess:/^\d{2}$/.test(m[3])}:{dm:[dd,mo]};}
+
+ const tnum=s=>{const m=String(s).trim().match(/^(\d{1,2})\s*[:.]\s*(\d{2})(?:\s*hrs?)?$/)||String(s).trim().match(/^(\d{2})(\d{2})(?:\s*hrs?)?$/);if(!m)return null;const h=+m[1],mi=+m[2];return h<=24&&mi<60?h+mi/60:null;};
+ function hrsNum(raw){let s=String(raw||'').trim();if(!s)return null;let half=0;
+  // "3½" is read "3%", "3 1/2" or "3Y"
+  const mh=s.match(/^(\d{1,3})\s*(?:%|½|1\/2|y)$/i);if(mh)return {v:+mh[1]+0.5,half:true};
+  s=s.replace(/\s*(?:hrs?|hours?|h)\.?$/i,'');const v=toNum(s);return v!=null&&v>=0&&v<=744?{v}:null;}
+
+ /* ---------- tables of events ---------- */
+ const ROLE=[['npt',/^(?:p\s*[il1]?\s*n\s*p\s*t|p\s*npt|npt|np\s*t|p\s*n|p\s*u|nft|mpt)$/],['from',/^(?:from|start|time\s*from|begin|starts?)$/],['to',/^(?:to|end|until|time\s*to|finish|ends?)$/],
+  ['hrs',/^(?:hrs?|hours?|duration|dur|elapsed|total\s*hrs?|time\s*hrs?|lost\s*time|npt\s*hrs?|npt\s*hours?|time)$/],['code',/^(?:code|op\s*code|activity\s*code|iadc(?:\s*code)?|sub\s*code|ops?|phase|activity)$/],
+  ['cat',/^(?:category|npt\s*category|npt\s*type|cause|classification|npt\s*code)$/],['date',/^(?:date|day|dated)$/],
+  ['depth',/^(?:depth|md|bit\s*depth|at\s*depth|depth\s*md|measured\s*depth)$/],['interval',/^(?:interval|depth\s*interval|from\s*to|zone\s*interval)$/],
+  ['desc',/^(?:description|details?|operations?|operations?\s*details?|operation\s*summary|remarks?|comments?|summary|incident|event|narrative|activity\s*description|problem\s*description|details\s*of\s*operation)$/],
+  ['form',/^(?:formation|fm|formations)$/],['vol',/^(?:vol(?:ume)?|losses|loss|total|total\s*mud|total\s*loss|qty|quantity|m3|bbls?)$/],['rate',/^(?:rate|loss\s*rate)$/],
+  ['remedy',/^(?:remed(?:y|ies)|treatment|actions?|action\s*taken|cure|lcm|solution)$/],['fish',/^(?:top\s*of\s*fish|fish\s*top|tof|fish)$/],
+  ['hole',/^(?:hole|hole\s*size|size|hole\s*section|section)$/],['sev',/^(?:severity|sev|risk|level)$/],['problem',/^(?:problem|problems|problem\s*type|type\s*of\s*problem|issue|hazard)$/]];
+ function roleOf(t){const k=keyNorm(t).replace(/(?:^|\s)(?:m|ft|in|hrs?|bbls?|m3|sg|ppg|mm|md)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim()||keyNorm(t);if(!k)return '';for(const [r,re] of ROLE)if(re.test(k))return r;
+  const ws=k.split(' ').filter(w=>w.length>=2);if(ws.length<2)return '';for(const w of ws)for(const [r,re] of ROLE)if(re.test(w)&&r!=='to'&&r!=='code'&&r!=='from')return r;return '';}
+ const isPunct=t=>/^[^A-Za-z0-9\u0600-\u06FF]+$/.test(t);
+ const isJunk=t=>t.length<=2||isPunct(t);
+ const lineTxt=Ln=>Ln.cs.map(c=>c.t).join('  ');
+ const HEADING=Ln=>{if(!(Ln.cs.length>=1&&Ln.cs.length<=2&&Ln.cs[0].s<=12))return false;const t=lineTxt(Ln);if(/\d{2,}/.test(t)||t.split(/\s+/).length>7||/[.,;]\s*\S/.test(t))return false;
+  const ws=t.match(/[A-Za-z][A-Za-z']{2,}/g)||[];return /[:\-=~]\W*$/.test(t)||/[\u0600-\u06FF]/.test(t)||ws.length>0&&ws.filter(w=>/^[A-Z]/.test(w)).length/ws.length>=0.6;};
+ function headerAt(L,n){const Ln=L[n];if(!Ln||Ln.br||Ln.cs.length<3)return null;let cols=Ln.cs.filter(c=>!isPunct(c.t)).map(c=>({s:c.s,e:c.e,t:c.t}));
+  // a second header line under the first: "(m)" under "Depth", "size" under "Hole", "fish  time"
+  let used=n;const nx=L[n+1];
+  if(nx&&!nx.br&&nx.cs.length&&nx.cs.every(c=>c.t.length<=18&&!/\d{3,}|\d+[:.]\d+/.test(c.t))&&!rowKeyLike(nx.cs)){
+   for(const c of nx.cs){if(isPunct(c.t)||isJunk(c.t)&&!/^\(?(?:m|ft)\)?$/i.test(c.t))continue;const o=cols.find(h=>Math.min(h.e,c.e)-Math.max(h.s,c.s)>0);if(o)o.t+=' '+c.t;else cols.push({s:c.s,e:c.e,t:c.t});}
+   cols.sort((a,b)=>a.s-b.s);used=n+1;}
+  if(cols.some(c=>c.t.split(/\s+/).length>4||c.t.length>32))return null;
+  for(const c of cols){c.r=/[.,;]$/.test(c.t)&&!/^(?:no|dur|op|sev|fm|vol|qty)\.$/i.test(c.t)?'':roleOf(c.t);c.unit=/\(\s*ft\s*\)|\bft\b|feet/i.test(c.t)?'ft':/\(\s*m\s*\)|\bm\b|metres?|meters?/i.test(c.t)?'m':'';}
+  for(const c of cols)if(c.r==='to'&&!cols.some(x=>x.r==='from'))c.r='';
+  const R=new Set(cols.map(c=>c.r).filter(Boolean));if(R.size<3||cols.filter(c=>c.r).length/cols.length<0.5)return null;
+  // the title above the table: "NPT Summary", "Mud Circulation Losses", "Fishing and Remedials"
+  let title='';for(let k=n-1;k>=Math.max(0,n-3);k--){const P=L[k];if(P.br)break;if(!P.cs.length)continue;title=lineTxt(P);break;}
+  const tl=lc(fixWords(lc(title)));
+  let type='';
+  if(R.has('npt')||R.has('from')&&R.has('to')&&(R.has('hrs')||R.has('desc')))type='log';
+  else if(R.has('cat')&&R.has('hrs'))type='npt';
+  else if(R.has('problem')&&(R.has('desc')||R.has('sev')||R.has('depth')))type='prob';
+  else if(R.has('fish')&&(R.has('depth')||R.has('desc'))||/fishing/.test(tl)&&R.has('depth')&&(R.has('desc')||R.has('hrs')))type='fish';
+  else if(R.has('form')&&(R.has('interval')||R.has('depth'))&&(R.has('vol')||R.has('remedy')||R.has('rate'))||/loss|circulation/.test(tl)&&(R.has('interval')||R.has('depth'))&&(R.has('form')||R.has('vol')||R.has('rate')||R.has('remedy')))type='loss';
+  else if(/\bnpt\b|non\s*-?\s*productive|down\s*-?\s*time|lost\s+time|trouble|problems?|incidents?|events?/.test(tl)&&(R.has('date')||R.has('depth'))&&R.has('desc'))type='event';
+  if(!type)return null;
+  const col={};for(const c of cols)if(c.r&&!(c.r in col))col[c.r]=c;
+  return {n,used,cols,col,type,title,tl,nptTitle:/\bnpt\b|non\s*-?\s*productive|down\s*-?\s*time|lost\s+time|trouble\s+time/.test(tl)};}
+ function rowKeyLike(cs){return cs.some(c=>/^\d{1,2}:\d{2}$/.test(c.t)||/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(c.t)||/^\d{3,5}(?:[.,]\d+)?$/.test(c.t));}
+ // which column a cell belongs to: the one it overlaps most, else the nearest
+ function colOf(H,c){let best=null,bo=0;for(const h of H.cols){const o=Math.min(h.e,c.e)-Math.max(h.s,c.s);if(o>bo){bo=o;best=h;}}
+  if(best)return best;let bd=1e9;for(const h of H.cols){const d=Math.max(h.s-c.e,c.s-h.e,0);if(d<bd){bd=d;best=h;}}return bd<=6?best:null;}
+ const TXT=new Set(['desc','cat','problem','form','remedy','code','sev']);
+ const IVRE=/^(\d[\d,]*(?:\.\d+)?)\.?\s*(?:m|ft|ms)?\s*(?:[-–—~=«»]+|to)\s*(\d[\d,]*(?:\.\d+)?)/i;
+ const IVANY=/(?:^|\s)(\d{2,5}(?:[.,]\d+)?)\.?\s*(?:m|ft|ms)?\s*(?:[-–—~=«»]+|to)\s*(\d{2,5}(?:[.,]\d+)?)\s*(?:m|ft|ms)?(?=\s|$)(.*)$/i;
+ const LISTHEAD=/^\W*(?:\d+|[a-z])?\W*\s*(?:mud\s+|circulation\s+)*(?:loss(?:es)?|caving|fishing|remedials?|stuck|kicks?)\b[^0-9]{0,25}$/;
+ function readTable(L,H,ctx){const rows=[];let cur=null,blank=0,n=H.used+1;const descS=H.col.desc?H.col.desc.s-3:1e9;
+  // the text column takes everything up to the next column, or to the end of the line when it is the last
+  const nextC=H.col.desc?H.cols.find(c=>c.s>H.col.desc.e+1):null,descE=nextC?nextC.s-2:1e9;
+  for(;n<L.length;n++){const Ln=L[n];
+   if(Ln.br){// the table goes on over the page only when its header is repeated
+    let k=n+1;while(k<L.length&&!L[k].br&&(!L[k].cs.length||k-n<=4)&&!headerSame(L[k],H))k++;
+    if(k<L.length&&headerSame(L[k],H)){n=k+(L[k+1]&&!L[k+1].br&&!rowKeyLike(L[k+1].cs)&&L[k+1].cs.every(c=>c.t.length<=18)?1:0);continue;}break;}
+   if(!Ln.cs.length){if(++blank>=3)break;continue;}blank=0;
+   const cells={};let key=false,stray=false;const CS=[];
+   for(const c of Ln.cs){const hs=H.cols.filter(h=>Math.min(h.e,c.e)-Math.max(h.s,c.s)>0);
+    if(hs.length>=2&&!(H.col.desc&&c.s>=descS&&c.s<descE)&&/\s/.test(c.t)){let off=0;for(const w of c.t.split(/(\s+)/)){if(w.trim())CS.push({s:c.s+off,e:c.s+off+w.length,t:w});off+=w.length;}}else CS.push(c);}
+   for(const c of CS){const h=c.s>=descS&&c.s<descE&&H.col.desc?H.col.desc:colOf(H,c);if(!h||!h.r){if(c.s>=descS||!H.col.desc){(cells.extra=cells.extra||[]).push(c.t);}else if(!isJunk(c.t))stray=true;continue;}
+    (cells[h.r]=cells[h.r]||[]).push(c.t);}
+   const g=r=>(cells[r]||[]).join(' ').trim();
+   if(g('from')&&tnum(g('from'))!=null||g('date')&&cellDate(g('date'))||g('hrs')&&hrsNum(g('hrs'))&&H.type!=='prob'||g('depth')&&toNum(g('depth'))!=null||g('interval')&&IVRE.test(g('interval'))||H.type==='loss'&&IVANY.test(lineTxt(Ln)))key=true;
+   if(!key){// a line that goes on with the text of the row above, or the end of the table
+    const bad=Object.keys(cells).some(r=>r!=='extra'&&!TXT.has(r)&&cells[r].some(t=>!isJunk(t)));
+    const lt=lc(fixWords(lc(lineTxt(Ln))));
+    if(!cur||stray||bad||HEADING(Ln)&&Ln.cs[0].s<descS-6&&!cells.cat&&!cells.form||(HEADING(Ln)||/:\W*$/.test(lt))&&Ln.cs[0].s<descS-6&&LISTHEAD.test(lt)||H.type==='loss'&&cells.form&&!cells.extra){if(cur||rows.length)break;continue;}
+    for(const r of Object.keys(cells))if(TXT.has(r)||r==='extra')cur[r]=((cur[r]||'')+' '+cells[r].join(' ')).trim();
+    cur.lines.push(n);continue;}
+   cur={page:Ln.page,lines:[n],line:lineTxt(Ln)};for(const r of Object.keys(cells))cur[r]=cells[r].join(' ').trim();rows.push(cur);}
+  return {rows,end:n};}
+ function headerSame(Ln,H){if(!Ln||Ln.br||Ln.cs.length<3)return false;const rs=new Set(Ln.cs.map(c=>roleOf(c.t)).filter(Boolean));let k=0;for(const c of H.cols)if(c.r&&rs.has(c.r))k++;return k>=3;}
+
+ /* ---------- the reader ---------- */
+ function events(text,o={}){
+  const out={npt:[],problems:[],final:false,ddr:false};if(o.kind==='program')return out;
+  // a program or procedure told as instructions ("losses shall be cured…"): what it names has not happened
+  {const t=String(text).toLowerCase(),w=(t.match(/[a-z]{2,}/g)||[]).length,md=(t.match(/\b(?:shall|will|should|must|to be|ensure)\b/g)||[]).length,past=(t.match(/\b(?:was|were|had|occurred|observed|experienced|encountered|drilled|ran|pumped)\b/g)||[]).length;
+   if(w>=300&&md*1000/w>5&&md>past){out.plan=true;return out;}}
+  const L=OCRD.prep(text),pages=new Map(),ocrSet=o.ocr===true?true:o.ocr instanceof Set?o.ocr:Array.isArray(o.ocr)?new Set(o.ocr):null;
+  const isOcr=pg=>ocrSet===true||!!(ocrSet&&ocrSet.has(pg));
+  for(const Ln of L){if(!pages.has(Ln.page))pages.set(Ln.page,[]);pages.get(Ln.page).push(Ln);}
+  const lists=o.lists||{},ar=o.ar||{};
+  const pick=(name,v)=>{const ls=lists[name];if(!v)return '';if(!ls||!ls.length)return v;if(ls.includes(v))return v;return listMatch(v,ls,ar,name)||'';};
+  const all=lc(text);
+  const pageTxt=pg=>(pages.get(pg)||[]).map(lineTxt).join('\n');
+  const DDRRE=/daily\s+(?:drilling|operations?|morning|completion|workover|activity)\s+report|\bddr\b|morning\s+report|time\s+(?:breakdown|log|summary|analysis|distribution)|24\s*-?\s*hrs?\s+(?:summary|operations?)|تقرير\s+(?:الحفر\s+)?اليومي|التقرير\s+اليومي/i;
+  const ddrPg=new Set();for(const pg of pages.keys())if(DDRRE.test(pageTxt(pg)))ddrPg.add(pg);
+  out.ddr=ddrPg.size>0;
+  out.final=!out.ddr&&/end\s+of\s+well\s+report|final\s+(?:well|drilling)\s+report|well\s+completion\s+report|completion\s+report|drilling\s+summary|post\s*-?\s*well|\beowr\b|well\s+history|تقرير\s+(?:نهايه|اكمال)\s+البئر/.test(all)||o.vals&&!!o.vals.completionDate&&!out.ddr;
+  // the date of each daily report page
+  const pageDate=new Map();
+  for(const [pg,ls] of pages){for(const Ln of ls){for(let i=0;i<Ln.cs.length;i++){const t=Ln.cs[i].t;let m=t.match(/^(?:report\s+)?date\s*[:.\-]?\s*(.*)$/i)||t.match(/^(?:التاريخ|تاريخ\s+التقرير)\s*[:.\-]?\s*(.*)$/);if(!m)continue;
+    const v=(m[1]||'').trim()||(Ln.cs[i+1]&&Ln.cs[i+1].t)||'';const d=pdate(v);if(d){pageDate.set(pg,d);break;}}if(pageDate.has(pg))break;}}
+  const unit=o.unit||'';
+  // formations the document names ("Beta Formation"): a bare "in Beta" is then known to be one
+  const fmset=new Set();{let m;const re=/\b([A-Z][A-Za-z'’]{2,}(?:\s[A-Z][a-z'’]{2,})?)\s+(?:formation|fm\b)/g;while((m=re.exec(text)))if(!FMSTOP.has(m[1].toLowerCase().split(' ')[0]))fmset.add(m[1].toLowerCase());
+   if(o.vals&&o.vals.formation)fmset.add(String(o.vals.formation).toLowerCase());}
+  const used=new Set();
+  /* tables */
+  for(let n=0;n<L.length;n++){if(used.has(n))continue;const H=headerAt(L,n);if(!H)continue;const T=readTable(L,H,{});if(!T.rows.length)continue;
+   for(let k=n;k<T.end;k++)used.add(k);n=T.end-1;
+   let lastForm='';
+   for(const r of T.rows){const pg=r.page,ocr=isOcr(pg);const descRaw=[r.desc,r.extra].filter(Boolean).join(' ').trim();
+    const t=ocr?fixWords(lc(descRaw)):lc(descRaw);
+    const hits=findFams(t,{table:true});
+    const dt=r.date?cellDate(r.date):null;const pd=ddrPg.has(pg)||H.type==='log'?pageDate.get(pg)||'':'';
+    const dateOf=()=>dt&&dt.date?{date:dt.date,yGuess:dt.yGuess}:dt&&dt.dm?{dm:dt.dm}:pd?{date:pd,fromPage:true}:{};
+    // depth: its own column, the interval column, or the text of the row
+    let dep=null;const dU=(H.col.depth&&H.col.depth.unit)||(H.col.interval&&H.col.interval.unit)||'';
+    if(r.depth){const v=toNum(String(r.depth).replace(/^(\d+),(\d{1,2})$/,'$1.$2'));if(v!=null)dep={v,unit:dU};}
+    let lossRest='',lossPre='';if(H.type==='loss'){const m=r.line.match(IVANY);if(m){lossPre=r.line.slice(0,m.index).trim();lossRest=(m[3]||'').trim();}}
+    if(!dep){const iv=(r.interval||'').match(IVRE)||(H.type==='loss'?r.line.match(IVANY):null);
+     if(iv){const a=toNum(iv[1]),b=toNum(iv[2]);if(a!=null)dep={v:a,v2:b!=null&&b>a?b:null,unit:dU};}}
+    if(!dep&&t){const ds=depths(t,unit);const h0=hits[0];const d=h0?nearest(ds,h0.s,h0.e):ds[0];if(d)dep={v:d.v,v2:d.v2||null,unit:d.unit};}
+    if(dep&&!(dep.unit==='ft'||(!dep.unit&&unit==='ft')?dep.v>=30&&dep.v<=40000:dep.v>=10&&dep.v<=12000))dep=null;
+    const fms=formationIn(descRaw,fmset);
+    let form=(r.form||(H.type==='loss'&&/^[A-Za-z\u0600-\u06FF]/.test(lossPre)?lossPre:'')).replace(/^[^A-Za-z\u0600-\u06FF"”“]+/,'').replace(/[*"”“'’]+$/,'').trim();
+    if(H.type==='loss'){if(!form||/^["”“'’,]+$/.test(form))form=lastForm;else lastForm=form;}
+    if(form&&!/[A-Za-z\u0600-\u06FF]{3,}/.test(form))form='';
+    if(!form&&fms.length)form=fms[0].nm;
+    const status=RES.test(t)?'Resolved':'';
+    const base={page:pg,how:'table',src:(r.line+(descRaw&&!r.line.includes(descRaw)?' '+descRaw:'')).trim(),notes:[],tbl:H.type};
+    /* lost time: rows of a time log marked NPT, every row of an NPT table, the time of a fishing job */
+    let isN=false,guess=false;
+    if(r.npt!=null){const v=lc(r.npt).replace(/[^a-z]/g,'');isN=/^(?:npt|nft|mpt|npl|n|np|u|un|unp|t|y|yes|trouble)$/.test(v);}
+    else if(H.type==='npt'||H.nptTitle)isN=true;
+    else if(H.type==='fish')isN=true;
+    else if(H.type==='log'){isN=hits.some(h=>FAM[h.f][1]);guess=isN;}
+    let hours=null,hnote='';
+    const hr=r.hrs?hrsNum(r.hrs):null;const f0=r.from?tnum(r.from):null,t0=r.to?tnum(r.to):null;
+    let span=f0!=null&&t0!=null?t0-f0:null;if(span!=null&&span<=0)span+=24;
+    if(hr){hours=hr.v;if(hr.half)hnote='half';}
+    if(span!=null&&(hours==null||Math.abs(hours-span)>0.05)){if(hours!=null)hnote='span:'+hr.v;hours=+span.toFixed(2);}
+    if(isN&&hours>0){let cat=r.cat?pick('nptCategory',r.cat)||catFromText(lc(r.cat)):'';
+     if(!cat&&H.type==='fish')cat=pick('nptCategory','Fishing');
+     if(!cat){const h=hits.find(h=>FAM[h.f][1]);if(h)cat=pick('nptCategory',FAM[h.f][1]);}
+     if(!cat&&r.code)cat=codeCat(r.code,pick);
+     const it={...base,kind:'npt',tid:n,...dateOf(),hours,cat:cat||pick('nptCategory','Other'),depth:dep?dep.v:null,depth2:dep&&dep.v2||null,unit:dep?dep.unit:'',desc:clip(descRaw||r.line),notes:[]};
+     if(!cat)it.notes.push('nocat');if(guess)it.notes.push('guess');if(hnote)it.notes.push(hnote);if(H.type==='fish'&&!/hrs?|hours?/i.test(H.col.hrs?H.col.hrs.t:''))it.notes.push('timeunit');
+     if(it.fromPage)it.notes.push('pagedate');out.npt.push(it);}
+    /* problems: the problem column, a mud-loss table, or what the row's text tells */
+    const probs=[];
+    if(r.problem){const pt=pick('problemType',r.problem)||ptFromText(lc(r.problem));if(pt)probs.push({pt,h:null,pri:0});}
+    else if(H.type==='loss')probs.push({pt:pick('problemType','Lost Circulation'),h:null,pri:1});
+    else for(const h of hits)if(FAM[h.f][0])probs.push({pt:pick('problemType',FAM[h.f][0]),h,pri:2});
+    const seen=new Set();
+    for(const p of probs){if(!p.pt||seen.has(p.pt))continue;seen.add(p.pt);
+     let sev=r.sev?pick('severity',r.sev):'';if(!sev)sev=pick('severity',p.h?sevNear(t,p.h.s,p.h.e):sevNear(t,0,t.length))||'';
+     if(!sev){const f=p.h?p.h.f:famOfPt(p.pt);if(f&&FAM[f][2])sev=pick('severity',FAM[f][2]);}
+     let desc=clip(descRaw||'');if(H.type==='loss'){const bits=[];if(form)bits.push(form);if(dep)bits.push(dep.v+(dep.v2?'–'+dep.v2:'')+(dep.unit||unit?' '+(dep.unit||unit):''));
+      let rest=lossRest.replace(/\s{2,}/g,' ');if(r.form&&rest.startsWith(r.form))rest=rest.slice(r.form.length);rest=rest.replace(/^[\s"”“'’:.,-]+/,'').trim();
+      desc=clip('Mud losses: '+bits.join(', ')+(rest?' — '+rest:''));}
+     const it={...base,kind:'problem',pri:p.pri,tid:p.pri===2?0:n,...dateOf(),type:p.pt,sev,status:pick('problemStatus',status),depth:dep?dep.v:null,depth2:dep&&dep.v2||null,unit:dep?dep.unit:'',form:form||'',desc:desc||clip(r.line),notes:[]};
+     if(it.fromPage)it.notes.push('pagedate');out.problems.push(it);}
+   }}
+  /* sentences outside the tables */
+  const paras=[];let cur=null,hyp=false;
+  const flush=()=>{if(cur&&cur.t.trim())paras.push(cur);cur=null;};
+  // a line that starts an item of a list: "1.", "b)", "•", "11/5 1493 =1495", "1524 m partial losses"
+  const ITEM=/^\s*(?:\(?\d{1,2}[.)]\s|\(?[a-z][.)]\s|[•▪✓◦·*-]\s|\d{1,2}\s*[\/.]\s*\d{1,2}\b|\d{3,5}(?:[.,]\d+)?\s*(?:m\b|ft\b|ms\b|[-–—~=«»]))/i;
+  for(let n=0;n<L.length;n++){const Ln=L[n];if(Ln.br||used.has(n)||!Ln.cs.length){flush();continue;}
+   const raw=lineTxt(Ln).replace(/\s{2,}/g,' ').trim(),ocr=isOcr(Ln.page);
+   // lines a scan turned to noise: one long run of letters, or few real words; a contents line with dot leaders
+   if(ocr){const toks=raw.split(/\s+/);if(toks.some(w=>w.length>25))continue;const good=toks.filter(w=>/^[A-Za-z][a-z]{2,}[.,;:]?$/.test(w)).length;if(toks.length>=4&&good/toks.length<0.3)continue;}
+   if(/\.{5,}|…{2,}|(?:\s\.){4,}/.test(raw))continue;
+   if(HEADING(Ln)&&raw.length<70&&!ITEM.test(raw)){flush();const h=lc(raw);hyp=/recommend|hazard|risk|contingenc|potential|offset\s+well|prognos|programme?|plan\b|مخاطر|توصيات/.test(h);
+    paras.push({t:raw,page:Ln.page,ocr,head:true,hyp});continue;}
+   const item=ITEM.test(raw);if(cur&&cur.page===Ln.page&&!item){cur.t+=(/-$/.test(cur.t)?'':' ')+raw;}else{flush();cur={t:raw,page:Ln.page,ocr,hyp,item};}}
+  flush();
+  const EVID=/\b(?:occur(?:red|ed|ing)?|experienced|encountered|observed|noticed|recorded|took\s+place|was|were|had|got|became|happened|took|taken|caused|resulted|lost|totall?ed|amounted|while|during)\b|حدث|حصل|تم|اثناء/;
+  for(const P of paras){if(P.hyp&&!P.head)continue;
+   // footnotes of a table ("* losses from zones above") and titles of lists are not events
+   if(/^\s*[#*]/.test(P.t))continue;
+   const S=sentences(P.t);
+   for(let si=0;si<S.length;si++){const s=S[si].t,t=P.ocr?fixWords(lc(s)):lc(s);const hits=findFams(t,{all:true});if(!hits.length)continue;
+    const ds=depths(t,unit,P.item&&si===0),dts=datesIn(t),fms=formationIn(s,fmset);
+    const next=S[si+1]?(P.ocr?fixWords(lc(S[si+1].t)):lc(S[si+1].t)):'';
+    const nextRes=next&&RES.test(next)&&!findFams(next,{}).some(h=>!hits.some(x=>x.f===h.f));
+    const pd=ddrPg.has(P.page)?pageDate.get(P.page)||'':'';
+    // the same family told more than once in a sentence: one event for each depth it names
+    const groups=[];
+    for(const h of hits){const d=nearest(ds,h.s,h.e);
+     // "losses ceased" with no depth only closes an event told before it
+     {const a=t.slice(h.e,h.e+60),m=a.match(/^\s*((?:\S+\s+){0,5}?)(?:ceased|stopped|cured|healed|controlled|dropped|persisted|continued|decreased|reduced)\b/);if(m&&!/\b(?:rate|m3|m³|bbls?|\d)/.test(m[1]))continue;}
+     const g=groups.find(x=>x.f===h.f&&(d&&x.d?Math.abs(x.d.v-d.v)<=1:!d||!x.d));
+     if(g){if(!g.d&&d)g.d=d;continue;}groups.push({f:h.f,h,d});}
+    for(const G of groups){const h=G.h,d=G.d,F=FAM[h.f];
+     const sev0=sevNear(t,h.s,h.e);
+     // a title or a bare mention: no depth, no date, no word that tells something happened
+     if(P.head&&!d)continue;
+     if(!d&&!dts.length&&!sev0&&!EVID.test(t))continue;
+     const dt=dts.length?dts.reduce((a,b)=>Math.abs(b.pos-h.s)<Math.abs(a.pos-h.s)?b:a):null;
+     const dateOf=dt?(dt.date?{date:dt.date}:{dm:dt.dm}):pd?{date:pd,fromPage:true}:{};
+     let fm='';{const near=fms.filter(f=>f.pos>=h.s-40&&f.pos<=h.e+100);fm=(near.find(f=>f.strong&&f.pos>=h.s)||near.find(f=>f.pos>=h.s)||near.find(f=>f.strong)||{nm:''}).nm;}
+     const res=RES.test(t)||nextRes;const desc=clip(s.trim()+(nextRes?' '+S[si+1].t.trim():''));
+     const base={page:P.page,how:'text',src:s.trim(),notes:[]};
+     if(F[0]){let sev=pick('severity',sev0)||'';if(!sev&&F[2])sev=pick('severity',F[2]);
+      const it={...base,kind:'problem',pri:3,...dateOf,type:pick('problemType',F[0]),sev,status:res?pick('problemStatus','Resolved'):'',depth:d?d.v:null,depth2:d&&d.v2||null,unit:d?d.unit:'',form:fm,desc,notes:[]};
+      if(it.fromPage)it.notes.push('pagedate');if(it.type)out.problems.push(it);}
+     // lost time told in a sentence only when its hours are given ("waited on weather for 6 hrs")
+     if(F[1]&&!P.head&&groups.length===1){const hs=durations(t);if(hs.length===1){const it={...base,kind:'npt',...dateOf,hours:hs[0],cat:pick('nptCategory',F[1]),depth:d?d.v:null,depth2:d&&d.v2||null,unit:d?d.unit:'',desc,notes:['text']};
+       if(it.fromPage)it.notes.push('pagedate');if(it.cat)out.npt.push(it);}}}}}
+  // a final report tells of problems that are over
+  if(out.final)for(const p of out.problems)if(!p.status){p.status=pick('problemStatus','Resolved');p.notes.push('final');}
+  const grp=typeof o.group==='function'?o.group:()=>0;out.problems=mergeP(out.problems,grp);out.npt=mergeN(out.npt,grp);
+  return out;}
+
+ function findFams(t,o){if(!t)return [];const hits=[];
+  for(const f of ORDER){const re=PAT[f];re.lastIndex=0;let m;while((m=re.exec(t))){const s=m.index,e=s+m[0].length;if(!m[0])break;
+    const bef=t.slice(Math.max(0,s-160),s),aft=t.slice(e,e+40);const SPLIT=/\bbut\b|\bhowever\b|\bthen\b|\bfollowed\s+by\b|\bafter\b|\bwhile\b|\bwhen\b|،/;
+    const clause=bef.split(new RegExp('[.;:]|'+SPLIT.source)).pop(),hclause=bef.split(new RegExp('[.;]|'+SPLIT.source)).pop();
+    if(NEG.test(clause.slice(-40))||NEG_AFTER.test(aft))continue;
+    if(HYP.test(hclause.slice(-120))||HYP_NEAR.test(clause.slice(-30))||HYP_AFTER.test(aft))continue;
+    hits.push({f,s,e});}}
+  if(!hits.length)return [];
+  const fs=new Set(hits.map(h=>h.f));for(const [a,bs] of Object.entries(ABSORB))if(fs.has(a))for(const b of bs)fs.delete(b);
+  if(o.all)return hits.filter(h=>fs.has(h.f)).sort((a,b)=>a.s-b.s);
+  // the first word of each family stands for it
+  const firsts=[];for(const f of fs){const h=hits.filter(x=>x.f===f).sort((a,b)=>a.s-b.s)[0];firsts.push(h);}
+  return firsts.sort((a,b)=>a.s-b.s);}
+ function durations(t){const out=[];let m;const re=/(?<![\d.:\/])(\d+(?:[.,]\d+)?)\s*-?\s*(hrs?|hours?|h(?![a-z])|days?|ساعه|ساعات|يوم|ايام)(?![a-z\/])/g;
+  while((m=re.exec(t))){const bef=t.slice(Math.max(0,m.index-12),m.index);if(/(?:\bat|@|\bby|\buntil|\btill|\bfrom|\bon|\bsince|\bbefore|\bafter)\s*(?:about\s+)?$/.test(bef))continue;
+   if(/^\s*\//.test(t.slice(m.index+m[0].length)))continue;let v=toNum(m[1].replace(',','.'));if(v==null||v<=0)continue;if(/^d|^ي|^ا/.test(m[2]))v*=24;if(v>720)continue;out.push(v);}
+  return out;}
+ const CODES=[[/^(?:rr|rig\s*rep|rigrep|rrep|rep|r\/r|eq|equip|rgr)$/,'Rig Equipment Failure'],[/^(?:lc|loss|losses|lcm)$/,'Lost Circulation'],[/^(?:stk|stuck|sp|fp|jar)$/,'Stuck Pipe'],
+  [/^(?:fish|fsh|fis)$/,'Fishing'],[/^(?:wow|wtw)$/,'Waiting on Weather'],[/^(?:wom|wtm|wait\s*mat)$/,'Waiting on Materials'],[/^(?:woo|wto)$/,'Waiting on Orders'],[/^(?:wc|kick|well\s*control)$/,'Well Control / Kick'],[/^(?:hse|safety)$/,'HSE Incident']];
+ function codeCat(c,pick){const k=lc(c).replace(/[^a-z\/ ]/g,'').trim();for(const [re,v] of CODES)if(re.test(k))return pick('nptCategory',v);return '';}
+ function catFromText(t){const h=findFams(t,{})[0];return h?FAM[h.f][1]:'';}
+ function ptFromText(t){const h=findFams(t,{}).find(h=>FAM[h.f][0]);return h?FAM[h.f][0]:'';}
+ function famOfPt(pt){for(const [f,v] of Object.entries(FAM))if(v[0]===pt)return f;return '';}
+ const clip=s=>{s=String(s||'').replace(/\s+/g,' ').trim();return s.length>400?s.slice(0,397)+'…':s;};
+ function sentences(text){const out=[];let st=0;const re=/[.!?؟](?=\s|$)/g;let m;
+  while((m=re.exec(text))){const i=m.index,before=text.slice(Math.max(0,i-8),i);
+   if(/(?:^|[\s(])(?:no|nos|fig|approx|vs|e\.g|i\.e|jt|jts|ref|incl|max|min|avg|est|vol|wt|csg|dp|dc|hw|st)$/i.test(before))continue;
+   if(/(?:^|[\s(.])[A-Z]$/.test(before))continue;
+   const nx=text.slice(i+1).match(/^\s*(\S)/);if(nx&&/[a-z,;]/.test(nx[1]))continue;
+   out.push({t:text.slice(st,i+1)});st=i+1;}
+  if(st<text.length)out.push({t:text.slice(st)});return out.filter(x=>x.t.trim());}
+ // the same problem told in a table and again in the text, or on two pages: kept once
+ const ptGroup=pt=>/^stuck pipe/i.test(pt)?'stuck':pt;
+ function sameDepth(a,b){if(a.depth==null||b.depth==null)return false;if((a.unit||'')!==(b.unit||'')&&a.unit&&b.unit)return false;if(a.date&&b.date&&a.date!==b.date&&!a.fromPage&&!b.fromPage)return false;
+  return Math.abs(a.depth-b.depth)<=1||(a.depth2&&!b.depth2&&a.depth2-a.depth<=60&&b.depth>a.depth&&b.depth<a.depth2)||(b.depth2&&!a.depth2&&b.depth2-b.depth<=60&&a.depth>b.depth&&a.depth<b.depth2);}
+ function mergeP(list,grp){const out=[];
+  for(const it of list.sort((a,b)=>a.pri-b.pri||a.page-b.page)){
+   const m=out.find(x=>grp(x.page)===grp(it.page)&&!(x.tid&&x.tid===it.tid)&&ptGroup(x.type)===ptGroup(it.type)&&(sameDepth(x,it)||(x.depth==null||it.depth==null)&&x.date&&it.date&&x.date===it.date&&!x.fromPage||x.depth==null&&it.depth==null&&!x.date&&!it.date&&keyNorm(x.desc).slice(0,40)===keyNorm(it.desc).slice(0,40)));
+   if(!m){out.push(it);continue;}
+   if(/Differential/.test(it.type)&&!/Differential/.test(m.type))m.type=it.type;
+   if(m.depth==null&&it.depth!=null){m.depth=it.depth;m.depth2=it.depth2;m.unit=it.unit;}
+   for(const k of it.page===m.page?['date','dm','form','sev']:['form','sev'])if((m[k]==null||m[k]==='')&&it[k]!=null&&it[k]!=='')m[k]=it[k];
+   if(it.status&&(!m.status||m.notes.includes('final')))m.status=it.status;
+   if(SEVRANK[it.sev]>SEVRANK[m.sev]&&m.pri>=2)m.sev=it.sev;
+   if(it.page!==m.page&&!(m.also||[]).includes(it.page))(m.also=m.also||[]).push(it.page);}
+  return out.sort((a,b)=>a.page-b.page||(a.depth||0)-(b.depth||0));}
+ function mergeN(list,grp){const out=[];
+  for(const it of list.sort((a,b)=>(a.how==='table'?0:1)-(b.how==='table'?0:1))){
+   const m=out.find(x=>grp(x.page)===grp(it.page)&&x.cat===it.cat&&(x.date&&x.date===it.date&&(it.how==='text'||Math.abs(x.hours-it.hours)<0.05)||sameDepth(x,it)&&(!x.date||!it.date||x.date===it.date)&&(it.how==='text'||Math.abs(x.hours-it.hours)<0.05)));
+   if(!m){out.push(it);continue;}if(it.page!==m.page&&!(m.also||[]).includes(it.page))(m.also=m.also||[]).push(it.page);}
+  return out.sort((a,b)=>a.page-b.page);}
+
+ /* a date read without its year ("1. 5." or "29th March") gets the year from the well's spud and completion dates */
+ function fixYear(list,v={}){const a=v.spudDate||'',b=v.completionDate||v.tdDate||'';const A=a?Date.parse(a):NaN,B=b?Date.parse(b):NaN;
+  const lo=isNaN(A)?B:A,hi=isNaN(B)?A:B;
+  for(const it of list){let dm=it.dm;
+   if(it.date&&!isNaN(lo)&&!it.fromPage){const t=Date.parse(it.date);if(t<lo-400*864e5||t>hi+400*864e5){dm=[+it.date.slice(8,10),+it.date.slice(5,7)];it.date='';}}
+   if(!dm||it.date)continue;
+   if(isNaN(lo)){it.notes.push('noyear');continue;}
+   const y0=new Date(lo).getUTCFullYear(),y1=new Date(hi).getUTCFullYear();let got='';
+   for(let y=y0;y<=y1&&!got;y++){const d=ymd(y,dm[1],dm[0]);if(!d)continue;const t=Date.parse(d);if(t>=lo-20*864e5&&t<=hi+20*864e5)got=d;}
+   if(got){it.date=got;it.notes.push('year');}else it.notes.push('noyear');}
+  return list;}
+ return {events,fixYear,fixWords,depths,findFams,FAM,_h:headerAt,_r:readTable,_d:datesIn};
+})();
+
 /* ---------------- Read Document: OCR of images and PDFs ----------------
    Everything runs on this computer (OCRX: Tesseract and PDF.js bundled in this file). A PDF page that has
    its own text is read exactly from it; other pages and images are read by OCR. The text is shown beside
@@ -3877,14 +4308,21 @@ function ocrFind(st){const text=$('.ocrtxt',st.m.el).value;if(!text.trim())retur
  if(!r.casing&&text.length<20000)try{const c=OCRP.casing(text,{appUnit:U()});if(c.rows.length)r.casing={rows:c.rows,unit:c.unit||r.unit||''};}catch(e){console.error(e);}
  // several wells in one document (completion reports of a field scanned together)
  try{const W=OCRD.wells(text,{...o,all:r});if(W&&W.wells.length>=2)r.multi=W.wells;}catch(e){console.error(e);}
+ // problems and lost time the document tells of; in a document of several wells each goes to the well of its page
+ try{const ws=r.multi||[],pw=new Map();ws.forEach((w,i)=>{for(const p of w.pages||[])if(!pw.has(p))pw.set(p,i);});
+  const E=OCRE.events(text,{...o,kind:r.kind,vals:r.vals,unit:r.unit,group:p=>pw.has(p)?pw.get(p):-1});
+  const info={ddr:E.ddr,final:E.final};
+  if(ws.length)ws.forEach((w,i)=>{const mine=x=>pw.get(x.page)===i;w.r.ev={npt:OCRE.fixYear(E.npt.filter(mine),w.r.vals),problems:OCRE.fixYear(E.problems.filter(mine),w.r.vals),info};});
+  else r.ev={npt:OCRE.fixYear(E.npt,r.vals),problems:OCRE.fixYear(E.problems,r.vals),info};}catch(e){console.error(e);}
  r.text=text;st.found=r;return r;}
 const ocrFoundN=r=>r?['name',...OCR_WELL_KEYS].filter(k=>r.vals[k]!=null&&r.vals[k]!=='').length:0;
+const ocrEvN=r=>r&&r.ev?r.ev.npt.length+r.ev.problems.length:0;
 function ocrAuto(st,th){if(th!=='casing'&&ocrPref('auto','1')!=='1')return;
  const r=ocrFind(st);if(!r)return;if(r.multi)return ocrWellsDlg(st,r,{focus:th});const nc=r.casing?r.casing.rows.length:0;
- if(nc||ocrFoundN(r)>=2)return ocrFoundDlg(st,r,{focus:th});
+ if(nc||ocrFoundN(r)>=2||ocrEvN(r))return ocrFoundDlg(st,r,{focus:th});
  if(th==='casing')toast(t('No casing table was found. The table needs a header row such as OD, Weight, Grade, Shoe.'),'err');}
 function ocrUse(st){const r=ocrFind(st);if(r&&r.multi)return ocrWellsDlg(st,r,{});
- if(!r||!ocrFoundN(r)&&!(r.casing&&r.casing.rows.length)){toast(t('No well data or casing table was found in this document.'),'err');return;}
+ if(!r||!ocrFoundN(r)&&!(r.casing&&r.casing.rows.length)&&!ocrEvN(r)){toast(t('No well data, casing, NPT or problems were found in this document.'),'err');return;}
  ocrFoundDlg(st,r,{});}
 /* the field of the document in this database: the same name, or the same main word ("Block-7 Alpha Oilfield" and "Alpha") */
 function ocrFieldMatch(name){const F=[...S.fields.values()];if(!name||!F.length)return null;
@@ -3901,7 +4339,9 @@ function ocrPanel(st,r,{focus='',multi=null}={}){
  const u=U(),v=r.vals,M=r.meta,docName=v.name?String(v.name):'',WF={};for(const f of wellFields())if(f.k)WF[f.k]=f;
  const rnd=x=>Math.round(x*(u==='m'?100:10))/(u==='m'?100:10),facOf=un=>un&&un!==u?(un==='ft'?0.3048:1/0.3048):1;
  const fac=facOf(r.unit),cas=r.casing&&r.casing.rows||[],casFac=facOf(r.casing&&r.casing.unit);
- const units=[...new Set([fac!==1?r.unit:'',casFac!==1?r.casing.unit:''].filter(Boolean))];
+ // problems and lost time the document tells of; a depth may name its own unit
+ const EV=r.ev||{npt:[],problems:[]},evAll=[...EV.npt,...EV.problems],eU=x=>x.unit||r.unit||'',eFac=x=>facOf(eU(x));
+ const units=[...new Set([fac!==1?r.unit:'',casFac!==1?r.casing.unit:'',...evAll.filter(x=>x.depth!=null&&eFac(x)!==1).map(eU)].filter(Boolean))];
  const pgTxt=p=>p?`${t('p.')} ${p}`:'',D=x=>x==null?'':String(x);
  // which well: the one with the document's name, else the open one, else a new well (one of several: its own name, else a new well)
  const wells=[...S.wells.values()],cur=st.wellId&&S.wells.get(st.wellId)||null;
@@ -3943,8 +4383,47 @@ function ocrPanel(st,r,{focus='',multi=null}={}){
    <td>${cin(rw,'od')}</td><td>${cin(rw,'holeSize')}</td><td>${cin(rw,'weight')}</td><td>${cin(rw,'grade')}</td><td>${cin(rw,'connection')}</td>
    <td>${cin(rw,'top')}</td><td>${cin(rw,'shoe')}</td><td>${cin(rw,'toc')}</td><td class="pg">${esc(pgTxt(rw.page))}</td>
    <td class="ocis">${is.length?`<span class="ocwarn" title="${esc(is.map(iss).join('\n'))}">${ic('warn')}</span>`:''}<span class="ocdup" hidden>${esc(t('Already in this well'))}</span></td></tr>`;};
+ // NPT and problems: a row each. Ticked when it is complete; a time-log row taken as NPT from its words alone, and a
+ // problem told only in a sentence with no depth or date, wait for the user to tick them
+ const evOff=focus==='casing'&&!multi;
+ // a depth below the total depth the document gives for the well is a misread number (not in daily reports: their depth is that of the day)
+ const mdApp=!(EV.info&&EV.info.ddr)&&v.md!=null&&v.md!==''&&isFinite(+v.md)?+v.md*fac:null;
+ const deep=x=>x.depth!=null&&mdApp!=null&&x.depth*eFac(x)>mdApp*1.02+5;
+ const evNotes=x=>{const o=[];
+  if(x.date){if(x.fromPage)o.push(t('Date of the daily report page'));else if(x.notes.includes('year'))o.push(t('The year is taken from the well dates'));else if(x.yGuess)o.push(t('The year is written with two digits'));}
+  else if(x.dm)o.push(tfm('The document gives the day and month only: {a}',{a:x.dm[0]+'/'+x.dm[1]}));
+  else o.push(t('No date in the document'));
+  for(const n of x.notes){if(n.startsWith('span:'))o.push(tfm('The hours column says {a}; the From and To times give {b}',{a:n.slice(5),b:x.hours}));
+   else if(n==='half')o.push(t('Half an hour read from an unclear mark'));else if(n==='timeunit')o.push(t('The time column does not name its unit; taken as hours'));
+   else if(n==='nocat')o.push(t('The document does not give the category'));else if(n==='guess')o.push(t('Taken as NPT from the description'));
+   else if(n==='final')o.push(t('A final report: taken as resolved'));}
+  if(x.how==='text')o.push(t('From a sentence in the text'));
+  if(x.depth2)o.push(tfm('Interval: {a}',{a:`${x.depth}–${x.depth2}${eU(x)?' '+eU(x):''}`}));
+  if(x.also&&x.also.length)o.push(tfm('Also on pages {a}',{a:OCRD.pagesTxt(x.also)}));
+  return o;};
+ const eDep=x=>{if(x.depth==null)return `<input name="depth" type="number" step="any">`;const f=eFac(x),s=f!==1?rnd(x.depth*f):x.depth;
+  return `<input name="depth" type="number" step="any" value="${esc(s)}" class="dep${deep(x)?' ocwarnf':''}" data-raw="${esc(x.depth)}" data-f="${f}" data-shown="${esc(s)}">`;};
+ const sel=(k,list,x)=>{let o=LST(list);if(x&&!o.includes(x))o=[...o,x];return `<select name="${k}"><option value=""></option>${optsHTML(o,x||'')}</select>`;};
+ const nOn=x=>!evOff&&x.hours>0&&!!x.cat&&!x.notes.includes('guess')&&!deep(x);
+ const pOn=x=>!evOff&&!!x.type&&!!x.desc&&(x.how==='table'||x.depth!=null||!!x.date||!!x.dm)&&!deep(x);
+ const eNt=x=>`<td class="nt">${deep(x)?`<div class="ocwn">${ic('warn')} ${esc(tfm('Deeper than the total depth of the well ({a})',{a:rnd(mdApp)+' '+u}))}</div>`:''}${evNotes(x).map(s=>`<div>${esc(s)}</div>`).join('')}<div class="ocdup" hidden>${esc(t('Already in this well'))}</div></td>`;
+ const eDesc=x=>`<td class="ocdsc"><textarea name="description" rows="2" dir="auto">${esc(x.desc||'')}</textarea></td>`;
+ const nRow=(x,i)=>`<tr data-n="${i}" data-on="${nOn(x)?1:0}"${x.src?` title="${esc(x.src)}"`:''}><td><input type="checkbox" class="ocon"${nOn(x)?' checked':''}></td>
+   <td><input name="date" type="date" value="${esc(x.date||'')}"></td><td><input name="hours" type="number" step="any" min="0" value="${esc(x.hours==null?'':x.hours)}"></td>
+   <td>${sel('category','nptCategory',x.cat)}</td><td>${eDep(x)}</td>${eDesc(x)}<td class="pg">${esc(pgTxt(x.page))}</td>${eNt(x)}</tr>`;
+ const pRow=(x,i)=>`<tr data-p="${i}" data-on="${pOn(x)?1:0}"${x.src?` title="${esc(x.src)}"`:''}><td><input type="checkbox" class="ocon"${pOn(x)?' checked':''}></td>
+   <td><input name="date" type="date" value="${esc(x.date||'')}"></td><td>${sel('type','problemType',x.type)}</td><td>${sel('severity','severity',x.sev)}</td>
+   <td>${sel('status','problemStatus',x.status||LST('problemStatus')[0]||'')}</td><td>${eDep(x)}</td><td><input name="formation" value="${esc(x.form||'')}" dir="auto" autocomplete="off"></td>
+   ${eDesc(x)}<td class="pg">${esc(pgTxt(x.page))}</td>${eNt(x)}</tr>`;
+ const allOn=(l,f)=>l.length&&l.every(f)?' checked':'';
+ const nptSec=EV.npt.length?`<div class="ocfh">${ic('clock')} ${esc(t('NPT'))} <span class="n">(${EV.npt.length})</span></div>
+  <div class="tblwrap"><table class="ocgrid ocev"><thead><tr><th><input type="checkbox" class="ocall"${allOn(EV.npt,nOn)}></th><th>${esc(t('Date'))}</th><th>${esc(t('Duration'))} (${esc(t('hrs'))})</th><th>${esc(t('NPT Category'))}</th>
+   <th>${esc(t('Depth'))} (${u})</th><th>${esc(t('Description'))}</th><th>${esc(t('Page'))}</th><th>${esc(t('Notes'))}</th></tr></thead><tbody class="ocfnpt">${EV.npt.map(nRow).join('')}</tbody></table></div>`:'';
+ const probSec=EV.problems.length?`<div class="ocfh">${ic('warn')} ${esc(t('Problems'))} <span class="n">(${EV.problems.length})</span></div>
+  <div class="tblwrap"><table class="ocgrid ocev"><thead><tr><th><input type="checkbox" class="ocall"${allOn(EV.problems,pOn)}></th><th>${esc(t('Date'))}</th><th>${esc(t('Problem Type'))}</th><th>${esc(t('Severity'))}</th><th>${esc(t('Status'))}</th>
+   <th>${esc(t('Depth'))} (${u})</th><th>${esc(t('Formation'))}</th><th>${esc(t('Description'))}</th><th>${esc(t('Page'))}</th><th>${esc(t('Notes'))}</th></tr></thead><tbody class="ocfprob">${EV.problems.map(pRow).join('')}</tbody></table></div>`:'';
  const nv=keys.length,kindL=r.kind==='program'?t('Drilling program'):r.kind==='report'?t('Well report'):'';
- const sum=[kindL,`${t('Well Data')}: ${nv}`,`${t('Casing')}: ${cas.length}`,r.unit?`${t('Depths in the document')}: ${r.unit}`:''].filter(Boolean).join(' · ');
+ const sum=[kindL,`${t('Well Data')}: ${nv}`,`${t('Casing')}: ${cas.length}`,EV.npt.length?`${t('NPT')}: ${EV.npt.length}`:'',EV.problems.length?`${t('Problems')}: ${EV.problems.length}`:'',r.unit?`${t('Depths in the document')}: ${r.unit}`:''].filter(Boolean).join(' · ');
  const tOpts=`<option value="__new__">${esc(t('A new well'))}${docName?': '+esc(docName):''}</option>`+ocrWellOpts().map(g=>`<optgroup label="${esc(g.label)}">${optsHTML(g.opts,tgt0)}</optgroup>`).join('');
  const fOpts=`<option value=""></option>`+fieldGroups().map(g=>`<optgroup label="${esc(g.label)}">${optsHTML(g.opts,fid0)}</optgroup>`).join('')+`<option value="__new__"${fid0==='__new__'?' selected':''}>${esc(t('New field'))}…</option>`;
  const cOpts=`<option value=""></option>`+[...S.companies.values()].sort(byName).map(c=>`<option value="${esc(c.id)}"${c.id===co0?' selected':''}>${esc(c.name)}</option>`).join('')+`<option value="__new__"${co0==='__new__'?' selected':''}>${esc(t('New company'))}…</option>`;
@@ -3955,7 +4434,7 @@ function ocrPanel(st,r,{focus='',multi=null}={}){
   ${multi?'':`<label class="ocfnewf">${esc(t('Company'))}</label><div class="ocfnewf ocfrow"><select class="ocfco">${cOpts}</select><input class="ocfcn" placeholder="${esc(t('Company Name'))}" value="${esc(v.company||'')}" dir="auto" autocomplete="off"></div>`}
   <div class="ocfwarn" hidden>${ic('warn')}<span></span></div>
   ${units.length?`<span></span><label class="chk"><input type="checkbox" class="occonv" checked> ${esc(t('Convert depths'))} ${units[0]} → ${u} (× ${units[0]==='ft'?'0.3048':'3.2808'})</label>`:
-   !r.unit&&(cas.length||keys.some(k=>OCR_DEPTH.has(k)))?`<span></span><span class="muted small">${esc(t('The document does not say the depth unit; the values are taken as'))} ${u}.</span>`:''}
+   !r.unit&&(cas.length||keys.some(k=>OCR_DEPTH.has(k))||evAll.some(x=>x.depth!=null&&!x.unit))?`<span></span><span class="muted small">${esc(t('The document does not say the depth unit; the values are taken as'))} ${u}.</span>`:''}
  </div>`;
  const wellSec=keys.length?`<div class="ocfh">${ic('well')} ${esc(t('Well Data'))} <span class="n">(${keys.length})</span></div>
   <div class="tblwrap"><table class="ocgrid ocftbl"><thead><tr><th><input type="checkbox" class="ocall"></th><th>${esc(t('Data'))}</th><th>${esc(t('From the document'))}</th><th class="cur">${esc(t('In the well now'))}</th><th>${esc(t('Page'))}</th><th>${esc(t('Notes'))}</th></tr></thead>
@@ -3963,33 +4442,46 @@ function ocrPanel(st,r,{focus='',multi=null}={}){
  const casSec=cas.length?`<div class="ocfh">${ic('casing')} ${esc(t('Casing'))} <span class="n">(${cas.length})</span></div>
   <div class="tblwrap"><table class="ocgrid"><thead><tr><th><input type="checkbox" class="ocall" checked></th><th>${esc(t('String Type'))}</th><th>${esc(t('OD (in)'))}</th><th>${esc(t('Hole Size (in)'))}</th><th>${esc(t('Weight (ppf)'))}</th><th>${esc(t('Grade'))}</th><th>${esc(t('Connection'))}</th>
    <th>${esc(t('Top'))} (${u})</th><th>${esc(t('Shoe'))} (${u})</th><th>${esc(t('TOC'))} (${u})</th><th>${esc(t('Page'))}</th><th></th></tr></thead><tbody class="ocfcas">${cas.map(cRow).join('')}</tbody></table></div>`:'';
- const P={html:tgtSec+(focus==='casing'?casSec+wellSec:wellSec+casSec),sum,nv,nc:cas.length,onCount:null};
- let el,$q,ts,fs,cs,wtb,ctb;
+ const P={html:tgtSec+(focus==='casing'?casSec+wellSec:wellSec+casSec)+nptSec+probSec,sum,nv,nc:cas.length,nn:EV.npt.length,np:EV.problems.length,onCount:null};
+ let el,$q,ts,fs,cs,wtb,ctb,ntb,ptb;
  const same=(a,b)=>{if(a==null||a===''||b==null||b==='')return false;const A=String(a).trim(),B=String(b).trim();
   if(/^-?\d+(\.\d+)?$/.test(A)&&/^-?\d+(\.\d+)?$/.test(B)){const x=+A,y=+B;return Math.abs(x-y)<=Math.max(0.005,Math.abs(x)*1e-4);}return norm(A)===norm(B);};
  const defOn=(k,x,cv)=>{if(x===''||x==null||focus==='casing'&&!multi||chk[k])return false;if(cv==null||cv==='')return true;if(same(cv,x))return false;const mm=M[k]||{};return !(mm.soft||mm.planned);};
  const mark=tr=>tr.classList.toggle('chg',$('.ocon',tr).checked&&$('.cur',tr).textContent!==''&&!tr.classList.contains('same'));
- P.counts=()=>({w:wtb?$$('.ocon:checked',wtb).length:0,c:ctb?$$('.ocon:checked',ctb).length:0,isNew:ts.value==='__new__'});
+ P.counts=()=>({w:wtb?$$('.ocon:checked',wtb).length:0,c:ctb?$$('.ocon:checked',ctb).length:0,n:ntb?$$('.ocon:checked',ntb).length:0,p:ptb?$$('.ocon:checked',ptb).length:0,isNew:ts.value==='__new__'});
  const count=()=>{if(P.onCount)P.onCount();};
  const dups=()=>{if(!ctb)return;const id=ts.value,ex=id&&id!=='__new__'?(ix().byWell.casing.get(id)||[]):[];
   for(const tr of $$('tr[data-i]',ctb)){const g=k=>tr.querySelector(`[name="${k}"]`).value.trim();const od=frac(g('od')),sh=num(g('shoe'));
    const dup=ex.some(c=>Math.abs((frac(c.od)||0)-(od||-1))<0.01&&Math.abs((num(c.shoe)||0)-(sh==null?-1e9:sh))<1);const sp=$('.ocdup',tr);
    if(!tr.dataset.touched&&dup!==!sp.hidden)$('.ocon',tr).checked=!dup;sp.hidden=!dup;}};
+ // an NPT record or a problem the chosen well has already (the same document read again) is left unticked
+ const evDups=()=>{const id=ts.value,X=id&&id!=='__new__'?ix().byWell:null,near=(a,b)=>a!=null&&b!=null&&Math.abs(a-b)<=1,grp=s=>/^stuck pipe/i.test(s||'')?'stuck':s||'';
+  const run=(tb,store,test)=>{if(!tb)return;const ex=X?(X[store].get(id)||[]):[];
+   for(const tr of $$('tr',tb)){const g=k=>{const e=tr.querySelector(`[name="${k}"]`);return e?e.value.trim():'';};const dup=ex.some(c=>test(c,g)),sp=$('.ocdup',tr);
+    if(!tr.dataset.touched&&dup!==!sp.hidden)$('.ocon',tr).checked=dup?false:tr.dataset.on==='1';sp.hidden=!dup;}};
+  // the same category, date and depth, and the same hours or the same words (hours corrected by hand after saving)
+  const sameTxt=(c,g)=>{const a=norm(g('description')).slice(0,60);return !!a&&norm(String(c.description||'')).startsWith(a);};
+  run(ntb,'npt',(c,g)=>{if(c.category!==g('category'))return false;const h=num(g('hours')),d=num(g('depth')),dt=g('date'),cd=num(c.depth);
+   if(dt&&c.date&&dt!==c.date||d!=null&&cd!=null&&!near(cd,d))return false;return h!=null&&Math.abs((num(c.hours)||0)-h)<0.05||sameTxt(c,g);});
+  run(ptb,'problems',(c,g)=>{if(grp(c.type)!==grp(g('type')))return false;const d=num(g('depth')),dt=g('date'),cd=num(c.depth);
+   if(d!=null&&cd!=null)return near(cd,d)&&(!dt||!c.date||c.date===dt);if(dt&&c.date)return dt===c.date;return sameTxt(c,g);});};
  const refresh=()=>{const id=ts.value,isNew=id==='__new__',w=isNew?null:S.wells.get(id),nf=isNew&&fs.value==='__new__';
   $$('.ocfnew',el).forEach(x=>x.hidden=!isNew);$$('.ocfnewf',el).forEach(x=>x.hidden=!nf);$q('.ocffn').hidden=fs.value!=='__new__';if(cs)$q('.ocfcn').hidden=cs.value!=='__new__';
   const wn=$q('.ocfwarn'),diff=!!(w&&docName&&norm(w.name)!==norm(docName));wn.hidden=!diff;if(diff)$('span',wn).textContent=tfm('The document is for well {a}, and you are saving to {b}.',{a:docName,b:w.name});
   if(wtb){wtb.closest('table').classList.toggle('isnew',isNew);
    for(const tr of $$('tr[data-k]',wtb)){const k=tr.dataset.k,e=tr.querySelector('[name]'),cv=w?w[k]:null;$('.cur',tr).textContent=cv==null?'':String(cv);
     tr.classList.toggle('same',same(cv,e.value));if(!tr.dataset.touched)$('.ocon',tr).checked=defOn(k,e.value,cv);mark(tr);}}
-  dups();count();};
+  dups();evDups();count();};
  P.newField=()=>ts.value==='__new__'&&fs.value==='__new__';
- P.init=root=>{el=root;$q=s=>$(s,el);ts=$q('.ocft');fs=$q('.ocff');cs=$q('.ocfco');wtb=$q('.ocfwel');ctb=$q('.ocfcas');
+ P.init=root=>{el=root;$q=s=>$(s,el);ts=$q('.ocft');fs=$q('.ocff');cs=$q('.ocfco');wtb=$q('.ocfwel');ctb=$q('.ocfcas');ntb=$q('.ocfnpt');ptb=$q('.ocfprob');
   ts.onchange=refresh;fs.onchange=refresh;if(cs)cs.onchange=refresh;
   el.addEventListener('change',e=>{const x=e.target,tr=x.closest('tr');
    if(x.matches('.ocall')){for(const c of $$('.ocon',x.closest('table').tBodies[0])){c.checked=x.checked;const r2=c.closest('tr');r2.dataset.touched=1;if(r2.dataset.k)mark(r2);}count();return;}
    if(x.matches('.ocon')){tr.dataset.touched=1;if(tr.dataset.k)mark(tr);count();return;}
    if(tr&&tr.dataset.k&&x.name){const cb=$('.ocon',tr);if(!cb.checked&&x.value!==''){cb.checked=true;tr.dataset.touched=1;}tr.classList.toggle('same',same($('.cur',tr).textContent,x.value));mark(tr);count();}
-   else if(tr&&tr.dataset.i&&(x.name==='od'||x.name==='shoe'))dups();});
+   else if(tr&&tr.dataset.i&&(x.name==='od'||x.name==='shoe'))dups();
+   // an NPT record or a problem changed by hand is to be saved
+   else if(tr&&('n' in tr.dataset||'p' in tr.dataset)&&x.name){const cb=$('.ocon',tr);if(!cb.checked&&x.value.trim()!=='')cb.checked=true;tr.dataset.touched=1;evDups();count();}});
   const cc=$q('.occonv');if(cc)cc.onchange=()=>{for(const i of $$('input.dep',el)){const f=+i.dataset.f||1;if(f===1)continue;const raw=num(i.dataset.raw);
     if(i.value===i.dataset.shown&&raw!=null)i.value=String(cc.checked?rnd(raw*f):raw);else{const x=num(i.value);if(x==null)continue;i.value=String(cc.checked?rnd(x*f):rnd(x/f));}i.dataset.shown=i.value;}refresh();};
   refresh();};
@@ -4022,21 +4514,33 @@ function ocrPanel(st,r,{focus='',multi=null}={}){
    if(!c.type)B(g('type'));if(!c.od)B(g('od'));if(c.shoe==null)B(g('shoe'));
    for(const i of validateCasing(c,isNew?null:wid))if(!i.warn)B(g(i.k));
    rows.push(c);}
+  const evs=[],evw=[];
+  for(const tb of [ntb,ptb]){if(!tb)continue;const isN=tb===ntb;
+   for(const tr of $$('tr',tb)){if(!$('.ocon',tr).checked)continue;const g=k=>tr.querySelector(`[name="${k}"]`),x=(isN?EV.npt:EV.problems)[+tr.dataset[isN?'n':'p']];
+    const dE=g('depth'),dx=dE.value.trim(),v={date:g('date').value,depth:dx===''?null:num(dx),description:g('description').value.trim()};if(dx!==''&&v.depth==null)B(dE);
+    if(isN){v.hours=num(g('hours').value);v.category=g('category').value;if(v.hours==null)B(g('hours'));if(!v.category)B(g('category'));}
+    else{for(const k of ['type','severity','status','formation'])v[k]=g(k).value.trim();if(!v.type)B(g('type'));if(!v.description)B(g('description'));}
+    for(const i of validateEvent(v,isNew?null:wid,isN)){if(!i.warn)B(g(i.k));else evw.push(i.m);}
+    evs.push({store:isN?'npt':'problems',v,page:x?x.page:null});}}
   if(bad)return {bad,msg:t('Please correct the highlighted fields')};
-  const warns=[...new Set([...I.filter(i=>i.warn).map(i=>i.m),...OCRP.checkWell(well,u).filter(i=>i[0]==='kb'||i[0]==='md').map(i=>t(i[1]))])];
+  const warns=[...new Set([...I.filter(i=>i.warn).map(i=>i.m),...OCRP.checkWell(well,u).filter(i=>i[0]==='kb'||i[0]==='md').map(i=>t(i[1])),...evw])];
   const ops=[],nv2=Object.keys(vals).length;if(isNew||nv2)ops.push({store:'wells',put:well});
   const src=t('From document')+': '+st.name;for(const c of rows)ops.push({store:'casing',put:{id:uid(),wellId:wid,...c,notes:src,createdAt:n,updatedAt:n,...BY(1)}});
-  return {ops,wid,isNew,name,nv:nv2,rows:rows.length,warns};};
+  // the description keeps where it was read, so the page can be found again
+  for(const e of evs)ops.push({store:e.store,put:{id:uid(),wellId:wid,...e.v,description:(e.v.description?e.v.description+'\n':'')+`(${src}${e.page?', '+t('p.')+' '+e.page:''})`,createdAt:n,updatedAt:n,...BY(1)}});
+  const nn=evs.filter(e=>e.store==='npt').length;
+  return {ops,wid,isNew,name,nv:nv2,rows:rows.length,nn,np:evs.length-nn,warns};};
  return P;}
 function ocrFoundDlg(st,r,{focus=''}={}){
  const P=ocrPanel(st,r,{focus});
  const keepSec=st.file&&!st.attId?`<label class="chk ocfkeep"><input type="checkbox" class="ocfk" checked> ${esc(t('Keep the document with the well (its text can then be found by search)'))}</label>`:'';
  const m=openModal({title:`${ic('scan')} ${esc(t('Found in the Document'))} <span class="ocfdn" dir="auto">${esc(st.name)}</span>`,wide:true,cls:'ocfm',
-  body:`<div class="ocfsum">${esc(P.sum)}</div><div class="ocfp">${P.html}</div>${keepSec}<p class="hint">${esc(t('Check the values against the document, then save. Hover a page number or a casing row to see the line it was read from.'))}</p>`,
+  body:`<div class="ocfsum">${esc(P.sum)}</div><div class="ocfp">${P.html}</div>${keepSec}<p class="hint">${esc(t('Check the values against the document, then save. Hover a page number or a row to see the line it was read from.'))}</p>`,
   foot:`<label class="chk small ocfauto"><input type="checkbox"${ocrPref('auto','1')==='1'?' checked':''}> ${esc(t('Show this after reading a document'))}</label><span class="ocfcnt muted small"></span>
    <button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" data-ok>${ic('check')} ${esc(t('Save'))}</button>`});
  const el=m.el,$q=s=>$(s,el);
- P.onCount=()=>{const c=P.counts(),k=$q('.ocfk');$q('.ocfcnt').textContent=tfm('{a} values · {b} casing strings',{a:c.w,b:c.c});$q('[data-ok]').disabled=!(c.w||c.c||c.isNew||k&&k.checked);};
+ P.onCount=()=>{const c=P.counts(),k=$q('.ocfk');$q('.ocfcnt').textContent=tfm('{a} values · {b} casing strings',{a:c.w,b:c.c})+(P.nn||P.np?' · '+tfm('{a} NPT · {b} problems',{a:c.n,b:c.p}):'');
+  $q('[data-ok]').disabled=!(c.w||c.c||c.n||c.p||c.isNew||k&&k.checked);};
  $q('.ocfk')&&($q('.ocfk').onchange=P.onCount);
  $q('.ocfauto input').onchange=e=>ocrSetPref('auto',e.target.checked?'1':'0');
  P.init($q('.ocfp'));
@@ -4049,8 +4553,9 @@ function ocrFoundDlg(st,r,{focus=''}={}){
   try{await applyOps(ops);}
   catch(e){if(e&&e.ro)return signInDialog({need:e.need,then:()=>$q('[data-ok]').click()});toast(t('Could not save')+': '+(e.message||e),'err');return;}
   st.wellId=x.wid;if(att.length){st.attId=att[0].put.id;st.saved=text;st.edited=false;}
-  const parts=[x.isNew?t('A new well')+': '+x.name:x.nv?tfm('{n} values',{n:x.nv}):'',x.rows?`${x.rows} ${t(x.rows===1?'string added':'strings added')}`:'',att.length?t('the document is attached'):''].filter(Boolean);
-  m.close();st.m.close();toast(t('Saved')+' — '+parts.join(' · '));go('#/well/'+x.wid+(!x.isNew&&!x.nv&&x.rows?'?tab=casing':''));rerender();};
+  const parts=[x.isNew?t('A new well')+': '+x.name:x.nv?tfm('{n} values',{n:x.nv}):'',x.rows?`${x.rows} ${t(x.rows===1?'string added':'strings added')}`:'',x.nn?tfm('{n} NPT added',{n:x.nn}):'',x.np?tfm('{n} problems added',{n:x.np}):'',att.length?t('the document is attached'):''].filter(Boolean);
+  const tab=x.isNew||x.nv?'':x.rows?'casing':x.np&&!x.nn?'problems':x.nn?'npt':'';
+  m.close();st.m.close();toast(t('Saved')+' — '+parts.join(' · '));go('#/well/'+x.wid+(tab?'?tab='+tab:''));rerender();};
  $q('[data-ok]').onclick=()=>guard('editor',async()=>{if(busy)return;busy=true;try{await doSave();}catch(e){console.error(e);toast(t('Could not save')+': '+(e.message||e),'err');}finally{busy=false;}});
  return m;}
 
@@ -4074,7 +4579,7 @@ function ocrWellsDlg(st,r,{focus=''}={}){
  const wIss=w=>w.issues.map(x=>x[1]?tfm(x[0],x[1]):t(x[0]));
  const list=W.map((w,i)=>`<div class="ocwi${i===sel?' on':''}" data-i="${i}" tabindex="0" role="button"><input type="checkbox" class="ocwon" checked title="${esc(t('Save this well'))}">
   <div class="ocwn2"><b dir="auto">${esc(wlabel(w,i))}</b>${wIss(w).length?` <span class="ocwarn" title="${esc(wIss(w).join('\n'))}">${ic('warn')}</span>`:''}
-  <small>${esc(t('Pages'))} ${esc(pg(w.pages))} · ${P[i].nv} ${esc(t('values'))} · ${P[i].nc} ${esc(t('casing'))}</small></div></div>`).join('');
+  <small>${esc(t('Pages'))} ${esc(pg(w.pages))} · ${P[i].nv} ${esc(t('values'))} · ${P[i].nc} ${esc(t('casing'))}${P[i].nn?' · '+esc(tfm('{n} NPT',{n:P[i].nn})):''}${P[i].np?' · '+esc(tfm('{n} problems',{n:P[i].np})):''}</small></div></div>`).join('');
  const panes=W.map((w,i)=>`<div class="ocwp" data-i="${i}"${i===sel?'':' hidden'}>
   <div class="ocwph"><b dir="auto">${esc(wlabel(w,i))}</b> <span class="muted">${esc(t('Pages'))} ${esc(pg(w.pages))}</span></div>
   ${wIss(w).map(s=>`<div class="ocfwarn ocwiss">${ic('warn')}<span>${esc(s)}</span></div>`).join('')}
@@ -4090,9 +4595,10 @@ function ocrWellsDlg(st,r,{focus=''}={}){
    <button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" data-ok>${ic('check')} ${esc(t('Save'))}</button>`});
  const el=m.el,$q=s=>$(s,el),coEl=$q('.ocwco'),cnEl=$q('.ocwcn');coEl.value=co0;
  const on=()=>$$('.ocwi',el).map(x=>$('.ocwon',x).checked);
- const count=()=>{const o=on();let n=0,w=0,c=0;W.forEach((_,i)=>{if(!o[i])return;n++;const k=P[i].counts();w+=k.w;c+=k.c;});
+ const anyEv=P.some(p=>p.nn||p.np);
+ const count=()=>{const o=on();let n=0,w=0,c=0,nn=0,np=0;W.forEach((_,i)=>{if(!o[i])return;n++;const k=P[i].counts();w+=k.w;c+=k.c;nn+=k.n;np+=k.p;});
   const needCo=W.some((_,i)=>o[i]&&P[i].newField()),shb=$q('.ocwshared');shb.classList.toggle('noco',!needCo);shb.hidden=!needCo&&!$q('.ocwk');cnEl.hidden=coEl.value!=='__new__';
-  $q('.ocfcnt').textContent=tfm('{n} wells · {a} values · {b} casing strings',{n,a:w,b:c});$q('[data-ok]').disabled=!n;};
+  $q('.ocfcnt').textContent=tfm('{n} wells · {a} values · {b} casing strings',{n,a:w,b:c})+(anyEv?' · '+tfm('{a} NPT · {b} problems',{a:nn,b:np}):'');$q('[data-ok]').disabled=!n;};
  const show=i=>{sel=i;$$('.ocwi',el).forEach(x=>x.classList.toggle('on',+x.dataset.i===i));$$('.ocwp',el).forEach(x=>x.hidden=+x.dataset.i!==i);};
  $q('.ocwlist').addEventListener('click',e=>{const it=e.target.closest('.ocwi');if(!it)return;if(e.target.matches('.ocwon')){count();return;}show(+it.dataset.i);});
  $q('.ocwlist').addEventListener('keydown',e=>{const it=e.target.closest('.ocwi');if(!it||e.target.matches('input'))return;
@@ -4118,9 +4624,9 @@ function ocrWellsDlg(st,r,{focus=''}={}){
   const ops=[...sh.cos.map(c=>({store:'companies',put:c})),...sh.fis.map(f=>({store:'fields',put:f})),...done.flatMap(d=>d.ops),...att];
   try{await applyOps(ops);}
   catch(e){if(e&&e.ro)return signInDialog({need:e.need,then:()=>$q('[data-ok]').click()});toast(t('Could not save')+': '+(e.message||e),'err');return;}
-  const nNew=done.filter(d=>d.isNew).length,nRows=done.reduce((s,d)=>s+d.rows,0),first=kd||done[0];
+  const nNew=done.filter(d=>d.isNew).length,nRows=done.reduce((s,d)=>s+d.rows,0),nN=done.reduce((s,d)=>s+d.nn,0),nP=done.reduce((s,d)=>s+d.np,0),first=kd||done[0];
   st.wellId=first.wid;if(att.length){st.attId=att[0].put.id;st.saved=text;st.edited=false;}
-  const parts=[tfm('{n} wells',{n:done.length}),nNew?tfm('{n} new',{n:nNew}):'',nRows?`${nRows} ${t(nRows===1?'string added':'strings added')}`:'',att.length?t('the document is attached'):''].filter(Boolean);
+  const parts=[tfm('{n} wells',{n:done.length}),nNew?tfm('{n} new',{n:nNew}):'',nRows?`${nRows} ${t(nRows===1?'string added':'strings added')}`:'',nN?tfm('{n} NPT added',{n:nN}):'',nP?tfm('{n} problems added',{n:nP}):'',att.length?t('the document is attached'):''].filter(Boolean);
   m.close();st.m.close();toast(t('Saved')+' — '+parts.join(' · '));const f=S.wells.get(first.wid);go(f?'#/field/'+f.fieldId:'#/well/'+first.wid);rerender();};
  $q('[data-ok]').onclick=()=>guard('editor',async()=>{if(busy)return;busy=true;try{await doSave();}catch(e){console.error(e);toast(t('Could not save')+': '+(e.message||e),'err');}finally{busy=false;}});
  return m;}
