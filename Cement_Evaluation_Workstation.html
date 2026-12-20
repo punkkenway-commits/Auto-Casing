@@ -953,6 +953,9 @@ table.xt-tbl tfoot td{border-top:2px solid var(--ws-border);}
 .dc.xt::after{background:var(--c);}
 .start-demo{margin-top:12px;}
 @media (max-width:860px){ .ws-chips{display:none;} }
+html.no-dl .dl-only{display:none!important;}
+html.no-dl .tb-out .tb-cap{display:none!important;}
+@media (min-width:861px){ html.no-dl .tb-out{display:none!important;} }
 @media print{ .ws-title,.ws-menubar,.ws-toolbar,.ws-dock,.ws-splitter,.ws-console,.ws-status,.doc-tabs{display:none!important;} .ws{display:block;height:auto;} .tab-panel{position:static;} body{overflow:visible;} }
 </style>
 
@@ -1012,11 +1015,11 @@ table.xt-tbl tfoot td{border-top:2px solid var(--ws-border);}
         <button class="tb" data-doc="frac" onclick="APP.openDoc('frac')" title="Pore pressure & fracture gradient"><span class="ti">&#128678;</span>PPFG</button>
       </div><div class="tb-cap">Interpretation</div>
     </div>
-    <div class="tb-group">
+    <div class="tb-group tb-out">
       <div class="tb-row">
-        <button class="tb" onclick="exportCSV()" title="Export results CSV" data-need="data"><span class="ti">&#128190;</span>CSV</button>
-        <button class="tb" onclick="exportPDF()" title="Export PDF report" data-need="data"><span class="ti">&#128196;</span>Report</button>
-        <button class="tb" onclick="LV.exportPNG()" title="Export log view PNG" data-need="data"><span class="ti">&#128247;</span>PNG</button>
+        <button class="tb dl-only" onclick="exportCSV()" title="Export results CSV" data-need="data"><span class="ti">&#128190;</span>CSV</button>
+        <button class="tb dl-only" onclick="exportPDF()" title="Export PDF report" data-need="data"><span class="ti">&#128196;</span>Report</button>
+        <button class="tb dl-only" onclick="LV.exportPNG()" title="Export log view PNG" data-need="data"><span class="ti">&#128247;</span>PNG</button>
         <button class="tb only-mobile" onclick="APP.toggleDock('right')" title="Properties"><span class="ti">&#9881;</span>Props</button>
       </div><div class="tb-cap">Output</div>
     </div>
@@ -1087,7 +1090,7 @@ table.xt-tbl tfoot td{border-top:2px solid var(--ws-border);}
         <!-- Summary -->
         <div class="tab-panel" id="tab-overview">
           <div class="doc-h"><h2>Well summary</h2><span class="dsub" id="sumSub"></span>
-            <div class="dh-actions"><button class="btn btn-o" onclick="exportCSV()">&#128190; CSV</button><button class="btn btn-p" onclick="exportPDF()">&#128196; PDF report</button></div></div>
+            <div class="dh-actions"><button class="btn btn-o dl-only" onclick="exportCSV()">&#128190; CSV</button><button class="btn btn-p dl-only" onclick="exportPDF()">&#128196; PDF report</button></div></div>
 <!-- TOC -->
 <div class="toc-card" id="tocCard">
   <div class="toc-icon">&#127989;</div>
@@ -1178,8 +1181,8 @@ table.xt-tbl tfoot td{border-top:2px solid var(--ws-border);}
   <div class="action-row">
     <h3>&#128203; Detailed Analysis Results</h3>
     <div class="btns">
-      <button class="btn btn-o" onclick="exportCSV()">&#128202; Export CSV</button>
-      <button class="btn btn-p" onclick="exportPDF()">&#128196; Export PDF Report</button>
+      <button class="btn btn-o dl-only" onclick="exportCSV()">&#128202; Export CSV</button>
+      <button class="btn btn-p dl-only" onclick="exportPDF()">&#128196; Export PDF Report</button>
     </div>
   </div>
   <div id="vdlCoverNote" style="display:none;margin:0 0 10px;padding:8px 14px;border-radius:8px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);font-size:12px;color:var(--txt2)"></div>
@@ -1212,7 +1215,7 @@ table.xt-tbl tfoot td{border-top:2px solid var(--ws-border);}
 </div>
 <div class="tab-panel" id="tab-xcheck">
   <div class="doc-h"><h2>Cross-check — CBL against the ultrasonic image</h2><span class="dsub" id="xtSub"></span>
-    <div class="dh-actions"><button class="btn btn-o" onclick="XT.loadDemo()">&#129514; Demo well</button><button class="btn btn-o" onclick="XT.exportCSV()">&#128190; Findings CSV</button><button class="btn btn-p" onclick="exportPDF()">&#128196; PDF report</button></div></div>
+    <div class="dh-actions"><button class="btn btn-o" onclick="XT.loadDemo()">&#129514; Demo well</button><button class="btn btn-o dl-only" onclick="XT.exportCSV()">&#128190; Findings CSV</button><button class="btn btn-p dl-only" onclick="exportPDF()">&#128196; PDF report</button></div></div>
   <div class="panel" id="xtEmpty">
     <div class="panel-title">Nothing to cross-check yet</div>
     <p id="xtEmptyMsg" style="margin:0 0 10px;color:var(--ws-text2)"></p>
@@ -1247,7 +1250,7 @@ table.xt-tbl tfoot td{border-top:2px solid var(--ws-border);}
   <div class="action-row">
     <h3>&#128506;&#65039; Automatic Zonation Report</h3>
     <div class="btns">
-      <button class="btn btn-o" onclick="exportZonesCSV()">&#128202; Export Zones CSV</button>
+      <button class="btn btn-o dl-only" onclick="exportZonesCSV()">&#128202; Export Zones CSV</button>
     </div>
   </div>
   <div class="panel" style="margin-top:8px">
@@ -1566,7 +1569,7 @@ table.xt-tbl tfoot td{border-top:2px solid var(--ws-border);}
   <div class="cpi-card">
     <div class="cpi-card-h">
       <h3>Per-depth Results</h3>
-      <button class="cpi-btn sec" onclick="CPI.exportCSV()">&#11015;&#65039; Export CSV</button>
+      <button class="cpi-btn sec dl-only" onclick="CPI.exportCSV()">&#11015;&#65039; Export CSV</button>
     </div>
     <div style="max-height:520px;overflow:auto;border:1px solid var(--bdr);border-radius:8px">
       <table class="cpi-tbl" id="cpiTable">
@@ -1633,7 +1636,7 @@ table.xt-tbl tfoot td{border-top:2px solid var(--ws-border);}
 <div class="fp-card">
   <div class="fp-card-h"><h3>1. Upload LAS File(s) &mdash; &#1575;&#1585;&#1601;&#1593; &#1605;&#1604;&#1601; &#1571;&#1608; &#1571;&#1603;&#1579;&#1585;</h3>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="fp-btn sec" id="fpDownloadMerged" onclick="FP.exportMergedLAS()" style="padding:6px 12px;font-size:12px;display:none">&#11015;&#65039; Download merged LAS</button>
+      <button class="fp-btn sec dl-only" id="fpDownloadMerged" onclick="FP.exportMergedLAS()" style="padding:6px 12px;font-size:12px;display:none">&#11015;&#65039; Download merged LAS</button>
       <button class="fp-btn sec" onclick="FP.clearFiles()" style="padding:6px 12px;font-size:12px">&#128465;&#65039; Clear</button>
     </div>
   </div>
@@ -1942,8 +1945,8 @@ table.xt-tbl tfoot td{border-top:2px solid var(--ws-border);}
     <div class="fp-card-h">
       <h3>Detailed Results Table</h3>
       <div style="display:flex;gap:8px">
-        <button class="fp-btn sec" onclick="FP.exportCSV()">&#11015;&#65039; Export CSV</button>
-        <button class="fp-btn" onclick="FP.exportPDF()">&#128196; Export PDF Report</button>
+        <button class="fp-btn sec dl-only" onclick="FP.exportCSV()">&#11015;&#65039; Export CSV</button>
+        <button class="fp-btn dl-only" onclick="FP.exportPDF()">&#128196; Export PDF Report</button>
       </div>
     </div>
     <div style="max-height:520px;overflow:auto;border:1px solid var(--bdr);border-radius:8px">
@@ -2084,6 +2087,95 @@ table.xt-tbl tfoot td{border-top:2px solid var(--ws-border);}
 `)}toLAS(e={}){let t=this.decode();if(!t)return"";let s=this._lf.origin||{},n=e.nullValue??-9999.25,c=t.channels.filter(h=>t.strides[h.name]===1),f=c[0],u=e.channels?c.filter(h=>e.channels.includes(h.name)):c;if(!f||u.length===0)return"";let g=t.data[f.name],S=null,R=null;for(let h=0;h<t.frameCount;h++)V(g[h])||(S==null&&(S=g[h]),R=g[h]);let m=new Date().toISOString().slice(0,10),p=["~VERSION -------------------------------------------"," VERS. 2.0               : LAS FORMAT VERSION 2.0"," WRAP. NO                : ONE LINE PER DEPTH STEP","~WELL ----------------------------------------------",` WELL. ${(s.wellName||"UNKNOWN").padEnd(20)}: WELL NAME`,` FLD . ${(s.fieldName||"UNKNOWN").padEnd(20)}: FIELD`,` COMP. ${(s.company||"UNKNOWN").padEnd(20)}: COMPANY`,` STRT. ${f.units.padEnd(6)} ${S!=null?S.toFixed(4):"0"}: START DEPTH`,` STOP. ${f.units.padEnd(6)} ${R!=null?R.toFixed(4):"0"}: STOP DEPTH`,` STEP. ${f.units.padEnd(6)} ${this._meta.spacing!=null?this._meta.spacing.toFixed(4):"0"}: STEP`," NULL. -9999.25              : NULL VALUE",` DATE. ${m.padEnd(20)}: DATE`,"~CURVE ---------------------------------------------"];for(let h of u)p.push(` ${h.name.padEnd(6)}. ${(h.units||"").padEnd(10)}: ${h.longName||h.name}`);p.push("~A         "+u.map(h=>h.name).join("  "));for(let h=0;h<t.frameCount;h++)p.push(u.map(d=>{let b=t.data[d.name][h];return V(b)?n.toFixed(4).padStart(12):b.toFixed(4).padStart(12)}).join(""));return p.join(`
 `)}},k=class{constructor({id:e,origin:t,channels:s,frames:n,parameters:c,iflrMap:f}){this.id=e,this.origin=t||null,this._channels=s,this._frameMeta=n,this._iflrMap=f,this.parameters=c,this._frames=new Map;for(let[u,g]of n)this._frames.set(u,new O(g,this))}get channels(){return this._channels}get frames(){return this._frames}getFrame(e){let t=e.toLowerCase();for(let s of this._frames.values())if(s.name.toLowerCase()===t)return s;for(let[s,n]of this._frames)if(s.toLowerCase().endsWith("/"+t))return n}getChannel(e){let t=e.toLowerCase();for(let s of this._channels.values())if(s.name.toLowerCase()===t)return s}},C=class i{constructor({sul:e,logicalFiles:t,warnings:s}){this.sul=e,this.logicalFiles=t,this.warnings=s}static fromBuffer(e){let t=e instanceof ArrayBuffer?e:e.buffer,s=new Uint8Array(t),n=[],c=ae(s);c.version!=="V1.00"&&n.push(`Unexpected DLIS version: ${c.version}`),c.structure!=="RECORD"&&n.push(`Unexpected storage structure: ${c.structure}`);let{eflrRecords:f,iflrMap:u}=ce(s,n),g=new Map,S=new Map,R=[],m=[],p=[];for(let b of f)try{let r=G(b.data),o=r.type.toUpperCase();if(!o&&r.objects.length===0&&b.data.length>1)try{let l=G(b.data.slice(1));(l.objects.length>0||l.type)&&(r=l,o=l.type.toUpperCase())}catch{}switch(o||(b.lrsType===131?o="CHANNEL":b.lrsType===132&&(o="FRAME")),o&&o!=="CHANNEL"&&o.endsWith("CHANNEL")&&(o="CHANNEL"),o&&o!=="FRAME"&&o.endsWith("FRAME")&&(o="FRAME"),o){case"FILE-HEADER":le(r,{fileHeaders:R});break;case"ORIGIN":fe(r,{origins:m});break;case"CHANNEL":ue(r,g);break;case"FRAME":he(r,b.data,S);break;case"PARAMETER":me(r,p);break}}catch(r){n.push(`EFLR parse error (lrsType=0x${b.lrsType.toString(16)}): ${r.message}`)}{let b=[...S.keys()].filter(o=>!u.has(o)),r=new Set(S.keys());for(let o of b){let l=(S.get(o)?.name||"").toLowerCase(),N=null;for(let y of u.keys()){if(r.has(y))continue;let E=y.split("/").pop()?.toLowerCase()??"";if(E&&E===l){N=y;break}}if(!N){let y=[...u.keys()].filter(E=>!r.has(E));y.length===1&&(N=y[0])}N&&(u.set(o,u.get(N)),r.add(N),n.push(`Frame key reconciled: "${o}" \u2192 "${N}"`))}}let h=Math.max(1,R.length),d=[];for(let b=0;b<h;b++)d.push(new k({id:R[b]?.id||`LF-${b+1}`,origin:m[b]||m[0]||null,channels:g,frames:S,parameters:p,iflrMap:u}));if(p.length>0){let b={};for(let o of p)b[o.name]=o.values?.[0]??"";let r=(...o)=>{for(let l of o){let N=b[l];if(N&&typeof N=="string"&&N.trim())return N.trim()}return""};for(let o of d){let l=o.origin;(!l||!l.wellName&&!l.company&&!l.fieldName)&&(o.origin={...l||{key:"",fileId:"",fileSetName:"",fileSetNumber:0,fileNumber:1,fileType:"",product:"",version:"",creationTime:null,orderNumber:"",descentNumber:1,runNumber:1,wellId:"",wellName:"",fieldName:"",producerCode:0,producerName:"",company:""},wellName:l?.wellName||r("WN"),fieldName:l?.fieldName||r("FN"),company:l?.company||r("CN"),wellId:l?.wellId||r("WI","UWI"),runNumber:l?.runNumber||Number(r("RUN"))||1,producerName:l?.producerName||r("SON")})}}return new i({sul:c,logicalFiles:d,warnings:n})}static async fromFile(e){if(typeof process>"u"||!process.versions?.node)throw new Error("DLISFile.fromFile() is only available in Node.js");let{readFile:t}=await import("fs/promises"),s=await t(e),n=s.buffer.slice(s.byteOffset,s.byteOffset+s.byteLength);return i.fromBuffer(n)}get channels(){return this.logicalFiles[0]?.channels??new Map}get frames(){return this.logicalFiles[0]?.frames??new Map}get origin(){return this.logicalFiles[0]?.origin??null}};window.DLISParser={DLISFile:C,Frame:O};})();
 
+</script>
+
+<script>
+// ===== SAVING FILES =====
+// In the Claude viewer a page may not download files by itself: each file goes through
+// the viewer's downloads capability, which asks the viewer to confirm the save.
+// Opened on its own (offline, from disk, in any browser) the page keeps the browser's
+// normal download.
+let DL=null, DL_STATE='none', DL_WAIT=null;    // DL_STATE: none (no viewer) · wait · on · off
+function dlOff(){ DL=null; DL_STATE='off'; document.documentElement.classList.add('no-dl'); return null; }
+// Asks the viewer once; checked again later in case the viewer sets window.claude after this script.
+function dlInit(){
+  if(DL_STATE!=='none') return;
+  let api=null;
+  try{ api=window.claude; }catch(e){ api=null; }
+  if(!api || typeof api.use!=='function') return;
+  DL_STATE='wait';
+  DL_WAIT=Promise.resolve().then(()=>api.use('downloads')).then(ns=>{
+    if(!ns) return dlOff();
+    DL=ns; DL_STATE='on'; return ns;
+  }, dlOff);
+}
+dlInit();
+document.addEventListener('DOMContentLoaded', dlInit);
+window.addEventListener('load', dlInit);
+function inViewer(){ dlInit(); return DL_STATE!=='none'; }
+function dlNote(msg, kind){                    // kind: ok · busy · error
+  try{
+    if(kind==='error' && typeof showToast==='function') showToast(msg);
+    if(window.APP && APP.status){ APP.status(msg, kind==='ok'?'ready':kind); if(kind==='ok' && APP.log) APP.log(msg); return; }
+    if(typeof showStatus==='function') showStatus(msg, kind==='error');
+  }catch(e){}
+}
+function dataURLToBytes(u){
+  u=String(u); const s=atob(u.slice(u.indexOf(',')+1)), b=new Uint8Array(s.length);
+  for(let i=0;i<s.length;i++) b[i]=s.charCodeAt(i);
+  return b;
+}
+const DL_TYPES={csv:'text/csv;charset=utf-8', pdf:'application/pdf', png:'image/png', txt:'text/plain;charset=utf-8', las:'text/plain;charset=utf-8'};
+function browserSave(name, data){
+  try{
+    const ext=(name.split('.').pop()||'').toLowerCase();
+    const blob=(data instanceof Blob)?data:new Blob([data],{type:DL_TYPES[ext]||'application/octet-stream'});
+    const url=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=url; a.download=name; a.style.display='none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 60000);
+    return 'downloaded';
+  }catch(e){ dlNote('Could not save '+name+': '+e.message,'error'); return 'failed'; }
+}
+function viewerSave(name, data){
+  let p;
+  try{ p=DL.save({filename:name, data:data}); }catch(e){ p=Promise.reject(e); }
+  return Promise.resolve(p).then(()=>{ dlNote('Saved '+name+'.','ok'); return 'saved'; }, e=>{
+    const code=(e&&e.code)||'unavailable', ext=(name.split('.').pop()||'').toLowerCase();
+    switch(code){
+      case 'declined': dlNote('Not saved: the save was declined.','ok'); return 'declined';
+      case 'rate_limited': dlNote('Another save is still waiting for an answer. Close it, then try again.','error'); return 'failed';
+      case 'rejected_extension': case 'extension_not_enabled': dlNote('This viewer does not save .'+ext+' files.','error'); return 'failed';
+      case 'too_large': dlNote(name+' is too large to save here.','error'); return 'failed';
+      case 'bad_request': case 'transform_error': dlNote('Could not save '+name+': the file was empty or invalid.','error'); return 'failed';
+      case 'host_unavailable': dlOff(); dlNote('This app cannot save files. Open the page in a browser or on a computer to save '+name+'.','error'); return 'failed';
+      default: dlOff(); dlNote('Saving files is not available in this view.','error'); return 'failed';
+    }
+  });
+}
+// Saves a file the page made. data: text, a Blob or bytes.
+// Resolves to 'saved' (viewer), 'downloaded' (browser), 'declined' or 'failed'.
+function saveFile(name, data){
+  name=String(name||'file').replace(/[\\\/:*?"<>|\u0000-\u001f]+/g,'_');
+  dlInit();
+  if(DL_STATE==='none') return Promise.resolve(browserSave(name, data));
+  if(DL) return viewerSave(name, data);
+  if(DL_STATE==='wait'){
+    dlNote('Preparing the download\u2026','busy');
+    return DL_WAIT.then(()=>{
+      if(DL) return viewerSave(name, data);
+      dlNote('Saving files is not available in this view.','error'); return 'failed';
+    });
+  }
+  dlNote('Saving files is not available in this view.','error');
+  return Promise.resolve('failed');
+}
+// jsPDF documents: in a browser jsPDF saves them itself; the viewer gets the PDF as a Blob.
+function savePDF(doc, name){
+  dlInit();
+  if(DL_STATE==='none'){ doc.save(name); return Promise.resolve('downloaded'); }
+  return saveFile(name, doc.output('blob'));
+}
 </script>
 
 <script>
@@ -4953,10 +5045,7 @@ function exportZonesCSV(){
   currentZones.forEach((z,i)=>{
     csv+=`${i+1},${z.from.toFixed(2)},${z.to.toFixed(2)},${z.thick.toFixed(2)},"${z.label}",${z.pctDominant},${z.avgCBL.toFixed(2)},${z.avgBI.toFixed(1)},"${z.rec}"\n`;
   });
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download=(fileName.replace(/\.(las|dlis)$/i,'')||'well')+'_zones.csv';
-  a.click();
+  saveFile((fileName.replace(/\.(las|dlis)$/i,'')||'well')+'_zones.csv', csv);
 }
 
 // ===== WELL COMPARISON =====
@@ -5679,9 +5768,8 @@ function exportCSV(){
       xt?(d.xt5db!=null?d.xt5db.toFixed(1):''):null, xt?(d.xt5vote==null?'':(d.xt5vote?'CBL':'image')):null,
       xt?(d.xtPress!=null?d.xtPress.toFixed(2):''):null, xt?(d.xtClos!=null?d.xtClos.toFixed(3):''):null, xt?q(d.zoneCall||''):null
     ].filter(v=>v!==null).join(',')).join('\n');
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob(['﻿'+'# A_free='+CAL.freePipe+' mV, A_100='+CAL.bonded+' mV, source='+CAL.source+(att?', alpha_free='+CAL.attFree+', alpha_100='+CAL.attBond+' dB/ft':'')+'\n'+h+rows],{type:'text/csv;charset=utf-8'}));
-  a.download=((wellMeta.WELL||fileName||'well')+'').replace(/\.(las|dlis)$/i,'').replace(/[^\w\-]+/g,'_')+'_CBL_VDL_analysis.csv';a.click();
+  saveFile(((wellMeta.WELL||fileName||'well')+'').replace(/\.(las|dlis)$/i,'').replace(/[^\w\-]+/g,'_')+'_CBL_VDL_analysis.csv',
+    '﻿'+'# A_free='+CAL.freePipe+' mV, A_100='+CAL.bonded+' mV, source='+CAL.source+(att?', alpha_free='+CAL.attFree+', alpha_100='+CAL.attBond+' dB/ft':'')+'\n'+h+rows);
 }
 
 // ===== PDF =====
@@ -6198,25 +6286,28 @@ function exportPDF(){
   const pdfName='CBL_VDL_Report_'+(fileName||'well').replace(/\.las$/i,'')+'.pdf';
   try{
     if(n<=6000 && typeof showPDFModal==='function'){
-      showPDFModal(doc.output('datauristring'));
+      showPDFModal(doc.output('datauristring'), ()=>savePDF(doc,pdfName));
     } else {
-      doc.save(pdfName);
+      savePDF(doc,pdfName);
     }
-  }catch(e){ doc.save(pdfName); }
+  }catch(e){ savePDF(doc,pdfName); }
 }
 
 // jsPDF's built-in fonts use WinAnsi: map the few symbols they cannot print.
 function pdfSafe(s){ return s.replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/−/g,'-').replace(/₁₀/g,'10').replace(/[₀-₉]/g,c=>String(c.charCodeAt(0)-0x2080))
   .replace(/α/g,'alpha').replace(/→/g,'->').replace(/≈/g,'~').replace(/Δ/g,'delta').replace(/μ/g,'u'); }
-function showPDFModal(uri){
+function showPDFModal(uri, onSave){
   const ex=document.getElementById('pdfModal');if(ex)ex.remove();
   const ov=document.createElement('div');
   ov.id='pdfModal';
   ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;';
   const box=document.createElement('div');
   box.style.cssText='background:#fff;border:1px solid #d2d8e0;border-radius:6px;width:100%;max-width:920px;height:90vh;display:flex;flex-direction:column;overflow:hidden;';
-  box.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid #d2d8e0;background:#1f2e43;flex-shrink:0"><span style="font-size:14px;font-weight:700;color:#fff">PDF Report Preview</span><div style="display:flex;gap:10px"><a href="'+uri+'" download="CBL_VDL_Report_v2.pdf" style="font-size:13px;font-weight:700;background:#0f6cbd;color:#fff;padding:7px 16px;border-radius:4px;text-decoration:none">Download PDF</a><button onclick="document.getElementById(\'pdfModal\').remove()" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);color:#f1f5f9;font-size:18px;width:34px;height:34px;border-radius:8px;cursor:pointer">x</button></div></div><iframe src="'+uri+'" style="flex:1;width:100%;border:none"></iframe><div style="padding:8px;text-align:center;font-size:11px;color:#64748b;flex-shrink:0">If PDF does not display, use Download PDF button above</div>';
+  box.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid #d2d8e0;background:#1f2e43;flex-shrink:0"><span style="font-size:14px;font-weight:700;color:#fff">PDF Report Preview</span><div style="display:flex;gap:10px"><button id="pdfModalSave" style="font-size:13px;font-weight:700;background:#0f6cbd;color:#fff;padding:7px 16px;border-radius:4px;border:none;cursor:pointer">Download PDF</button><button onclick="document.getElementById(\'pdfModal\').remove()" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);color:#f1f5f9;font-size:18px;width:34px;height:34px;border-radius:8px;cursor:pointer">x</button></div></div><iframe src="'+uri+'" style="flex:1;width:100%;border:none"></iframe><div style="padding:8px;text-align:center;font-size:11px;color:#64748b;flex-shrink:0">If PDF does not display, use Download PDF button above</div>';
   ov.appendChild(box);
+  box.querySelector('#pdfModalSave').addEventListener('click',()=>{
+    if(onSave) onSave(); else saveFile('CBL_VDL_Report.pdf', dataURLToBytes(uri));
+  });
   ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});
   document.body.appendChild(ov);
 }
@@ -7538,8 +7629,7 @@ XT.exportCSV=function(){
     R.zoneCalls.map(z=>[z.from.toFixed(2),z.to.toFixed(2),z.len.toFixed(2),q(z.label),z.cbl!=null?z.cbl.toFixed(2):'',z.frac!=null?z.frac.toFixed(3):'',q(z.cblCls||''),z.liq!=null?(1-z.liq).toFixed(3):'',q(z.imgCls||''),z.z!=null?z.z.toFixed(2):'',z.nChan].join(',')).join('\n')+'\n';
   csv+='\n# Channels\nTop_m,Base_m,Length_m,Azimuth_deg,Width_deg,MinZ_MRayl\n'+R.channels.map(c=>[c.from.toFixed(2),c.to.toFixed(2),c.len.toFixed(2),c.az.toFixed(0),c.width.toFixed(0),c.zMin!=null?c.zMin.toFixed(2):''].join(',')).join('\n')+'\n';
   csv+='\n# Seals\nTop_m,Base_m,Length_m,Kind\n'+R.seals.map(s=>[s.from.toFixed(2),s.to.toFixed(2),s.len.toFixed(2),q(s.kind)].join(',')).join('\n')+'\n';
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));
-  a.download=((wellMeta.WELL||fileName||'well')+'').replace(/\.(las|dlis)$/i,'').replace(/[^\w\-]+/g,'_')+'_cross_check.csv'; a.click();
+  saveFile(((wellMeta.WELL||fileName||'well')+'').replace(/\.(las|dlis)$/i,'').replace(/[^\w\-]+/g,'_')+'_cross_check.csv', '﻿'+csv);
 };
 
 // ── synthetic demo well (planted causes, known truth) ─────────────────────
@@ -8253,7 +8343,8 @@ const LV={
   goTo(z){ if(window.APP) APP.openDoc('logview'); if(this.plot) setTimeout(()=>this.plot.goTo(z),30); },
   showInterval(a,b){ if(window.APP) APP.openDoc('logview'); if(this.plot) setTimeout(()=>this.plot.showInterval(a,b),30); },
   exportPNG(){ if(!this.plot||!allData.length){ showStatus('Load a CBL file first.',true); return; }
-    const url=this.plot.renderImage(false); const a=document.createElement('a'); a.href=url; a.download=((wellMeta.WELL||fileName||'well')+'').replace(/\.(las|dlis)$/i,'').replace(/[^\w\-]+/g,'_')+'_logview.png'; a.click(); },
+    const url=this.plot.renderImage(false); if(!url){ showStatus('The log view has nothing to export yet.',true); return; }
+    saveFile(((wellMeta.WELL||fileName||'well')+'').replace(/\.(las|dlis)$/i,'').replace(/[^\w\-]+/g,'_')+'_logview.png', dataURLToBytes(url)); },
   renderFullImage(){ if(!this.plot||!allData.length) return null; if(!this.plot.W) this.plot._layout(); return this.plot.renderImage(true, 5200); },
   tracks(){ return this.plot?this.plot.tracks:[]; }
 };
@@ -8640,7 +8731,7 @@ const APP={
     this.MENUS.forEach(([name,items],mi)=>{
       const it=document.createElement('div'); it.className='mb-item'; it.textContent=name;
       const open=()=>{ document.querySelectorAll('.mb-item.open').forEach(x=>x.classList.remove('open')); it.classList.add('open');
-        drop.innerHTML=items.map(x=>x[0]==='-'?'<div class="sep"></div>':`<div class="mi" onclick="APP.menuGo(\`${x[2].replace(/`/g,'')}\`)"><span class="ic">${x[0]}</span>${esc(x[1])}${x[3]?`<span class="kb">${esc(x[3])}</span>`:''}</div>`).join('');
+        drop.innerHTML=items.map(x=>x[0]==='-'?'<div class="sep"></div>':`<div class="mi${/export/i.test(x[2])?' dl-only':''}" onclick="APP.menuGo(\`${x[2].replace(/`/g,'')}\`)"><span class="ic">${x[0]}</span>${esc(x[1])}${x[3]?`<span class="kb">${esc(x[3])}</span>`:''}</div>`).join('');
         const r=it.getBoundingClientRect(); drop.style.left=Math.min(r.left,window.innerWidth-260)+'px'; drop.style.top=r.bottom+'px'; drop.classList.add('show'); this._menuOpen=true; };
       it.addEventListener('click',e=>{ e.stopPropagation(); if(it.classList.contains('open')) this.closeMenus(); else open(); });
       it.addEventListener('mouseenter',()=>{ if(this._menuOpen) open(); });
@@ -8901,8 +8992,7 @@ if ('serviceWorker' in navigator &&
     CPI.rows.forEach(function(d){
       csv+=[d.depth.toFixed(3),d.amp.toFixed(3),d.bi.toFixed(4),d.confBond.toFixed(2),d.chanIdx.toFixed(2),d.formIdx.toFixed(2),d.meanConf.toFixed(4),d.cpi.toFixed(4)].join(',')+'\n';
     });
-    var b=new Blob([csv],{type:'text/csv;charset=utf-8;'}), a=document.createElement('a');
-    a.href=URL.createObjectURL(b); a.download='Cement_Placement_Index.csv'; a.click();
+    saveFile('Cement_Placement_Index.csv', csv);
   };
 
   // Self-check against the two published worked examples
@@ -9418,12 +9508,12 @@ if ('serviceWorker' in navigator &&
       }
       L.push(row);
     }
-    var blob=new Blob([L.join('\n')+'\n'],{type:'text/plain;charset=utf-8;'});
-    var a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);
-    a.download=(FP.well.WELL||'WELL').replace(/\s+/g,'_')+'_merged.las';
-    a.click();
-    status('Merged LAS written: '+grid.length.toLocaleString()+' depth rows, '+types.length+' curves.',false);
+    var nm=(FP.well.WELL||'WELL').replace(/\s+/g,'_')+'_merged.las';
+    // The viewer saves no .las files. LAS is plain text, so there it is saved as .las.txt.
+    var asTxt=inViewer();
+    saveFile(asTxt?nm+'.txt':nm, L.join('\n')+'\n');
+    status('Merged LAS written: '+grid.length.toLocaleString()+' depth rows, '+types.length+' curves.'+
+           (asTxt?' Saved as '+nm+'.txt: remove the .txt to open it as LAS.':''),false);
   };
 
   function renderValidation(){
@@ -10604,8 +10694,7 @@ if ('serviceWorker' in navigator &&
     csv+='# alpha(Biot)='+p.biot+', Eaton a='+p.eatonA+', Eaton n='+p.E+', nu='+p.nu+'\n';
     csv+='Depth_m,IsSynthetic,Zone,DTm_used,Vsh,Overburden_psi,Sv_grad_ppg,PorePressure_psi,Pp_grad_ppg,PpAtHydrostaticFloor,K_used,FracturePressure_psi,Fg_grad_ppg,MudLower_ppg,MudUpper_ppg,Borehole,Overpressured,LostCircRisk\n';
     FP.data.forEach(function(d){ csv+=[d.depth_m.toFixed(2),(d.synthetic?1:0),'"'+(d.zone||'')+'"',(d.dtmUsed!=null?d.dtmUsed.toFixed(1):''),d.vsh.toFixed(3),d.sv_psi.toFixed(1),d.sv_grad_ppg.toFixed(3),d.pp_psi.toFixed(1),d.pp_grad_ppg.toFixed(3),d.ppFloored?1:0,(d.kUsed!=null?d.kUsed.toFixed(4):''),d.fg_psi.toFixed(1),d.fg_grad_ppg.toFixed(3),d.mud_lower.toFixed(2),d.mud_upper.toFixed(2),'"'+d.bq+'"',d.overpressured?1:0,d.lostCirc?1:0].join(',')+'\n'; });
-    var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}), a=document.createElement('a');
-    a.href=URL.createObjectURL(blob); a.download=(FP.well.WELL||'well').replace(/\s+/g,'_')+'_Fracture_Pressure.csv'; a.click();
+    saveFile((FP.well.WELL||'well').replace(/\s+/g,'_')+'_Fracture_Pressure.csv', csv);
   };
 
   FP.exportPDF = function(){
@@ -10828,7 +10917,7 @@ if ('serviceWorker' in navigator &&
       doc.text('Page '+pg+' of '+total,W-M,H-6,{align:'right'});
     }
 
-    doc.save((FP.well.WELL||'Well').replace(/\s+/g,'_')+'_Fracture_Pressure_Report.pdf');
+    savePDF(doc, (FP.well.WELL||'Well').replace(/\s+/g,'_')+'_Fracture_Pressure_Report.pdf');
     status('PDF exported: '+total+' pages.',false);
   }
 
