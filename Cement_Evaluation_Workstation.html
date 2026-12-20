@@ -1689,6 +1689,8 @@ table.xt-tbl tfoot td{border-top:2px solid var(--ws-border);}
       <input type="number" id="fpK0" value="0.45" step="0.01" min="0" max="2" style="width:100%;background:#0f172a;border:1px solid var(--bdr);border-radius:6px;padding:7px 9px;color:var(--txt);font-size:13px">
       <label style="display:block;font-size:11px;color:var(--txt3);margin:7px 0 5px">Biot coefficient &alpha;</label>
       <input type="number" id="fpBiot" value="1.0" step="0.05" min="0.1" max="1" style="width:100%;background:#0f172a;border:1px solid var(--bdr);border-radius:6px;padding:7px 9px;color:var(--txt);font-size:13px">
+      <label style="display:block;font-size:11px;color:var(--txt3);margin:7px 0 5px" title="8.33 ppg is fresh water. Formation brine is usually heavier: about 8.6–9.0 ppg (0.447–0.468 psi/ft). Use the field's measured normal gradient when you have it.">Normal pore gradient (ppg)</label>
+      <input type="number" id="fpHyd" value="8.33" step="0.01" min="8.0" max="10.0" style="width:100%;background:#0f172a;border:1px solid var(--bdr);border-radius:6px;padding:7px 9px;color:var(--txt);font-size:13px">
     </div>
     <div class="fp-log">
       <label style="display:block;font-size:11px;color:var(--txt3);margin-bottom:5px">Eaton factor a</label>
@@ -2091,7 +2093,20 @@ table.xt-tbl tfoot td{border-top:2px solid var(--ws-border);}
 // grows (thicker wall, bigger annulus). Typical 3-ft CBL readings in water-filled
 // casing (service-company charts). Always confirm against the logging company's
 // own calibration / free-pipe section for quantitative work.
-const FREE_PIPE_CHART=[[4.5,81],[5,76],[5.5,71],[6.625,65],[7,61],[7.625,59],[8.625,55],[9.625,52],[10.75,48],[11.75,45],[13.375,40]];
+// 4.5–10.75 in: US EPA Region 8 Ground Water Guidance No. 34, Table 2 (3-ft receiver, fresh
+// water): 81 · 76 · 72 · 62 · 59 · 51 · 48 mV. 6-5/8, 8-5/8, 11-3/4 and 13-3/8 in are interpolated
+// service-company values (11-3/4 in: 44.8 mV measured on Utah FORGE 16B against the image).
+const FREE_PIPE_CHART=[[4.5,81],[5,76],[5.5,72],[6.625,65],[7,62],[7.625,59],[8.625,55],[9.625,51],[10.75,48],[11.75,45],[13.375,40]];
+// Continuous ≥ 80 % bond asked for isolation, EPA Region 8 Guidance No. 34, Table 1 (ft).
+// Above 10-3/4 in it is extended at the table's own ~5 ft per inch of casing OD.
+const EPA_ISO_FT=[[4.5,15],[5,15],[5.5,18],[7,33],[7.625,36],[9.625,45],[10.75,54]];
+function isoLenForOD(od){
+  if(!(od>0)) return null; const T=EPA_ISO_FT; let ft;
+  if(od<=T[0][0]) ft=T[0][1];
+  else if(od>=T[T.length-1][0]) ft=T[T.length-1][1]+5*(od-T[T.length-1][0]);
+  else for(let i=1;i<T.length;i++) if(od<=T[i][0]){ const [x0,y0]=T[i-1],[x1,y1]=T[i]; ft=y0+(y1-y0)*(od-x0)/(x1-x0); break; }
+  return {ft, m:ft*0.3048};
+}
 // Working calibration — filled automatically on load, editable in Properties.
 const CAL={
   freePipe:80,      // mV    A_free  — 0 % bond reference
@@ -2698,10 +2713,15 @@ function autoCalibrate(res){
   else if(res.casingSizes&&res.casingSizes.length>1) CAL.notes.push('The header names several casing sizes ('+res.casingSizes.map(x=>x+'"').join(', ')+') — set the one for this interval in Properties. Default free-pipe reference 80 mV until then.');
   else   CAL.notes.push('Casing OD not found in the LAS header → default free-pipe reference 80 mV. Set the casing OD in Properties for a casing-specific value.');
   const p995=q(0.995);
-  const pl = freePipePlateau(res.rawData);
+  const pl0 = freePipePlateau(res.rawData, od?free:0);
+  const pl = pl0&&!pl0.rejected ? pl0 : null;
   const vb=res.vendorBI, chartV=od?freePipeForOD(od):null;
   const vbOK=!!(vb && (!chartV || (vb.Af>=0.6*chartV && vb.Af<=1.6*chartV)));
   if(vb && !vbOK) CAL.notes.push('The Bond Index curve in the file implies a free pipe of '+vb.Af.toFixed(1)+' mV, far from the '+chartV.toFixed(0)+' mV chart value for '+od+'" casing — not used.');
+  if(pl0&&pl0.rejected&&!vbOK) CAL.notes.push('The longest steady interval reads '+pl0.level.toFixed(1)+' mV ('+pl0.from.toFixed(0)+'–'+pl0.to.toFixed(0)+' m), below 70 % of the chart free pipe for '+od+'" casing ('+free.toFixed(0)+' mV): heavy mud lowers free pipe by up to ~30 % (API TR 10TR1), not more. That is more likely uniform partial bond (for example a light lead slurry) than free pipe, so it was NOT used as A_free; the chart value is used. If the casing really is free there (heavy mud, different tool calibration), type the free-pipe amplitude in Properties.');
+  if(p995!=null && p995<1.5 && vals.length>50){
+    CAL.notes.push('The whole amplitude curve stays below '+p995.toFixed(2)+' (99.5th percentile). No CBL in mV reads that low through casing, even with perfect bond, so the curve is probably in volts or scaled: check its unit. Until then every level reads as good bond, which cannot be trusted.');
+  }
   if(p995!=null && p995>250){
     CAL.notes.push('Primary curve reaches '+p995.toFixed(0)+' (99.5th percentile) — far above any CBL amplitude in mV. Check the curve mapping / units; the free-pipe reference was NOT raised.');
   } else if(vbOK){
@@ -2714,7 +2734,8 @@ function autoCalibrate(res){
     // A long, steady high-amplitude interval is free pipe: its level is the measured reference.
     // Spikes and short excursions above it do not move the reference.
     CAL.notes.push('Free pipe measured at '+pl.level.toFixed(1)+' mV (median over '+pl.from.toFixed(0)+'–'+pl.to.toFixed(0)+' m, '+pl.len.toFixed(0)+' m of steady amplitude) — used as A_free.'
-      +(od&&Math.abs(pl.level/free-1)>0.3?' The chart gives '+free.toFixed(0)+' mV for '+od+'": tool calibration or casing size differs from the chart.':''));
+      +(od&&Math.abs(pl.level/free-1)>0.3?' The chart gives '+free.toFixed(0)+' mV for '+od+'": tool calibration or casing size differs from the chart.'
+        :od&&Math.abs(pl.level/free-1)>0.1?' That is '+(100*(pl.level/free-1)).toFixed(0)+' % from the chart value for '+od+'" casing ('+free.toFixed(0)+' mV); API TR 10TR1 expects free pipe within ±10 % of the service company figure (lower in fluid heavier than 11 ppg). Check the tool calibration.':''));
     free=pl.level; src='data';
     if(pl.above.length) CAL.notes.push('Amplitude stays above that free-pipe level at '+pl.above.map(a=>a[0].toFixed(0)+'–'+a[1].toFixed(0)+' m').join(', ')+'. No cement can raise the amplitude, so the casing size or the tool calibration differs there: the bond index in those intervals is not valid.');
   } else if(p995!=null && p995>free*1.05){
@@ -2734,7 +2755,7 @@ function autoCalibrate(res){
 // smoothed over ~3 m, stays steady (≥ 75 % of levels within ±15 % of its median) at a
 // high level. Returns {level, from, to, len, above:[[from,to]…]} or null. "above" lists
 // intervals (≥ 3 m) that read more than 20 % above that level.
-function freePipePlateau(raw){
+function freePipePlateau(raw, chart){
   const z=[], v=[];
   for(const r of raw){ if(r.cblRaw!=null&&isFinite(r.cblRaw)&&isFinite(r.depth)){ z.push(r.depth); v.push(Math.abs(r.cblRaw)); } }
   const n=v.length; if(n<40) return null;
@@ -2743,20 +2764,38 @@ function freePipePlateau(raw){
   for(let i=0;i<n;i++){ buf.length=0; for(let j=Math.max(0,i-h);j<=Math.min(n-1,i+h);j++) buf.push(v[j]); buf.sort((a,b)=>a-b); s[i]=buf[buf.length>>1]; }
   const ss=Array.from(s).sort((a,b)=>a-b), hi=ss[Math.floor(0.99*(n-1))];
   if(!(hi>0)) return null;
-  const thrC=0.35*hi, runs=[];
-  let a=-1;
+  const runs=[];
   const close=(i0,i1)=>{ const len=Math.abs(z[i1]-z[i0]); if(len<5) return;
     const seg=Array.from(s.subarray(i0,i1+1)).sort((x,y)=>x-y), m=seg[seg.length>>1];
     let ok=0; for(let i=i0;i<=i1;i++) if(Math.abs(s[i]-m)<=0.15*m) ok++;
     if(ok>=0.75*(i1-i0+1)) runs.push({from:Math.min(z[i0],z[i1]),to:Math.max(z[i0],z[i1]),len,level:m}); };
-  for(let i=0;i<n;i++){
-    const cand=s[i]>=thrC && (i===0||Math.abs(z[i]-z[i-1])<1.0);
-    if(s[i]>=thrC){ if(a<0) a=i; else if(!cand){ close(a,i-1); a=i; } }
-    else if(a>=0){ close(a,i-1); a=-1; }
+  // Runs are looked for at three amplitude thresholds. At the lowest one a short free-pipe
+  // section and a long, steady interval of partial bond below it join into one run; the
+  // higher thresholds keep the free-pipe section on its own, so it can be chosen.
+  for(const f of [0.35,0.6,0.8]){
+    const thrC=f*hi; let a=-1;
+    for(let i=0;i<n;i++){
+      const cand=s[i]>=thrC && (i===0||Math.abs(z[i]-z[i-1])<1.0);
+      if(s[i]>=thrC){ if(a<0) a=i; else if(!cand){ close(a,i-1); a=i; } }
+      else if(a>=0){ close(a,i-1); a=-1; }
+    }
+    if(a>=0) close(a,n-1);
   }
-  if(a>=0) close(a,n-1);
   if(!runs.length) return null;
-  const best=runs.reduce((b,r)=>r.len>b.len?r:b);
+  // Cement only lowers the amplitude, so free pipe is the LOUDEST steady interval, not
+  // merely the longest. With the casing known, a run below 70 % of the chart free pipe
+  // is not taken (heavy mud can lower free pipe by up to ~30 %, API TR 10TR1); without
+  // it, a run must reach 60 % of the loudest steady run. Longest of those wins.
+  // Without the casing, a louder run lying wholly below the longest one does not set that
+  // floor: free pipe sits above the cement, so a loud interval deep under a long steady
+  // one is another pipe (a smaller liner, tubing) or a calibration change. It is reported
+  // as reading above free pipe instead.
+  const lo0=runs.reduce((b,r)=>r.len>b.len?r:b);
+  const maxL=runs.filter(r=>r.from<=lo0.to+1e-6).reduce((m,r)=>Math.max(m,r.level),0);
+  const floor = chart>0 ? 0.7*chart : 0.6*maxL;
+  const ok=runs.filter(r=>r.level>=floor);
+  if(!ok.length){ const lo=lo0; return {rejected:true, level:lo.level, from:lo.from, to:lo.to, len:lo.len, above:[]}; }
+  const best=ok.reduce((b,r)=>r.len>b.len||(r.len===b.len&&r.level>b.level)?r:b);
   const above=[]; let b0=-1;
   for(let i=0;i<=n;i++){
     const hiHere=i<n&&s[i]>1.2*best.level;
@@ -3569,13 +3608,18 @@ function parseLAS(text){
   const auxVal=(v)=>(!isNull(v)&&v>-900)?v:null;
   const at=(vals,ix)=>ix>=0&&ix<vals.length?vals[ix]:null;
 
-  const rawData=[];
+  const rawData=[]; let nNegCbl=0, minNegCbl=0;
+  // amplitude in volts (unit V / VOLT) → mV, so a 0.06 V free pipe is not read as 0.06 mV (perfect bond)
+  const cblU=(curveMap.cblCurve&&curveMap.cblCurve.unit||'').trim().toUpperCase();
+  const cblFac = curveMap.cblKind!=='att' && /^(V|VOLTS?)$/.test(cblU) ? 1000 : 1;
+  if(cblFac!==1) notes.push(curveMap.cblCurve.name+' is recorded in volts ('+cblU+'): amplitudes were multiplied by 1000 to read in mV.');
   for(const vals of rows){
     const d0=vals[0]; if(isNull(d0)) continue;
     const depth=d0*dFac;
     const rc=at(vals,cblIdx);
     if(rc===null||isNull(rc)) continue;
-    const cblRaw = curveMap.cblKind==='att' ? rc : Math.abs(rc);
+    if(curveMap.cblKind!=='att' && rc<0){ nNegCbl++; if(rc<minNegCbl) minNegCbl=rc; }
+    const cblRaw = curveMap.cblKind==='att' ? rc : Math.abs(rc)*cblFac;
     let wave=null;
     if(vdlIdx.length){ const w=new Array(vdlIdx.length); let ok=0; for(let k=0;k<vdlIdx.length;k++){ const v=at(vals,vdlIdx[k]); if(v!==null&&!isNull(v)){ w[k]=v; ok++; } else w[k]=NaN; } if(ok>=8) wave=w; }
     let sectorsRaw=null;
@@ -3595,6 +3639,7 @@ function parseLAS(text){
   const wasDescending = rawData.length>1 && rawData[0].depth>rawData[rawData.length-1].depth;
   rawData.sort((a,b)=>a.depth-b.depth);
   const ded=[]; for(const r of rawData){ if(!ded.length||Math.abs(r.depth-ded[ded.length-1].depth)>1e-6) ded.push(r); }
+  if(nNegCbl) notes.push(nNegCbl+' level'+(nNegCbl>1?'s':'')+' of '+curveMap.cblCurve.name+' read a negative amplitude (lowest '+minNegCbl.toFixed(1)+'). The absolute value is used, as for a tool that records inverted polarity. If the sign is not a polarity convention, the curve has an offset or a calibration fault: check the log print before trusting those levels.');
   if(wasDescending) notes.push('Log recorded bottom-up — re-ordered shallow → deep.');
   if(ded.length<rawData.length) notes.push((rawData.length-ded.length)+' duplicate depth row(s) removed.');
   if(wrap) notes.push('Wrapped LAS (WRAP = YES) re-assembled.');
@@ -3925,17 +3970,34 @@ function detectTOC(data, thr=+(0.40*BI_K).toFixed(2)){
   const freeRunAbove=(z)=>{ const i0=idxAt(z-4*L), i1=idxAt(z), need=Math.min(5,L); let a=-1;
     for(let k=i0;k<i1;k++){ if(data[k].bondIndex<fpT){ if(a<0) a=k; if(data[k].depth-data[a].depth>=need) return true; } else a=-1; }
     return false; };
+  // The window above a candidate may be shorter than L at the top of the log (≥ 5 m of
+  // free pipe is enough), so a TOC just below the start of the log is still found.
+  const Lup=Math.min(L,5);
   for(let i=0;i<n;i++){
     const z=data[i].depth;
-    if(z-L<z0-1e-9 || z+3*L>z1+1e-9) continue;
+    if(z-Lup<z0-1e-9 || z+3*L>z1+1e-9) continue;
     if(data[i].bondIndex<thr) continue;          // TOC sits on a cemented level
-    const above=frac(z-L,z), below=frac(z,z+L), sustain=frac(z,z+3*L);
+    const above=frac(Math.max(z0,z-L),z), below=frac(z,z+L), sustain=frac(z,z+3*L);
     if(above==null||below==null||sustain==null) continue;
     // the top of cement has free pipe above it; partial bond above means cement continues upward
     if(above<=0.5 && below>=0.6 && sustain>=0.7 && freeRunAbove(z)){
       const contrast=below-above;
       return {tocDepth:z, confidence:Math.round(Math.min(99,40+60*contrast*sustain)),
               window:L, above, below, sustain, method:'shallowest sustained BI ≥ '+thr};
+    }
+  }
+  // No good bond below free pipe: the top of cement is still where the amplitude leaves
+  // free pipe for good (a light lead slurry often reads partial bond for hundreds of metres).
+  // Same test on "any cement" (BI ≥ the free-pipe limit), with a lower confidence.
+  for(let i=0;i<n;i++){
+    const z=data[i].depth;
+    if(z-Lup<z0-1e-9 || z+3*L>z1+1e-9) continue;
+    if(data[i].bondIndex<fpT) continue;
+    const above=frac(Math.max(z0,z-L),z,any), below=frac(z,z+L,any), sustain=frac(z,z+3*L,any);
+    if(above==null||below==null||sustain==null) continue;
+    if(above<=0.5 && below>=0.8 && sustain>=0.8 && freeRunAbove(z)){
+      return {tocDepth:z, confidence:Math.round(Math.min(80,30+50*(below-above)*sustain)), partial:true,
+              window:L, above, below, sustain, method:'top of partial bond: shallowest sustained BI ≥ '+fpT.toFixed(2)+' below free pipe (no good bond at the top of the cement)'};
     }
   }
   const fTop=frac(z0, z0+Math.min(span,3*L));
@@ -4467,6 +4529,9 @@ function seedIsoDefaults(){
     t.value=Math.round(dmin+(dmax-dmin)*0.3);
     b.value=Math.round(dmin+(dmax-dmin)*0.7);
   }
+  const l=document.getElementById('isoLen'), e=isoLenForOD(CAL.casingOD);
+  if(l&&e&&(!l.dataset.user)){ l.value=e.m.toFixed(1); l.title='EPA Region 8 Guidance No. 34, Table 1: '+e.ft.toFixed(0)+' ft of continuous ≥ 80 % bond for '+CAL.casingOD+'" casing. Change it to your own standard (for example NORSOK D-010 asks 30 m of verified good bond for a barrier).';
+    if(!l._bound){ l._bound=true; l.addEventListener('input',()=>{ l.dataset.user='1'; }); } }
 }
 function runIsolation(){
   const top=+document.getElementById('isoTop').value, bot=+document.getElementById('isoBot').value;
@@ -4484,6 +4549,7 @@ function runIsolation(){
     `Interval <b>${iso.lo.toFixed(0)}&ndash;${iso.hi.toFixed(0)} m</b> (${iso.n.toLocaleString()} levels) &nbsp;|&nbsp; `+
     `criteria: BI &ge; ${(thr*100).toFixed(0)}% over &ge; ${minLen} m continuous &nbsp;|&nbsp; `+
     `${iso.pctAboveThr}% of the interval is above the BI threshold.<br>`+
+    (()=>{ const e=isoLenForOD(CAL.casingOD); return e&&minLen<e.m-0.05 ? `<span style="color:var(--warn,#f59e0b)">The minimum barrier entered (${minLen} m) is shorter than the ${e.m.toFixed(1)} m (${e.ft.toFixed(0)} ft) that EPA Region 8 Guidance No. 34 asks for ${CAL.casingOD}" casing.</span><br>` : ''; })()+
     (iso.barriers.length
       ?`<b>${iso.barriers.length}</b> qualifying barrier(s), total <b>${iso.totalBarrierLen.toFixed(1)} m</b>. `+
        `Best barrier: <b style="color:var(--good)">${iso.best.from.toFixed(1)}&ndash;${iso.best.to.toFixed(1)} m</b> (${iso.best.len.toFixed(1)} m, avg BI ${iso.best.avgBI.toFixed(0)}%).`
@@ -8962,6 +9028,7 @@ if ('serviceWorker' in navigator &&
     FP.opt.beta=n('fpBeta',0);
     FP.opt.k0=n('fpK0',0.45);
     FP.opt.biot=Math.max(0.1,Math.min(1.0,n('fpBiot',1.0)));
+    FP.opt.hyd=Math.max(8.0,Math.min(10.0,n('fpHyd',8.33)));
     FP.opt.eatonA=n('fpEatonA',1.0);
     FP.opt.eatonN=n('fpEatonN',3.0);
     FP.opt.grMin=n('fpGRmin',10);
@@ -9864,7 +9931,7 @@ if ('serviceWorker' in navigator &&
   };
 
   FP.bindLive = function(){
-    var ids=['fpPpMethod','fpPpGrad','fpPpRefP','fpPpRefZ','fpUseZones','fpSynthFill','fpSynthTop','fpSynthMethod','fpGRmin','fpGRmax','fpVshAuto','fpVshMethod','fpKMethod','fpNu','fpBeta','fpK0','fpBiot','fpEatonA','fpEatonN',
+    var ids=['fpPpMethod','fpPpGrad','fpPpRefP','fpPpRefZ','fpUseZones','fpSynthFill','fpSynthTop','fpSynthMethod','fpGRmin','fpGRmax','fpVshAuto','fpVshMethod','fpKMethod','fpNu','fpBeta','fpK0','fpBiot','fpHyd','fpEatonA','fpEatonN',
              'fpDTm','fpDTml','fpNctC','fpAutoAnchor','fpWD','fpAG','fpLithPreset'];
     ids.forEach(function(id){
       var el=document.getElementById(id);
@@ -10096,7 +10163,7 @@ if ('serviceWorker' in navigator &&
       d.sv_psi=sv; d.sv_grad_ppg=(sv/d.depth_ft)/0.052;
     }
 
-    var HYD=8.33;
+    var HYD=(isFinite(FP.opt.hyd)&&FP.opt.hyd>=8.0&&FP.opt.hyd<=10.0)?FP.opt.hyd:8.33;   // normal (hydrostatic) pore-pressure gradient, ppg
     FP.data.forEach(function(d){ d.ph_psi=d.depth_ft*0.052*HYD; });
 
     // --- Smooth DT before Eaton (standard practice). Pore pressure is a gradual formation
@@ -10197,7 +10264,9 @@ if ('serviceWorker' in navigator &&
       // overpressure to a minimum of the normal (hydrostatic) pressure.
       var rawRatio=DTn/DT;
       var ratio=Math.max(0.3,Math.min(1.0,rawRatio));
-      var effV=(d.sv_psi-d.ph_psi)*aFac*Math.pow(ratio,E);   // effective vertical stress
+      // Biot effective stress σ'v = Sv − α·Pp, so the normal-compaction effective stress is
+      // Sv − α·Pn (not Sv − Pn): with α < 1 the old form put Pp = Pn/α at normal compaction.
+      var effV=(d.sv_psi-ALPHA*d.ph_psi)*aFac*Math.pow(ratio,E);   // effective vertical stress
       d.pp_psi=(d.sv_psi-effV)/ALPHA;
       // Flag the floor from the ACTUAL outcome, so it stays consistent no matter which
       // clamp engaged (ratio cap, lower bound, or the Biot division).
@@ -10211,7 +10280,7 @@ if ('serviceWorker' in navigator &&
     // TVDref below ground level = TVD - water depth - air gap (onshore: both 0).
     function nuGulfCoast(z){
       return z<4999.9 ? (-7.5e-9*z*z + 8.0214286e-5*z + 0.2007142857)
-                      : ( 1.77258e-10*z*z - 9.4748424e-6*z + 0.3724340861);
+                      : (-1.77258e-10*z*z + 9.4748424e-6*z + 0.3724340861);   // signs fixed: was +z²/−z, which jumped from 0.414 to 0.329 at 5,000 ft and fell with depth
     }
     function nuDeepwaterGoM(z){
       return z<4999.9 ? (-6.089286e-9*z*z + 5.7875e-5*z + 0.3124642857)
@@ -10308,7 +10377,7 @@ if ('serviceWorker' in navigator &&
         {name:'Pp',unit:'ppg',get:function(d){return d.pp_grad_ppg;},min:6,max:gmax,color:'#d62728',width:1.6},
         {name:'Fg',unit:'ppg',get:function(d){return d.fg_grad_ppg;},min:6,max:gmax,color:'#1f77b4',width:1.6,fill:{between:0,color:'rgba(44,160,44,.20)'}},
         {name:'Sv',unit:'ppg',get:function(d){return d.sv_grad_ppg;},min:6,max:gmax,color:light?'#222':'#ddd',width:1.4},
-        {name:'Hydrostatic',unit:'ppg',get:function(){return 8.33;},min:6,max:gmax,color:'#7f7f7f',dash:[3,3],width:1},
+        {name:'Hydrostatic',unit:'ppg',get:function(){return (FP.params&&FP.params.hyd)||8.33;},min:6,max:gmax,color:'#7f7f7f',dash:[3,3],width:1},
         {name:'MW used',unit:'ppg',get:function(d){return d.mwUsed;},min:6,max:gmax,color:'#2ca02c',width:2}]},
       {id:'win',type:'curves',title:'Mud window',width:110,curves:[{name:'Fg \u2212 Pp',unit:'ppg',get:function(d){return d.mud_window;},min:0,max:8,color:'#2ca02c',width:1.1,
         fill:{to:'left',alpha:0.85,colorFn:function(d,v){return v<1.2?'#d73027':v<2?'#fdae61':'#a6d96a';}}}],refs:[{curve:0,value:1.5,color:'#d73027',dash:[3,3]}]},
@@ -10402,7 +10471,7 @@ if ('serviceWorker' in navigator &&
     FP.charts.pp=new Chart(document.getElementById('fpChartPP'),{type:'line',data:{labels:lab,datasets:[
       {label:'Overburden (Sv)',data:s.map(function(d){return d.sv_grad_ppg;}),borderColor:'#f97316',borderWidth:2,pointRadius:0,tension:.05},
       {label:'Pore Pressure (Pp)',data:s.map(function(d){return d.pp_grad_ppg;}),borderColor:'#ef4444',borderWidth:2,pointRadius:0,tension:.05},
-      {label:'Hydrostatic',data:s.map(function(){return 8.33;}),borderColor:'#64748b',borderWidth:1,pointRadius:0,borderDash:[4,2]}
+      {label:'Hydrostatic',data:s.map(function(){return (FP.params&&FP.params.hyd)||8.33;}),borderColor:'#64748b',borderWidth:1,pointRadius:0,borderDash:[4,2]}
     ]},options:{responsive:true,maintainAspectRatio:false,scales:{x:ax('Depth (m)'),y:Object.assign(ax('Gradient (ppg)'),{min:6,max:Math.max(20,Math.ceil(Math.max.apply(null,s.map(function(d){return d.sv_grad_ppg;}))+0.5))})},plugins:leg}});
 
     FP.charts.fg=new Chart(document.getElementById('fpChartFG'),{type:'line',data:{labels:lab,datasets:[
@@ -10522,7 +10591,7 @@ if ('serviceWorker' in navigator &&
       h+='<div class="fp-warn" style="border-color:rgba(245,158,11,.5)">'+txt+'</div>';
     }
     var flr=FP.data.filter(function(d){return d.ppFloored;}).length;
-    if(flr>0&&!FP.nct.calibrated) h+='<div class="fp-warn"><strong>\u2139 Hydrostatic floor active</strong> \u2014 '+(flr/FP.data.length*100).toFixed(1)+'% of the interval shows Pp = 8.33 ppg because Eaton\u2019s ratio (DT<sub>n</sub>/DT \u2264 1) was floored at hydrostatic. Since the NCT is <em>uncalibrated</em> here, this is a modelling lower-bound, <strong>not evidence of validated normal compaction</strong>. With a calibrated NCT (offset well / LOT / RFT) the same points could resolve differently.</div>';
+    if(flr>0&&!FP.nct.calibrated) h+='<div class="fp-warn"><strong>\u2139 Hydrostatic floor active</strong> \u2014 '+(flr/FP.data.length*100).toFixed(1)+'% of the interval shows Pp = '+((FP.params&&FP.params.hyd)||8.33).toFixed(2)+' ppg (the normal gradient) because Eaton\u2019s ratio (DT<sub>n</sub>/DT \u2264 1) was floored at hydrostatic. Since the NCT is <em>uncalibrated</em> here, this is a modelling lower-bound, <strong>not evidence of validated normal compaction</strong>. With a calibrated NCT (offset well / LOT / RFT) the same points could resolve differently.</div>';
     c.innerHTML=h||'<div style="color:var(--good,#10b981)">No major engineering flags. Data quality appears sufficient.</div>';
     card.style.display='block';
   }
@@ -10838,7 +10907,7 @@ if ('serviceWorker' in navigator &&
       '<p><strong>What these rows are and are not.</strong> They exist so Sv can be integrated from surface instead of seeded by assumption. They carry <strong>no measured density and no sonic at all</strong>, so pore pressure across that interval is <em>set</em> to hydrostatic as a boundary condition \u2014 it is not predicted, and it must never be read as evidence of normal pressure. Every generated row is tagged <code>SYNTHETIC</code> in the results table, in the flags, and in the <code>IsSynthetic</code> column of the CSV export.</p>'+
       '<h4 style="color:#f59e0b;margin:14px 0 6px">4. Normal Compaction Trend (NCT)</h4><p>Clean shales (Vsh &gt; 0.65, RHOB &gt; 2.1) are evaluated against the exponential compaction form (Zhang, 2011; Chapman, 1983), which is monotonic by construction \u2014 unlike an unconstrained linear fit, it cannot invert sign on a short or noisy interval:</p><div class="fp-eq">DT<sub>n</sub>(z) = DT<sub>m</sub> + (DT<sub>ml</sub> \u2212 DT<sub>m</sub>) \u00d7 e<sup>\u2212c\u00b7z<sub>ft</sub></sup><br>DT<sub>m</sub>\u224865, DT<sub>ml</sub>\u2248200 \u00b5s/ft (Zhang, 2011 literature defaults)</div><p><strong>Quality-gated calibration:</strong> the compaction constant c is refit from this well\u2019s own shale trend <em>only if</em> R\u00b2 \u2265 0.35 <em>and</em> the shale points span \u2265 300 m of depth; otherwise the literature default c is retained. This gate exists because Eaton (1975) and later SPE guidance note explicitly that fitting an NCT from a short interval \u2014 or one that already contains abnormal pressure \u2014 silently produces a biased-low pore pressure. When the gate fails (shown in Automated Flags), results should be treated as a first-pass estimate pending calibration against LOT/FIT/RFT data or an offset well with a clear normal-pressure section.</p>'+
       '<h4 style="color:#f59e0b;margin:14px 0 6px">5. Overburden stress (Sv)</h4><div class="fp-eq">Sv (psi) = \u222b \u03c1<sub>b</sub>(g/cm\u00b3) \u00d7 0.433 \u00d7 dz (ft)  \u2014 trapezoidal<br>Sv gradient (ppg) = (Sv / Depth<sub>ft</sub>) / 0.052</div><p><strong>Units are normalised on load</strong>: kg/m\u00b3 \u2192 g/cm\u00b3 (\u00f71000), \u00b5s/m \u2192 \u00b5s/ft (\u00d70.3048), mm \u2192 in (\u00f725.4), decided from the LAS unit and, if missing, from the data magnitude; the validation card shows every conversion. Offshore, the column above the first reading is air gap (no load) + sea water (1.03 g/cm\u00b3) + sediment from the mudline. Density &amp; sonic are QC\u2019d first: values outside 1.6\u20132.95 g/cm\u00b3 or 40\u2013200 \u00b5s/ft are treated as bad-hole spikes and forward-filled. The un-logged section above the first reading is seeded with an assumed surface density (1.95 g/cm\u00b3) ramped to the first log value, so Sv is neither under- nor over-estimated.</p>'+
-      '<h4 style="color:#f59e0b;margin:14px 0 6px">6. Pore pressure \u2014 Eaton sonic</h4><div class="fp-eq">Pp = Sv \u2212 (Sv \u2212 Ph) \u00d7 (DT<sub>n</sub> / DT<sub>sm</sub>)<sup>E</sup><br>E = 3.0,  Ph = 8.33 ppg \u00d7 Depth<sub>ft</sub> \u00d7 0.052</div><p><strong>DT smoothing:</strong> Eaton is applied to DT<sub>sm</sub>, the sonic after a ~10 m moving-median filter, not to raw point-to-point DT. Pore pressure is a gradual formation property; running Eaton on raw sonic makes Pp jump between hydrostatic and elevated on isolated fast/slow streaks and borehole rugosity. The median filter removes those spikes while keeping real zone boundaries, so Pp follows the trend instead of the noise.</p><p><strong>Hydrostatic floor semantics:</strong> where DT<sub>sm</sub> \u2264 DT<sub>n</sub> the ratio is capped at 1.0 and Pp is reported as hydrostatic (8.33 ppg). This is a modelling floor \u2014 Eaton\u2019s sonic method can only detect <em>over</em>pressure (undercompaction), so a floored value means \u201cno overpressure signal against the current NCT\u201d, and normal hydrostatic Pp is expected across normally-compacted intervals. Per-depth remarks and the Automated Flags distinguish a floored result from NCT-validated normal compaction.</p>'+
+      '<h4 style="color:#f59e0b;margin:14px 0 6px">6. Pore pressure \u2014 Eaton sonic</h4><div class="fp-eq">Pp = [Sv \u2212 (Sv \u2212 \u03b1\u00b7Ph) \u00d7 a \u00d7 (DT<sub>n</sub> / DT<sub>sm</sub>)<sup>E</sup>] / \u03b1<br>E = 3.0 (Eaton 1975),  Ph = normal gradient (default 8.33 ppg; formation brine is often 8.6\u20139.0 ppg) \u00d7 Depth<sub>ft</sub> \u00d7 0.052. With \u03b1 = 1 and a = 1 this is Eaton\u2019s original Pp = Sv \u2212 (Sv \u2212 Ph)(DT<sub>n</sub>/DT)<sup>3</sup>.</div><p><strong>DT smoothing:</strong> Eaton is applied to DT<sub>sm</sub>, the sonic after a ~10 m moving-median filter, not to raw point-to-point DT. Pore pressure is a gradual formation property; running Eaton on raw sonic makes Pp jump between hydrostatic and elevated on isolated fast/slow streaks and borehole rugosity. The median filter removes those spikes while keeping real zone boundaries, so Pp follows the trend instead of the noise.</p><p><strong>Hydrostatic floor semantics:</strong> where DT<sub>sm</sub> \u2264 DT<sub>n</sub> the ratio is capped at 1.0 and Pp is reported as hydrostatic (the normal gradient). This is a modelling floor \u2014 Eaton\u2019s sonic method can only detect <em>over</em>pressure (undercompaction), so a floored value means \u201cno overpressure signal against the current NCT\u201d, and normal hydrostatic Pp is expected across normally-compacted intervals. Per-depth remarks and the Automated Flags distinguish a floored result from NCT-validated normal compaction.</p>'+
       '<h4 style="color:#f59e0b;margin:14px 0 6px">7. Fracture gradient</h4><div class="fp-eq">Fg = K \u00d7 (Sv \u2212 \u03b1\u00b7Pp) + \u03b1\u00b7Pp<br>\u03b1 = Biot coefficient (1.0 is the usual shale assumption)</div>'+
       '<p>Every fracture-gradient method differs only in how the stress ratio K is obtained. Available here: Eaton with an input effective Poisson ratio (K = \u03bd/(1\u2212\u03bd)); Eaton with the Gulf Coast or deepwater Gulf of Mexico depth correlations for \u03bd; Eaton\u2013Daines (K = \u03b2 + \u03bd/(1\u2212\u03bd)); a constant K; Matthews &amp; Kelly (K<sub>i</sub> = A\u00b7z<sub>i</sub>\u00b2 + B\u00b7z<sub>i</sub> + C, A = \u22123\u00d710\u207b\u2079, B = 8\u00d710\u207b\u2075, C = 0.2347, read at the <em>equivalent</em> depth z<sub>i</sub> = (Sv \u2212 Pp) / 0.535 psi/ft where a normally-pressured formation carries the same vertical effective stress, as in the original method); and Zamora (K = M[1 \u2212 C\u2085e^(C\u2086\u00b7z)]). Depth is referenced to ground level (TVD \u2212 water depth \u2212 air gap).</p>'+
       '<p><strong>Why the choice matters:</strong> sediments deform plastically during burial, so the horizontal compression generated is greater than elasticity theory predicts. Feeding a <em>true elastic</em> Poisson ratio into K = \u03bd/(1\u2212\u03bd) can therefore underestimate the fracture gradient substantially \u2014 on a deep well the spread between methods can exceed 4 ppg. The Method Sensitivity table reports all methods side by side so the uncertainty is visible rather than hidden, and the value used should be calibrated against a measured LOT or FIT.</p>'+

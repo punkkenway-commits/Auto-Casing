@@ -202,6 +202,23 @@ Where the app and the reports still differ:
 
 Effect on the other files: the four operator files above and the SCMT print comparison give the same results as before. On FORGE the categories are unchanged and "same in all 27 runs" moves from 50 to 51 %; on the synthetic well 99.3 → 99.4 %.
 
+## Changes made on the published page, merged here
+
+The published page had been edited outside this branch after the SCMT print check. Those edits are merged into this version:
+
+- **Free-pipe chart** on the US EPA Region 8 Guidance No. 34 values (7 in: 62 mV, was 61), and the continuous length of ≥ 80 % bond that guidance asks for isolation, by casing size, as the default minimum barrier (7 in: 33 ft, 10.1 m).
+- **Amplitude in volts** is read in mV, and negative amplitudes are reported.
+- **Free-pipe reference.** Steady runs are looked for at three amplitude levels, and free pipe is the loudest steady interval rather than merely the longest, so a short free-pipe section above a long light-lead interval is chosen over the light lead.
+- **Top of cement under a light lead.** When no good bond follows the free pipe, the TOC is where the amplitude leaves free pipe for good.
+- **PPFG:** an input for the normal pore-pressure gradient (brine is usually 8.6–9.0 ppg, not 8.33), the Biot term in the Eaton effective stress, and the signs of the Gulf Coast Poisson-ratio correlation.
+
+On the operator files the free-pipe rule as published moved two results the wrong way, so it was adjusted:
+
+- On the long SCMT log, a 73 m interval that reads above free pipe (another pipe, deep in the well) became the reference: 131 mV in place of the 75 mV measured over 819 m, and the TOC moved from 904 m to 88 m. Without the casing size, a louder run lying wholly below the longest one no longer sets the floor: free pipe sits above the cement.
+- On the USIT export, a 10 m patch reading 37.6 mV where the average impedance reads 3–4 MRayl (cement) passed the 60 % of chart floor and became the reference, and the TOC moved from 2,007 to 2,473 m. With the casing known, a run must now reach 70 % of the chart, the ~30 % loss to heavy mud that API TR 10TR1 allows. The reference is now 62.0 mV, measured over the 7 m of free pipe between the liner top and the TOC, and the TOC stays at 2,007 m.
+
+With the adjustment, the light-lead case the edit was made for still picks the short free-pipe section, on synthetic logs with and without the casing size. FORGE, the synthetic well, the LAS dialect suite, the two report wells and the SCMT print comparison give the same results as before the merge.
+
 ## Reproduce
 
 ```bash
