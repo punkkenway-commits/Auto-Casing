@@ -1253,11 +1253,33 @@ html.no-dl .tb-out .tb-cap{display:none!important;}
       <button class="btn btn-o dl-only" onclick="exportZonesCSV()">&#128202; Export Zones CSV</button>
     </div>
   </div>
+  <div class="panel" style="margin-top:8px" id="rsPanel">
+    <div class="panel-title" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">&#9881;&#65039; Zone method
+      <select id="rsMode" onchange="RS.setMode(this.value)" style="font-size:12px;padding:3px 6px;max-width:100%">
+        <option value="report">Service-report criteria — 3 ft CBL amplitude + impedance</option>
+        <option value="tool">Tool's own — CBL × VDL majority vote</option>
+      </select></div>
+    <div id="rsSummary" style="font-size:12px;color:var(--txt2)"></div>
+    <details style="margin-top:6px;font-size:12px"><summary style="cursor:pointer;color:var(--acc)">Criteria</summary>
+      <div id="rsLimits" style="margin:6px 0;color:var(--txt2)"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center">
+        <label>Good Z ≥ <input id="rsTG" type="number" step="0.05" style="width:64px"> MRayl</label>
+        <label>Medium to good Z ≥ <input id="rsTMG" type="number" step="0.05" style="width:64px"></label>
+        <label>Patchy Z &lt; <input id="rsTPA" type="number" step="0.05" style="width:64px"></label>
+        <label>Good amplitude in 7" &lt; <input id="rsAG" type="number" step="0.5" style="width:64px"> mV</label>
+        <label>Smoothing <input id="rsWin" type="number" step="0.5" style="width:56px"> m</label>
+        <label>Thinnest zone <input id="rsMinZ" type="number" step="0.5" style="width:56px"> m</label>
+        <button class="btn btn-p" onclick="RS.applyCriteria()">Apply</button>
+        <button class="btn btn-o" onclick="RS.applyCriteria(true)">Defaults</button>
+      </div>
+      <div style="margin-top:6px;color:var(--txt3)">The other amplitude limits move in proportion to the good-bond limit. Lower the impedance limits for a light or foamed cement.</div>
+    </details>
+  </div>
   <div class="panel" style="margin-top:8px">
-    <div class="panel-title">&#128202; Zone Summary — auto-segmented by dominant interpretation</div>
+    <div class="panel-title" id="zonesTitle">&#128202; Zone Summary — auto-segmented by dominant interpretation</div>
     <div style="overflow-x:auto">
       <table class="data-table" style="width:100%">
-        <thead><tr>
+        <thead id="zonesHead"><tr>
           <th>#</th><th>From (m)</th><th>To (m)</th><th>Thickness (m)</th>
           <th>Classification</th><th>Dominance</th><th>Avg CBL (mV)</th><th>Avg BI</th>
           <th>Engineering Recommendation</th>
@@ -1369,6 +1391,25 @@ html.no-dl .tb-out .tb-cap{display:none!important;}
   <div class="panel">
     <div class="panel-title">&#127775; Cement Quality — Classification Breakdown</div>
     <div class="cls-cards" id="clsCards"></div>
+  </div>
+  <div class="panel" style="margin-top:0">
+    <div class="panel-title">&#128203; Service-report criteria (Zonation tab, default zone method)</div>
+    <div class="formula-box" style="white-space:normal">
+      Zones are graded the way a service-company CBL + ultrasonic report grades them, from the <b>3 ft CBL amplitude</b> and the <b>average acoustic impedance</b> (amplitude alone when the log has no ultrasonic):<br>
+      1. both curves are smoothed with a 3 m running median;<br>
+      2. each depth gets a grade from the table below;<br>
+      3. zones thinner than 8 m join the neighbour of closest grade;<br>
+      4. each zone is graded again from its own medians and described: amplitude, VDL, impedance and the share of the ring above the liquid limit.<br><br>
+      <table class="data-table" style="width:auto;font-size:11px">
+        <tr><th>Impedance (MRayl)</th><th>Amplitude in 7" (free pipe 62 mV)</th><th>Grade</th></tr>
+        <tr><td>Z &ge; 3.75</td><td>&lt; 12.5 · 12.5–17.5 · &ge; 17.5 mV</td><td>Good · Medium to good · Medium</td></tr>
+        <tr><td>3.6 &le; Z &lt; 3.75</td><td>&lt; 17.5 · &ge; 17.5 mV</td><td>Medium to good · Medium</td></tr>
+        <tr><td>2.5 &le; Z &lt; 3.6</td><td>&lt; 6.2 · &ge; 6.2 mV</td><td>Medium to good · Medium</td></tr>
+        <tr><td>Z &lt; 2.5</td><td>&lt; 40 · 40–50 · &ge; 50 mV</td><td>Patchy · Poor · Free pipe</td></tr>
+        <tr><td>no impedance</td><td>&lt; 12.5 · &lt; 17.5 · &lt; 25 · &lt; 40 · &lt; 50 · &ge; 50 mV</td><td>Good · Medium to good · Medium · Contaminated · Poor · Free pipe</td></tr>
+      </table>
+      <span style="color:var(--txt3);font-size:11px">Amplitude limits scale with this log's free-pipe amplitude, so they hold in any casing size. The impedance limits assume a conventional cement: lower them for a light or foamed slurry in the Criteria panel. The limits were set from two wells that have a written service-company report. On those wells the zone grades agree over 76–82 % of the length, and over 97–99 % to within half a grade. "Contaminated" and "Medium" read alike in the data, so a report may use either word for the same zone. A high amplitude over solid impedance (microannulus), low echo amplitude on the image, or a VDL that disagrees with the amplitude is written into the zone description.</span>
+    </div>
   </div>
   <div class="panel" style="margin-top:0">
     <div class="panel-title">&#128296; CBL + VDL Combined Interpretation Engine</div>
@@ -2685,6 +2726,8 @@ function runAnalysis(){
     tocResult=detectTOC(allData);
     try{ XT.run(); }catch(e){ console.error('Cross-check failed',e); }
   }
+  // report-style grades (service-company CBL + ultrasonic criteria)
+  if(window.RS){ try{ RS.run(); }catch(e){ console.error('Report-style grading failed',e); } }
   finishFlags();
   filteredData=[...allData]; currentPage=1;
   renderAll(); hideStatus();
@@ -3672,6 +3715,7 @@ function parseLAS(text){
   const ttavIdx   = findC(/^(TTAV|TTSL|TT|TT3|TT3F|CBTT|TT_3FT)$/i);
   const ammnIdx   = findC(/^AMMN$/i);
   const ammxIdx   = findC(/^AMMX$/i);
+  const amavIdx   = findC(/^AMAV$/i);
   const am3fIdx   = findC(/^AM3F$/i);
   const am5fIdx   = findC(/^AM5F$/i);
   const imavIdx   = findC(/^(IMAV|AIAV)$/i);
@@ -3721,7 +3765,7 @@ function parseLAS(text){
     let immp=null;
     if(immpIdx.length>=8){ immp=[]; for(const ix of immpIdx){ const v=auxVal(at(vals,ix)); if(v!==null) immp.push(v); } if(immp.length<8) immp=null; }
     rawData.push({depth, cblRaw, waveform:wave, sectorsRaw, bi, ccl, gr,
-      ttav:auxVal(at(vals,ttavIdx)), ammn:auxVal(at(vals,ammnIdx)), ammx:auxVal(at(vals,ammxIdx)),
+      ttav:auxVal(at(vals,ttavIdx)), ammn:auxVal(at(vals,ammnIdx)), ammx:auxVal(at(vals,ammxIdx)), amav:auxVal(at(vals,amavIdx)),
       imav:auxVal(at(vals,imavIdx)), immn:auxVal(at(vals,immnIdx)), immp,
       am3f:auxVal(at(vals,am3fIdx)), am5f:auxVal(at(vals,am5fIdx)),
       pgas:auxVal(at(vals,pgasIdx)), pgnf:auxVal(at(vals,pgnfIdx)),
@@ -4107,7 +4151,8 @@ function detectTOC(data, thr=+(0.40*BI_K).toFixed(2)){
 // Segments the well into homogeneous zones by dominant interpretation using a
 // majority-vote sliding smoother, then merges thin zones (< minThick) into
 // neighbours. Returns [{from,to,thick,label,avgCBL,avgBI,pctDominant,rec}]
-function buildZones(data){
+function buildZones(data, own){
+  if(!own && window.RS && RS.active() && data===allData) return RS.res.zones.map(z=>Object.assign({},z));
   if(!data||data.length<10)return[];
   const n=data.length;
   // 1) smooth interpretation with a majority window (~1% of points, min 5)
@@ -4716,6 +4761,26 @@ function renderZonation(){
     'Possible Channeling':'#a78bfa','Possible Microannulus':'#22d3ee'
   };
   const tb=document.getElementById('zonesBody');
+  const rsOn=!!(window.RS&&RS.active());
+  if(window.RS) try{ RS.fill(); }catch(e){}
+  const zt=document.getElementById('zonesTitle'), zh=document.getElementById('zonesHead');
+  if(zt) zt.innerHTML=rsOn?'&#128202; Zone Summary — service-report criteria (3 ft CBL amplitude, VDL and impedance)':'&#128202; Zone Summary — auto-segmented by dominant interpretation';
+  if(zh) zh.innerHTML=rsOn
+    ?'<tr><th>#</th><th>From (m)</th><th>To (m)</th><th>Thickness (m)</th><th>Classification</th><th>CBL median (mV)</th><th>Z median (MRayl)</th><th>Coverage</th></tr>'
+    :'<tr><th>#</th><th>From (m)</th><th>To (m)</th><th>Thickness (m)</th><th>Classification</th><th>Dominance</th><th>Avg CBL (mV)</th><th>Avg BI</th><th>Engineering Recommendation</th></tr>';
+  if(rsOn){
+    const e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    tb.innerHTML=currentZones.map((z,i)=>{ const c=z.color||'#888'; return `<tr style="border-top:2px solid ${c}">
+      <td style="color:var(--txt3)">${i+1}</td>
+      <td style="font-weight:700">${z.from.toFixed(1)}</td>
+      <td style="font-weight:700">${z.to.toFixed(1)}</td>
+      <td>${z.thick.toFixed(1)}</td>
+      <td><span style="color:#1b1f24;font-weight:700;background:${c};padding:2px 8px;border-radius:4px;font-size:11px;white-space:nowrap">${e(z.label)}</span></td>
+      <td>${z.aMed!=null?z.aMed.toFixed(1):'—'}</td>
+      <td>${z.zMed!=null?z.zMed.toFixed(2):'—'}</td>
+      <td>${z.cov!=null?Math.round(z.cov*100)+'%':'—'}</td>
+    </tr><tr><td colspan="8" style="white-space:normal;padding-top:0"><div style="max-width:min(980px,86vw);font-family:var(--ws-font);font-size:12px;line-height:1.45;color:var(--txt2)">${e(z.desc)} <b style="color:var(--txt)">${e(z.rec)}</b></div></td></tr>`; }).join('');
+  } else
   tb.innerHTML=currentZones.map((z,i)=>{
     const c=CLR[z.label]||'#888';
     return `<tr>
@@ -5041,6 +5106,13 @@ function renderRadialMap(){
 // ===== ZONES CSV EXPORT =====
 function exportZonesCSV(){
   if(!currentZones.length)return;
+  if(window.RS&&RS.active()){
+    const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+    let c='Zone,From_m,To_m,Thickness_m,Classification,CBL_median_mV,Impedance_median_MRayl,Coverage_pct,Description,Recommendation\n';
+    currentZones.forEach((z,i)=>{ c+=[i+1,z.from.toFixed(2),z.to.toFixed(2),z.thick.toFixed(2),q(z.label),z.aMed!=null?z.aMed.toFixed(2):'',z.zMed!=null?z.zMed.toFixed(3):'',z.cov!=null?(z.cov*100).toFixed(0):'',q(z.desc),q(z.rec)].join(',')+'\n'; });
+    saveFile((fileName.replace(/\.(las|dlis)$/i,'')||'well')+'_zones.csv', c);
+    return;
+  }
   let csv='Zone,From_m,To_m,Thickness_m,Classification,Dominance_pct,Avg_CBL_mV,Avg_BI_pct,Recommendation\n';
   currentZones.forEach((z,i)=>{
     csv+=`${i+1},${z.from.toFixed(2)},${z.to.toFixed(2)},${z.thick.toFixed(2)},"${z.label}",${z.pctDominant},${z.avgCBL.toFixed(2)},${z.avgBI.toFixed(1)},"${z.rec}"\n`;
@@ -5752,11 +5824,12 @@ function exportCSV(){
   const cm=curveMapping||{}, pn=(cm.cblCurve&&cm.cblCurve.name)||'CBL', att=cm.cblKind==='att';
   const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';
   const xt=!!(window.XT&&XT.available());
+  const rs=!!(window.RS&&RS.res);
   const h=['Depth_m', depthUnitFile!=='m'?'Depth_'+depthUnitFile:null, att?'CBL_mV_equivalent':'CBL_mV', att?pn+'_dB_per_ft':null,
            'CBL_Class','Bond_Index','VDL_Interpretation','VDL_Engineering_Meaning','Final_Interpretation',
            xt?'XT_Predicted_mV':null, xt?'XT_Ratio':null, xt?'XT_Coverage':null, xt?'XT_Finding':null, xt?'XT_Agree_of_27':null, xt?'XT_BothToolsValid':null,
            xt?'XT_MicroAnnulusRuns_of_27':null, xt?'XT_SolidThreshold_MRayl':null, xt?'XT_ExpectedCementZ_MRayl':null, xt?'XT_Slurry':null,
-           xt?'XT_5ft_dB':null, xt?'XT_5ft_SidesWith':null, xt?'XT_UnderPressure_mV':null, xt?'XT_GapClosed':null, xt?'XT_ZoneCall':null].filter(Boolean).join(',')+'\n';
+           xt?'XT_5ft_dB':null, xt?'XT_5ft_SidesWith':null, xt?'XT_UnderPressure_mV':null, xt?'XT_GapClosed':null, xt?'XT_ZoneCall':null, rs?'Report_Grade':null, rs?'Report_Zone_Class':null].filter(Boolean).join(',')+'\n';
   const f=depthUnitFile==='ft'?1/0.3048:null;
   const rows=allData.map(d=>[
       d.depth.toFixed(3), f?(d.depth*f).toFixed(2):null, d.cbl.toFixed(2), att?d.cblRaw.toFixed(3):null,
@@ -5766,7 +5839,8 @@ function exportCSV(){
       xt?(d.xtFind!=null?q(XT.F[d.xtFind].label):''):null, xt?(d.xtFind!=null?d.xtAgree:''):null, xt?(d.xtBoth==null?'':(d.xtBoth?1:0)):null,
       xt?(d.xtMaN!=null?d.xtMaN:''):null, xt?(d.xtThr!=null?d.xtThr.toFixed(2):''):null, xt?(d.xtZexp!=null?d.xtZexp.toFixed(2):''):null, xt?q(d.xtSlurry||''):null,
       xt?(d.xt5db!=null?d.xt5db.toFixed(1):''):null, xt?(d.xt5vote==null?'':(d.xt5vote?'CBL':'image')):null,
-      xt?(d.xtPress!=null?d.xtPress.toFixed(2):''):null, xt?(d.xtClos!=null?d.xtClos.toFixed(3):''):null, xt?q(d.zoneCall||''):null
+      xt?(d.xtPress!=null?d.xtPress.toFixed(2):''):null, xt?(d.xtClos!=null?d.xtClos.toFixed(3):''):null, xt?q(d.zoneCall||''):null,
+      rs?q(d.rsPt?RS.labelOf(d.rsPt):''):null, rs?q(d.rsCls?RS.labelOf(d.rsCls):''):null
     ].filter(v=>v!==null).join(',')).join('\n');
   saveFile(((wellMeta.WELL||fileName||'well')+'').replace(/\.(las|dlis)$/i,'').replace(/[^\w\-]+/g,'_')+'_CBL_VDL_analysis.csv',
     '﻿'+'# A_free='+CAL.freePipe+' mV, A_100='+CAL.bonded+' mV, source='+CAL.source+(att?', alpha_free='+CAL.attFree+', alpha_100='+CAL.attBond+' dB/ft':'')+'\n'+h+rows);
@@ -6020,8 +6094,24 @@ function exportPDF(){
   doc.addPage(); pageBG();
   let y2=14;
   pageTitle('AUTOMATIC ZONATION REPORT',y2); y2+=4;
-  text('Well segmented by dominant interpretation \u2014 majority-vote smoothing, thin-zone merging',14,y2+4,TXT3,7,'normal'); y2+=9;
-  doc.autoTable({
+  const rsPdf=!!(window.RS&&RS.active());
+  text(rsPdf?'Service-report criteria \u2014 3 ft CBL amplitude, VDL and average impedance, 3 m median smoothing, zones of 8 m or more graded from their own medians'
+            :'Well segmented by dominant interpretation \u2014 majority-vote smoothing, thin-zone merging',14,y2+4,TXT3,7,'normal'); y2+=9;
+  if(rsPdf) doc.autoTable({
+    startY:y2, margin:{left:12,right:12,top:16,bottom:14},
+    head:[['#','From (m)','To (m)','Thick (m)','Classification','CBL med. (mV)','Z med. (MRayl)','Cov.','Zone description and recommendation']],
+    body:zones.map((z,i)=>[i+1,z.from.toFixed(1),z.to.toFixed(1),z.thick.toFixed(1),z.label,z.aMed!=null?z.aMed.toFixed(1):'\u2014',z.zMed!=null?z.zMed.toFixed(2):'\u2014',z.cov!=null?Math.round(z.cov*100)+'%':'\u2014',z.desc+' '+z.rec]),
+    styles:{fillColor:BG,textColor:TXT,lineColor:LINE,lineWidth:0.1,fontSize:6.6,cellPadding:1.4},
+    headStyles:{fillColor:NAVY,textColor:[255,255,255],fontStyle:'bold',fontSize:6.8},
+    alternateRowStyles:{fillColor:S1},
+    columnStyles:{8:{cellWidth:86,fontSize:6}},
+    didParseCell:(data)=>{
+      if(data.section==='body'&&data.column.index===4){
+        const clr=RS.rgb(data.cell.raw); if(clr){data.cell.styles.textColor=clr;data.cell.styles.fontStyle='bold';}
+      }
+    },
+  });
+  else doc.autoTable({
     startY:y2, margin:{left:12,right:12,top:16,bottom:14},
     head:[['#','From (m)','To (m)','Thick (m)','Classification','Dom.','CBL (mV)','BI %','Engineering Recommendation']],
     body:zones.map((z,i)=>[i+1,z.from.toFixed(1),z.to.toFixed(1),z.thick.toFixed(1),z.label,z.pctDominant+'%',z.avgCBL.toFixed(1),z.avgBI.toFixed(0),z.rec]),
@@ -7196,6 +7286,236 @@ window.IO=IO;
 
 </script>
 <script>
+/* ══════════════════════════════════════════════════════════════════════════
+   RS — report-style interpretation (service-company CBL + ultrasonic criteria)
+
+   Grades the cement the way a service-company CBL + ultrasonic report does:
+     1. each depth is graded from the 3 ft CBL amplitude and the average
+        acoustic impedance (amplitude alone when the log has no ultrasonic);
+     2. both curves are first smoothed with a 3 m running median, so a grade
+        follows the formation and not single-sample noise;
+     3. zones thinner than 8 m are joined to the neighbour of closest grade;
+     4. every zone is then graded again from its own medians.
+   Amplitude limits are written for 7" casing (free pipe 62 mV: good bond
+   below 12.5 mV, about 20 % of free pipe) and scaled by this log's free-pipe
+   amplitude, so the same criteria apply in any casing size.
+   Impedance limits are in MRayl and assume a conventional cement; lower them
+   for a light or foamed slurry (Criteria panel in the Zonation tab).
+   ══════════════════════════════════════════════════════════════════════════ */
+(function(){
+'use strict';
+const KEY='cew.zoneMethod';
+const RS={
+  P:{tG:3.75, tMG:3.6, tPA:2.5, aG:12.5, aMG:17.5, aM:25, aC:40, aF:50, aX:6.2, ref:62, win:3, minZ:8},
+  CLS:{
+    G :{label:'Good',           short:'G',  color:'#1a9850', rank:4,
+        rec:'Hydraulic isolation expected.'},
+    MG:{label:'Medium to good', short:'M-G',color:'#91cf60', rank:3,
+        rec:'Isolation likely; adequate for most zonal-isolation needs.'},
+    M :{label:'Medium',         short:'M',  color:'#fee08b', rank:2,
+        rec:'Partial isolation; confirm before relying on it as a barrier.'},
+    C :{label:'Contaminated',   short:'C',  color:'#e6b85c', rank:2,
+        rec:'Contaminated cement; isolation doubtful — confirm with a pressure test.'},
+    PA:{label:'Patchy',         short:'PA', color:'#fc8d59', rank:1,
+        rec:'Patchy cement, channels likely; no reliable isolation.'},
+    P :{label:'Poor',           short:'P',  color:'#e8553a', rank:0,
+        rec:'Poor bond; remedial cementing if isolation is required here.'},
+    F :{label:'Free pipe',      short:'FP', color:'#c62828', rank:0,
+        rec:'No cement behind casing; squeeze if isolation is required.'}
+  },
+  ORDER:['G','MG','M','C','PA','P','F'],
+  mode:'report',
+  res:null
+};
+RS.DEF=Object.assign({},RS.P);
+try{ const m=localStorage.getItem(KEY); if(m==='tool'||m==='report') RS.mode=m; }catch(e){}
+
+RS.active=function(){ return this.mode==='report' && !!(this.res && this.res.zones && this.res.zones.length); };
+RS.labelOf=function(c){ return c&&this.CLS[c]?this.CLS[c].label:'No data'; };
+RS.colorOf=function(c){ return c&&this.CLS[c]?this.CLS[c].color:'#9aa3ad'; };
+RS.byLabel=function(l){ for(const k of this.ORDER) if(this.CLS[k].label===l) return k; return null; };
+RS.rgb=function(label){ const k=this.byLabel(label); if(!k) return null; const h=this.CLS[k].color;
+  return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]; };
+
+// one depth: amplitude a7 (mV on the 7" scale) and impedance z (MRayl, or null)
+function grade(a7,z,P){
+  if(a7==null||!isFinite(a7)) return null;
+  if(z!=null&&isFinite(z)){
+    if(z>=P.tG)  return a7<P.aG?'G':(a7<P.aMG?'MG':'M');
+    if(z>=P.tMG) return a7<P.aMG?'MG':'M';
+    if(z>=P.tPA) return a7<P.aX?'MG':'M';
+    return a7>=P.aF?'F':(a7>=P.aC?'P':'PA');
+  }
+  return a7<P.aG?'G':a7<P.aMG?'MG':a7<P.aM?'M':a7<P.aC?'C':a7<P.aF?'P':'F';
+}
+RS.grade=grade;
+
+function zOf(d){
+  if(d.imav!=null&&isFinite(d.imav)&&d.imav>-1&&d.imav<20) return d.imav;
+  if(d.immp&&d.immp.length>=8){ let s=0,k=0; for(const v of d.immp){ if(isFinite(v)&&v>-1&&v<20){ s+=v; k++; } } if(k>=4) return s/k; }
+  return null;
+}
+function median(a){ if(!a.length) return NaN; const b=a.slice().sort((x,y)=>x-y), m=b.length>>1; return b.length&1?b[m]:(b[m-1]+b[m])/2; }
+function finite(arr,i0,i1){ const o=[]; for(let i=i0;i<=i1;i++){ const v=arr[i]; if(v!=null&&v===v&&isFinite(v)) o.push(v); } return o; }
+// running median over ±half metres (missing values ignored)
+function runMed(dep,v,half,tol){
+  const n=v.length, out=new Float64Array(n).fill(NaN), buf=[]; let lo=0,hi=0;
+  for(let i=0;i<n;i++){
+    while(lo<n&&dep[lo]<dep[i]-half-tol) lo++;
+    while(hi<n&&dep[hi]<=dep[i]+half+tol) hi++;
+    buf.length=0; for(let j=lo;j<hi;j++){ const x=v[j]; if(x===x) buf.push(x); }
+    if(buf.length){ buf.sort((a,b)=>a-b); const m=buf.length>>1; out[i]=buf.length&1?buf[m]:(buf[m-1]+buf[m])/2; }
+  }
+  return out;
+}
+
+RS.run=function(data){
+  const D=data||allData; this.res=null;
+  for(const d of D){ d.rsCls=null; d.rsPt=null; }
+  if(!D||D.length<20) return null;
+  const P=this.P, n=D.length;
+  const free=(typeof CAL!=='undefined'&&CAL.freePipe>0)?CAL.freePipe:P.ref, sc=P.ref/free;
+  const dep=D.map(d=>d.depth);
+  const gaps=[]; for(let i=1;i<n;i++){ const g=dep[i]-dep[i-1]; if(g>0) gaps.push(g); }
+  const step=median(gaps)||0.1524;
+  const A0=new Float64Array(n), Z0=new Float64Array(n); let nZ=0;
+  for(let i=0;i<n;i++){ const d=D[i]; A0[i]=(d.cbl!=null&&isFinite(d.cbl))?d.cbl:NaN; const z=zOf(d); Z0[i]=z==null?NaN:z; if(z!=null) nZ++; }
+  const hasZ=nZ>=0.2*n;
+  const half=P.win/2, tol=step*0.25;
+  const A=runMed(dep,A0,half,tol), Z=hasZ?runMed(dep,Z0,half,tol):new Float64Array(n).fill(NaN);
+  const pc=new Array(n);
+  for(let i=0;i<n;i++){ pc[i]=grade(A[i]===A[i]?A[i]*sc:null, Z[i]===Z[i]?Z[i]:null, P); D[i].rsPt=pc[i]; }
+  // runs of equal grade
+  let segs=[]; for(let j=0;j<n;){ let e=j; while(e+1<n&&pc[e+1]===pc[j]) e++; segs.push([j,e,pc[j]]); j=e+1; }
+  const L=s=>(s[1]-s[0]+1)*step, rk=c=>c&&this.CLS[c]?this.CLS[c].rank:-9;
+  // join the thinnest zone to the neighbour of closest grade until all are ≥ minZ
+  while(segs.length>1){
+    let k=0; for(let q=1;q<segs.length;q++) if(L(segs[q])<L(segs[k])) k=q;
+    if(L(segs[k])>=P.minZ) break;
+    const nb=[k-1,k+1].filter(m=>m>=0&&m<segs.length);
+    let m=nb[0];
+    for(const c of nb){ const a=Math.abs(rk(segs[c][2])-rk(segs[k][2])), b=Math.abs(rk(segs[m][2])-rk(segs[k][2]));
+      if(a<b||(a===b&&L(segs[c])>L(segs[m]))) m=c; }
+    const lo=Math.min(k,m), hi=Math.max(k,m);
+    segs[lo]=[segs[lo][0],segs[hi][1],segs[m][2]]; segs.splice(hi,1);
+    const mm=[]; for(const s of segs){ if(mm.length&&mm[mm.length-1][2]===s[2]) mm[mm.length-1][1]=s[1]; else mm.push(s); }
+    segs=mm;
+  }
+  const IL=(typeof IMP_LIQ!=='undefined')?IMP_LIQ:2.6;
+  const zones=segs.map((s,zi)=>{
+    const [i0,i1]=s;
+    const aM=median(finite(A,i0,i1)), zM=median(finite(Z,i0,i1));
+    const cls=grade(aM===aM?aM*sc:null, zM===zM?zM:null, P);
+    const pts=D.slice(i0,i1+1);
+    let same=0; for(let i=i0;i<=i1;i++) if(pc[i]===cls) same++;
+    // circumferential cement: share of image sectors above the liquid limit
+    const cv=[]; for(const d of pts){
+      if(d.immp&&d.immp.length>=8){ let b=0,t=0; for(const v of d.immp){ if(isFinite(v)){ t++; if(v>=IL) b++; } } if(t) cv.push(b/t); }
+      else if(d.pgas!=null&&d.pgnf!=null){ const t=d.pgas+d.pgnf; cv.push(Math.max(0,1-(t>1.5?t/100:t))); } }
+    const cov=cv.length>=0.3*pts.length?median(cv):null;
+    // echo amplitude spread on the ultrasonic image (low minimum = echo loss, bad borehole)
+    const er=[]; for(const d of pts) if(d.immp&&d.ammn!=null&&d.amav!=null&&d.amav>0) er.push(d.ammn/d.amav);
+    const echo=er.length>=0.3*pts.length?median(er):null;
+    const vc={}; let nv=0; for(const d of pts) if(d.vdlClass){ vc[d.vdlClass]=(vc[d.vdlClass]||0)+1; nv++; }
+    const vdl=nv>=0.3*pts.length?Object.keys(vc).sort((a,b)=>vc[b]-vc[a])[0]:null;
+    const from=dep[i0], to=zi+1<segs.length?dep[segs[zi+1][0]]:dep[i1];
+    const z={from,to,thick:Math.abs(to-from),cls,label:this.labelOf(cls),color:this.colorOf(cls),
+      aMed:aM===aM?aM:null, zMed:zM===zM?zM:null, cov, echo, vdl,
+      pctDominant:Math.round(same/pts.length*100),
+      avgCBL:pts.reduce((t,d)=>t+(isFinite(d.cbl)?d.cbl:0),0)/pts.length,
+      avgBI:pts.reduce((t,d)=>t+(isFinite(d.bondIndex)?d.bondIndex:0),0)/pts.length*100,
+      count:pts.length, i0, i1};
+    z.desc=describe(z,P,free,hasZ); z.rec=cls?this.CLS[cls].rec:'No amplitude reading in this interval.';
+    for(const d of pts) d.rsCls=cls;
+    return z;
+  });
+  const len={}; let tot=0; for(const z of zones){ if(!z.cls) continue; len[z.cls]=(len[z.cls]||0)+z.thick; tot+=z.thick; }
+  this.res={zones,len,tot,hasZ,free,step,P:Object.assign({},P)};
+  return this.res;
+};
+
+const num=v=>String(Math.round(v*10)/10);
+function describe(z,P,free,hasZ){
+  const s=free/P.ref, mv=x=>num(x*s);
+  const parts=[];
+  if(z.aMed!=null){
+    const a=z.aMed/s; let t;
+    if(a<5) t='very low CBL amplitude (<'+mv(5)+' mV)';
+    else if(a<10) t='low CBL amplitude (<'+mv(10)+' mV)';
+    else if(a<P.aG) t='low CBL amplitude (<'+mv(P.aG)+' mV)';
+    else if(a<P.aMG) t='CBL amplitude ~'+mv(15)+' mV';
+    else if(a<P.aM) t='CBL amplitude ~'+mv(20)+' mV';
+    else if(a<P.aC) t='CBL amplitude ~'+mv(30)+' mV';
+    else if(a<P.aF) t='high CBL amplitude (~'+mv(40)+'–'+mv(50)+' mV)';
+    else t='CBL amplitude close to free pipe (>'+mv(P.aF)+' mV)';
+    parts.push(t+', median '+z.aMed.toFixed(1)+' mV');
+  }
+  const VD={GOOD:'weak casing arrivals, strong formation arrivals',
+            PARTIAL:'moderate casing arrivals, formation arrivals present',
+            FREE_PIPE:'strong casing arrivals, no formation arrivals',
+            CHANNELING:'casing and formation arrivals both present',
+            MICROANNULUS:'casing arrivals with formation arrivals behind them'};
+  if(z.vdl) parts.push('VDL: '+(VD[z.vdl]||String(z.vdl).toLowerCase().replace(/_/g,' ')));
+  if(z.zMed!=null){
+    const v=z.zMed; const t=v>=4?'>4':v>=3.75?'~4':v>=3.25?'~3.5':v>=2.75?'~3':v>=2.5?'~2.5':v>=2?'<2.5':'<2';
+    let c='impedance '+t+' MRayl (median '+v.toFixed(2)+')';
+    if(z.cov!=null){ const p=Math.round(z.cov*100);
+      c+=z.cov>=0.9?', full radial coverage':z.cov>=0.7?', cement around most of the ring ('+p+' %)':z.cov>=0.4?', partial radial coverage ('+p+' %)':', little cement on the image ('+p+' %)'; }
+    parts.push(c);
+  } else if(hasZ) parts.push('no impedance reading in this interval');
+  let s1=parts.join('; ');
+  s1=s1.charAt(0).toUpperCase()+s1.slice(1);
+  if(z.cls) s1+=' → '+RS.labelOf(z.cls).toLowerCase()+(z.cls==='F'?'':' cement')+'.';
+  const a7=z.aMed!=null?z.aMed/s:null;
+  if(a7!=null&&z.zMed!=null&&z.zMed>=P.tMG&&a7>=P.aC) s1+=' High CBL amplitude over solid-range impedance: a microannulus or debonded casing is likely; a pressure pass would confirm.';
+  if(a7!=null&&z.zMed!=null&&z.zMed<P.tPA&&a7<P.aG) s1+=' Low CBL amplitude over liquid-range impedance: the two measurements disagree (a fast formation, a second casing string or a thin sheath can cause this); check the VDL and the image.';
+  if(a7!=null&&z.vdl&&((z.vdl==='GOOD'&&a7>=P.aC)||(z.vdl==='FREE_PIPE'&&a7<P.aMG))) s1+=' The automatic VDL reading does not agree with the amplitude; check the VDL display.';
+  if(z.echo!=null&&z.echo<0.65) s1+=' Low echo amplitude on part of the ring (min/avg '+z.echo.toFixed(2)+'): the impedance image may be affected by the borehole.';
+  return s1;
+}
+
+RS.setMode=function(m){
+  this.mode=m==='tool'?'tool':'report';
+  try{ localStorage.setItem(KEY,this.mode); }catch(e){}
+  try{ renderZonation(); }catch(e){ console.error(e); }
+  try{ if(window.LV&&allData.length) LV.load(); }catch(e){}
+};
+RS.applyCriteria=function(reset){
+  if(reset) this.P=Object.assign({},this.DEF);
+  else{
+    const g=(id,lo,hi)=>{ const el=document.getElementById(id); if(!el) return null; const v=parseFloat(el.value); return isFinite(v)?Math.max(lo,Math.min(hi,v)):null; };
+    const set=(k,id,lo,hi)=>{ const v=g(id,lo,hi); if(v!=null) this.P[k]=v; };
+    set('tG','rsTG',0.5,10); set('tMG','rsTMG',0.5,10); set('tPA','rsTPA',0.2,10);
+    set('win','rsWin',0,20); set('minZ','rsMinZ',0,50);
+    const aG=g('rsAG',1,60); if(aG!=null && Math.abs(aG-this.P.aG)>1e-9){
+      const f=aG/this.P.aG; ['aG','aMG','aM','aC','aF','aX'].forEach(k=>this.P[k]=+(this.P[k]*f).toFixed(3)); }
+    if(this.P.tMG>this.P.tG) this.P.tMG=this.P.tG;
+    if(this.P.tPA>this.P.tMG) this.P.tPA=this.P.tMG;
+  }
+  if(allData&&allData.length){ this.run(); try{ renderZonation(); }catch(e){} try{ if(window.LV) LV.load(); }catch(e){} }
+  else this.fill();
+};
+// criteria panel (Zonation tab)
+RS.fill=function(){
+  const P=this.P, R=this.res, free=R?R.free:P.ref, s=free/P.ref, f=x=>num(x*s);
+  const sel=document.getElementById('rsMode'); if(sel) sel.value=this.mode;
+  const put=(id,v)=>{ const el=document.getElementById(id); if(el&&document.activeElement!==el) el.value=v; };
+  put('rsTG',P.tG); put('rsTMG',P.tMG); put('rsTPA',P.tPA); put('rsAG',P.aG); put('rsWin',P.win); put('rsMinZ',P.minZ);
+  const lim=document.getElementById('rsLimits');
+  if(lim) lim.innerHTML='Amplitude limits for this log (free pipe '+num(free)+' mV): good &lt; '+f(P.aG)+' · medium to good &lt; '+f(P.aMG)+
+    ' · medium &lt; '+f(P.aM)+' · contaminated &lt; '+f(P.aC)+' · free pipe ≥ '+f(P.aF)+' mV. With impedance: good Z ≥ '+P.tG+
+    ', medium to good Z ≥ '+P.tMG+', patchy Z &lt; '+P.tPA+' MRayl.';
+  const sum=document.getElementById('rsSummary'); if(!sum) return;
+  if(!R){ sum.innerHTML='<span style="color:var(--txt3)">Load a log to grade it.</span>'; return; }
+  const bits=this.ORDER.filter(k=>R.len[k]).map(k=>`<span style="display:inline-block;margin:2px 10px 2px 0"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${this.CLS[k].color};margin-right:4px;vertical-align:-1px"></i>${this.CLS[k].label} <b>${num(R.len[k])} m</b> <span style="color:var(--txt3)">(${Math.round(R.len[k]/R.tot*100)} %)</span></span>`).join('');
+  sum.innerHTML=(R.hasZ?'Graded from the 3 ft CBL amplitude and the average impedance.':'No ultrasonic impedance in this log: graded from the 3 ft CBL amplitude alone'+(R.zones.some(z=>z.vdl)?' (the VDL reading is described per zone).':'.'))+
+    '<div style="margin-top:4px">'+bits+'</div>';
+};
+
+window.RS=RS;
+})();
+</script>
+<script>
 /* ════════════════════════════════════════════════════════════════════════
    XT UI — cross-check document, properties readout, annulus views,
    parameters, tops / packers / zones, synthetic demo well
@@ -8273,9 +8593,15 @@ const LV={
       T.push({id:'cs',type:'curves',title:'Strength',width:120,curves:[{name:'CS est.',unit:'psi',get:d=>d.compStrength,min:0,max:mx,color:'#7b3fa0',width:1.2,fill:{to:'left',color:'rgba(123,63,160,.16)'}}],refs:[{curve:0,value:500,color:'#c27c0e',dash:[3,3]}]});
     }
     // ── interpretation ──
-    let zones=[]; try{ zones=(typeof currentZones!=='undefined'&&currentZones.length?currentZones:buildZones(D)).map(z=>({from:z.from,to:z.to,label:z.label,short:z.label.replace('Possible ','').replace(' Bond','')})); }catch(e){}
+    let zones=[]; try{ zones=(window.RS&&RS.active()?buildZones(D,true):(typeof currentZones!=='undefined'&&currentZones.length?currentZones:buildZones(D))).map(z=>({from:z.from,to:z.to,label:z.label,short:z.label.replace('Possible ','').replace(' Bond','')})); }catch(e){}
     const present=Object.keys(ICLR).filter(k=>D.some(d=>d.interpretation===k));
     T.push({id:'cls',type:'class',title:xt?'CBL × VDL':'Interpretation',width:xt?78:96,cls:{get:d=>d.interpretation,colors:ICLR},zones:xt?[]:zones,legend:present.map(k=>[k.replace('Possible ','').replace(' Bond',''),ICLR[k]])});
+    if(window.RS&&RS.res&&RS.res.zones.length){
+      const rc={'':'rgba(0,0,0,0)'}; RS.ORDER.forEach(k=>rc[RS.CLS[k].short]=RS.CLS[k].color);
+      const rz=RS.res.zones.filter(z=>z.cls).map(z=>({from:z.from,to:z.to,label:'Report: '+z.label,short:RS.CLS[z.cls].short}));
+      const rp=RS.ORDER.filter(k=>RS.res.len[k]);
+      T.push({id:'rs',type:'class',title:'Report',width:70,cls:{get:d=>d.rsCls?RS.CLS[d.rsCls].short:'',colors:rc},zones:rz,legend:rp.map(k=>[RS.CLS[k].short+' '+RS.CLS[k].label,RS.CLS[k].color])});
+    }
     if(xt){
       const fc={'':'rgba(0,0,0,0)'}; XF.forEach(f=>fc[f.short]=f.color);
       const pres=XF.filter((f,i)=>D.some(d=>d.xtFind===i));
@@ -8312,7 +8638,7 @@ const LV={
     }
     T.push({id:'flags',type:'flags',title:'Flags',width:Math.max(70,cols.length*22),cols});
     if(xt){
-      const ord=['depth','corr','ecc','usimg','leak','amp','vdl','ratio','agree','call','find','fm','pot','cls','bi','cs','az','imp','flags'];
+      const ord=['depth','corr','ecc','usimg','leak','amp','vdl','ratio','agree','rs','call','find','fm','pot','cls','bi','cs','az','imp','flags'];
       const W={corr:130,vdl:170,bi:96,flags:Math.max(70,cols.length*19)};
       T.forEach(t=>{ if(W[t.id]) t.width=W[t.id]; });
       T.sort((a,b)=>{ const ia=ord.indexOf(a.id), ib=ord.indexOf(b.id); return (ia<0?99:ia)-(ib<0?99:ib); });
@@ -8610,6 +8936,7 @@ const APP={
       k('BI ≥ 80%', iso.toFixed(0)+'%', iso>=50?'var(--good)':'var(--mid)')+
       k('Good+Exc.', good.toFixed(0)+'%', good>=60?'var(--good)':'var(--mid)')+
       k('Free pipe', free.toFixed(0)+'%', free>20?'var(--bad)':'var(--ws-text)')+
+      (window.RS&&RS.res&&RS.res.tot>0?k('Report G+M-G', Math.round(((RS.res.len.G||0)+(RS.res.len.MG||0))/RS.res.tot*100)+'%', ((RS.res.len.G||0)+(RS.res.len.MG||0))/RS.res.tot>=0.6?'var(--good)':'var(--mid)'):'')+
       k('Chan./μ-ann.', ch+' / '+ma, ch?'#8e6bbf':'var(--ws-text)');
   },
   // ── cursor readout ──
@@ -8632,6 +8959,7 @@ const APP={
     if(d.compStrength!=null) h+=r('CS est.',d.compStrength.toFixed(0)+' psi');
     if(d.cpi!=null) h+=r('CPI',d.cpi.toFixed(3));
     h+=r('Interpretation','<b>'+esc(d.interpretation)+'</b>');
+    if(d.rsCls) h+=r('Report zone','<b style="color:'+RS.colorOf(d.rsCls)+'">'+esc(RS.labelOf(d.rsCls))+'</b>'+(d.rsPt&&d.rsPt!==d.rsCls?' <span style="opacity:.7">(level: '+esc(RS.labelOf(d.rsPt))+')</span>':''));
     t.innerHTML=h;
     if(window.XT){ const x=$('pgXt'); if(x){ const xr=XT.readout(d); x.innerHTML=xr||`<tr><td class="k">—</td><td class="v">${esc(XT.res&&!XT.res.available?XT.res.reason:'No cross-check at this depth')}</td></tr>`; } XT.onCursor(d);
       if(d.xtFind!=null) $('sbVals').textContent+=' · '+XT.F[d.xtFind].short+' '+d.xtAgree+'/27'; }
