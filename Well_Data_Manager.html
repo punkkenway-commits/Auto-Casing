@@ -401,6 +401,9 @@ a.hrow:hover{background:var(--hover)}a.hrow:hover .hl{color:var(--tx)}
 .mapsrc{position:absolute;right:8px;top:8px;font-size:10.5px;color:var(--tx2);background:color-mix(in srgb,var(--card) 85%,transparent);border:1px solid var(--line2);padding:1px 6px;border-radius:2px;cursor:help;max-width:calc(100% - 60px)}
 .sw.mo,.sw.t-o,.sw.t-og{background:var(--map-oil)}.sw.mg,.sw.t-g{background:var(--map-gas)}.sw.mc,.sw.t-c{background:var(--map-cond)}.sw.mu,.sw.un{background:var(--map-un)}
 .sw.mh{background:transparent;border:2px solid var(--map-has)}
+.sw.mown{background:transparent;border:2px dashed var(--map-has)}
+#mapsvg .mf.mown{fill:var(--map-has);fill-opacity:.18;stroke:var(--map-has);stroke-width:2px;stroke-dasharray:5 3}
+#mapsvg .mf.mown.sel,#mapsvg .mf.mown:hover{stroke:var(--acc);fill-opacity:.28;stroke-width:3px}
 .sw.mwd{border-radius:50%;background:var(--acc);box-shadow:0 0 0 1.5px var(--card),0 0 0 2.5px var(--line)}
 .msea{fill:var(--map-sea)}
 .mlk{fill:var(--map-sea);stroke:var(--map-river);stroke-width:.6px;vector-effect:non-scaling-stroke}
@@ -458,6 +461,10 @@ html[dir=rtl] .mfl{font-style:normal}
 .xlopt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0 0 10px}
 .xlopt label{display:flex;align-items:center;gap:6px;font-weight:600}
 .xlopt>.muted{font-size:11.5px;flex:1 1 320px}
+.xlplace{background:var(--card2);border:1px solid var(--line2);padding:7px 9px;border-radius:3px}
+.xlplace .xlpl{font-weight:600;display:flex;align-items:center;gap:5px}
+.xlplace input{width:180px}
+.xlopt label.chk{font-weight:400}
 .xlsum select{min-width:140px}
 .xlsum td{vertical-align:middle}
 .xlsum tr.off td{color:var(--tx2)}
@@ -865,7 +872,7 @@ kbd.k{font:11px/17px var(--mono);border:1px solid var(--line);border-bottom-widt
    desktop app (data kept as files on disk through window.wdmDesktop).
    Hierarchy: Company → Field → Well.
    ===================================================================== */
-const APP_VER='2.7.0';
+const APP_VER='2.8.0';
 const DESK=window.wdmDesktop||null;
 
 /* ---------------- Arabic dictionary (English text is the key) ---------------- */
@@ -1213,6 +1220,32 @@ const AR={
 'Will be saved':'سيُحفظ',
 'Nothing new to save.':'لا يوجد شيء جديد للحفظ.',
 'Rows to check':'صفوف تحتاج مراجعة',
+'Area drawn around its wells: the field has no outline in the public data':'المساحة مرسومة حول آباره: الحقل ليس له حدود في البيانات العامة',
+'Your fields drawn from their wells':'حقولك المرسومة من مواقع آبارها',
+'Drawn from its wells':'مرسوم من مواقع آباره',
+'This field has no outline in the public map data, so its area is drawn around its wells. You can also choose its place on the map:':'هذا الحقل ليس له حدود في بيانات الخارطة العامة، لذلك رُسمت مساحته حول آباره. ويمكنك أيضاً اختيار مكانه على الخارطة:',
+'{a} (all lines)':'{a} (كل الأسطر)',
+'days':'يوم','hours':'ساعة',
+'{a}: {n} {u} (sheet "{s}", row {r})':'{a}: {n} {u} (الورقة «{s}»، الصف {r})',
+'line {i} of {n} of the cell':'السطر {i} من {n} في الخلية',
+'Easting / Northing are not in Iraq in UTM zone {a}N: latitude and longitude were not worked out.':'الإحداثيات (Easting / Northing) لا تقع داخل العراق في نطاق UTM {a}N، لذلك لم يُحسب خط العرض والطول.',
+'The sheet has no string type column: each type was worked out from the size and depth of the string. Check them.':'لا يوجد في الورقة عمود لنوع البطانة، فحُدّد نوع كل بطانة من قطرها وعمقها. راجعها.',
+'Sheets named after a well were read as its casing:':'الأوراق التي تحمل اسم بئر قُرئت كبطانات لتلك البئر:',
+'{n} cells have several lines (for example the first well and its sidetrack): the first line was used, and for depths the deepest. All the lines are kept in the additional properties of the well.':'{n} خلية فيها أكثر من سطر (مثل البئر الأصلية والـ Sidetrack): أُخذ السطر الأول، وللأعماق أُخذ الأعمق. وكل الأسطر محفوظة في الخصائص الإضافية للبئر.',
+'Latitude and longitude of {n} wells were worked out from Easting / Northing in UTM zone {z}N.':'حُسب خط العرض والطول لـ {n} بئر من الإحداثيات (Easting / Northing) في نطاق UTM {z}N.',
+'{n} NPT records were made from the columns {a}: the total of each phase, without a date or category.':'أُنشئ {n} سجل NPT من الأعمدة {a}: مجموع كل مرحلة، بدون تاريخ أو تصنيف.',
+'{n} wells have no field in the file. They go to:':'{n} بئر بلا حقل في الملف، وستوضع في:',
+'A new field will be made.':'سيُنشأ حقل جديد.',
+'The field is already in the program.':'الحقل موجود في البرنامج.',
+'No company was chosen: the field goes under "{a}".':'لم تُختر شركة، لذلك يوضع الحقل تحت «{a}».',
+'UTM zone of Easting / Northing':'نطاق UTM للإحداثيات (Easting / Northing)',
+'Do not work out latitude / longitude':'لا تحسب خط العرض والطول',
+'Zone {z}N puts the wells nearest to the oil fields of the map.':'النطاق {z}N يضع الآبار أقرب إلى حقول النفط على الخارطة.',
+'In no zone are the wells in Iraq: check the coordinates.':'الآبار لا تقع داخل العراق في أي نطاق، فراجع الإحداثيات.',
+'Make NPT records from the NPT columns of the wells sheet':'أنشئ سجلات NPT من أعمدة NPT في ورقة الآبار',
+'well from the sheet name':'البئر من اسم الورقة',
+'Into the notes':'تُضاف إلى الملاحظات',
+'names in rows':'أسماء الأعمدة في الصفوف',
 'row':'الصف',
 '… and {n} more':'… وغيرها ({n})',
 'How the columns were read':'كيف قُرئت الأعمدة',
@@ -2868,6 +2901,14 @@ function mapRefOpts(){const named=IQMAP.f.filter(f=>f.n).sort((a,b)=>coll.compar
   ...un.map(f=>({v:f.id,l:t('Unnamed field')+' — '+(LANG==='ar'?f.g[1]:f.g[0])+', '+fmt(f.a)+' km²'}))];}
 
 /* ---------- map card ---------- */
+/* a field with no outline in the public data but with wells that have coordinates: an area drawn around its wells */
+function mapOwnArea(ps){const P=ps.map(p=>[p.x,p.y]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+ const lo=[],up=[];for(const p of P){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);}for(const p of [...P].reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p);}
+ const H=lo.slice(0,-1).concat(up.slice(0,-1)),cx=P.reduce((a,p)=>a+p[0],0)/P.length,cy=P.reduce((a,p)=>a+p[1],0)/P.length,r=1.6;
+ let pts;if(H.length<3){const ext=Math.max(r*1.6,...P.map(p=>Math.hypot(p[0]-cx,p[1]-cy)+r));pts=[...Array(16)].map((_,i)=>[cx+ext*Math.cos(i*Math.PI/8),cy+ext*Math.sin(i*Math.PI/8)]);}
+ else pts=H.map(([x,y])=>{const d=Math.hypot(x-cx,y-cy)||1;return [x+(x-cx)/d*r,y+(y-cy)/d*r];});
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);return {d:'M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+'Z',c:[cx,cy],b:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};}
+function mapOwn(off,pts){return off.map(f=>{const ps=pts.filter(p=>p.w.fieldId===f.id);return ps.length?{f,n:ps.length,...mapOwnArea(ps)}:null;}).filter(Boolean);}
 function mapWellsData(){const out=[];let noPos=0;for(const w of S.wells.values()){const ll=wellLL(w);if(!ll){noPos++;continue;}const [x,y]=mapP(ll.lon,ll.lat);out.push({w,x,y,ll});}return {pts:out,noPos};}
 function mapCard(){
  const M=IQMAP;const X=ix();const {links,off}=mapLinks();const {pts,noPos}=mapWellsData();
@@ -2880,6 +2921,11 @@ function mapCard(){
  const bdg=[...links.keys()].map(id=>{const f=mapIdx().byId.get(id);const n=fWells(id);return `<g class="mbdg" data-f="${id}" transform="translate(${f.c[0]} ${f.c[1]})"><circle/><text dy=".35em">${n>999?'999+':n}</text></g>`;}).join('');
  const ct=M.ct.map(c=>`<g class="mct r${c[4]}"><circle cx="${c[2]}" cy="${c[3]}"/><text x="${c[2]}" y="${c[3]}" dx=".55em" dy="-.3em">${esc(LANG==='ar'?c[1]:c[0])}</text></g>`).join('');
  const nb=M.nb.map(n=>`<path class="mnb" d="${n.d}"/>`).join('')+M.nb.map(n=>`<text class="mnbl" x="${n.l[0]}" y="${n.l[1]}">${esc(LANG==='ar'?n.ar:n.n)}</text>`).join('');
+ const own=mapOwn(off,pts);
+ const ownH=own.map(o=>{const n=(X.wellsByField.get(o.f.id)||[]).length,tip=[o.f.name,t('Area drawn around its wells: the field has no outline in the public data'),cntN(n,'wells')].join('\n');
+  return `<path class="mf mown has${MAPV.sel&&MAPV.sel.d===o.f.id?' sel':''}" data-d="${o.f.id}" data-tip="${esc(tip)}" d="${o.d}"/>`;}).join('');
+ const ownL=own.map(o=>`<text class="mfl has" data-d="${o.f.id}" x="${o.c[0].toFixed(1)}" y="${o.b[1].toFixed(1)}" dy="-.6em">${esc(o.f.name)}</text>`).join('');
+ const ownB=own.map(o=>{const n=(X.wellsByField.get(o.f.id)||[]).length;return `<g class="mbdg" data-d="${o.f.id}" transform="translate(${o.c[0].toFixed(1)} ${o.c[1].toFixed(1)})"><circle/><text dy=".35em">${n>999?'999+':n}</text></g>`;}).join('');
  const wl=pts.map(p=>{const w=p.w,f=S.fields.get(w.fieldId);const tip=[w.name,[w.status,f&&f.name].filter(Boolean).join(' · '),w.md!=null&&w.md!==''?t('MD')+': '+fmt(w.md)+' '+U():'',p.ll.sw?t('Latitude and longitude look swapped; shown swapped back.'):'',p.ll.utm?tfm(t('From easting / northing, UTM zone {z}N'),{z:utmZone()}):''].filter(Boolean).join('\n');
   return `<circle class="mw ${stCls(w.status)}" data-w="${w.id}" cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" data-tip="${esc(tip)}"/>`;}).join('');
  const sea=M.sea?`<path class="msea" d="${M.sea}"/>`:'';
@@ -2892,7 +2938,7 @@ function mapCard(){
   <div class="mapbody"><div class="mapwrap" id="mapwrap">
    <svg id="mapsvg" class="${MAPV.only?'only':''}${MAPV.wells?'':' nowells'}" tabindex="0" role="img" aria-label="${esc(t('Map of the oil and gas fields of Iraq'))}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${M.w} ${M.h}" preserveAspectRatio="xMidYMid meet">
     <g class="mbase">${sea}${nb}<path class="miq" d="${M.iq}"/><path class="mlk" d="${M.lk}"/><path class="mgov" d="${M.gl}"/><path class="mrv" d="${M.rv}"/></g>
-    <g class="mfields">${fl}</g><g class="mcities">${ct}</g><g class="mlabels">${lbl}</g><g class="mbadges">${bdg}</g><g class="mwells">${wl}</g></svg>
+    <g class="mfields">${fl}${ownH}</g><g class="mcities">${ct}</g><g class="mlabels">${lbl}${ownL}</g><g class="mbadges">${bdg}${ownB}</g><g class="mwells">${wl}</g></svg>
    <div class="mapctl"><button class="ibtn" data-act="map-zin" data-tip="${esc(t('Zoom in'))}">${ic('plus')}</button><button class="ibtn" data-act="map-zout" data-tip="${esc(t('Zoom out'))}">${ic('minus')}</button><button class="ibtn" data-act="map-home" data-tip="${esc(t('Whole country'))}">${ic('expand')}</button>${nOn||pts.length?`<button class="ibtn" data-act="map-mine" data-tip="${esc(t('Zoom to my fields and wells'))}">${ic('pin')}</button>`:''}</div>
    <div class="maplgd" dir="${LANG==='ar'?'rtl':'ltr'}"><span><i class="sw mo"></i>${esc(t('Oil'))}</span><span><i class="sw mg"></i>${esc(t('Gas'))}</span><span><i class="sw mc"></i>${esc(t('Condensate'))}</span><span><i class="sw mu"></i>${esc(t('Unnamed'))}</span><span><i class="sw mh"></i>${esc(t('In your database'))}</span>${pts.length?`<span><i class="sw mwd"></i>${esc(t('Well (colour = status)'))}</span>`:''}</div>
    <div class="mapsrc" dir="${LANG==='ar'?'rtl':'ltr'}" data-tip="${esc(t('Field outlines: NETL Global Oil & Gas Infrastructure Features Database (GOGI) v10.3.1, public data. Outlines are approximate. Borders, governorates, rivers and lakes: Natural Earth (public domain). Wells are placed from their own coordinates.'))}">${esc(t('Field outlines: NETL GOGI public data (approximate)'))}</div>
@@ -2914,14 +2960,16 @@ function mapPanel(ctx){ctx=ctx||{...mapLinks(),...mapWellsData()};const {links,o
   else h+=`<div class="empty sm">${esc(t('No wells entered for this field'))}</div>${ed?`<div class="mpact"><button class="btn pri" data-act="map-add" data-f="${f.id}">${ic('plus')} ${esc(t('Add this field to the database'))}</button>${S.fields.size?`<button class="btn" data-act="map-link" data-f="${f.id}">${ic('field')} ${esc(t('Link one of my fields'))}</button>`:''}</div>`:''}`;
   return h;}}
  if(sel&&sel.d){const d=S.fields.get(sel.d);if(d){const ws=(X.wellsByField.get(d.id)||[]).slice().sort(byName);const co=S.companies.get(d.companyId);
-  return `<div class="mph"><div><h4>${esc(d.name)}</h4><div class="mpsub">${co?esc(co.name)+' · ':''}${esc(t('Not on the map'))}</div></div><button class="ibtn" data-act="map-clear" data-tip="${esc(t('Close'))}">${ic('x')}</button></div>
-   <div class="mpnote">${esc(t('The name of this field was not found among the fields on the map. Choose its place on the map:'))}</div>
+  return `<div class="mph"><div><h4>${esc(d.name)}</h4><div class="mpsub">${co?esc(co.name)+' · ':''}${esc(t(ws.some(w=>wellLL(w))?'Drawn from its wells':'Not on the map'))}</div></div><button class="ibtn" data-act="map-clear" data-tip="${esc(t('Close'))}">${ic('x')}</button></div>
+   <div class="mpnote">${esc(t(ws.some(w=>wellLL(w))?'This field has no outline in the public map data, so its area is drawn around its wells. You can also choose its place on the map:':'The name of this field was not found among the fields on the map. Choose its place on the map:'))}</div>
    ${ed?`<div class="mpact"><select data-chg="map-place" data-id="${d.id}" style="max-width:100%">${optsHTML(mapRefOpts(),d.mapRef||'')}</select></div>`:''}
    ${mapStats(ws)}${ws.length?mapWellRows(ws):''}`;}}
  const withW=[...links.entries()].map(([id,fs])=>({m:mapIdx().byId.get(id),fs,n:sum(fs.map(f=>(X.wellsByField.get(f.id)||[]).length))})).sort((a,b)=>b.n-a.n||coll.compare(mapName(a.m),mapName(b.m)));
  let h=`<div class="mpintro">${esc(t('Click a field on the map to see the wells entered for it. Scroll to zoom, drag to move.'))}</div>`;
  if(withW.length)h+=`<h5>${esc(t('Your fields on the map'))} <span class="cnt">${fmt(withW.length)}</span></h5><div class="mplist">${withW.map(x=>`<div class="mpli" data-act="map-sel" data-f="${x.m.id}"><i class="sw t-${x.m.t}${x.m.n?'':' un'}"></i><span class="ell">${esc(x.fs.map(f=>f.name).join(', '))}${x.m.n&&x.fs.every(f=>norm(f.name)!==norm(x.m.n))?` <span class="muted">(${esc(mapName(x.m))})</span>`:''}</span><span class="cnt">${fmt(x.n)}</span></div>`).join('')}</div>`;
- if(off.length)h+=`<h5>${esc(t('Your fields not found on the map'))} <span class="cnt">${fmt(off.length)}</span></h5><div class="mplist">${off.map(f=>`<div class="mpli" data-act="map-dsel" data-id="${f.id}">${ic('field','tico field')}<span class="ell">${esc(f.name)}</span><span class="cnt">${fmt((X.wellsByField.get(f.id)||[]).length)}</span></div>`).join('')}</div>`;
+ const ownIds=new Set(mapOwn(off,pts).map(o=>o.f.id)),offW=off.filter(f=>ownIds.has(f.id)),offN=off.filter(f=>!ownIds.has(f.id));
+ if(offW.length)h+=`<h5>${esc(t('Your fields drawn from their wells'))} <span class="cnt">${fmt(offW.length)}</span></h5><div class="mplist">${offW.map(f=>`<div class="mpli" data-act="map-dsel" data-id="${f.id}"><i class="sw mown"></i><span class="ell">${esc(f.name)}</span><span class="cnt">${fmt((X.wellsByField.get(f.id)||[]).length)}</span></div>`).join('')}</div>`;
+ if(offN.length)h+=`<h5>${esc(t('Your fields not found on the map'))} <span class="cnt">${fmt(offN.length)}</span></h5><div class="mplist">${offN.map(f=>`<div class="mpli" data-act="map-dsel" data-id="${f.id}">${ic('field','tico field')}<span class="ell">${esc(f.name)}</span><span class="cnt">${fmt((X.wellsByField.get(f.id)||[]).length)}</span></div>`).join('')}</div>`;
  if(!S.fields.size)h+=`<div class="mpnote">${esc(t('You have no fields yet. Click a field on the map to add it.'))}</div>`;
  if(noPos&&S.wells.size)h+=`<div class="mpnote">${esc(tfm(t('Wells without latitude / longitude or easting / northing are not drawn on the map: {n}. Add coordinates to a well to see it.'),{n:fmt(noPos)}))}</div>`;
  return h;}
@@ -2944,9 +2992,10 @@ const mapLabelsLater=DEBOUNCE(()=>{const svg=$('#mapsvg');if(svg)mapLabels(svg,s
 function mapLabels(svg,r){const s=MAPV.s,vx=MAPV.c[0]-r.width*s/2,vy=MAPV.c[1]-r.height*s/2;const z=mapS0(svg)/s;const placed=[];
  const fits=(x0,y0,x1,y1)=>{if(x1<0||y1<0||x0>r.width||y0>r.height)return false;for(const p of placed)if(x0<p[2]&&x1>p[0]&&y0<p[3]&&y1>p[1])return false;placed.push([x0,y0,x1,y1]);return true;};
  const scr=(x,y)=>[(x-vx)/s,(y-vy)/s];
- const fx=svg.querySelectorAll('.mbdg');fx.forEach(g=>{const f=mapIdx().byId.get(g.dataset.f);const [x,y]=scr(f.c[0],f.c[1]);placed.push([x-10,y-10,x+10,y+10]);});
+ const fx=svg.querySelectorAll('.mbdg');fx.forEach(g=>{const f=g.dataset.f?mapIdx().byId.get(g.dataset.f):{c:(g.getAttribute('transform').match(/-?[\d.]+/g)||[0,0]).map(Number)};const [x,y]=scr(f.c[0],f.c[1]);placed.push([x-10,y-10,x+10,y+10]);});
  const items=[];
- svg.querySelectorAll('.mfl').forEach(el=>{const f=mapIdx().byId.get(el.dataset.f);const has=el.classList.contains('has');const sel=MAPV.sel&&MAPV.sel.m===f.id;
+ svg.querySelectorAll('.mfl[data-d]').forEach(el=>{items.push({el,pri:MAPV.sel&&MAPV.sel.d===el.dataset.d?0:1,a:1e9,x:+el.getAttribute('x'),y:+el.getAttribute('y'),dy:-9,px:11.5,txt:el.textContent});});
+ svg.querySelectorAll('.mfl[data-f]').forEach(el=>{const f=mapIdx().byId.get(el.dataset.f);const has=el.classList.contains('has');const sel=MAPV.sel&&MAPV.sel.m===f.id;
   const fw=(f.b[2]-f.b[0])/s;const pri=sel?0:has?1:3;if(!sel&&!has&&(z<1.6?f.a<180:z<3?f.a<60:z<5?f.a<15:false)){el.classList.add('hid');return;}
   items.push({el,pri,a:f.a,x:f.c[0],y:f.c[1],dy:has?16:0,px:has?11.5:10.5,txt:el.textContent,fw});});
  svg.querySelectorAll('.mct').forEach(g=>{const c=g.querySelector('text');const rk=+g.className.baseVal.replace(/\D/g,'')||3;if(rk===3&&z<1.8){g.classList.add('hid');return;}
@@ -2961,6 +3010,9 @@ function mapZoom(f,ux,uy){const svg=$('#mapsvg');if(!svg)return;const s0=mapS0(s
 function mapSelect(sel,zoom){MAPV.sel=sel;const svg=$('#mapsvg');if(!svg)return;svg.querySelectorAll('.mf.sel').forEach(p=>p.classList.remove('sel'));
  if(sel&&sel.m){const p=svg.querySelector(`.mf[data-f="${sel.m}"]`);if(p){p.classList.add('sel');p.parentNode.appendChild(p);}
   if(zoom){const f=mapIdx().byId.get(sel.m);const b=f.b;const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,ext=Math.max(b[2]-b[0],b[3]-b[1],40)*2.6;mapFit([cx-ext/2,cy-ext/2,cx+ext/2,cy+ext/2],svg,0.05);}}
+ // a field of the database: its area drawn from its wells, and with zoom the view goes to its wells
+ if(sel&&sel.d){const p=svg.querySelector(`.mown[data-d="${sel.d}"]`);if(p){p.classList.add('sel');p.parentNode.appendChild(p);}
+  if(zoom){const ps=mapWellsData().pts.filter(x=>x.w.fieldId===sel.d);if(ps.length){const xs=ps.map(x=>x.x),ys=ps.map(x=>x.y),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,ext=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys),40)*2.6;mapFit([cx-ext/2,cy-ext/2,cx+ext/2,cy+ext/2],svg,0.05);}}}
  $('#mappanel').innerHTML=mapPanel();mapApply();}
 function mapFind(q){q=String(q||'').trim();if(!q)return false;const id=mapMatch(q);if(id){mapSelect({m:id},true);return true;}
  const nq=norm(q);const d=[...S.fields.values()].find(f=>norm(f.name)===nq)||[...S.fields.values()].find(f=>norm(f.name).includes(nq));
@@ -2983,6 +3035,7 @@ function mapInit(){const svg=$('#mapsvg'),wrap=$('#mapwrap');if(!svg||!wrap)retu
  svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
  svg.addEventListener('click',e=>{if(MAPV.justDragged&&Date.now()-MAPV.justDragged<250)return;
   const w=e.target.closest('.mw');if(w){go('#/well/'+w.dataset.w);return;}
+  const d=e.target.closest('[data-d]');if(d){mapSelect({d:d.dataset.d});return;}
   const f=e.target.closest('[data-f]');if(f){mapSelect({m:f.dataset.f});}});
  svg.addEventListener('dblclick',e=>{e.preventDefault();const [ux,uy]=pt(e);mapZoom(2,ux,uy);});
  svg.addEventListener('keydown',e=>{const k=e.key;const st=60*MAPV.s;if(k==='+'||k==='='){mapZoom(1.5);}else if(k==='-'||k==='_'){mapZoom(1/1.5);}else if(k==='0'){MAPV.c=null;MAPV.s=null;mapApply();}
@@ -2997,7 +3050,7 @@ function mapLinkField(id){const f=mapIdx().byId.get(id);if(!f)return;const opts=
  $('#mlgo').onclick=()=>guard('editor',async()=>{const d=S.fields.get($('#mlsel').value);if(!d)return;await save('fields',{...d,mapRef:f.id});m.close();toast(t('Field linked to the map'));MAPV.sel={m:f.id};rerender();});}
 Object.assign(ACT,{
  'map-zin':()=>mapZoom(1.6),'map-zout':()=>mapZoom(1/1.6),'map-home':()=>{MAPV.c=null;MAPV.s=null;mapApply();},'map-mine':()=>mapMine(),
- 'map-sel':el=>mapSelect({m:el.dataset.f},true),'map-dsel':el=>mapSelect({d:el.dataset.id}),'map-clear':()=>mapSelect(null),
+ 'map-sel':el=>mapSelect({m:el.dataset.f},true),'map-dsel':el=>mapSelect({d:el.dataset.id},true),'map-clear':()=>mapSelect(null),
  'map-add':el=>mapAddField(el.dataset.f),'map-link':el=>mapLinkField(el.dataset.f),
  'map-unlink':async el=>{const d=S.fields.get(el.dataset.id);if(!d)return;await save('fields',{...d,mapRef:'none'});toast(t('Field unlinked from the map'));rerender();}});
 Object.assign(CHG,{
@@ -3046,10 +3099,18 @@ function xlSheet(xml,ss,dateXf,d1904){const d=xlDoc(xml);const rows=[];let rn=0;
    if(tp==='s')x=vs===''?null:(ss[+vs]??null);else if(tp==='inlineStr'){const is=xlKid(c,'is');x=is?xlText(is):null;}else if(tp==='str')x=vs;
    else if(tp==='b')x=vs==='1'?'TRUE':vs==='0'?'FALSE':null;else if(tp==='d')x=vs?{d:vs.slice(0,10)}:null;
    else if(tp!=='e'&&vs!==''){const n=+vs;x=isNaN(n)?vs:(dateXf[+(c.getAttribute('s')||0)]&&n>=1&&n<2958466?{d:xlSerial(n,d1904)}:n);}
-   if(typeof x==='string')x=x.replace(/_x([0-9A-Fa-f]{4})_/g,(m,h)=>String.fromCharCode(parseInt(h,16))).trim();
+   if(typeof x==='string'){x=x.replace(/_x([0-9A-Fa-f]{4})_/g,(m,h)=>String.fromCharCode(parseInt(h,16))).replace(/\r\n?/g,'\n').trim();if(XL_NULL.test(x))x=null;}
    if(x!=null&&x!=='')a[ci]=x;}
   if(a.length)rows[rn-1]=a;}
- return rows;}
+ // merged cells: every cell of a merged range shows the value of its first cell; fill keeps which cells were filled so
+ const fill=new Set(),hrows=new Set();
+ for(const m of xlAll(d,'mergeCell')){const g=String(m.getAttribute('ref')||'').match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/i);if(!g)continue;
+  const c1=xlCol(g[1]),r1=+g[2]-1,c2=xlCol(g[3]),r2=+g[4]-1;if(r2<r1||c2<c1)continue;if(c2>c1)for(let r=r1;r<=r2;r++)hrows.add(r);
+  if((r2-r1+1)*(c2-c1+1)>4000)continue;const v=rows[r1]&&rows[r1][c1];if(v==null)continue;
+  for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++){if(r===r1&&c===c1)continue;const row=rows[r]||(rows[r]=[]);if(row[c]==null){row[c]=v;fill.add(r+':'+c);}}}
+ return {rows,fill,hrows};}
+// what stands for "no value" in a cell
+const XL_NULL=/^(\/|n\s*\/\s*a|na|-{1,3}|–|—|nil|none|tba|tbd|\?)$/i;
 async function xlRead(buf){const u8=new Uint8Array(buf);
  if(u8[0]===0xD0&&u8[1]===0xCF&&u8[2]===0x11&&u8[3]===0xE0)throw new Error(t('This is an old Excel file (.xls) or a workbook with a password. Open it in Excel and save it as Excel Workbook (.xlsx) without a password, then import it again.'));
  const z=await xlUnzip(buf);const root=await xlRels(z,'');
@@ -3060,7 +3121,7 @@ async function xlRead(buf){const u8=new Uint8Array(buf);
  let dateXf=[];const st=relOf('styles');if(st){const x=await z.read(st.target);if(x){const sd=xlDoc(x);const fm=new Map(xlAll(sd,'numFmt').map(f=>[+f.getAttribute('numFmtId'),f.getAttribute('formatCode')]));const cx=xlAll(sd,'cellXfs')[0];
   if(cx)dateXf=[...cx.children].filter(c=>c.localName==='xf').map(xf=>{const id=+(xf.getAttribute('numFmtId')||0);return fm.has(id)?xlIsDateFmt(fm.get(id)):XL_DATE_IDS.has(id);});}}
  const sheets=[];for(const s of xlAll(wb,'sheet')){const r=rels.get(xlRelId(s));if(!r||!/\/worksheet$/.test(r.type))continue;const x=await z.read(r.target);if(x==null)continue;
-  sheets.push({name:s.getAttribute('name')||'',hidden:/hidden/i.test(s.getAttribute('state')||''),rows:xlSheet(x,ss,dateXf,d1904)});}
+  sheets.push({name:s.getAttribute('name')||'',hidden:/hidden/i.test(s.getAttribute('state')||''),...xlSheet(x,ss,dateXf,d1904)});}
  if(!sheets.length)throw new Error(t('The workbook has no sheets.'));
  return {sheets,d1904};}
 
@@ -3071,6 +3132,7 @@ const XL_NOTES=['notes','note','remarks','remark','comments','comment','ملاح
 const XL_SKIP={readme:['readme','read me','instructions','اقرأني','اقراني','التعليمات'],guide:['guide','field guide','column guide','دليل الحقول','الدليل'],examples:['example','examples','sample','samples','أمثلة','امثلة','مثال'],lists:['lists','list','lookup','lookups','القوائم','قوائم'],files:['files','attachments','الملفات','المرفقات']};
 function xlKinds(){const cv=k=>CSV_COLS.find(c=>c[0]===k);
  const W={};for(const [k,l,syn] of CSV_COLS)W[k]=[l,...syn];W.name=[...W.name,...XL_WELL];W.notes=[...W.notes,...XL_NOTES];
+ const addW=(k,a)=>{W[k]=[...W[k],...a];};addW('contractor',['drilling co','drilling company','drilling companies','driller']);addW('rig',['drilling rig','drilling rigs','rigs']);addW('tdDate',['td date','date of td','td reached','date td reached']);addW('completionDate',['date of completion','completed']);addW('trajectory',['well trajectory','trajectory type','well path']);
  const child={well:XL_WELL,field:['field','field name','الحقل','حقل'],company:['company','الشركة']};
  return {
   companies:{label:'Companies',ent:'company',form:companyFields,sheet:['companies','company','operators','oil companies','الشركات','شركات','الشركة'],need:['name'],
@@ -3079,7 +3141,7 @@ function xlKinds(){const cv=k=>CSV_COLS.find(c=>c[0]===k);
    syn:{name:['field','field name','name','الحقل','اسم الحقل'],company:['company','operator company','الشركة'],type:['type','field type','نوع الحقل'],location:['location','governorate','province','location / governorate','الموقع','المحافظة'],block:['block','contract area','block / contract area','الرقعة','الرقعة التعاقدية'],discoveryYear:['discovery year','discovered','year discovered','سنة الاكتشاف'],reservoirs:['reservoirs','reservoir','main reservoirs','المكامن','المكامن الرئيسية'],operator:['operator','partners','operator / partners','المشغل','الشركاء'],notes:XL_NOTES}},
   wells:{label:'Wells',ent:'well',form:wellFields,sheet:['wells','well','well data','wells data','well list','الآبار','الابار','آبار','ابار','البئر'],need:['name'],syn:W,depth:['plannedTD','md','tvd','kb','gl']},
   casing:{label:'Casing',form:casingFields,sheet:['casing','casings','casing strings','casing data','casing & liners','casing and liners','البطانات','بطانات','التغليف','الأنابيب المبطنة'],need:['well','od','shoe'],depth:['top','shoe','toc'],
-   syn:{...child,type:['type','string','string type','casing type','casing / liner type','casing','نوع البطانة','نوع عمود التبطين','البطانة'],od:['od','size','casing size','casing od','outer diameter','od in','القطر','القطر الخارجي'],holeSize:['hole','hole size','bit size','قطر الحفرة'],weight:['weight','wt','ppf','lb/ft','الوزن'],grade:['grade','steel grade','الدرجة','درجة الأنبوب'],connection:['connection','thread','الوصلة','نوع الوصلة'],top:['top','top depth','top md','hanger depth','liner top','العمق العلوي','عمق القمة'],shoe:['shoe','shoe depth','shoe md','setting depth','set depth','depth','عمق الحذاء','الحذاء'],toc:['toc','top of cement','cement top','قمة الإسمنت','قمة الاسمنت'],runDate:['date','run date','تاريخ الإنزال','تاريخ الانزال'],cementVol:['cement','cement volume','cement vol','حجم الإسمنت','حجم الاسمنت'],notes:XL_NOTES}},
+   syn:{...child,type:['type','string','string type','casing type','casing / liner type','casing','نوع البطانة','نوع عمود التبطين','البطانة'],od:['od','size','casing size','casing od','outer diameter','od in','القطر','القطر الخارجي'],holeSize:['hole','hole size','bit size','hole section','hole section od','hole section size','hole od','bit od','قطر الحفرة'],weight:['weight','wt','ppf','lb/ft','الوزن'],grade:['grade','steel grade','الدرجة','درجة الأنبوب'],connection:['connection','thread','الوصلة','نوع الوصلة'],top:['top','top depth','top md','hanger depth','liner top','العمق العلوي','عمق القمة'],shoe:['shoe','shoe depth','shoe md','setting depth','set depth','depth','عمق الحذاء','الحذاء'],toc:['toc','top of cement','cement top','cement toc','قمة الإسمنت','قمة الاسمنت'],runDate:['date','run date','تاريخ الإنزال','تاريخ الانزال'],cementVol:['cement','cement volume','cement vol','حجم الإسمنت','حجم الاسمنت'],notes:XL_NOTES}},
   npt:{label:'NPT',form:nptFields,sheet:['npt','npts','npt records','non productive time','non-productive time','lost time','الوقت غير المنتج','الوقت الضائع'],need:['well','hours'],depth:['depth'],
    syn:{...child,date:['date','event date','التاريخ'],hours:['hours','hrs','duration','duration hrs','npt hours','npt hrs','npt','lost time','time lost','المدة','الساعات','عدد الساعات'],category:['category','npt category','type','npt type','التصنيف','تصنيف npt'],phase:['phase','operation','operation phase','المرحلة','مرحلة العمل'],party:['party','responsible','responsible party','الجهة المسؤولة','المسؤول'],holeSection:['section','hole section','القسم'],depth:['depth','md','depth md','العمق'],cost:['cost','estimated cost','الكلفة','التكلفة'],description:['description','details','event','الوصف','التفاصيل'],rootCause:['root cause','cause','السبب','السبب الجذري'],action:['action','action taken','recovery','action taken / recovery','remedy','الإجراء','المعالجة']}},
   problems:{label:'Problems',form:probFields,sheet:['problems','problem','issues','drilling problems','hole problems','المشاكل','مشاكل','المشكلات'],need:['well','type'],depth:['depth'],
@@ -3099,16 +3161,44 @@ const xlHdrUnit=h=>{const m=String(h||'').match(/\(([^)]*)\)|\[([^\]]*)\]/g);if(
 // the depth unit the request form asks for ("Depth unit (m or ft)") on its instructions sheet
 function xlBookUnit(book){const pats=['وحدة الأعماق','وحدة الاعماق','depth unit','unit of depth','depths unit'].map(s=>norm(s));
  for(const s of book.sheets)for(const row of s.rows){if(!row)continue;for(let i=0;i<row.length;i++){const c=row[i];if(typeof c!=='string'||!pats.some(p=>norm(c).includes(p)))continue;for(let j=i+1;j<row.length;j++){const u=xlUnitOf(row[j]);if(u)return u;}}}return null;}
-// read one sheet as a given kind: find the header row (one of the first 10), map the columns
-function xlAnalyze(K,sh,kind){const lut=xlLut(K,kind);let best={i:-1,n:0,cols:[]};
- for(let i=0;i<Math.min(10,sh.rows.length);i++){const row=sh.rows[i];if(!row)continue;const cols=[],seen=new Set();
-  row.forEach((h,j)=>{if(typeof h!=='string'&&typeof h!=='number')return;const k=lut.get(xk(h))||lut.get(xk2(h));cols.push({j,h:String(h),k:k&&!seen.has(k)?k:null,dup:!!k&&seen.has(k),unit:xlHdrUnit(h)});if(k)seen.add(k);});
-  if(seen.size>best.n)best={i,n:seen.size,cols};}
- const data=[];if(best.i>=0)for(let i=best.i+1;i<sh.rows.length;i++){const r=sh.rows[i];if(r&&r.some(v=>v!=null&&v!==''))data.push({r:i+1,cells:r});}
- return {hdr:best.i,score:best.n,cols:best.cols,keys:new Set(best.cols.filter(c=>c.k).map(c=>c.k)),data};}
-function xlGuess(K,sh){const why=xlSkipWhy(sh.name);if(why)return {kind:'',why};const n=xk(sh.name);
+// read one sheet as a given kind: find the header row (one of the first 40), map the columns.
+// A header may have two rows: a row of merged group names ("Casing", "Cement") above the column names ("OD", "TOC").
+const xlSp=s=>String(s??'').replace(/\s+/g,' ').trim();
+function xlColKey(lut,kind,g,s){const L=x=>lut.get(xk(x))||lut.get(xk2(x));
+ if(g&&g!==s){const k0=L(s);
+  if(kind==='casing'&&k0==='od'&&/\b(hole|bit)\b/i.test(g))return 'holeSize';
+  if(kind==='wells'&&/complet|workover/i.test(g)&&/rig release|release date|end date|finish/i.test(s))return 'completionDate';
+  const k=L(g+' '+s);if(k)return k;}
+ const k=L(s);if(k)return k;
+ // "Turnkey Spud Date" → "Spud Date": leading words are dropped while two or more words are left
+ const w=xlSp(String(s).replace(/\([^)]*\)|\[[^\]]*\]/g,' ')).split(' ');for(let i=1;i<=w.length-2;i++){const k2=L(w.slice(i).join(' '));if(k2)return k2;}
+ return null;}
+const XL_AN=new WeakMap();
+function xlAnalyze(K,sh,kind){let C=XL_AN.get(sh);if(!C){C=new Map();XL_AN.set(sh,C);}const ck=kind+'|'+(META.defs||[]).length;if(C.has(ck))return C.get(ck);
+ const lut=xlLut(K,kind),hr=sh.hrows||new Set();let best={i:-1,n:0,cols:[],g:-1};
+ for(let i=0;i<Math.min(40,sh.rows.length);i++){const row=sh.rows[i];if(!row)continue;const gi=i>0&&hr.has(i-1)&&sh.rows[i-1]?i-1:-1,grow=gi>=0?sh.rows[gi]:[];
+  const cols=[],seen=new Set(),idx=new Set();row.forEach((v,j)=>idx.add(j));grow.forEach((v,j)=>{if(row[j]==null)idx.add(j);});
+  for(const j of [...idx].sort((a,b)=>a-b)){const sv=row[j],gv=grow[j];const s=typeof sv==='string'||typeof sv==='number'?xlSp(sv):'',g=typeof gv==='string'||typeof gv==='number'?xlSp(gv):'';const h=s||g;if(!h)continue;
+   const k=xlColKey(lut,kind,s?g:'',h);const lbl=g&&s&&g!==s?g+' · '+s:h;cols.push({j,h:lbl,s:h,g:s?g:'',k:k&&!seen.has(k)?k:null,dup:!!k&&seen.has(k),unit:xlHdrUnit(h)||(s?xlHdrUnit(g):null)});if(k)seen.add(k);}
+  if(seen.size>best.n)best={i,n:seen.size,cols,g:gi};}
+ const data=[],block=[];if(best.i>=0){let open=true;for(let i=best.i+1;i<sh.rows.length;i++){const r=sh.rows[i];const has=r&&r.some(v=>v!=null&&v!=='');if(!has){if(block.length)open=false;continue;}data.push({r:i+1,cells:r});if(open)block.push({r:i+1,cells:r});}}
+ const res={hdr:best.i,grp:best.g,score:best.n,cols:best.cols,keys:new Set(best.cols.filter(c=>c.k).map(c=>c.k)),data,block};C.set(ck,res);return res;}
+// a sheet named after a well ("W-1"): the names of the wells in the workbook and in the program, in a loose form
+const xlWK=s=>(norm(s).match(/[a-z\u0600-\u06ff]+|\d+/g)||[]).map(x=>/^\d+$/.test(x)?String(+x):x).join('|');
+const XL_ST=/^(st|s|sidetrack|side|re|redrill|rd)\b/;
+function xlWellMatch(list,name){const n=norm(name);let m=list.filter(w=>norm(w.name)===n);if(m.length)return m;const k=xlWK(name);if(!k)return [];
+ m=list.filter(w=>xlWK(w.name)===k);if(m.length)return m;
+ return list.filter(w=>{const wk=xlWK(w.name);return wk.startsWith(k+'|')&&XL_ST.test(wk.slice(k.length+1));});}
+function xlBookWells(K,book){if(book._wells)return book._wells;const out=[...S.wells.values()].map(w=>({name:w.name}));
+ for(const sh of book.sheets){if(xlSkipWhy(sh.name))continue;const n=xk(sh.name);if(!K.wells.sheet.some(s=>xk(s)===n)){const a=xlAnalyze(K,sh,'wells');if(a.score<3||!a.keys.has('name'))continue;}
+  const a=xlAnalyze(K,sh,'wells'),c=a.cols.find(x=>x.k==='name');if(!c)continue;for(const {cells} of a.data){const v=cells[c.j];if(v!=null&&v!=='')out.push({name:String(typeof v==='object'?v.d:v).split('\n')[0].trim()});}}
+ return book._wells=out;}
+const xlSheetWell=(K,book,sh)=>!!book&&xlWellMatch(xlBookWells(K,book),sh.name).length===1;
+function xlGuess(K,sh,book){const why=xlSkipWhy(sh.name);if(why)return {kind:'',why};const n=xk(sh.name);
  for(const kind of XL_ORDER)if(K[kind].sheet.some(s=>xk(s)===n))return {kind};
- let best=null;for(const kind of ['casing','npt','problems','wells','fields','companies']){const a=xlAnalyze(K,sh,kind);if(a.score<2||!K[kind].need.every(k=>a.keys.has(k)))continue;if(!best||a.score>best.score)best={kind,score:a.score};}
+ // a sheet that no name says what it holds needs three known columns; a sheet named after a well needs no well column
+ const ws=xlSheetWell(K,book,sh);
+ let best=null;for(const kind of ['casing','npt','problems','wells','fields','companies']){const a=xlAnalyze(K,sh,kind);if(a.score<3||!K[kind].need.every(k=>a.keys.has(k)||(k==='well'&&ws&&kind!=='wells')))continue;if(!best||a.score>best.score)best={kind,score:a.score};}
  if(best)return {kind:best.kind};return {kind:'',why:sh.hidden?'hidden':'unknown'};}
 
 /* ---------- values ---------- */
@@ -3138,6 +3228,70 @@ function xlValue(cell,f,ctx){if(cell==null||cell==='')return null;const ty=f?(f.
   if(m)return {v:m};if(f.list){(ctx.newVals[f.list]=ctx.newVals[f.list]||new Set()).add(s);return {v:s};}return {v:s};}
  return {v:s};}
 
+/* ---------- sheets laid out for people: strings over several rows, NPT columns, coordinates ---------- */
+const xlNumStrX=n=>Number.isInteger(n)?String(n):String(+n.toFixed(4));
+// casing rows: one string may take several rows (one row for each cement stage, the liner top on one row and its shoe on the next)
+function xlCasingRows(items,A,F,ctx,filled,ws,iss){const col=k=>A.cols.find(c=>c.k===k),oc=col('od'),wc=col('well'),sc=col('shoe'),tc=col('toc'),fs=F.get('shoe');
+ const cont=it=>{if(!oc)return false;const v=it.cells[oc.j];return filled(it.r,oc.j)||(ws&&(v==null||v===''));};
+ const grp=[];for(const it of items){const p=grp[grp.length-1];if(p&&it.r===p[p.length-1].r+1&&cont(it)&&(!wc||it.cells[wc.j]==null||filled(it.r,wc.j)))p.push(it);else grp.push([it]);}
+ const nums=s=>(xlDigits(String(s)).replace(/(\d),(\d{3})\b/g,'$1$2').match(/-?\d+(?:\.\d+)?/g)||[]).map(Number);
+ const dep=(n,c)=>{ctx.colUnit=c.unit;const v=xlValue(n,fs||{k:'shoe',type:'number'},ctx);return v&&!v.bad?v.v:null;};
+ const sv=v=>typeof v==='object'?v.d:typeof v==='number'?xlNumStrX(v):String(v).replace(/\n/g,' / ');
+ const own=(g,c)=>g.map((x,i)=>i>0&&filled(x.r,c.j)?null:x.cells[c.j]).filter(v=>v!=null&&v!=='');
+ const out=[];
+ for(const g of grp){const it={...g[0],rec:{...g[0].rec},bad:[...g[0].bad]},rec=it.rec,notes=[];
+  for(const x of g.slice(1)){for(const [k,v] of Object.entries(x.rec))if(xlEmpty(rec[k]))rec[k]=v;for(const b of x.bad)if(!it.bad.includes(b))it.bad.push(b);}
+  // setting depth: "TOL @ 3797.6" and the shoe below it; two depths are the top and the shoe; "Surface" (a tie-back) is a string up to the surface
+  if(sc){const vals=own(g,sc),ns=[];let surf=false,tol=null,txt=false;
+   for(const v of vals){if(typeof v==='number'){ns.push(v);continue;}const s=String(typeof v==='object'?v.d:v);txt=true;if(/surface/i.test(s))surf=true;
+    const m=xlDigits(s).match(/(?:\btol\b|top of liner|liner top|hanger)\D*?(-?\d+(?:\.\d+)?)/i);if(m){tol=+m[1];ns.push(...nums(s.replace(m[0],'')));}else ns.push(...nums(s));}
+   if(txt||vals.length>1){if(ns.length){rec.shoe=dep(Math.max(...ns),sc);it.bad=it.bad.filter(b=>b!==sc.h);}
+    const top=surf?0:tol!=null?tol:(new Set(ns).size>1?Math.min(...ns):null);if(top!=null&&(xlEmpty(rec.top)||surf))rec.top=top?dep(top,sc):0;
+    if(txt||new Set(ns).size>1)notes.push(sc.h.replace(' · ',' ')+': '+vals.map(sv).join(' / '));}}
+  // top of cement: the shallowest stage; "Surface" is 0; "To 1000m below surface" is 1000
+  if(tc){const vals=own(g,tc),ns=[];let txt=false;
+   for(const v of vals){if(typeof v==='number'){ns.push(v);continue;}const s=String(typeof v==='object'?v.d:v);txt=true;const q=nums(s);if(/below\s+(the\s+)?surface/i.test(s)&&q.length)ns.push(...q);else if(/surface/i.test(s))ns.push(0);else ns.push(...q);}
+   if(txt||vals.length>1){if(ns.length){const m=Math.min(...ns);rec.toc=m?dep(m,tc):0;it.bad=it.bad.filter(b=>b!==tc.h);}if(vals.length>1||(txt&&!/^surface$/i.test(String(vals[0]).trim())))notes.push(tc.h.replace(' · ',' ')+': '+vals.map(sv).join(' / '));}}
+  // columns the program has no field for go to the notes: a line for each row of the string
+  for(let i=0;i<g.length;i++){const x=g[i],parts=[];for(const c of A.cols){if(c.k)continue;const v=x.cells[c.j];if(v==null||v===''||(i>0&&filled(x.r,c.j)))continue;parts.push(c.h.replace(' · ',' ')+': '+sv(v));}if(parts.length)notes.push(parts.join('; '));}
+  if(notes.length)rec.notes=[rec.notes,...notes].filter(Boolean).join('\n');
+  out.push(it);}
+ // no string type column: Liner for a string that starts below the surface, Conductor from 24", then Surface, Intermediate and Production by depth
+ if(!A.keys.has('type')){const byW=new Map();for(const it of out){if(!it.rec.od)continue;const k=norm(it.rec.well||'');if(!byW.has(k))byW.set(k,[]);byW.get(k).push(it);}
+  const od=it=>frac(it.rec.od)??0;let any=false;
+  for(const list of byW.values()){const rest=[];for(const it of list){any=true;if(isNum(it.rec.top)&&+it.rec.top>0)it.rec.type='Liner';else if(od(it)>=24)it.rec.type='Conductor';else rest.push(it);}
+   rest.sort((a,b)=>(isNum(a.rec.shoe)&&isNum(b.rec.shoe)?a.rec.shoe-b.rec.shoe:0)||od(b)-od(a));
+   rest.forEach((it,i)=>{it.rec.type=rest.length===1?(od(it)>=13?'Surface':'Production'):i===0?'Surface':i===rest.length-1?'Production':'Intermediate';});}
+  if(any)iss(A.hdr+1,'The sheet has no string type column: each type was worked out from the size and depth of the string. Check them.',true);}
+ return out;}
+// NPT columns of a wells sheet ("Drilling NPT (days)"): the total of each phase; a total of all phases only when there is nothing else
+function xlNptCols(A){const cs=A.cols.filter(c=>!c.k&&/\bnpt\b|non[- ]?productive|lost time|down ?time/i.test(c.h)).map(c=>({...c,mul:/\bdays?\b|\(d\)/i.test(c.h)?24:/\b(hrs?|hours?)\b|\(h\)/i.test(c.h)?1:0,
+  phase:/drill|turnkey|spud/i.test(c.h)?'Drilling':/complet|day[- ]?rate/i.test(c.h)?'Completion':/workover/i.test(c.h)?'Workover':''})).filter(c=>c.mul);
+ const per=cs.filter(c=>!/\b(total|sum|overall|cumulative)\b/i.test(c.h));return per.length?per:cs.slice(0,1);}
+// easting / northing → latitude / longitude, when the point is in Iraq
+function xlLL(x,y,zone){if(x>2e6&&y<1e6)[x,y]=[y,x];if(!(x>100000&&x<900000&&y>2.5e6&&y<4.5e6))return null;const ll=utmInv(x,y,zone);
+ return inIQ(ll.lat,ll.lon)?{lat:Math.round(ll.lat*1e6)/1e6,lon:Math.round(ll.lon*1e6)/1e6}:null;}
+// the UTM zone of the X / Y of the wells: the zone (37, 38 or 39) that puts them nearest to the oil and gas fields of the map
+function xlZoneGuess(K,book,targets){const pts=[];book.sheets.forEach((sh,i)=>{if(targets[i]!=='wells')return;const a=xlAnalyze(K,sh,'wells'),xc=a.cols.find(c=>c.k==='x'),yc=a.cols.find(c=>c.k==='y');if(!xc||!yc)return;
+  for(const {cells} of a.data){const x=parseFloat(cells[xc.j]),y=parseFloat(cells[yc.j]);if(isFinite(x)&&isFinite(y))pts.push([x,y]);}});
+ if(!pts.length)return null;const cs=(typeof IQMAP!=='undefined'&&IQMAP.f||[]).map(f=>f.c).filter(Boolean);let best=null;
+ for(const z of [38,39,37]){const d=[];let inq=0;for(const [x,y] of pts){const ll=xlLL(x,y,z);if(!ll)continue;inq++;const p=mapP(ll.lon,ll.lat);d.push(cs.length?Math.min(...cs.map(c=>Math.hypot(c[0]-p[0],c[1]-p[1]))):0);}
+  if(inq<pts.length*0.8)continue;d.sort((a,b)=>a-b);const med=d[d.length>>1];if(!best||med<best.med)best={z,med};}
+ return {zone:best?best.z:utmZone(),n:pts.length,found:!!best};}
+// the field and company of a workbook that names none: "<Name> Oil Field" in its title or its file name
+function xlGuessPlace(book,fileName){const cands=[],rx=/([A-Z][A-Za-z'\-]+(?: (?!Oil\b|Gas\b|Field\b)[A-Z][A-Za-z'\-]+)?) (?:Oil |Gas )?Field\b/,ra=/حقل\s+([\u0621-\u064a]+(?:\s(?!النفطي|الغازي)[\u0621-\u064a]+)?)/;
+ const fn=String(fileName||'').replace(/\.[^.]+$/,'').replace(/[_\-]+/g,' ');let m=fn.match(/([A-Za-z][A-Za-z']+(?: (?!oil\b|gas\b|field\b)[A-Za-z][A-Za-z']+)?) (?:oil |gas )?field\b/i);if(m)cands.push(m[1]);
+ for(const sh of book.sheets.slice(0,4))for(const row of sh.rows.slice(0,20))for(const c of row||[]){if(typeof c!=='string')continue;const a=c.match(rx)||c.match(ra);if(a)cands.push(a[1]);}
+ const bad=/^(the|this|our|main|new|old|data|database|well|wells|interactive|block)$/i;const name=cands.map(x=>x.trim()).find(x=>x&&!bad.test(x))||'';
+ if(!name)return {field:'',company:''};
+ // the spelling of a field already in the program, or on the map
+ const k=typeof mapKey==='function'?mapKey(name):norm(name);let fi=[...S.fields.values()].find(f=>norm(f.name)===norm(name))||[...S.fields.values()].find(f=>typeof mapKey==='function'&&mapKey(f.name)===k);
+ let field=fi?fi.name:name,company=fi?(S.companies.get(fi.companyId)||{}).name||'':'';
+ if(!fi&&typeof IQMAP!=='undefined'){const mf=IQMAP.f.find(f=>f.n&&(mapKey(f.n)===k||(f.al||[]).some(a=>mapKey(a)===k)));if(mf)field=mf.n;}
+ if(!company){const txt=norm(book.sheets.slice(0,4).flatMap(sh=>sh.rows.slice(0,30).flatMap(r=>(r||[]).filter(c=>typeof c==='string'))).join(' | '));
+  const hit=[...S.companies.values()].filter(c=>c.name&&norm(c.name).length>2&&txt.includes(norm(c.name)));if(hit.length===1)company=hit[0].name;else if(S.companies.size===1)company=[...S.companies.values()][0].name;}
+ return {field,company};}
+
 /* ---------- the plan: what the import will add and change, without writing anything ---------- */
 const xlEmpty=v=>v==null||v==='';
 function xlMergeInto(cur,data,mode){const patch={};for(const [k,v] of Object.entries(data)){if(k==='custom'){const cc=cur.custom||{},pc={};for(const [ck,cvv] of Object.entries(v))if(cc[ck]!==cvv&&(mode==='over'||xlEmpty(cc[ck])))pc[ck]=cvv;if(Object.keys(pc).length)patch.custom={...cc,...pc};continue;}
@@ -3145,8 +3299,8 @@ function xlMergeInto(cur,data,mode){const patch={};for(const [k,v] of Object.ent
   if(cur[k]!==v&&(mode==='over'||xlEmpty(cur[k])))patch[k]=v;}
  return Object.keys(patch).length?patch:null;}
 const xlNewIss=(vfn,base,merged)=>{const pre=new Set(vfn(base).map(x=>x.k+'|'+x.m));return vfn(merged).filter(x=>!pre.has(x.k+'|'+x.m));};
-function xlPlan(book,targets,mode){const K=xlKinds(),now=nowISO(),appUnit=U()==='ft'?'ft':'m',bookUnit=xlBookUnit(book);
- const ctx={d1904:book.d1904,appUnit,bookUnit,newVals:{},conv:new Set(),depthKeys:new Set()};
+function xlPlan(book,targets,mode,opt){opt=opt||{npt:true};const K=xlKinds(),now=nowISO(),appUnit=U()==='ft'?'ft':'m',bookUnit=xlBookUnit(book);
+ const ctx={d1904:book.d1904,appUnit,bookUnit,newVals:{},conv:new Set(),depthKeys:new Set(),multi:0,noField:0,unassigned:false,placeField:null,ll:0,sheetWell:[],nptCols:[],nptMade:0};
  const issues=[],stats=book.sheets.map(()=>({rows:0,nw:0,up:0,same:0,err:0,warn:0}));
  const put=new Map();// id → {store,obj}
  const coBy=new Map([...S.companies.values()].map(c=>[norm(c.name),c])),fiBy=new Map([...S.fields.values()].map(f=>[f.companyId+'|'+norm(f.name),f])),weBy=new Map([...S.wells.values()].map(w=>[w.fieldId+'|'+norm(w.name),w]));
@@ -3166,15 +3320,38 @@ function xlPlan(book,targets,mode){const K=xlKinds(),now=nowISO(),appUnit=U()===
  const exKeys={casing:new Map(),npt:new Map(),problems:new Map()};
  const ckey={casing:(w,v)=>`${w}|${(frac(v.od)??-1).toFixed(3)}|${isNum(v.shoe)?Math.round(v.shoe):''}`,npt:(w,v)=>`${w}|${v.date||''}|${norm(v.category)}|${isNum(v.hours)?+(+v.hours).toFixed(2):''}`,problems:(w,v)=>`${w}|${v.date||''}|${norm(v.type)}|${isNum(v.depth)?Math.round(v.depth):''}`};
  for(const st of ['casing','npt','problems'])for(const r of S[st].values())exKeys[st].set(ckey[st](r.wellId,r),{id:r.id});
+ // NPT records from the NPT columns of a wells sheet: the total of each phase, in days or hours, without a date
+ const nKey=(w,v)=>`${w}|${v.date||''}|${norm(v.phase)}|${isNum(v.hours)?+(+v.hours).toFixed(2):''}`,nSeen=new Set([...S.npt.values()].map(r=>nKey(r.wellId,r)));
+ const addNpt=(w,r,cells,cols,shName)=>{if(!w)return;for(const c of cols){const v=cells[c.j];if(v==null||v==='')continue;
+  const ls=typeof v==='number'?[v]:typeof v==='object'?[]:String(v).split('\n').map(x=>{const q=xlNum(x.trim());return q?q.n:null;});
+  ls.forEach((n,i)=>{if(!isNum(n)||n<=0)return;const ph=i>0&&c.phase==='Completion'?'Workover':c.phase;
+   const rec={hours:Math.round(n*c.mul*100)/100,phase:ph,category:'',description:tfm(t('{a}: {n} {u} (sheet "{s}", row {r})'),{a:xlSp(c.s),n:xlNumStrX(n),u:t(c.mul===24?'days':'hours'),s:shName,r})+(ls.length>1?' — '+tfm(t('line {i} of {n} of the cell'),{i:i+1,n:ls.length}):'')};
+   const k=nKey(w.id,rec);if(nSeen.has(k))return;nSeen.add(k);const o={id:uid(),wellId:w.id,...rec,createdAt:now,updatedAt:now,...BY(1)};put.set(o.id,{store:'npt',obj:o,nw:1});ctx.nptMade++;});}};
  for(const si of order){const kind=targets[si],sh=book.sheets[si],A=xlAnalyze(K,sh,kind),F=xlForm(K,kind),sx=stats[si];ctx.depthKeys=new Set(K[kind].depth||[]);
   const iss=(r,m,warn,a)=>{issues.push({s:sh.name,r,m:a?tfm(t(m),a):t(m),warn:!!warn});if(warn)sx.warn++;};
   if(A.hdr<0){iss(1,'No column names were recognised in this sheet.',true);continue;}
-  const extraCols=kind==='wells'?A.cols.filter(c=>!c.k&&!c.dup&&c.h.trim()&&!IGNORE_H.has(hk(c.h))):[];
-  for(const {r,cells} of A.data){sx.rows++;const rec={},custom={},bad=[];
-   for(const c of A.cols){if(!c.k)continue;const raw=cells[c.j];if(raw==null||raw==='')continue;ctx.colUnit=c.unit;
+  // a casing, NPT or problems sheet without a well column, named after a well, takes its well from its name
+  const ws=(kind==='casing'||kind==='npt'||kind==='problems')&&!A.keys.has('well')?sh.name:'';
+  const fill=sh.fill||new Set(),filled=(r,j)=>fill.has((r-1)+':'+j);
+  // the extra columns of a well keep their own names; a name used twice gets its group name too
+  const extraCols=kind==='wells'?A.cols.filter(c=>!c.k&&c.h.trim()&&!IGNORE_H.has(hk(c.h))):[];
+  const exName=c=>{const n=xlSp(c.s);return extraCols.filter(x=>norm(xlSp(x.s))===norm(n)).length>1||A.cols.some(x=>x.k&&norm(xlSp(x.s))===norm(n))?c.h:n;};
+  const cellStr=v=>v==null?'':typeof v==='object'?v.d:typeof v==='number'?xlNumStrX(v):String(v).split('\n').map(x=>x.trim()).filter(x=>x&&!XL_NULL.test(x)).join(' / ');
+  const rowRec=(r,cells)=>{const rec={},custom={},bad=[],multi=[];
+   for(const c of A.cols){if(!c.k)continue;let raw=cells[c.j];if(raw==null||raw==='')continue;ctx.colUnit=c.unit;
+    // a cell with several lines (the first well and its sidetrack): the first line, for a depth the deepest
+    if(typeof raw==='string'&&raw.includes('\n')){const ls=raw.split('\n').map(x=>x.trim()).filter(x=>x&&!XL_NULL.test(x));if(!ls.length)continue;
+     if(ls.length>1){multi.push({c,ls});ctx.multi++;if(ctx.depthKeys.has(c.k)){let bi=0,bn=-Infinity;ls.forEach((x,i)=>{const q=xlNum(x);if(q&&q.n>bn){bn=q.n;bi=i;}});raw=ls[bi];}else raw=ls[0];}else raw=ls[0];}
     const f=c.k.startsWith('cf_')?cfFields(K[kind].ent).find(x=>x.k===c.k):F.get(c.k);const v=xlValue(raw,f||{k:c.k},ctx);
     if(!v)continue;if(v.bad){bad.push(c.h);continue;}if(c.k.startsWith('cf_'))custom[c.k.slice(3)]=v.v;else rec[c.k]=v.v;}
-   const extra=extraCols.map(c=>({k:c.h.trim(),v:cells[c.j]==null?'':(typeof cells[c.j]==='object'?cells[c.j].d:typeof cells[c.j]==='number'?xlNumStr(cells[c.j]):String(cells[c.j]))})).filter(e=>e.v!=='');
+   if(ws)rec.well=ws;return {r,cells,rec,custom,bad,multi};};
+  let items=(ws&&kind==='casing'?A.block:A.data).map(x=>rowRec(x.r,x.cells));
+  if(kind==='casing')items=xlCasingRows(items,A,F,ctx,filled,!!ws,iss);
+  if(ws&&items.length){const m=xlWellMatch([...weBy.values()],ws);if(m.length===1&&norm(m[0].name)!==norm(ws))ctx.sheetWell.push(ws+' → '+m[0].name);}
+  const nptCols=kind==='wells'&&opt.npt?xlNptCols(A):[];if(nptCols.length)ctx.nptCols.push(...nptCols.map(c=>c.s));
+  for(const {r,cells,rec,custom,bad,multi} of items){sx.rows++;
+   const extra=extraCols.map(c=>({k:exName(c),v:cellStr(cells[c.j])})).filter(e=>e.v!=='');
+   if(kind==='wells')for(const {c,ls} of multi)extra.push({k:tfm(t('{a} (all lines)'),{a:xlSp(c.s)}),v:ls.join(' / ')});
    if(bad.length)iss(r,'These values could not be read and were left out: {a}',true,{a:bad.join(', ')});
    const fail=(m,a)=>{sx.err++;iss(r,m,false,a);};
    if(kind==='companies'){if(!rec.name){fail('The company name is missing.');continue;}
@@ -3190,18 +3367,24 @@ function xlPlan(book,targets,mode){const K=xlKinds(),now=nowISO(),appUnit=U()===
     if(ex){if(isNew(ex.id)){Object.assign(ex,data);sx.same++;continue;}const p=xlMergeInto(cur('fields',ex.id),data,mode);if(p){const o={...cur('fields',ex.id),...p,updatedAt:now,...BY()};fiBy.set(k,o);touch('fields',o);sx.up++;}else sx.same++;}
     else{const o={id:uid(),companyId:co.id,...data,custom,createdAt:now,updatedAt:now,...BY(1)};fiBy.set(k,o);put.set(o.id,{store:'fields',obj:o,nw:1});sx.nw++;}continue;}
    if(kind==='wells'){if(!rec.name){fail('The well name is missing.');continue;}
-    if(!rec.field)iss(r,'No field given: the well goes under "{a}".',true,{a:t('Unassigned Field')});const fi=field(rec.company||'',rec.field||t('Unassigned Field'),a=>iss(r,'No company given: the well goes under "{a}".',true,{a}));delete rec.company;delete rec.field;
+    // a well without a field takes the field and company chosen in the window
+    const noF=!rec.field;if(noF)ctx.noField++;const fName=rec.field||opt.field||'';
+    if(!fName)iss(r,'No field given: the well goes under "{a}".',true,{a:t('Unassigned Field')});
+    const fi=field(rec.company||(noF?opt.company||'':''),fName||t('Unassigned Field'),noF&&opt.field?()=>{ctx.unassigned=true;}:a=>iss(r,'No company given: the well goes under "{a}".',true,{a}));delete rec.company;delete rec.field;
+    if(noF&&opt.field)ctx.placeField=fi;
+    // easting / northing: latitude and longitude in the UTM zone chosen in the window
+    if(opt.zone&&isNum(rec.x)&&isNum(rec.y)&&xlEmpty(rec.lat)&&xlEmpty(rec.lon)){const ll=xlLL(+rec.x,+rec.y,opt.zone);if(ll){rec.lat=ll.lat;rec.lon=ll.lon;ctx.ll++;}else iss(r,'Easting / Northing are not in Iraq in UTM zone {a}N: latitude and longitude were not worked out.',true,{a:opt.zone});}
     const data={...rec};if(Object.keys(custom).length)data.custom=custom;if(extra.length)data.extra=extra;
     const wk=fi.id+'|'+norm(rec.name),ex=weBy.get(wk);
     if(ex){const base=cur('wells',ex.id),p=xlMergeInto(base,data,mode);const merged={...base,...(p||{})};const vi=xlNewIss(v=>validateWell(v,ex.id),base,merged);const errs=vi.filter(x=>!x.warn);
      if(errs.length){fail('{a}: the row was not imported.',{a:errs.map(x=>x.m).join(' · ')});continue;}vi.forEach(x=>iss(r,x.m,true));
-     if(p){const o={...merged,updatedAt:now,...BY()};weBy.set(wk,o);if(isNew(ex.id)){put.set(o.id,{store:'wells',obj:o,nw:1});sx.same++;}else{touch('wells',o);sx.up++;}}else sx.same++;}
+     if(p){const o={...merged,updatedAt:now,...BY()};weBy.set(wk,o);if(isNew(ex.id)){put.set(o.id,{store:'wells',obj:o,nw:1});sx.same++;}else{touch('wells',o);sx.up++;}}else sx.same++;addNpt(cur('wells',ex.id),r,cells,nptCols,sh.name);}
     else{const o={id:uid(),fieldId:fi.id,...data,custom:data.custom||{},extra:data.extra||[],createdAt:now,updatedAt:now,...BY(1)};const vi=validateWell(o,o.id);const errs=vi.filter(x=>!x.warn);
      if(errs.length){fail('{a}: the row was not imported.',{a:errs.map(x=>x.m).join(' · ')});continue;}vi.filter(x=>x.k!=='name').forEach(x=>iss(r,x.m,true));
-     weBy.set(wk,o);put.set(o.id,{store:'wells',obj:o,nw:1});sx.nw++;}continue;}
+     weBy.set(wk,o);put.set(o.id,{store:'wells',obj:o,nw:1});sx.nw++;addNpt(o,r,cells,nptCols,sh.name);}continue;}
    // casing, NPT, problems: find the well
    const wn=rec.well;if(!wn){fail('The well name is missing.');continue;}
-   let cands=[...weBy.entries()].filter(([k])=>k.slice(k.indexOf('|')+1)===norm(wn)).map(e=>e[1]);
+   let cands=xlWellMatch([...weBy.values()],wn);
    if(cands.length>1&&rec.field)cands=cands.filter(w=>norm((cur('fields',w.fieldId)||{}).name)===norm(rec.field));
    if(cands.length>1&&rec.company)cands=cands.filter(w=>{const f=cur('fields',w.fieldId);return f&&norm((cur('companies',f.companyId)||{}).name)===norm(rec.company);});
    if(!cands.length){fail('No well named "{a}". Add it on the Wells sheet or in the program first.',{a:wn});continue;}
@@ -3222,7 +3405,7 @@ function xlPlan(book,targets,mode){const K=xlKinds(),now=nowISO(),appUnit=U()===
  // list values the lists do not have yet
  const newVals={};for(const [lk,set] of Object.entries(ctx.newVals)){const have=new Set(LST(lk).map(norm));const add=[...set].filter(v=>!have.has(norm(v)));if(add.length)newVals[lk]=uniq(add);}
  const count=st=>{const r={nw:0,up:0};for(const x of put.values())if(x.store===st)r[x.nw?'nw':'up']++;return r;};
- return {ops,stats,issues,newVals,bookUnit,conv:[...ctx.conv],appUnit,totals:Object.fromEntries(['companies','fields','wells','casing','npt','problems'].map(s=>[s,count(s)]))};}
+ return {ops,stats,issues,newVals,bookUnit,conv:[...ctx.conv],appUnit,multi:ctx.multi,noField:ctx.noField,unassigned:ctx.unassigned,placeField:ctx.placeField,ll:ctx.ll,sheetWell:ctx.sheetWell,nptCols:uniq(ctx.nptCols),nptMade:ctx.nptMade,totals:Object.fromEntries(['companies','fields','wells','casing','npt','problems'].map(s=>[s,count(s)]))};}
 
 /* ---------- the window ---------- */
 function xlIsBook(file){return file.slice(0,4).arrayBuffer().then(b=>{const u=new Uint8Array(b);return (u[0]===0x50&&u[1]===0x4B&&u[2]===3&&u[3]===4)||(u[0]===0xD0&&u[1]===0xCF&&u[2]===0x11&&u[3]===0xE0);}).catch(()=>false);}
@@ -3232,12 +3415,14 @@ async function importXLSXFlow(file){let book;
  const wait=openModal({title:esc(t('Import from Excel'))+' — '+esc(file.name),body:`<p class="muted">${esc(t('Reading the workbook…'))}</p>`});
  try{book=await xlRead(await file.arrayBuffer());}catch(e){wait.close();if(!e||!e.message)console.error(e);openModal({title:esc(t('Import from Excel')),body:`<p>${esc(e.message||String(e))}</p>`,foot:`<button class="btn pri" data-close>OK</button>`});return;}
  wait.close();const K=xlKinds();
- const guess=book.sheets.map(sh=>{const g=xlGuess(K,sh);if(g.kind&&!xlAnalyze(K,sh,g.kind).data.length)return {kind:g.kind,why:'empty'};return g;});
+ const guess=book.sheets.map(sh=>{const g=xlGuess(K,sh,book);if(g.kind&&!xlAnalyze(K,sh,g.kind).data.length)return {kind:g.kind,why:'empty'};return g;});
  const targets=guess.map(g=>g.why==='empty'?'':g.kind);let mode='fill',plan=null;
+ // where wells without a field go, the UTM zone of X / Y, and NPT from NPT columns: the window guesses them and they can be changed
+ const place=xlGuessPlace(book,file.name),zg=xlZoneGuess(K,book,targets),opt={field:place.field,company:place.company,zone:zg?zg.zone:null,npt:true};
  const m=openModal({title:esc(t('Import from Excel'))+' — '+esc(file.name),wide:true,cls:'xlimp',body:`<div id="xlbody"></div>`,
   foot:`<span class="muted xlfootn">${esc(t('Tip: make a backup before a large import (File → Backup).'))}</span><span style="flex:1"></span><button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" id="xlgo">${ic('up')} ${esc(t('Import'))}</button>`});
  const kindOpts=i=>`<option value="">${esc(t('Do not import'))}</option>`+XL_ORDER.map(k=>`<option value="${k}"${targets[i]===k?' selected':''}>${esc(t(XL_KLABEL[k]))}</option>`).join('');
- const draw=()=>{const op=!!$('#xlbody .xlcols')?.open;plan=xlPlan(book,targets,mode);const tot=plan.totals,nAll=plan.ops.length;
+ const draw=()=>{const op=!!$('#xlbody .xlcols')?.open;plan=xlPlan(book,targets,mode,opt);const tot=plan.totals,nAll=plan.ops.length;
   const rows=book.sheets.map((sh,i)=>{const s=plan.stats[i],on=!!targets[i],why=!on&&guess[i].why?t(XL_WHY[guess[i].why]||''):'';
    return `<tr class="${on?'':'off'}"><td><b>${esc(sh.name)}</b>${sh.hidden?` <span class="xtag">${esc(t('hidden'))}</span>`:''}${why?`<div class="muted xlwhy">${esc(why)}</div>`:''}</td><td><select data-xs="${i}">${kindOpts(i)}</select></td>
     <td class="num">${on?fmt(s.rows):''}</td><td class="num">${on?fmt(s.nw):''}</td><td class="num">${on?fmt(s.up):''}</td><td class="num">${on?fmt(s.same):''}</td><td class="num${s.err?' xlbad':''}">${on?fmt(s.err):''}</td><td class="num${s.warn?' xlwarn':''}">${on?fmt(s.warn):''}</td></tr>`;}).join('');
@@ -3245,21 +3430,35 @@ async function importXLSXFlow(file){let book;
   if(plan.conv.length)notes.push(tfm(t('Depths and elevations in the file are in {a}; they are converted to {b}, the unit of the program.'),{a:plan.conv.join(', '),b:plan.appUnit}));
   else if(plan.bookUnit)notes.push(tfm(t('Depth unit in the file: {a}, the same as the program.'),{a:plan.bookUnit}));
   else notes.push(tfm(t('The file does not say its depth unit, so depths are taken as {a}, the unit of the program.'),{a:plan.appUnit}));
+  if(plan.sheetWell.length)notes.push(t('Sheets named after a well were read as its casing:')+' '+plan.sheetWell.join(' · '));
+  if(plan.multi)notes.push(tfm(t('{n} cells have several lines (for example the first well and its sidetrack): the first line was used, and for depths the deepest. All the lines are kept in the additional properties of the well.'),{n:fmt(plan.multi)}));
+  if(plan.ll)notes.push(tfm(t('Latitude and longitude of {n} wells were worked out from Easting / Northing in UTM zone {z}N.'),{n:fmt(plan.ll),z:opt.zone}));
+  if(plan.nptMade)notes.push(tfm(t('{n} NPT records were made from the columns {a}: the total of each phase, without a date or category.'),{n:fmt(plan.nptMade),a:plan.nptCols.map(x=>'"'+xlSp(x)+'"').join(', ')}));
   const nv=Object.entries(plan.newVals);if(nv.length)notes.push(t('New values that will be added to the lists:')+' '+nv.map(([k,v])=>`${t((LIST_DEFS.find(d=>d.k===k)||{}).label||k)}: ${v.join(', ')}`).join(' · '));
   const made=[];for(const k of ['companies','fields','wells','casing','npt','problems']){const x=tot[k];if(x.nw||x.up)made.push(`${t(XL_KLABEL[k])}: ${x.nw?tfm(t('{n} new'),{n:fmt(x.nw)}):''}${x.nw&&x.up?', ':''}${x.up?tfm(t('{n} updated'),{n:fmt(x.up)}):''}`);}
   const errs=plan.issues.filter(x=>!x.warn),warns=plan.issues.filter(x=>x.warn),shown=[...errs,...warns].slice(0,300);
-  $('#xlbody').innerHTML=`<div class="xlopt"><label>${esc(t('Records that already exist'))} <select id="xlmode"><option value="fill"${mode==='fill'?' selected':''}>${esc(t('Fill only their empty fields'))}</option><option value="over"${mode==='over'?' selected':''}>${esc(t('Replace their values with the values in the file'))}</option></select></label><span class="muted">${esc(t('Empty cells never erase data. Companies, fields and wells are matched by name; casing, NPT and problems that are already saved are not added twice.'))}</span></div>
+  const coL=[...S.companies.values()].map(c=>c.name).sort(),fiL=uniq([...S.fields.values()].map(f=>f.name)).sort();
+  const placeH=plan.noField?`<div class="xlopt xlplace"><span class="xlpl">${ic('map')} ${esc(tfm(t('{n} wells have no field in the file. They go to:'),{n:fmt(plan.noField)}))}</span>
+   <label>${esc(t('Field'))} <input id="xlfield" list="xlfl" value="${esc(opt.field||'')}" placeholder="${esc(t('Unassigned Field'))}"></label>
+   <label>${esc(t('Company'))} <input id="xlco" list="xlcl" value="${esc(opt.company||'')}" placeholder="${esc(t('Unassigned Company'))}"></label>
+   <datalist id="xlfl">${fiL.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="xlcl">${coL.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+   ${plan.placeField?`<span class="muted">${esc(!S.fields.has(plan.placeField.id)?t('A new field will be made.'):t('The field is already in the program.'))}${plan.unassigned?' '+esc(tfm(t('No company was chosen: the field goes under "{a}".'),{a:t('Unassigned Company')})):''}</span>`:''}</div>`:'';
+  const zoneH=zg?`<div class="xlopt"><label>${esc(t('UTM zone of Easting / Northing'))} <select id="xlzone">${[37,38,39].map(z=>`<option value="${z}"${opt.zone===z?' selected':''}>${z}N</option>`).join('')}<option value=""${!opt.zone?' selected':''}>${esc(t('Do not work out latitude / longitude'))}</option></select></label><span class="muted">${esc(zg.found?tfm(t('Zone {z}N puts the wells nearest to the oil fields of the map.'),{z:zg.zone}):t('In no zone are the wells in Iraq: check the coordinates.'))}</span></div>`:'';
+  const nptH=plan.nptCols.length||opt.npt===false?`<div class="xlopt"><label class="chk"><input type="checkbox" id="xlnpt"${opt.npt?' checked':''}> ${esc(t('Make NPT records from the NPT columns of the wells sheet'))}</label></div>`:'';
+  $('#xlbody').innerHTML=`${placeH}${zoneH}${nptH}<div class="xlopt"><label>${esc(t('Records that already exist'))} <select id="xlmode"><option value="fill"${mode==='fill'?' selected':''}>${esc(t('Fill only their empty fields'))}</option><option value="over"${mode==='over'?' selected':''}>${esc(t('Replace their values with the values in the file'))}</option></select></label><span class="muted">${esc(t('Empty cells never erase data. Companies, fields and wells are matched by name; casing, NPT and problems that are already saved are not added twice.'))}</span></div>
    <div class="tblwrap"><table class="grid static xlsum"><thead><tr><th>${esc(t('Sheet'))}</th><th>${esc(t('Import as'))}</th><th class="num">${esc(t('Rows'))}</th><th class="num">${esc(t('New'))}</th><th class="num">${esc(t('Updated'))}</th><th class="num">${esc(t('No change'))}</th><th class="num">${esc(t('Errors'))}</th><th class="num">${esc(t('Warnings'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
    <div class="xlnotes">${notes.map(n=>`<div>${ic('info')} ${esc(n)}</div>`).join('')}${made.length?`<div class="xlmade">${ic('check')} <b>${esc(t('Will be saved'))}:</b> ${esc(made.join(' · '))}</div>`:`<div>${ic('info')} ${esc(t('Nothing new to save.'))}</div>`}</div>
    ${shown.length?`<div class="xliss"><div class="xlissh">${esc(t('Rows to check'))} <span class="cnt">${fmt(plan.issues.length)}</span></div><div class="xlisst"><table class="grid static"><tbody>${shown.map(x=>`<tr class="${x.warn?'w':'e'}"><td class="nw">${x.warn?ic('warn','xliw'):ic('x','xlie')}</td><td class="nw">${esc(x.s)} · ${esc(t('row'))} ${fmt(x.r)}</td><td>${esc(x.m)}</td></tr>`).join('')}</tbody></table></div>${plan.issues.length>shown.length?`<div class="muted">${esc(tfm(t('… and {n} more'),{n:fmt(plan.issues.length-shown.length)}))}</div>`:''}</div>`:''}
    <details class="xlcols"><summary>${esc(t('How the columns were read'))}</summary>${book.sheets.map((sh,i)=>{if(!targets[i])return '';const A=xlAnalyze(K,sh,targets[i]),F=xlForm(K,targets[i]);
-     return `<div class="xlcolh">${esc(sh.name)} → ${esc(t(XL_KLABEL[targets[i]]))}${A.hdr>=0?` <span class="muted">(${esc(t('names in row'))} ${A.hdr+1})</span>`:''}</div><div class="xlcolg">${A.cols.map(c=>{const f=c.k&&(c.k.startsWith('cf_')?{label:(META.defs.find(d=>'cf_'+d.id===c.k)||{}).label}:F.get(c.k));
-      const extra=!c.k&&!c.dup&&targets[i]==='wells'&&c.h.trim()&&!IGNORE_H.has(hk(c.h));return `<span class="${c.k?'on':'off'}"><b>${esc(c.h)}</b> → ${c.k?esc(t(f&&f.label||c.k)):extra?esc(t('Additional property')):esc(t('Ignored'))}</span>`;}).join('')}</div>`;}).join('')}</details>`;
+     const wsN=(targets[i]==='casing'||targets[i]==='npt'||targets[i]==='problems')&&!A.keys.has('well');
+     return `<div class="xlcolh">${esc(sh.name)} → ${esc(t(XL_KLABEL[targets[i]]))}${wsN?` <span class="xtag">${esc(t('well from the sheet name'))}</span>`:''}${A.hdr>=0?` <span class="muted">(${esc(t(A.grp>=0?'names in rows':'names in row'))} ${A.grp>=0?(A.grp+1)+'–':''}${A.hdr+1})</span>`:''}</div><div class="xlcolg">${A.cols.map(c=>{const f=c.k&&(c.k.startsWith('cf_')?{label:(META.defs.find(d=>'cf_'+d.id===c.k)||{}).label}:F.get(c.k));
+      const extra=!c.k&&targets[i]==='wells'&&c.h.trim()&&!IGNORE_H.has(hk(c.h));return `<span class="${c.k?'on':'off'}"><b>${esc(c.h)}</b> → ${c.k?esc(t(f&&f.label||c.k)):extra?esc(t('Additional property')):targets[i]==='casing'&&c.h.trim()?esc(t('Into the notes')):esc(t('Ignored'))}</span>`;}).join('')}</div>`;}).join('')}</details>`;
   if(op)$('#xlbody .xlcols').open=true;const go=$('#xlgo');go.disabled=!nAll;go.innerHTML=`${ic('up')} ${esc(nAll?tfm(t('Import ({n} records)'),{n:fmt(nAll)}):t('Import'))}`;};
- m.el.addEventListener('change',e=>{const s=e.target.closest('[data-xs]');if(s){targets[+s.dataset.xs]=s.value;draw();return;}if(e.target.id==='xlmode'){mode=e.target.value;draw();}});
+ m.el.addEventListener('change',e=>{const s=e.target.closest('[data-xs]');if(s){targets[+s.dataset.xs]=s.value;draw();return;}const id=e.target.id;if(id==='xlmode'){mode=e.target.value;draw();}
+  else if(id==='xlfield'){opt.field=e.target.value.trim();draw();}else if(id==='xlco'){opt.company=e.target.value.trim();draw();}else if(id==='xlzone'){opt.zone=+e.target.value||null;draw();}else if(id==='xlnpt'){opt.npt=e.target.checked;draw();}});
  draw();
  $('#xlgo').onclick=()=>guard('editor',async()=>{const b=$('#xlgo');b.disabled=true;b.textContent=t('Importing…');
-  try{plan=xlPlan(book,targets,mode);await applyOps(plan.ops);let ch=false;for(const [lk,vals] of Object.entries(plan.newVals))for(const v of vals)if(!LST(lk).includes(v)){(META.lists[lk]=META.lists[lk]||[]).push(v);ch=true;}if(ch)await saveMeta();
+  try{plan=xlPlan(book,targets,mode,opt);await applyOps(plan.ops);let ch=false;for(const [lk,vals] of Object.entries(plan.newVals))for(const v of vals)if(!LST(lk).includes(v)){(META.lists[lk]=META.lists[lk]||[]).push(v);ch=true;}if(ch)await saveMeta();
    m.close();rerender();const tot=plan.totals;
    openModal({title:esc(t('Import finished')),body:`<table class="grid static xldone"><thead><tr><th></th><th class="num">${esc(t('New'))}</th><th class="num">${esc(t('Updated'))}</th></tr></thead><tbody>${['companies','fields','wells','casing','npt','problems'].map(k=>`<tr><td>${esc(t(XL_KLABEL[k]))}</td><td class="num">${fmt(tot[k].nw)}</td><td class="num">${fmt(tot[k].up)}</td></tr>`).join('')}</tbody></table>${plan.issues.some(x=>!x.warn)?`<p>${ic('warn')} ${esc(tfm(t('Rows not imported because of errors: {n}.'),{n:fmt(plan.issues.filter(x=>!x.warn).length)}))}</p>`:''}`,foot:`<button class="btn pri" data-close>OK</button>`});}
   catch(e){b.disabled=false;draw();onErr(e);}});}
