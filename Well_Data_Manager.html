@@ -26,7 +26,7 @@
  --sb:#e2e5e9;--sb-tx:#2c3846;--sb-b:#c2c8d0;
  --tab:#dfe3e8;--tab1:#f4f6f8;--tab2:#e2e6ea;
  --menu-b:#8f9aa8;--shadow:0 6px 24px rgba(20,35,55,.24);--thumb:#eef1f4;
- --map-sea:#cfe0ee;--map-land:#fbf8f1;--map-nb:#ebe8e1;--map-nbb:#b9b4aa;--map-border:#57524b;--map-gov:#b8b0a3;--map-river:#7aa6cf;--map-oil:#f47230;--map-gas:#257de0;--map-cond:#00b894;--map-un:#aaa49a;--map-fs:rgba(40,30,20,.45);--map-has:#1b2430;--map-hastx:#ffffff;--map-txt:#2a2e34;--map-txt2:#857f75;--bar-c2:#e0701f;
+ --map-sea:#cfe0ee;--map-land:#fbf8f1;--map-nb:#ebe8e1;--map-nbb:#b9b4aa;--map-border:#57524b;--map-gov:#b8b0a3;--map-river:#7aa6cf;--map-oil:#f47230;--map-gas:#257de0;--map-cond:#00b894;--map-un:#aaa49a;--map-fs:rgba(40,30,20,.45);--map-has:#1b2430;--map-hastx:#ffffff;--map-txt:#2a2e34;--map-txt2:#857f75;--bar-c2:#e0701f;--bar-c3:#00967a;
  --ok:#2e7d32;--warn:#a86400;--err:#c62828;--tip:#ffffff;--tip-tx:#1b2430;--tip-b:#8f9aa8;--schem:#fbfcfd}
 [data-theme=dark]{color-scheme:dark;
  --tb:#14273f;--tb2:#0f1e31;--tb-b:#060d17;--tb-tx:#ffffff;--tb-tx2:rgba(255,255,255,.6);
@@ -45,7 +45,7 @@
  --sb:#1e2227;--sb-tx:#a9b4c0;--sb-b:#3a414b;
  --tab:#1e2227;--tab1:#2b3037;--tab2:#24282e;
  --menu-b:#4c5562;--shadow:0 8px 28px rgba(0,0,0,.55);--thumb:#1a1d22;
- --map-sea:#1c2a37;--map-land:#2b3036;--map-nb:#23272c;--map-nbb:#3d444c;--map-border:#a3acb6;--map-gov:#4b535d;--map-river:#4e7fae;--map-oil:#e76624;--map-gas:#338ced;--map-cond:#00a888;--map-un:#636b74;--map-fs:rgba(0,0,0,.5);--map-has:#f4f6f8;--map-hastx:#1b2430;--map-txt:#e3e8ee;--map-txt2:#8a939d;--bar-c2:#e76624;
+ --map-sea:#1c2a37;--map-land:#2b3036;--map-nb:#23272c;--map-nbb:#3d444c;--map-border:#a3acb6;--map-gov:#4b535d;--map-river:#4e7fae;--map-oil:#e76624;--map-gas:#338ced;--map-cond:#00a888;--map-un:#636b74;--map-fs:rgba(0,0,0,.5);--map-has:#f4f6f8;--map-hastx:#1b2430;--map-txt:#e3e8ee;--map-txt2:#8a939d;--bar-c2:#e76624;--bar-c3:#00a888;
  --ok:#5cc26a;--warn:#f0b43c;--err:#ff6b6b;--tip:#2d3239;--tip-tx:#e6ebf0;--tip-b:#4c5562;--schem:#f4f6f8}
 html,body{height:100%;margin:0}
 body{font:12px/1.4 "Segoe UI",Tahoma,"Noto Sans Arabic",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);overflow:hidden}
@@ -376,9 +376,9 @@ a.hrow:hover{background:var(--hover)}a.hrow:hover .hl{color:var(--tx)}
 .lgd{display:flex;gap:14px;flex-wrap:wrap;padding:7px 12px 0;font-size:11.5px;color:var(--tx2)}
 .lgd span,.maplgd span{display:inline-flex;align-items:center;gap:5px}
 .sw{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none;background:var(--tx3)}
-.sw.s1{background:var(--bar-c)}.sw.s2{background:var(--bar-c2)}.sw.s0{background:color-mix(in srgb,var(--bar-c) 24%,var(--card))}
+.sw.s1{background:var(--bar-c)}.sw.s2{background:var(--bar-c2)}.sw.s3{background:var(--bar-c3)}.sw.s0{background:color-mix(in srgb,var(--bar-c) 24%,var(--card))}
 .sstack{width:min(22px,62%);display:flex;flex-direction:column-reverse;gap:2px;position:relative;min-height:2px}
-.sseg{display:block;min-height:2px;background:var(--bar-c)}.sseg.s2{background:var(--bar-c2)}
+.sseg{display:block;min-height:2px;background:var(--bar-c)}.sseg.s2{background:var(--bar-c2)}.sseg.s3{background:var(--bar-c3)}
 .sstack>.sseg:nth-last-child(2){border-radius:2px 2px 0 0}
 .vcol.thin{min-width:8px}.vcol:hover .sseg{filter:brightness(1.15)}
 .hbar.comp{max-height:316px;overflow:auto}
@@ -872,7 +872,7 @@ kbd.k{font:11px/17px var(--mono);border:1px solid var(--line);border-bottom-widt
    desktop app (data kept as files on disk through window.wdmDesktop).
    Hierarchy: Company → Field → Well.
    ===================================================================== */
-const APP_VER='2.8.0';
+const APP_VER='2.9.0';
 const DESK=window.wdmDesktop||null;
 
 /* ---------------- Arabic dictionary (English text is the key) ---------------- */
@@ -1279,7 +1279,7 @@ const AR={
 'No field given: the well goes under "{a}".':'لم يُذكر الحقل: ستوضع البئر تحت "{a}".',
 'Import From Excel / CSV':'استيراد من Excel / CSV',
 'Import from Excel / CSV':'استيراد من Excel / CSV',
-'Companies, fields, wells, casing, NPT and problems in one step':'الشركات والحقول والآبار والبطانات وNPT والمشاكل بخطوة واحدة','Wells per Year: Drilled and Workover':'عدد الآبار في كل سنة: حفر وورك أوفر','Drilled':'حفر','Workover':'ورك أوفر','Year of the spud date (or the TD or completion date when there is no spud date). Workover = drilling type Workover or Recompletion.':'السنة هي سنة تاريخ بدء الحفر (أو تاريخ الوصول للعمق أو الإكمال إذا لم يوجد تاريخ بدء). ورك أوفر = نوع الحفر Workover أو Recompletion.','Wells without any date are not counted: {n}.':'الآبار التي ليس لها أي تاريخ لا تُحسب: {n}.','{a} of {b} wells completed':'اكتملت {a} من {b} آبار','All years':'كل السنوات','All fields':'كل الحقول','Completed Wells by Field':'الآبار المكتملة في كل حقل','Completion year':'سنة الإكمال','Completed':'مكتملة','All wells in the field':'كل آبار الحقل','Wells with a completion date in {y}.':'الآبار التي تاريخ إكمالها في سنة {y}.','Completed = has a completion date, or status Completed, Producing, Injecting or Shut-in.':'المكتملة = لها تاريخ إكمال، أو حالتها Completed أو Producing أو Injecting أو Shut-in.','Unnamed field':'حقل بلا اسم','Automatic (by field name)':'تلقائي (حسب اسم الحقل)','Not on the map':'ليس على الخارطة','Your field: {a}':'حقلك: {a}','No wells entered for this field':'لا توجد آبار مُدخلة لهذا الحقل','Name not given in the public source':'الاسم غير مذكور في المصدر العام','Latitude and longitude look swapped; shown swapped back.':'يبدو أن خط العرض وخط الطول مُبدَّلان، فعُرضا بالترتيب الصحيح.','From easting / northing, UTM zone {z}N':'من الإحداثيات Easting / Northing، نطاق UTM {z}N','Oil and Gas Fields of Iraq':'حقول النفط والغاز في العراق','Find a field…':'ابحث عن حقل…','Only fields with wells':'الحقول التي فيها آبار فقط','Map of the oil and gas fields of Iraq':'خارطة حقول النفط والغاز في العراق','Zoom in':'تكبير','Zoom out':'تصغير','Whole country':'العراق كاملاً','Zoom to my fields and wells':'تكبير على حقولي وآباري','Oil':'نفط','Gas':'غاز','Condensate':'متكثفات','Unnamed':'بلا اسم','In your database':'في قاعدة بياناتك','Well (colour = status)':'بئر (اللون = الحالة)','Field outlines: NETL Global Oil & Gas Infrastructure Features Database (GOGI) v10.3.1, public data. Outlines are approximate. Borders, governorates, rivers and lakes: Natural Earth (public domain). Wells are placed from their own coordinates.':'حدود الحقول: قاعدة بيانات NETL للبنية التحتية العالمية للنفط والغاز (GOGI) الإصدار 10.3.1، بيانات عامة، والحدود تقريبية. الحدود الدولية والمحافظات والأنهار والبحيرات: Natural Earth (ملكية عامة). الآبار توضع حسب إحداثياتها.','Field outlines: NETL GOGI public data (approximate)':'حدود الحقول: بيانات NETL GOGI العامة (تقريبية)','Fields on the map: {a} of {b}. Wells drawn from their coordinates: {c}. Wells without coordinates: {d}.':'الحقول على الخارطة: {a} من {b}. الآبار المرسومة حسب إحداثياتها: {c}. الآبار بلا إحداثيات: {d}.','No coordinates: not drawn on the map':'بلا إحداثيات: لا تظهر على الخارطة','Governorate':'المحافظة','Outline area':'مساحة الحدود','Name not given in the public source.':'الاسم غير مذكور في المصدر العام.','The source labels it "{a}", but that field lies elsewhere, so the label is not used.':'المصدر يسمّيه "{a}"، لكن ذلك الحقل يقع في مكان آخر، لذلك لم يُعتمد هذا الاسم.','This field is not the one on the map':'هذا الحقل ليس الحقل الموجود على الخارطة','Unlink':'فك الربط','No wells in this field yet.':'لا توجد آبار في هذا الحقل بعد.','Wells without coordinates are listed here but not drawn on the map: {n}.':'الآبار التي ليس لها إحداثيات تظهر في القائمة ولا تظهر على الخارطة: {n}.','Add this field to the database':'إضافة هذا الحقل إلى قاعدة البيانات','Link one of my fields':'ربط أحد حقولي','The name of this field was not found among the fields on the map. Choose its place on the map:':'لم يُعثر على اسم هذا الحقل بين حقول الخارطة. اختر مكانه على الخارطة:','Click a field on the map to see the wells entered for it. Scroll to zoom, drag to move.':'اضغط على حقل في الخارطة لترى الآبار المُدخلة له. استخدم عجلة الماوس للتكبير، واسحب للتحريك.','Your fields on the map':'حقولك على الخارطة','Your fields not found on the map':'حقولك غير الموجودة على الخارطة','You have no fields yet. Click a field on the map to add it.':'لا توجد حقول بعد. اضغط على حقل في الخارطة لإضافته.','Wells without latitude / longitude or easting / northing are not drawn on the map: {n}. Add coordinates to a well to see it.':'الآبار التي ليس لها خط عرض/طول ولا Easting/Northing لا تظهر على الخارطة: {n}. أضف إحداثيات للبئر حتى تظهر.','No field with this name on the map':'لا يوجد حقل بهذا الاسم على الخارطة','now':'حالياً','Which of your fields is "{a}" on the map?':'أي حقل من حقولك هو "{a}" على الخارطة؟','Link':'ربط','Field linked to the map':'رُبط الحقل بالخارطة','Field unlinked from the map':'فُكّ ربط الحقل بالخارطة','Oil field':'حقل نفطي','Gas field':'حقل غازي','Gas condensate field':'حقل غاز ومتكثفات','Oil and gas field':'حقل نفط وغاز','Place on the Map':'المكان على الخارطة','Automatic finds the field on the map of Iraq by its name':'الخيار التلقائي يجد الحقل على خارطة العراق حسب اسمه','Easting / Northing (X, Y) coordinates':'إحداثيات Easting / Northing (X, Y)','Easting / Northing are used to place wells on the map when a well has no latitude / longitude.':'تُستخدم Easting / Northing لوضع البئر على الخارطة إذا لم يكن له خط عرض/طول.'
+'Companies, fields, wells, casing, NPT and problems in one step':'الشركات والحقول والآبار والبطانات وNPT والمشاكل بخطوة واحدة','Rig Operations':'عمليات الحفارة','Rig Operation':'عملية حفارة','Rig Operation Type':'نوع عملية الحفارة','Operation':'العملية','Operations':'العمليات','Start Date':'تاريخ البدء','End Date':'تاريخ الانتهاء','Add Operation':'إضافة عملية','Completion':'إكمال','Sidetrack / Re-drill':'Sidetrack / إعادة حفر','No rig operations yet':'لا توجد عمليات حفارة بعد','Left empty: worked out from the dates':'إذا تُرك فارغاً يُحسب من التاريخين','The end date is before the start date':'تاريخ الانتهاء قبل تاريخ البدء','Days cannot be negative':'لا يمكن أن تكون الأيام سالبة','More than 1000 days — please check':'أكثر من 1000 يوم — يرجى التحقق','Completion, workover, sidetrack and other rig jobs on this well. They are counted in the Wells per Year chart on the dashboard.':'الإكمال والورك أوفر والـ Sidetrack وغيرها من عمليات الحفارة على هذه البئر. تُحتسب في مخطط عدد الآبار في كل سنة على لوحة المعلومات.','{n} rig operations were read from the columns {a}, one for each line of a cell: completion {c}, workover {w}, sidetrack {d}, other {o}. They are in the Rig Operations tab of each well.':'قُرئت {n} عملية حفارة من الأعمدة {a}، عملية لكل سطر في الخلية: إكمال {c}، ورك أوفر {w}، Sidetrack {d}، أخرى {o}. تجدها في تبويب «عمليات الحفارة» لكل بئر.','Rig operations':'عمليات الحفارة','Wells per Year: Drilled, Completion and Workover':'عدد الآبار في كل سنة: حفر وإكمال وورك أوفر','Drilled = the spud year of a well, and the year of each sidetrack. Completion and workover = the year each rig operation of the well started; a well without rig operations counts as completed in the year of its completion date. A well counts once a year in each group.':'الحفر = سنة بدء حفر البئر (Spud)، وسنة كل Sidetrack. الإكمال والورك أوفر = سنة بدء كل عملية حفارة على البئر، والبئر التي ليست لها عمليات حفارة تُحتسب مكتملة في سنة تاريخ إكمالها. تُحتسب البئر مرة واحدة في السنة في كل مجموعة.','Wells per Year: Drilled and Workover':'عدد الآبار في كل سنة: حفر وورك أوفر','Drilled':'حفر','Workover':'ورك أوفر','Year of the spud date (or the TD or completion date when there is no spud date). Workover = drilling type Workover or Recompletion.':'السنة هي سنة تاريخ بدء الحفر (أو تاريخ الوصول للعمق أو الإكمال إذا لم يوجد تاريخ بدء). ورك أوفر = نوع الحفر Workover أو Recompletion.','Wells without any date are not counted: {n}.':'الآبار التي ليس لها أي تاريخ لا تُحسب: {n}.','{a} of {b} wells completed':'اكتملت {a} من {b} آبار','All years':'كل السنوات','All fields':'كل الحقول','Completed Wells by Field':'الآبار المكتملة في كل حقل','Completion year':'سنة الإكمال','Completed':'مكتملة','All wells in the field':'كل آبار الحقل','Wells with a completion date in {y}.':'الآبار التي تاريخ إكمالها في سنة {y}.','Completed = has a completion date, or status Completed, Producing, Injecting or Shut-in.':'المكتملة = لها تاريخ إكمال، أو حالتها Completed أو Producing أو Injecting أو Shut-in.','Unnamed field':'حقل بلا اسم','Automatic (by field name)':'تلقائي (حسب اسم الحقل)','Not on the map':'ليس على الخارطة','Your field: {a}':'حقلك: {a}','No wells entered for this field':'لا توجد آبار مُدخلة لهذا الحقل','Name not given in the public source':'الاسم غير مذكور في المصدر العام','Latitude and longitude look swapped; shown swapped back.':'يبدو أن خط العرض وخط الطول مُبدَّلان، فعُرضا بالترتيب الصحيح.','From easting / northing, UTM zone {z}N':'من الإحداثيات Easting / Northing، نطاق UTM {z}N','Oil and Gas Fields of Iraq':'حقول النفط والغاز في العراق','Find a field…':'ابحث عن حقل…','Only fields with wells':'الحقول التي فيها آبار فقط','Map of the oil and gas fields of Iraq':'خارطة حقول النفط والغاز في العراق','Zoom in':'تكبير','Zoom out':'تصغير','Whole country':'العراق كاملاً','Zoom to my fields and wells':'تكبير على حقولي وآباري','Oil':'نفط','Gas':'غاز','Condensate':'متكثفات','Unnamed':'بلا اسم','In your database':'في قاعدة بياناتك','Well (colour = status)':'بئر (اللون = الحالة)','Field outlines: NETL Global Oil & Gas Infrastructure Features Database (GOGI) v10.3.1, public data. Outlines are approximate. Borders, governorates, rivers and lakes: Natural Earth (public domain). Wells are placed from their own coordinates.':'حدود الحقول: قاعدة بيانات NETL للبنية التحتية العالمية للنفط والغاز (GOGI) الإصدار 10.3.1، بيانات عامة، والحدود تقريبية. الحدود الدولية والمحافظات والأنهار والبحيرات: Natural Earth (ملكية عامة). الآبار توضع حسب إحداثياتها.','Field outlines: NETL GOGI public data (approximate)':'حدود الحقول: بيانات NETL GOGI العامة (تقريبية)','Fields on the map: {a} of {b}. Wells drawn from their coordinates: {c}. Wells without coordinates: {d}.':'الحقول على الخارطة: {a} من {b}. الآبار المرسومة حسب إحداثياتها: {c}. الآبار بلا إحداثيات: {d}.','No coordinates: not drawn on the map':'بلا إحداثيات: لا تظهر على الخارطة','Governorate':'المحافظة','Outline area':'مساحة الحدود','Name not given in the public source.':'الاسم غير مذكور في المصدر العام.','The source labels it "{a}", but that field lies elsewhere, so the label is not used.':'المصدر يسمّيه "{a}"، لكن ذلك الحقل يقع في مكان آخر، لذلك لم يُعتمد هذا الاسم.','This field is not the one on the map':'هذا الحقل ليس الحقل الموجود على الخارطة','Unlink':'فك الربط','No wells in this field yet.':'لا توجد آبار في هذا الحقل بعد.','Wells without coordinates are listed here but not drawn on the map: {n}.':'الآبار التي ليس لها إحداثيات تظهر في القائمة ولا تظهر على الخارطة: {n}.','Add this field to the database':'إضافة هذا الحقل إلى قاعدة البيانات','Link one of my fields':'ربط أحد حقولي','The name of this field was not found among the fields on the map. Choose its place on the map:':'لم يُعثر على اسم هذا الحقل بين حقول الخارطة. اختر مكانه على الخارطة:','Click a field on the map to see the wells entered for it. Scroll to zoom, drag to move.':'اضغط على حقل في الخارطة لترى الآبار المُدخلة له. استخدم عجلة الماوس للتكبير، واسحب للتحريك.','Your fields on the map':'حقولك على الخارطة','Your fields not found on the map':'حقولك غير الموجودة على الخارطة','You have no fields yet. Click a field on the map to add it.':'لا توجد حقول بعد. اضغط على حقل في الخارطة لإضافته.','Wells without latitude / longitude or easting / northing are not drawn on the map: {n}. Add coordinates to a well to see it.':'الآبار التي ليس لها خط عرض/طول ولا Easting/Northing لا تظهر على الخارطة: {n}. أضف إحداثيات للبئر حتى تظهر.','No field with this name on the map':'لا يوجد حقل بهذا الاسم على الخارطة','now':'حالياً','Which of your fields is "{a}" on the map?':'أي حقل من حقولك هو "{a}" على الخارطة؟','Link':'ربط','Field linked to the map':'رُبط الحقل بالخارطة','Field unlinked from the map':'فُكّ ربط الحقل بالخارطة','Oil field':'حقل نفطي','Gas field':'حقل غازي','Gas condensate field':'حقل غاز ومتكثفات','Oil and gas field':'حقل نفط وغاز','Place on the Map':'المكان على الخارطة','Automatic finds the field on the map of Iraq by its name':'الخيار التلقائي يجد الحقل على خارطة العراق حسب اسمه','Easting / Northing (X, Y) coordinates':'إحداثيات Easting / Northing (X, Y)','Easting / Northing are used to place wells on the map when a well has no latitude / longitude.':'تُستخدم Easting / Northing لوضع البئر على الخارطة إذا لم يكن له خط عرض/طول.'
 };
 let LANG='en';
 const t=s=>LANG==='ar'?(AR[s]??s):s;
@@ -1295,6 +1295,7 @@ const DEF_LISTS={
  casingType:['Conductor','Surface','Intermediate','Production','Liner','Tie-back','Tubing'],
  nptCategory:['Stuck Pipe','Lost Circulation','Well Control / Kick','Hole Instability / Tight Hole','Rig Equipment Failure','Downhole Tool Failure (BHA/MWD)','Fishing','Cementing Problem','Casing Running Problem','Logging / Wireline Problem','Waiting on Weather','Waiting on Materials','Waiting on Orders','HSE Incident','Other'],
  nptParty:['Operator','Drilling Contractor','Service Company','Third Party','Weather / Force Majeure','Unknown'],
+ jobKind:['Completion','Workover','Recompletion','Sidetrack','Stimulation','Fishing','Kill String','Abandonment','Other'],
  opPhase:['Rig Move','Drilling','Tripping','Casing','Cementing','Logging','Testing','Completion','Workover','Other'],
  problemType:['Lost Circulation','Stuck Pipe (Differential)','Stuck Pipe (Mechanical)','Kick / Influx','H2S','Shallow Gas','Hole Collapse / Sloughing Shale','Tight Hole / Overpull','Washout','Bit Balling','Directional Control','Casing Wear / Damage','Poor Cement Job','Equipment Failure','Other'],
  severity:['Low','Medium','High','Critical'],
@@ -1303,7 +1304,7 @@ const DEF_LISTS={
  fieldType:['Onshore','Offshore'],
  companyType:['National Oil Company','International Oil Company','Service Company','Drilling Contractor','Other']
 };
-const LIST_DEFS=[{k:'wellStatus',label:'Well Status'},{k:'wellPurpose',label:'Well Purpose'},{k:'trajectory',label:'Trajectory'},{k:'drillOp',label:'Drilling Type'},{k:'drillMethod',label:'Drilling Method'},{k:'mudType',label:'Mud Type'},{k:'casingType',label:'Casing / Liner Type'},{k:'nptCategory',label:'NPT Category'},{k:'nptParty',label:'NPT Responsible Party'},{k:'opPhase',label:'Operation Phase'},{k:'problemType',label:'Problem Type'},{k:'severity',label:'Severity'},{k:'problemStatus',label:'Problem Status'},{k:'attCategory',label:'Attachment Category'},{k:'fieldType',label:'Field Type'},{k:'companyType',label:'Company Type'}];
+const LIST_DEFS=[{k:'wellStatus',label:'Well Status'},{k:'wellPurpose',label:'Well Purpose'},{k:'trajectory',label:'Trajectory'},{k:'drillOp',label:'Drilling Type'},{k:'jobKind',label:'Rig Operation Type'},{k:'drillMethod',label:'Drilling Method'},{k:'mudType',label:'Mud Type'},{k:'casingType',label:'Casing / Liner Type'},{k:'nptCategory',label:'NPT Category'},{k:'nptParty',label:'NPT Responsible Party'},{k:'opPhase',label:'Operation Phase'},{k:'problemType',label:'Problem Type'},{k:'severity',label:'Severity'},{k:'problemStatus',label:'Problem Status'},{k:'attCategory',label:'Attachment Category'},{k:'fieldType',label:'Field Type'},{k:'companyType',label:'Company Type'}];
 const DEF_COLS=['name','code','company','field','status','trajectory','purpose','rig','spudDate','md','npt','probs'];
 
 /* ---------------- utilities ---------------- */
@@ -1937,11 +1938,11 @@ function viewWell(id,params){const w=S.wells.get(id);if(!w)return notFound();con
  VIEW.crumbs=[c&&{l:c.name,h:'#/company/'+c.id,i:'co'},f&&{l:f.name,h:'#/field/'+f.id,i:'field'},{l:w.name,i:'well'}].filter(Boolean);
  const X=ix();const cas=X.byWell.casing.get(id)||[],npt=X.byWell.npt.get(id)||[],prob=X.byWell.problems.get(id)||[],att=X.byWell.attachments.get(id)||[];
  const nptH=X.nptHrs.get(id)||0,openP=X.openProbs.get(id)||0;const tab=params.get('tab')||'overview';
- const tabs=[['overview','Overview','well',null],['casing','Casing & Liners','casing',cas.length],['attachments','Images & Files','img',att.length],['npt','NPT','clock',nptH?fmt(nptH,1)+' h':null],['problems','Problems','warn',openP?`${openP}/${prob.length}`:prob.length],['extra','Additional Properties','layers',(w.extra||[]).length]];
+ const tabs=[['overview','Overview','well',null],['casing','Casing & Liners','casing',cas.length],['jobs','Rig Operations','gear',(w.jobs||[]).length],['attachments','Images & Files','img',att.length],['npt','NPT','clock',nptH?fmt(nptH,1)+' h':null],['problems','Problems','warn',openP?`${openP}/${prob.length}`:prob.length],['extra','Additional Properties','layers',(w.extra||[]).length]];
  const sub=[badge(w.status),w.code&&`<span>${esc(w.code)}</span>`,w.trajectory&&`<span>${esc(w.trajectory)}</span>`,w.purpose&&`<span>${esc(w.purpose)}</span>`,f&&`<span>${ic('field')} ${esc(f.name)}</span>`,w.spudDate&&`<span>${esc(t('Spud'))}: ${esc(w.spudDate)}</span>`].filter(Boolean).join('<span class="dot">•</span>');
  const acts=`<button class="btn pri" data-act="edit-well" data-id="${id}">${ic('edit')} ${esc(t('Edit Well'))}</button><a class="btn" href="#/report/${id}">${ic('print')} ${esc(t('Well Report'))}</a><button class="btn" data-act="dup-well" data-id="${id}">${ic('copy')} ${esc(t('Duplicate'))}</button><button class="btn" data-act="del-well" data-id="${id}">${ic('del')} ${esc(t('Delete'))}</button>`;
  let body;
- switch(tab){case 'casing':body=wellCasing(w,cas);break;case 'attachments':body=wellAtt(w,att);break;case 'npt':body=wellNPT(w,npt);break;case 'problems':body=wellProblems(w,prob);break;case 'extra':body=wellExtra(w);break;default:body=wellOverview(w,cas,npt,prob,att,nptH,openP);}
+ switch(tab){case 'casing':body=wellCasing(w,cas);break;case 'attachments':body=wellAtt(w,att);break;case 'npt':body=wellNPT(w,npt);break;case 'problems':body=wellProblems(w,prob);break;case 'extra':body=wellExtra(w);break;case 'jobs':body=wellJobs(w);break;default:body=wellOverview(w,cas,npt,prob,att,nptH,openP);}
  return head('well',w.name,sub,acts)+`<div class="tabs">${tabs.map(([k,l,i,n])=>`<a class="tab ${k===tab?'on':''}" href="#/well/${id}${k==='overview'?'':'?tab='+k}">${ic(i)} ${esc(t(l))}${n!=null&&n!==0?` <span class="cnt">${esc(n)}</span>`:''}</a>`).join('')}</div>`+body;}
 function wellGroups(w,withExtra=true){const u=U();const f=fieldOf(w),c=coOf(w);const d=v=>isNum(v)?fmt(v,2)+' '+u:'';
  const g=[[t('Identification'),[[t('Well Name'),w.name],[t('Well Code / UWI'),w.code],[t('Company'),c?`<a href="#/company/${c.id}">${esc(c.name)}</a>`:'',true],[t('Field'),f?`<a href="#/field/${f.id}">${esc(f.name)}</a>`:'',true],[t('Status'),w.status?badge(w.status):'',true],[t('Purpose'),w.purpose],[t('Target Formation'),w.formation]]],
@@ -2003,6 +2004,39 @@ function wellExtra(w){const ex=w.extra||[];const cp=customPairs('well',w);
  ${ex.length?`<div class="tblwrap"><table class="grid static ext"><thead><tr><th style="width:32%">${esc(t('Property'))}</th><th>${esc(t('Value'))}</th><th style="width:40px"></th></tr></thead><tbody>${ex.map((e,i)=>`<tr><td><input data-chg="extra" data-w="${w.id}" data-i="${i}" data-p="k" value="${esc(e.k)}"></td><td><textarea data-chg="extra" data-w="${w.id}" data-i="${i}" data-p="v" rows="1">${esc(e.v)}</textarea></td><td><button class="ibtn del" data-act="del-extra" data-w="${w.id}" data-i="${i}" data-tip="${esc(t('Delete'))}">${ic('del')}</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${esc(t('No additional properties yet'))}</div>`}</div>
  ${cp.length?`<div class="card"><div class="chead">${ic('layers')} ${esc(t('Custom field values'))}<span class="sp"></span><button class="btn sm" data-act="edit-well" data-id="${w.id}">${ic('edit')} ${esc(t('Edit'))}</button></div>${propGroups([['',cp]])}</div>`:''}`;}
 
+/* ---------------- rig operations of a well: completion, workover, sidetrack… (kept in the well record) ---------------- */
+// the group an operation is counted in: c completion, w workover, d drilling (sidetrack, re-entry, deepening), '' not counted (kill string, other)
+const JOB_CAT=[[/kill/i,''],[/re-?\s?compl/i,'w'],[/side-?\s?track|re-?\s?entry|re-?\s?drill|deepen|drill/i,'d'],[/work-?\s?over|stimul|frac|acid|fish|abandon|plug/i,'w'],[/complet/i,'c']];
+function jobCat(k){const s=String(k||'');for(const [re,c] of JOB_CAT)if(re.test(s))return c;return '';}
+const jobDate=j=>j.start||j.end||'';
+const jobsOf=w=>[...(w.jobs||[])].sort((a,b)=>jobDate(a).localeCompare(jobDate(b)));
+const jobDays=j=>isNum(j.days)?+j.days:daysBetween(j.start,j.end);
+function jobFields(){const names=k=>uniq([...S.wells.values()].flatMap(w=>[w[k],...(w.jobs||[]).map(j=>j[k])]).filter(Boolean)).sort(coll.compare);
+ return [{k:'kind',label:'Operation',type:'select',list:'jobKind',req:true},{k:'start',label:'Start Date',type:'date'},{k:'end',label:'End Date',type:'date'},
+  {k:'contractor',label:'Contractor',type:'datalist',sugg:names('contractor')},{k:'rig',label:'Rig',type:'datalist',sugg:names('rig')},{k:'days',label:'Days',type:'number',unit:t('days'),hint:'Left empty: worked out from the dates'},
+  {k:'purpose',label:'Purpose',span:3},{k:'notes',label:'Notes',type:'textarea',span:3,rows:2}];}
+function validateJob(v){const {I,err,warn}=issues();
+ if(v.start&&v.end&&v.end<v.start)err('end','The end date is before the start date');
+ if(isNum(v.days)&&v.days<0)err('days','Days cannot be negative');else if(isNum(v.days)&&v.days>1000)warn('days','More than 1000 days — please check');
+ return I;}
+function jobCols(w){return [{k:'kind',lbl:t('Operation'),get:r=>r.kind,cls:'nowrap'},{k:'start',lbl:t('Start Date'),get:r=>r.start,cls:'nowrap'},{k:'end',lbl:t('End Date'),get:r=>r.end,cls:'nowrap'},
+ {k:'days',lbl:t('Days'),num:true,get:r=>jobDays(r),fmt:v=>fmt(v,1)},{k:'contractor',lbl:t('Contractor'),get:r=>r.contractor},{k:'rig',lbl:t('Rig'),get:r=>r.rig},
+ {k:'purpose',lbl:t('Purpose'),get:r=>r.purpose,cls:'wrap'},{k:'notes',lbl:t('Notes'),get:r=>r.notes,cls:'wrap'},
+ {k:'_a',lbl:'',get:()=>'',html:r=>`<span class="rbtns"><button class="ibtn" data-act="edit-job" data-w="${w.id}" data-id="${esc(r.id)}" data-tip="${esc(t('Edit'))}">${ic('edit')}</button><button class="ibtn del" data-act="del-job" data-w="${w.id}" data-id="${esc(r.id)}" data-tip="${esc(t('Delete'))}">${ic('del')}</button></span>`}];}
+function wellJobs(w){const js=jobsOf(w);const n=c=>js.filter(j=>jobCat(j.kind)===c).length;
+ VIEW.tables.wj=()=>{$('#wjt').innerHTML=dataTable({ctx:'wj',cols:jobCols(w),rows:js,rowAttr:r=>`data-act="edit-job" data-w="${w.id}" data-id="${esc(r.id)}"`,defSort:'start',defDir:1,empty:'No rig operations yet'});};VIEW.after=()=>VIEW.tables.wj();
+ return tiles([[t('Operations'),fmt(js.length)],[t('Completion'),fmt(n('c'))],[t('Workover'),fmt(n('w'))],[t('Sidetrack / Re-drill'),fmt(n('d'))]])+
+ `<div class="card"><div class="chead">${ic('gear')} ${esc(t('Rig Operations'))}<span class="sp"></span><button class="btn sm pri" data-act="add-job" data-w="${w.id}">${ic('plus')} ${esc(t('Add Operation'))}</button></div>
+ <p class="hint">${esc(t('Completion, workover, sidetrack and other rig jobs on this well. They are counted in the Wells per Year chart on the dashboard.'))}</p><div id="wjt"></div></div>`;}
+function editJob(wid,jid){const w=S.wells.get(wid);if(!w)return;const cur=jid?(w.jobs||[]).find(j=>j.id===jid):{kind:LST('jobKind')[0]||'Completion'};if(!cur)return;
+ formModal({title:esc((jid?t('Edit'):t('Add'))+' — '+t('Rig Operation')),wide:true,fields:jobFields(),data:cur,validate:validateJob,onSave:async v=>{
+  const w2=S.wells.get(wid);if(!w2)return;const o={...cur,...v,id:cur.id||uid()};for(const k of Object.keys(o))if(o[k]===''||o[k]==null)delete o[k];
+  const list=[...(w2.jobs||[])];const i=list.findIndex(j=>j.id===o.id);if(i>=0)list[i]=o;else list.push(o);
+  await save('wells',{...w2,jobs:list.sort((a,b)=>jobDate(a).localeCompare(jobDate(b)))});toast(t('Saved'));rerender();}});}
+async function delJob(wid,jid){const w=S.wells.get(wid);const j=w&&(w.jobs||[]).find(x=>x.id===jid);if(!j)return;
+ if(!await confirmBox(esc(t('Delete this record?'))+` <b>${esc([j.kind,jobDate(j)].filter(Boolean).join(' — '))}</b>`))return;
+ await save('wells',{...w,jobs:(w.jobs||[]).filter(x=>x.id!==jid)});toast(t('Deleted'));rerender();}
+
 /* ---------------- views: printable report ---------------- */
 function viewReport(id){const w=S.wells.get(id);if(!w)return notFound();const f=fieldOf(w),c=coOf(w);const X=ix();const u=U();
  VIEW.crumbs=[c&&{l:c.name,h:'#/company/'+c.id,i:'co'},f&&{l:f.name,h:'#/field/'+f.id,i:'field'},{l:w.name,h:'#/well/'+id,i:'well'},{l:t('Well Report')}].filter(Boolean);
@@ -2016,6 +2050,7 @@ function viewReport(id){const w=S.wells.get(id);if(!w)return notFound();const f=
  <div class="report"><div class="rhead"><div><div class="muted small">${esc(t('Well Report'))}</div><h1>${esc(w.name)}</h1><div>${esc([c&&c.name,f&&f.name,w.code].filter(Boolean).join('  ·  '))}</div></div><div class="small muted" style="text-align:end">${esc(t('Generated'))}: ${esc(today())}<br>${esc(t('Well Data Manager'))}</div></div>
  <h2>${esc(t('Well Data'))}</h2>${propGroups(wellGroups(w))}${w.notes?`<div class="pgsec">${esc(t('Notes'))}</div><div class="notes">${esc(w.notes)}</div>`:''}
  <h2>${esc(t('Casing & Liner Program'))}</h2><div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:14px;align-items:start">${simpleTable(casingCols(u),cas)}<div>${schematic(w,cas,520)}</div></div>
+ ${jobsOf(w).length?`<h2>${esc(t('Rig Operations'))}</h2>${simpleTable(strip(jobCols(w)),jobsOf(w))}`:''}
  <h2>${esc(t('NPT Summary'))}</h2>${nptTiles(npt,days>0?days:null)}${simpleTable(strip(nptCols(false)),npt)}
  <h2>${esc(t('Problems & Lessons Learned'))}</h2>${simpleTable(strip(probCols(false)),prob)}
  ${imgs.length?`<h2>${esc(t('Images'))}</h2><div class="rimgs">${imgs.map(a=>`<figure><img data-full="${a.id}" src="${a.thumb||''}" alt=""><figcaption><b>${esc(a.name)}</b> — ${esc(a.category||'')}${a.desc?' · '+esc(a.desc):''}</figcaption></figure>`).join('')}</div>`:''}</div>`;}
@@ -2446,6 +2481,7 @@ const ACT={
  'add-well':el=>editWell(null,el.dataset.fi||ctx().fi),'edit-well':el=>editWell(el.dataset.id),'del-well':el=>delEntity('well',el.dataset.id),'dup-well':el=>dupWell(el.dataset.id),
  'add-casing':el=>editChild('casing',null,el.dataset.w),ocr:()=>ocrStart(),'ocr-casing':el=>ocrStart({wellId:el.dataset.w,then:'casing'}),'ocr-att':el=>ocrStart({attId:el.dataset.id}),'edit-casing':el=>editChild('casing',el.dataset.id),'del-casing':el=>delChild('casing',el.dataset.id),
  'add-npt':el=>editChild('npt',null,el.dataset.w),'edit-npt':el=>editChild('npt',el.dataset.id),'del-npt':el=>delChild('npt',el.dataset.id),
+ 'add-job':el=>editJob(el.dataset.w,null),'edit-job':el=>editJob(el.dataset.w,el.dataset.id),'del-job':el=>delJob(el.dataset.w,el.dataset.id),
  'add-prob':el=>editChild('problems',null,el.dataset.w),'edit-prob':el=>editChild('problems',el.dataset.id),'del-prob':el=>delChild('problems',el.dataset.id),
  upload:el=>pickFile('',files=>uploadFiles(el.dataset.w,files,($('#attCat')||{}).value||'Other'),true),
  'view-att':el=>viewAtt(el.dataset.id),'dl-att':el=>dlAtt(el.dataset.id),'open-att':el=>openAtt(el.dataset.id),'edit-att':el=>editAtt(el.dataset.id),'del-att':el=>delChild('attachments',el.dataset.id),
@@ -2578,7 +2614,7 @@ const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v
 /* the actions that change data, and who may run them */
 const NEED={};
 ('add-company edit-company del-company add-field edit-field del-field add-well edit-well del-well dup-well add-casing edit-casing del-casing ocr-casing add-npt edit-npt del-npt '+
- 'add-prob edit-prob del-prob upload edit-att del-att add-extra del-extra import-csv add-def edit-def del-def save-list reset-list schem-save edit-cur dup-cur del-cur '+
+ 'add-prob edit-prob del-prob add-job edit-job del-job upload edit-att del-att add-extra del-extra import-csv add-def edit-def del-def save-list reset-list schem-save edit-cur dup-cur del-cur '+
  'trash-restore trash-purge trash-restore-sel trash-purge-sel trash-empty clean-orphans my-password').split(' ').forEach(a=>NEED[a]='editor');
 'restore rs-folder rs-json auto-backups demo clear-demo wipe change-folder add-user edit-user del-user new-reckey users-off'.split(' ').forEach(a=>NEED[a]='admin');
 const CHG_NEED={extra:'editor',idle:'admin'};
@@ -2824,6 +2860,13 @@ const WO_OPS=new Set(['Workover','Recompletion']),DONE_ST=new Set(['Completed','
 function wellYear(w){for(const k of ['spudDate','tdDate','completionDate']){const m=/^(\d{4})/.exec(String(w[k]||''));if(m)return +m[1];}return null;}
 const isWO=w=>WO_OPS.has(w.drillOp)||(!w.drillOp&&w.status==='Workover');
 const isDone=w=>!!String(w.completionDate||'').trim()||DONE_ST.has(w.status);
+const yearOf=s=>{const m=/^(\d{4})/.exec(String(s||''));return m?+m[1]:null;};
+/* what happened to a well in which year: [group, year]; d drilled (spud, sidetrack), c completion, w workover */
+function wellYearEvents(w){const out=[],wo=isWO(w);const y=wellYear(w);if(y!=null)out.push([wo?'w':'d',y]);let hasC=false;
+ for(const j of (w.jobs||[])){const c=jobCat(j.kind);if(c==='c')hasC=true;const jy=yearOf(j.start)??yearOf(j.end);if(c&&jy!=null)out.push([c,jy]);}
+ // a well without completion operations counts as completed in the year of its completion date
+ if(!hasC&&!wo){const cy=yearOf(w.completionDate);if(cy!=null)out.push(['c',cy]);}
+ return out;}
 
 /* stacked columns, one per year; series[0] sits on the baseline */
 function stackCols(cols,series,h=150){
@@ -2841,14 +2884,15 @@ function dashAfter(){for(const b of $$('#dyear .vbar'))b.scrollLeft=b.scrollWidt
 function dashYearCard(wells){
  const fsel=DASH.yf&&S.fields.has(DASH.yf)?DASH.yf:'';const ws=fsel?wells.filter(w=>w.fieldId===fsel):wells;
  const by=new Map();let undated=0;
- for(const w of ws){const y=wellYear(w);if(y==null){undated++;continue;}const r=by.get(y)||[0,0];r[isWO(w)?1:0]++;by.set(y,r);}
+ for(const w of ws){const ev=wellYearEvents(w);if(!ev.length){undated++;continue;}const seen=new Set();
+  for(const [c,y] of ev){if(seen.has(c+y))continue;seen.add(c+y);const r=by.get(y)||[0,0,0];r['dcw'.indexOf(c)]++;by.set(y,r);}}
  const ys=[...by.keys()].sort((a,b)=>a-b);const cols=[];
- if(ys.length)for(let y=ys[0];y<=ys[ys.length-1];y++)cols.push({l:String(y),v:by.get(y)||[0,0]});
- const nD=sum(cols.map(c=>c.v[0])),nW=sum(cols.map(c=>c.v[1]));
+ if(ys.length)for(let y=ys[0];y<=ys[ys.length-1];y++)cols.push({l:String(y),v:by.get(y)||[0,0,0]});
+ const nD=sum(cols.map(c=>c.v[0])),nC=sum(cols.map(c=>c.v[1])),nW=sum(cols.map(c=>c.v[2]));
  const opts=[{v:'',l:t('All fields')},...[...S.fields.values()].sort(byName).map(f=>({v:f.id,l:f.name}))];
- return `<div class="card" id="dyear"><div class="chead">${ic('chart')} ${esc(t('Wells per Year: Drilled and Workover'))}<span class="cnt">${fmt(nD)} + ${fmt(nW)}</span><span style="flex:1"></span><select data-chg="dash-yf" aria-label="${esc(t('Field'))}">${optsHTML(opts,fsel)}</select></div>
-  ${stackCols(cols,[{l:t('Drilled'),cls:'s1'},{l:t('Workover'),cls:'s2'}])}
-  <div class="cnote">${esc(t('Year of the spud date (or the TD or completion date when there is no spud date). Workover = drilling type Workover or Recompletion.'))}${undated?' '+esc(tfm(t('Wells without any date are not counted: {n}.'),{n:fmt(undated)})):''}</div></div>`;}
+ return `<div class="card" id="dyear"><div class="chead">${ic('chart')} ${esc(t('Wells per Year: Drilled, Completion and Workover'))}<span class="cnt" data-tip="${esc(t('Drilled')+' · '+t('Completion')+' · '+t('Workover'))}">${fmt(nD)} · ${fmt(nC)} · ${fmt(nW)}</span><span style="flex:1"></span><select data-chg="dash-yf" aria-label="${esc(t('Field'))}">${optsHTML(opts,fsel)}</select></div>
+  ${stackCols(cols,[{l:t('Drilled'),cls:'s1'},{l:t('Completion'),cls:'s3'},{l:t('Workover'),cls:'s2'}])}
+  <div class="cnote">${esc(t('Drilled = the spud year of a well, and the year of each sidetrack. Completion and workover = the year each rig operation of the well started; a well without rig operations counts as completed in the year of its completion date. A well counts once a year in each group.'))}${undated?' '+esc(tfm(t('Wells without any date are not counted: {n}.'),{n:fmt(undated)})):''}</div></div>`;}
 
 function dashCompCard(wells){
  const X=ix();const years=uniq(wells.map(w=>(/^(\d{4})/.exec(String(w.completionDate||''))||[])[1])).sort((a,b)=>b-a);
@@ -3268,6 +3312,65 @@ function xlCasingRows(items,A,F,ctx,filled,ws,iss){const col=k=>A.cols.find(c=>c
 function xlNptCols(A){const cs=A.cols.filter(c=>!c.k&&/\bnpt\b|non[- ]?productive|lost time|down ?time/i.test(c.h)).map(c=>({...c,mul:/\bdays?\b|\(d\)/i.test(c.h)?24:/\b(hrs?|hours?)\b|\(h\)/i.test(c.h)?1:0,
   phase:/drill|turnkey|spud/i.test(c.h)?'Drilling':/complet|day[- ]?rate/i.test(c.h)?'Completion':/workover/i.test(c.h)?'Workover':''})).filter(c=>c.mul);
  const per=cs.filter(c=>!/\b(total|sum|overall|cumulative)\b/i.test(c.h));return per.length?per:cs.slice(0,1);}
+// rig operations of a wells sheet: the columns of a completion / workover group, one operation for each line of its cells
+const XL_JGRP=/complet|work ?over|day[- ]?rate|intervention|well service/i;
+const XL_JK=[[/kill/i,'Kill String'],[/re-?\s?co(mpl|\b|$)/i,'Recompletion'],[/side-?\s?track|re-?\s?drill/i,'Sidetrack'],[/work-?\s?over|\bw\/o\b/i,'Workover'],[/frac|stimul|acidi/i,'Stimulation'],[/fish/i,'Fishing'],[/complet/i,'Completion'],[/abandon|\bp\s?&\s?a\b/i,'Abandonment']];
+const xlJobKind=s=>{for(const [re,k] of XL_JK)if(re.test(s))return k;return '';};
+function xlJobCols(A){
+ let g=A.cols.filter(c=>c.g&&XL_JGRP.test(c.g));
+ // without a group row: columns that start with Completion / Workover, when one of them is a start date
+ if(!g.length){const c2=A.cols.filter(c=>!c.g&&/^(completion|workover|day[- ]?rate)\b/i.test(xlSp(c.s)));if(c2.some(c=>/spud|start|begin/i.test(c.s)))g=c2;}
+ const J={notes:[],used:new Set(),nptJ:new Set()};
+ for(const c of g){const s=xlSp(c.s);
+  if(/\bnpt\b|non[- ]?productive/i.test(s)){J.nptJ.add(c.j);continue;}
+  if(!J.start&&/spud|start|begin|rig ?up|move ?in/i.test(s))J.start=c;
+  else if(!J.end&&/release|\bend\b|finish|rig ?down|\bdate\b/i.test(s))J.end=c;
+  else if(!J.days&&/\bdays?\b|duration/i.test(s)&&!/total|sum/i.test(s))J.days=c;
+  else if(!J.contractor&&/company|contractor|\bco\b/i.test(s))J.contractor=c;
+  else if(!J.rig&&/\brigs?\b/i.test(s))J.rig=c;
+  else if(!J.purpose&&/purpose|reason|objective|scope|job ?type|type of (job|work)/i.test(s))J.purpose=c;
+  else J.notes.push(c);}
+ if(!J.start&&!J.end){J.start=J.end=J.days=J.contractor=J.rig=J.purpose=null;J.notes=[];J.nptJ.clear();}
+ else for(const c of [J.start,J.end,J.days,J.contractor,J.rig,J.purpose,...J.notes])if(c)J.used.add(c.j);
+ // the drilling group: a second line in the spud date of a well is its sidetrack
+ const dg=A.cols.filter(c=>!g.includes(c)&&c.g&&/drill|turnkey/i.test(c.g)),key=k=>dg.find(c=>c.k===k)||A.cols.find(c=>c.k===k);
+ J.dSpud=A.cols.find(c=>c.k==='spudDate');J.dEnd=dg.find(c=>/release/i.test(c.s))||key('tdDate');J.dCo=key('contractor');J.dRig=key('rig');
+ J.phases=A.cols.find(c=>!c.k&&/^(well )?(phases|operations|activities|history|operations history|sequence of operations|well history)$/i.test(xlSp(c.s)));
+ J.names=[J.start,J.end,J.days,J.contractor,J.rig,J.purpose,...J.notes].filter(Boolean).map(c=>c.s);
+ return J;}
+const xlLines=v=>v==null||v===''?[]:typeof v==='string'?v.split('\n').map(x=>x.trim()).filter(x=>x!==''):[v];
+const xlJobPhase=k=>{const c=jobCat(k);return c==='c'||k==='Kill String'?'Completion':c==='w'?'Workover':c==='d'?'Drilling':'';};
+function xlJobs(J,cells,ctx){
+ const L=c=>c?xlLines(cells[c.j]).map(x=>typeof x==='string'&&XL_NULL.test(x)?null:x):[];
+ const sv=x=>x==null?'':typeof x==='object'?String(x.d||''):typeof x==='number'?xlNumStrX(x):String(x).trim();
+ const dv=x=>{if(x==null)return '';const v=xlValue(x,{k:'date',type:'date'},ctx);return v&&!v.bad?v.v:'';};
+ const nv=x=>{if(x==null)return null;if(typeof x==='number')return x;const q=xlNum(String(x));return q?q.n:null;};
+ const st=L(J.start),en=L(J.end),dy=L(J.days),co=L(J.contractor),rg=L(J.rig),pu=L(J.purpose);
+ const n=Math.max(st.length,en.length,dy.length,co.length,rg.length);
+ // the kind of each line: from a phases column ("Drilling - Completion - Production - Workover"), else completion first and the purpose for the rest
+ const ph=J.phases?sv(cells[J.phases.j]):'';
+ const kinds=ph?ph.split(/\s+[-–—]+\s+|\s*[,;|→>]+\s*|\n/).map(xlJobKind).filter(Boolean).map(k=>k==='Sidetrack'?'Completion':k):[];
+ const pText=pu.filter(x=>x!=null).map(sv).filter(Boolean).join(' / ');
+ const kindAt=i=>{if(kinds.length>=n&&kinds.length){if(kinds.length===n||i<n-1)return kinds[i];const rest=kinds.slice(n-1);for(const k of ['Workover','Recompletion','Stimulation','Fishing','Abandonment','Completion'])if(rest.includes(k))return k;return rest[0];}
+  if(i<kinds.length)return kinds[i];if(i===0)return 'Completion';const pk=xlJobKind(pText);return pk==='Sidetrack'||pk==='Completion'?'Completion':pk&&pk!=='Kill String'?pk:'Workover';};
+ const notes=[...Array(n)].map(()=>[]);let mergedC=-1;
+ if(n&&kinds.length>n){const rest=kinds.slice(n-1);if(rest.length>1){notes[n-1].push(xlSp(J.phases.s)+': '+rest.join(' - '));if(rest.some(k=>k==='Completion'||k==='Recompletion'))mergedC=n-1;}}
+ for(const c of J.notes){const ls=L(c);if(!ls.some(x=>x!=null&&sv(x)))continue;const lb=xlSp(c.s);
+  if(ls.length===n&&n>1)ls.forEach((x,i)=>{if(x!=null&&sv(x))notes[i].push(lb+': '+sv(x));});else if(n)notes[0].push(lb+': '+ls.filter(x=>x!=null).map(sv).join(' / '));}
+ const day=[],phases=[];
+ for(let i=0;i<n;i++){const j={kind:kindAt(i),_c:i===mergedC,start:dv(st[i]),end:dv(en[i]),contractor:sv(co[i]),rig:sv(rg[i])};phases[i]=xlJobPhase(j.kind);
+  const d=nv(dy[i]);if(isNum(d)&&d>=0)j.days=+(+d).toFixed(2);
+  if(!j.start&&!j.end&&!j.contractor&&!j.rig&&j.days==null)continue;
+  if(pu.length===n&&n>1){const p=sv(pu[i]);if(p)j.purpose=p;}else if(pText&&(n===1||i===n-1))j.purpose=pText;
+  if(notes[i].length)j.notes=notes[i].join('; ');day.push(j);}
+ const jobs=[...day];
+ const sp=L(J.dSpud),de=L(J.dEnd),dc=L(J.dCo),dr=L(J.dRig);
+ for(let i=1;i<sp.length;i++){const s=dv(sp[i]);if(s)jobs.push({kind:'Sidetrack',start:s,end:dv(de[i]),contractor:sv(dc[i]),rig:sv(dr[i])});}
+ const cj=day.find(j=>j.kind==='Completion'||j.kind==='Recompletion'||j._c);
+ for(const j of jobs){j.id=uid();delete j._c;for(const k of Object.keys(j))if(j[k]===''||j[k]==null)delete j[k];}
+ jobs.sort((a,b)=>(a.start||a.end||'').localeCompare(b.start||b.end||''));
+ // completed: the end of the first completion; '' when the operations do not include a finished completion
+ return {jobs,done:day.length?(cj&&cj.end)||'':null,phases};}
 // easting / northing → latitude / longitude, when the point is in Iraq
 function xlLL(x,y,zone){if(x>2e6&&y<1e6)[x,y]=[y,x];if(!(x>100000&&x<900000&&y>2.5e6&&y<4.5e6))return null;const ll=utmInv(x,y,zone);
  return inIQ(ll.lat,ll.lon)?{lat:Math.round(ll.lat*1e6)/1e6,lon:Math.round(ll.lon*1e6)/1e6}:null;}
@@ -3295,12 +3398,15 @@ function xlGuessPlace(book,fileName){const cands=[],rx=/([A-Z][A-Za-z'\-]+(?: (?
 /* ---------- the plan: what the import will add and change, without writing anything ---------- */
 const xlEmpty=v=>v==null||v==='';
 function xlMergeInto(cur,data,mode){const patch={};for(const [k,v] of Object.entries(data)){if(k==='custom'){const cc=cur.custom||{},pc={};for(const [ck,cvv] of Object.entries(v))if(cc[ck]!==cvv&&(mode==='over'||xlEmpty(cc[ck])))pc[ck]=cvv;if(Object.keys(pc).length)patch.custom={...cc,...pc};continue;}
+  if(k==='jobs'){const ex=(cur.jobs||[]).map(j=>({...j})),jk=j=>norm(j.kind)+'|'+(j.start||j.end||'');let ch=false;
+   for(const j of v){const o=ex.find(x=>jk(x)===jk(j));if(!o){ex.push(j);ch=true;continue;}for(const [a,b] of Object.entries(j)){if(a==='id')continue;if(o[a]!==b&&(mode==='over'||xlEmpty(o[a]))){o[a]=b;ch=true;}}}
+   if(ch)patch.jobs=ex.sort((a,b)=>(a.start||a.end||'').localeCompare(b.start||b.end||''));continue;}
   if(k==='extra'){const ex=(cur.extra||[]).map(e=>({...e}));let ch=false;for(const e of v){const o=ex.find(x=>x.k===e.k);if(!o){ex.push(e);ch=true;}else if(o.v!==e.v&&(mode==='over'||xlEmpty(o.v))){o.v=e.v;ch=true;}}if(ch)patch.extra=ex;continue;}
   if(cur[k]!==v&&(mode==='over'||xlEmpty(cur[k])))patch[k]=v;}
  return Object.keys(patch).length?patch:null;}
 const xlNewIss=(vfn,base,merged)=>{const pre=new Set(vfn(base).map(x=>x.k+'|'+x.m));return vfn(merged).filter(x=>!pre.has(x.k+'|'+x.m));};
 function xlPlan(book,targets,mode,opt){opt=opt||{npt:true};const K=xlKinds(),now=nowISO(),appUnit=U()==='ft'?'ft':'m',bookUnit=xlBookUnit(book);
- const ctx={d1904:book.d1904,appUnit,bookUnit,newVals:{},conv:new Set(),depthKeys:new Set(),multi:0,noField:0,unassigned:false,placeField:null,ll:0,sheetWell:[],nptCols:[],nptMade:0};
+ const ctx={d1904:book.d1904,appUnit,bookUnit,newVals:{},conv:new Set(),depthKeys:new Set(),multi:0,noField:0,unassigned:false,placeField:null,ll:0,sheetWell:[],nptCols:[],nptMade:0,jobCols:[],jobs:0,jobCat:{c:0,w:0,d:0,o:0}};
  const issues=[],stats=book.sheets.map(()=>({rows:0,nw:0,up:0,same:0,err:0,warn:0}));
  const put=new Map();// id → {store,obj}
  const coBy=new Map([...S.companies.values()].map(c=>[norm(c.name),c])),fiBy=new Map([...S.fields.values()].map(f=>[f.companyId+'|'+norm(f.name),f])),weBy=new Map([...S.wells.values()].map(w=>[w.fieldId+'|'+norm(w.name),w]));
@@ -3321,12 +3427,12 @@ function xlPlan(book,targets,mode,opt){opt=opt||{npt:true};const K=xlKinds(),now
  const ckey={casing:(w,v)=>`${w}|${(frac(v.od)??-1).toFixed(3)}|${isNum(v.shoe)?Math.round(v.shoe):''}`,npt:(w,v)=>`${w}|${v.date||''}|${norm(v.category)}|${isNum(v.hours)?+(+v.hours).toFixed(2):''}`,problems:(w,v)=>`${w}|${v.date||''}|${norm(v.type)}|${isNum(v.depth)?Math.round(v.depth):''}`};
  for(const st of ['casing','npt','problems'])for(const r of S[st].values())exKeys[st].set(ckey[st](r.wellId,r),{id:r.id});
  // NPT records from the NPT columns of a wells sheet: the total of each phase, in days or hours, without a date
- const nKey=(w,v)=>`${w}|${v.date||''}|${norm(v.phase)}|${isNum(v.hours)?+(+v.hours).toFixed(2):''}`,nSeen=new Set([...S.npt.values()].map(r=>nKey(r.wellId,r)));
- const addNpt=(w,r,cells,cols,shName)=>{if(!w)return;for(const c of cols){const v=cells[c.j];if(v==null||v==='')continue;
+ const nKey=(w,v)=>`${w}|${v.date||''}|${norm(v.phase)}|${isNum(v.hours)?+(+v.hours).toFixed(2):''}`,nKey2=(w,v)=>`${w}|${v.date||''}|${isNum(v.hours)?+(+v.hours).toFixed(2):''}|${norm(v.description||'')}`,nSeen=new Set([...S.npt.values()].flatMap(r=>[nKey(r.wellId,r),nKey2(r.wellId,r)]));
+ const addNpt=(w,r,cells,cols,shName,jp,J)=>{if(!w)return;for(const c of cols){const v=cells[c.j];if(v==null||v==='')continue;
   const ls=typeof v==='number'?[v]:typeof v==='object'?[]:String(v).split('\n').map(x=>{const q=xlNum(x.trim());return q?q.n:null;});
-  ls.forEach((n,i)=>{if(!isNum(n)||n<=0)return;const ph=i>0&&c.phase==='Completion'?'Workover':c.phase;
+  ls.forEach((n,i)=>{if(!isNum(n)||n<=0)return;const ph=jp&&J&&J.nptJ.has(c.j)&&jp[i]?jp[i]:i>0&&c.phase==='Completion'?'Workover':c.phase;
    const rec={hours:Math.round(n*c.mul*100)/100,phase:ph,category:'',description:tfm(t('{a}: {n} {u} (sheet "{s}", row {r})'),{a:xlSp(c.s),n:xlNumStrX(n),u:t(c.mul===24?'days':'hours'),s:shName,r})+(ls.length>1?' — '+tfm(t('line {i} of {n} of the cell'),{i:i+1,n:ls.length}):'')};
-   const k=nKey(w.id,rec);if(nSeen.has(k))return;nSeen.add(k);const o={id:uid(),wellId:w.id,...rec,createdAt:now,updatedAt:now,...BY(1)};put.set(o.id,{store:'npt',obj:o,nw:1});ctx.nptMade++;});}};
+   const k=nKey(w.id,rec),k2=nKey2(w.id,rec);if(nSeen.has(k)||nSeen.has(k2))return;nSeen.add(k);nSeen.add(k2);const o={id:uid(),wellId:w.id,...rec,createdAt:now,updatedAt:now,...BY(1)};put.set(o.id,{store:'npt',obj:o,nw:1});ctx.nptMade++;});}};
  for(const si of order){const kind=targets[si],sh=book.sheets[si],A=xlAnalyze(K,sh,kind),F=xlForm(K,kind),sx=stats[si];ctx.depthKeys=new Set(K[kind].depth||[]);
   const iss=(r,m,warn,a)=>{issues.push({s:sh.name,r,m:a?tfm(t(m),a):t(m),warn:!!warn});if(warn)sx.warn++;};
   if(A.hdr<0){iss(1,'No column names were recognised in this sheet.',true);continue;}
@@ -3334,7 +3440,8 @@ function xlPlan(book,targets,mode,opt){opt=opt||{npt:true};const K=xlKinds(),now
   const ws=(kind==='casing'||kind==='npt'||kind==='problems')&&!A.keys.has('well')?sh.name:'';
   const fill=sh.fill||new Set(),filled=(r,j)=>fill.has((r-1)+':'+j);
   // the extra columns of a well keep their own names; a name used twice gets its group name too
-  const extraCols=kind==='wells'?A.cols.filter(c=>!c.k&&c.h.trim()&&!IGNORE_H.has(hk(c.h))):[];
+  const J=kind==='wells'?xlJobCols(A):null;if(J&&J.names.length)ctx.jobCols.push(...J.names);
+  const extraCols=kind==='wells'?A.cols.filter(c=>!c.k&&c.h.trim()&&!IGNORE_H.has(hk(c.h))&&!(J&&J.used.has(c.j))):[];
   const exName=c=>{const n=xlSp(c.s);return extraCols.filter(x=>norm(xlSp(x.s))===norm(n)).length>1||A.cols.some(x=>x.k&&norm(xlSp(x.s))===norm(n))?c.h:n;};
   const cellStr=v=>v==null?'':typeof v==='object'?v.d:typeof v==='number'?xlNumStrX(v):String(v).split('\n').map(x=>x.trim()).filter(x=>x&&!XL_NULL.test(x)).join(' / ');
   const rowRec=(r,cells)=>{const rec={},custom={},bad=[],multi=[];
@@ -3351,7 +3458,7 @@ function xlPlan(book,targets,mode,opt){opt=opt||{npt:true};const K=xlKinds(),now
   const nptCols=kind==='wells'&&opt.npt?xlNptCols(A):[];if(nptCols.length)ctx.nptCols.push(...nptCols.map(c=>c.s));
   for(const {r,cells,rec,custom,bad,multi} of items){sx.rows++;
    const extra=extraCols.map(c=>({k:exName(c),v:cellStr(cells[c.j])})).filter(e=>e.v!=='');
-   if(kind==='wells')for(const {c,ls} of multi)extra.push({k:tfm(t('{a} (all lines)'),{a:xlSp(c.s)}),v:ls.join(' / ')});
+   if(kind==='wells')for(const {c,ls} of multi)if(!(J&&J.used.has(c.j)))extra.push({k:tfm(t('{a} (all lines)'),{a:xlSp(c.s)}),v:ls.join(' / ')});
    if(bad.length)iss(r,'These values could not be read and were left out: {a}',true,{a:bad.join(', ')});
    const fail=(m,a)=>{sx.err++;iss(r,m,false,a);};
    if(kind==='companies'){if(!rec.name){fail('The company name is missing.');continue;}
@@ -3374,14 +3481,18 @@ function xlPlan(book,targets,mode,opt){opt=opt||{npt:true};const K=xlKinds(),now
     if(noF&&opt.field)ctx.placeField=fi;
     // easting / northing: latitude and longitude in the UTM zone chosen in the window
     if(opt.zone&&isNum(rec.x)&&isNum(rec.y)&&xlEmpty(rec.lat)&&xlEmpty(rec.lon)){const ll=xlLL(+rec.x,+rec.y,opt.zone);if(ll){rec.lat=ll.lat;rec.lon=ll.lon;ctx.ll++;}else iss(r,'Easting / Northing are not in Iraq in UTM zone {a}N: latitude and longitude were not worked out.',true,{a:opt.zone});}
-    const data={...rec};if(Object.keys(custom).length)data.custom=custom;if(extra.length)data.extra=extra;
+    const jr=J?xlJobs(J,cells,ctx):null;
+    if(jr&&jr.jobs.length){for(const j of jr.jobs){ctx.jobs++;const c=jobCat(j.kind);ctx.jobCat[c||'o']++;}
+     // the completion date given by the operations' group is the end of the first completion (not of a kill string)
+     const cc=A.cols.find(c=>c.k==='completionDate');if(cc&&J.used.has(cc.j)&&jr.done!=null)rec.completionDate=jr.done;}
+    const data={...rec};if(Object.keys(custom).length)data.custom=custom;if(extra.length)data.extra=extra;if(jr&&jr.jobs.length)data.jobs=jr.jobs;
     const wk=fi.id+'|'+norm(rec.name),ex=weBy.get(wk);
     if(ex){const base=cur('wells',ex.id),p=xlMergeInto(base,data,mode);const merged={...base,...(p||{})};const vi=xlNewIss(v=>validateWell(v,ex.id),base,merged);const errs=vi.filter(x=>!x.warn);
      if(errs.length){fail('{a}: the row was not imported.',{a:errs.map(x=>x.m).join(' · ')});continue;}vi.forEach(x=>iss(r,x.m,true));
-     if(p){const o={...merged,updatedAt:now,...BY()};weBy.set(wk,o);if(isNew(ex.id)){put.set(o.id,{store:'wells',obj:o,nw:1});sx.same++;}else{touch('wells',o);sx.up++;}}else sx.same++;addNpt(cur('wells',ex.id),r,cells,nptCols,sh.name);}
+     if(p){const o={...merged,updatedAt:now,...BY()};weBy.set(wk,o);if(isNew(ex.id)){put.set(o.id,{store:'wells',obj:o,nw:1});sx.same++;}else{touch('wells',o);sx.up++;}}else sx.same++;addNpt(cur('wells',ex.id),r,cells,nptCols,sh.name,jr&&jr.phases,J);}
     else{const o={id:uid(),fieldId:fi.id,...data,custom:data.custom||{},extra:data.extra||[],createdAt:now,updatedAt:now,...BY(1)};const vi=validateWell(o,o.id);const errs=vi.filter(x=>!x.warn);
      if(errs.length){fail('{a}: the row was not imported.',{a:errs.map(x=>x.m).join(' · ')});continue;}vi.filter(x=>x.k!=='name').forEach(x=>iss(r,x.m,true));
-     weBy.set(wk,o);put.set(o.id,{store:'wells',obj:o,nw:1});sx.nw++;addNpt(o,r,cells,nptCols,sh.name);}continue;}
+     weBy.set(wk,o);put.set(o.id,{store:'wells',obj:o,nw:1});sx.nw++;addNpt(o,r,cells,nptCols,sh.name,jr&&jr.phases,J);}continue;}
    // casing, NPT, problems: find the well
    const wn=rec.well;if(!wn){fail('The well name is missing.');continue;}
    let cands=xlWellMatch([...weBy.values()],wn);
@@ -3405,7 +3516,7 @@ function xlPlan(book,targets,mode,opt){opt=opt||{npt:true};const K=xlKinds(),now
  // list values the lists do not have yet
  const newVals={};for(const [lk,set] of Object.entries(ctx.newVals)){const have=new Set(LST(lk).map(norm));const add=[...set].filter(v=>!have.has(norm(v)));if(add.length)newVals[lk]=uniq(add);}
  const count=st=>{const r={nw:0,up:0};for(const x of put.values())if(x.store===st)r[x.nw?'nw':'up']++;return r;};
- return {ops,stats,issues,newVals,bookUnit,conv:[...ctx.conv],appUnit,multi:ctx.multi,noField:ctx.noField,unassigned:ctx.unassigned,placeField:ctx.placeField,ll:ctx.ll,sheetWell:ctx.sheetWell,nptCols:uniq(ctx.nptCols),nptMade:ctx.nptMade,totals:Object.fromEntries(['companies','fields','wells','casing','npt','problems'].map(s=>[s,count(s)]))};}
+ return {ops,stats,issues,newVals,bookUnit,conv:[...ctx.conv],appUnit,multi:ctx.multi,noField:ctx.noField,unassigned:ctx.unassigned,placeField:ctx.placeField,ll:ctx.ll,sheetWell:ctx.sheetWell,nptCols:uniq(ctx.nptCols),nptMade:ctx.nptMade,jobs:ctx.jobs,jobCat:ctx.jobCat,jobCols:uniq(ctx.jobCols),totals:Object.fromEntries(['companies','fields','wells','casing','npt','problems'].map(s=>[s,count(s)]))};}
 
 /* ---------- the window ---------- */
 function xlIsBook(file){return file.slice(0,4).arrayBuffer().then(b=>{const u=new Uint8Array(b);return (u[0]===0x50&&u[1]===0x4B&&u[2]===3&&u[3]===4)||(u[0]===0xD0&&u[1]===0xCF&&u[2]===0x11&&u[3]===0xE0);}).catch(()=>false);}
@@ -3434,6 +3545,7 @@ async function importXLSXFlow(file){let book;
   if(plan.multi)notes.push(tfm(t('{n} cells have several lines (for example the first well and its sidetrack): the first line was used, and for depths the deepest. All the lines are kept in the additional properties of the well.'),{n:fmt(plan.multi)}));
   if(plan.ll)notes.push(tfm(t('Latitude and longitude of {n} wells were worked out from Easting / Northing in UTM zone {z}N.'),{n:fmt(plan.ll),z:opt.zone}));
   if(plan.nptMade)notes.push(tfm(t('{n} NPT records were made from the columns {a}: the total of each phase, without a date or category.'),{n:fmt(plan.nptMade),a:plan.nptCols.map(x=>'"'+xlSp(x)+'"').join(', ')}));
+  if(plan.jobs)notes.push(tfm(t('{n} rig operations were read from the columns {a}, one for each line of a cell: completion {c}, workover {w}, sidetrack {d}, other {o}. They are in the Rig Operations tab of each well.'),{n:fmt(plan.jobs),a:plan.jobCols.map(x=>'"'+xlSp(x)+'"').join(', '),c:fmt(plan.jobCat.c),w:fmt(plan.jobCat.w),d:fmt(plan.jobCat.d),o:fmt(plan.jobCat.o)}));
   const nv=Object.entries(plan.newVals);if(nv.length)notes.push(t('New values that will be added to the lists:')+' '+nv.map(([k,v])=>`${t((LIST_DEFS.find(d=>d.k===k)||{}).label||k)}: ${v.join(', ')}`).join(' · '));
   const made=[];for(const k of ['companies','fields','wells','casing','npt','problems']){const x=tot[k];if(x.nw||x.up)made.push(`${t(XL_KLABEL[k])}: ${x.nw?tfm(t('{n} new'),{n:fmt(x.nw)}):''}${x.nw&&x.up?', ':''}${x.up?tfm(t('{n} updated'),{n:fmt(x.up)}):''}`);}
   const errs=plan.issues.filter(x=>!x.warn),warns=plan.issues.filter(x=>x.warn),shown=[...errs,...warns].slice(0,300);
@@ -3449,10 +3561,10 @@ async function importXLSXFlow(file){let book;
    <div class="tblwrap"><table class="grid static xlsum"><thead><tr><th>${esc(t('Sheet'))}</th><th>${esc(t('Import as'))}</th><th class="num">${esc(t('Rows'))}</th><th class="num">${esc(t('New'))}</th><th class="num">${esc(t('Updated'))}</th><th class="num">${esc(t('No change'))}</th><th class="num">${esc(t('Errors'))}</th><th class="num">${esc(t('Warnings'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
    <div class="xlnotes">${notes.map(n=>`<div>${ic('info')} ${esc(n)}</div>`).join('')}${made.length?`<div class="xlmade">${ic('check')} <b>${esc(t('Will be saved'))}:</b> ${esc(made.join(' · '))}</div>`:`<div>${ic('info')} ${esc(t('Nothing new to save.'))}</div>`}</div>
    ${shown.length?`<div class="xliss"><div class="xlissh">${esc(t('Rows to check'))} <span class="cnt">${fmt(plan.issues.length)}</span></div><div class="xlisst"><table class="grid static"><tbody>${shown.map(x=>`<tr class="${x.warn?'w':'e'}"><td class="nw">${x.warn?ic('warn','xliw'):ic('x','xlie')}</td><td class="nw">${esc(x.s)} · ${esc(t('row'))} ${fmt(x.r)}</td><td>${esc(x.m)}</td></tr>`).join('')}</tbody></table></div>${plan.issues.length>shown.length?`<div class="muted">${esc(tfm(t('… and {n} more'),{n:fmt(plan.issues.length-shown.length)}))}</div>`:''}</div>`:''}
-   <details class="xlcols"><summary>${esc(t('How the columns were read'))}</summary>${book.sheets.map((sh,i)=>{if(!targets[i])return '';const A=xlAnalyze(K,sh,targets[i]),F=xlForm(K,targets[i]);
+   <details class="xlcols"><summary>${esc(t('How the columns were read'))}</summary>${book.sheets.map((sh,i)=>{if(!targets[i])return '';const A=xlAnalyze(K,sh,targets[i]),F=xlForm(K,targets[i]),J=targets[i]==='wells'?xlJobCols(A):null;
      const wsN=(targets[i]==='casing'||targets[i]==='npt'||targets[i]==='problems')&&!A.keys.has('well');
      return `<div class="xlcolh">${esc(sh.name)} → ${esc(t(XL_KLABEL[targets[i]]))}${wsN?` <span class="xtag">${esc(t('well from the sheet name'))}</span>`:''}${A.hdr>=0?` <span class="muted">(${esc(t(A.grp>=0?'names in rows':'names in row'))} ${A.grp>=0?(A.grp+1)+'–':''}${A.hdr+1})</span>`:''}</div><div class="xlcolg">${A.cols.map(c=>{const f=c.k&&(c.k.startsWith('cf_')?{label:(META.defs.find(d=>'cf_'+d.id===c.k)||{}).label}:F.get(c.k));
-      const extra=!c.k&&targets[i]==='wells'&&c.h.trim()&&!IGNORE_H.has(hk(c.h));return `<span class="${c.k?'on':'off'}"><b>${esc(c.h)}</b> → ${c.k?esc(t(f&&f.label||c.k)):extra?esc(t('Additional property')):targets[i]==='casing'&&c.h.trim()?esc(t('Into the notes')):esc(t('Ignored'))}</span>`;}).join('')}</div>`;}).join('')}</details>`;
+      const extra=!c.k&&targets[i]==='wells'&&c.h.trim()&&!IGNORE_H.has(hk(c.h));if(J&&J.used.has(c.j))return `<span class="on"><b>${esc(c.h)}</b> → ${esc(t('Rig operations'))}${c.k?' · '+esc(t(f&&f.label||c.k)):''}</span>`;return `<span class="${c.k?'on':'off'}"><b>${esc(c.h)}</b> → ${c.k?esc(t(f&&f.label||c.k)):extra?esc(t('Additional property')):targets[i]==='casing'&&c.h.trim()?esc(t('Into the notes')):esc(t('Ignored'))}</span>`;}).join('')}</div>`;}).join('')}</details>`;
   if(op)$('#xlbody .xlcols').open=true;const go=$('#xlgo');go.disabled=!nAll;go.innerHTML=`${ic('up')} ${esc(nAll?tfm(t('Import ({n} records)'),{n:fmt(nAll)}):t('Import'))}`;};
  m.el.addEventListener('change',e=>{const s=e.target.closest('[data-xs]');if(s){targets[+s.dataset.xs]=s.value;draw();return;}const id=e.target.id;if(id==='xlmode'){mode=e.target.value;draw();}
   else if(id==='xlfield'){opt.field=e.target.value.trim();draw();}else if(id==='xlco'){opt.company=e.target.value.trim();draw();}else if(id==='xlzone'){opt.zone=+e.target.value||null;draw();}else if(id==='xlnpt'){opt.npt=e.target.checked;draw();}});
