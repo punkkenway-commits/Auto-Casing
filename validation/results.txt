@@ -24,7 +24,7 @@ top of cement from the image (same rule)     app=753.0 ft  SLB_cement_ratio=750.
 same category as SLB                         of_all=82.0%  of_classified=83.5%
 micro-annulus present (yes/no) vs SLB MDR    precision=98.1%  recall=91.1%  accuracy=91.6%
 findings outside the five categories         ECCS=3  ECCU=55  FAST=2  NOCBL=73  UNEXP=38
-pressure pass                                length=3976 ft  of_pass=4823 ft  both_tools_valid=98%  same_in_27=50%
+pressure pass                                length=3976 ft  of_pass=4823 ft  both_tools_valid=98%  same_in_27=51%
 ====================================================================================================
 3. Bond Index law - same formula, different references
   BI = log(Afp/A)/log(Afp/A100), SLB references 47 / 6.6 mV mean_abs=0.015  p95_abs=0.065  bonded_part_bias=+0.014
@@ -50,11 +50,11 @@ pressure pass                                length=3976 ft  of_pass=4823 ft  bo
 2790-2820 m  BONDED                  149/150   99.3%   runs agreeing 100%
 2820-2826 m  ECCU                     29/30    96.7%   runs agreeing 100%
 2826-2840 m  BONDED                   69/70    98.6%   runs agreeing 100%
-2840-2870 m  BONDED/PARTIAL/LIGHT    149/150   99.3%   runs agreeing 66%
+2840-2870 m  BONDED/PARTIAL/LIGHT    150/150  100.0%   runs agreeing 66%
 2870-2905 m  BONDED                  175/175  100.0%   runs agreeing 100%
 2905-2918 m  MICRO                    64/65    98.5%   runs agreeing 100%
 2918-3000 m  BONDED                  409/410   99.8%   runs agreeing 100%
-overall 99.3% of 3450 depths · min interval 91.7%
+overall 99.4% of 3450 depths · min interval 91.7%
 A_fp measured 50.41 mV (true 52) · A_gb measured 3.28 mV (true 3.4) · BI references 50.41 / 3.28 mV (ultrasonic)
 Bond Index vs truth: mean |error| 0.010, p95 0.013
 96% both tools valid · 94% same in all 27 runs · pressure pass 58 m of 700 m
@@ -64,7 +64,7 @@ console errors 0
 1. Cement job (synthetic well, 10.5 ppg lead above 2,550 m)
    Lead (extended): 10.5 ppg, expected 2.90 MRayl, threshold 2.16, image reads 2.90 (1.00x) — As designed
    Tail (neat G): 15.8 ppg, expected 6.34 MRayl, threshold 2.60, image reads 6.11 (0.96x) — As designed
-   bonded lead levels found as bonded: 99.9 % with the job, 63.6 % without · all planted causes 99.3 % / 91.8 %
+   bonded lead levels found as bonded: 99.9 % with the job, 63.6 % without · all planted causes 99.4 % / 91.9 %
 2. Pressure pass (synthetic, planted: closes / partly / does not close)
    press.las: shift -0.599 m on GR (true -0.600, r 0.998) · gain 1.039 (true 1.040) · 2550-2577 m expected closes, found closes OK · 2610-2622 m expected partial, found partial OK · 2905-2918 m expected open, found open OK
    press.csv: shift -0.599 m on GR (true -0.600, r 0.998) · gain 1.039 (true 1.040) · 2550-2577 m expected closes, found closes OK · 2610-2622 m expected partial, found partial OK · 2905-2918 m expected open, found open OK
@@ -83,39 +83,152 @@ console errors 0
 console errors 0 []
 
 # LAS dialects — node validation/las_formats_check.js
-base             {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-crlf             {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-wrap             {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-tabs             {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-commaDelim       {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-acols            {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-feet             {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-descending       {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-nullBig          {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-lowercase        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-las12            {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-las30            {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-mnem_CBLF        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBLF","depth0":"1500.0","cbl0":"54.55","err":""}
-mnem_AMP3FT      {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"AMP3FT","depth0":"1500.0","cbl0":"54.55","err":""}
-mnem_CBL_AMP     {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL_AMP","depth0":"1500.0","cbl0":"54.55","err":""}
-mnem_CBLAMP      {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBLAMP","depth0":"1500.0","cbl0":"54.55","err":""}
-mnem_E1          {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"E1","depth0":"1500.0","cbl0":"54.55","err":""}
-mnem_AMP         {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so AMP (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI TT US","pick":3,"rows":300,"cbl":"AMP (fallback)","depth0":"1500.0","cbl0":"54.55","err":""}
-mnem_CBAMP       {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBAMP","depth0":"1500.0","cbl0":"54.55","err":""}
-mnem_BOND        {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so BOND (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI TT U","pick":3,"rows":300,"cbl":"BOND (fallback)","depth0":"1500.0","cbl0":"54.55","err":""}
-mnem_A3FT        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"A3FT","depth0":"1500.0","cbl0":"54.55","err":""}
-mnem_CBL3        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL3","depth0":"1500.0","cbl0":"54.55","err":""}
-mnem_AMPL        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"AMPL","depth0":"1500.0","cbl0":"54.55","err":""}
-mnem_SA          {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so SA (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI TT US ","pick":3,"rows":300,"cbl":"SA (fallback)","depth0":"1500.0","cbl0":"54.55","err":""}
-mnem_CBLC        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBLC","depth0":"1500.0","cbl0":"54.55","err":""}
-mnem_AMP3        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"AMP3","depth0":"1500.0","cbl0":"54.55","err":""}
-commaDecimal     {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-las30space       {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-las30core        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-unknownMV        {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so XYZAMP (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI FO","pick":4,"rows":300,"cbl":"XYZAMP (fallback)","depth0":"1500.0","cbl0":"54.55","err":""}
+base             {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+crlf             {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+wrap             {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+tabs             {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+commaDelim       {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+acols            {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+feet             {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+descending       {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+nullBig          {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+lowercase        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+las12            {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+las30            {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+mnem_CBLF        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBLF","depth0":"1500.0","cbl0":"54.94","err":""}
+mnem_AMP3FT      {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"AMP3FT","depth0":"1500.0","cbl0":"54.94","err":""}
+mnem_CBL_AMP     {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL_AMP","depth0":"1500.0","cbl0":"54.94","err":""}
+mnem_CBLAMP      {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBLAMP","depth0":"1500.0","cbl0":"54.94","err":""}
+mnem_E1          {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"E1","depth0":"1500.0","cbl0":"54.94","err":""}
+mnem_AMP         {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so AMP (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI TT US","pick":3,"rows":300,"cbl":"AMP (fallback)","depth0":"1500.0","cbl0":"54.94","err":""}
+mnem_CBAMP       {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBAMP","depth0":"1500.0","cbl0":"54.94","err":""}
+mnem_BOND        {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so BOND (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI TT U","pick":3,"rows":300,"cbl":"BOND (fallback)","depth0":"1500.0","cbl0":"54.94","err":""}
+mnem_A3FT        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"A3FT","depth0":"1500.0","cbl0":"54.94","err":""}
+mnem_CBL3        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL3","depth0":"1500.0","cbl0":"54.94","err":""}
+mnem_AMPL        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"AMPL","depth0":"1500.0","cbl0":"54.94","err":""}
+mnem_SA          {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so SA (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI TT US ","pick":3,"rows":300,"cbl":"SA (fallback)","depth0":"1500.0","cbl0":"54.94","err":""}
+mnem_CBLC        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBLC","depth0":"1500.0","cbl0":"54.94","err":""}
+mnem_AMP3        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"AMP3","depth0":"1500.0","cbl0":"54.94","err":""}
+commaDecimal     {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+las30space       {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+las30core        {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+unknownMV        {"dialog":"Check the CBL curve The amplitude mnemonic was not recognised, so XYZAMP (MV) was taken as the CBL amplitude. If that is wrong, pick the right curve: GR GAPI FO","pick":4,"rows":300,"cbl":"XYZAMP (fallback)","depth0":"1500.0","cbl0":"54.94","err":""}
 noCBLopenhole    {"dialog":null,"pick":0,"rows":0,"cbl":"XYZAMP (fallback)","err":"No CBL data found in this file."}
-utf16            {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-cp1256           {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
-utf8bom          {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.55","err":""}
+utf16            {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+cp1256           {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
+utf8bom          {"dialog":"Casing size is not in this file The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); u","pick":0,"rows":300,"cbl":"CBL","depth0":"1500.0","cbl0":"54.94","err":""}
 
 read as expected: 34 of 34
+
+# Service-company interpretation reports — two operator wells with CBL and ultrasonic image in one run (files not distributed)
+# Agreement by logged length with the report's zones. "Half class": "good to medium" agrees with good or with medium. "Exact": the same words.
+# Letters: G good, GM good to medium, M medium, MP medium to poor, P poor, F free pipe. Contaminated is scored as M, patchy as MP.
+## Well A (7 in casing, four zones, 115 m) — half class
+interpretation: 83.6% of levels agree
+  zone 1,  22 m  Contaminated    G:63% M:32% P:5%              agree 32%
+  zone 2,  24 m  Good            G:99% M:1%                    agree 99%
+  zone 3,  57 m  Good to medium  G:100%                        agree 100%
+  zone 4,  12 m  Patchy          M:35% P:33% G:25% F:7%        agree 68%
+zonation: 79.7% of levels agree
+  zone 1,  22 m  Contaminated    G:74% M:26%                   agree 26%
+  zone 2,  24 m  Good            G:93% M:7%                    agree 93%
+  zone 3,  57 m  Good to medium  G:100%                        agree 100%
+  zone 4,  12 m  Patchy          G:44% P:30% M:26%             agree 56%
+cross-check: 81.8% of levels agree
+  zone 1,  22 m  Contaminated    M:83% G:17% F:0%              agree 83%
+  zone 2,  24 m  Good            G:64% M:36% F:0%              agree 64%
+  zone 3,  57 m  Good to medium  M:59% G:41% F:0%              agree 100%
+  zone 4,  12 m  Patchy          F:57% M:43%                   agree 43%
+zone call: 87.6% of levels agree
+  zone 1,  22 m  Contaminated    G:64% M:36%                   agree 36%
+  zone 2,  24 m  Good            G:99% M:1%                    agree 99%
+  zone 3,  57 m  Good to medium  GM:81% G:19%                  agree 100%
+  zone 4,  12 m  Patchy          P:70% GM:30%                  agree 100%
+## Well A (7 in casing, four zones, 115 m) — exact
+interpretation: 26.9% of levels agree
+  zone 1,  22 m  Contaminated    G:63% M:32% P:5%              agree 32%
+  zone 2,  24 m  Good            G:99% M:1%                    agree 99%
+  zone 3,  57 m  Good to medium  G:100%                        agree 0%
+  zone 4,  12 m  Patchy          M:35% P:33% G:25% F:7%        agree 0%
+zonation: 24.3% of levels agree
+  zone 1,  22 m  Contaminated    G:74% M:26%                   agree 26%
+  zone 2,  24 m  Good            G:93% M:7%                    agree 93%
+  zone 3,  57 m  Good to medium  G:100%                        agree 0%
+  zone 4,  12 m  Patchy          G:44% P:30% M:26%             agree 0%
+cross-check: 30.3% of levels agree
+  zone 1,  22 m  Contaminated    M:83% G:17% F:0%              agree 83%
+  zone 2,  24 m  Good            G:64% M:36% F:0%              agree 64%
+  zone 3,  57 m  Good to medium  M:59% G:41% F:0%              agree 0%
+  zone 4,  12 m  Patchy          F:57% M:43%                   agree 0%
+zone call: 67.7% of levels agree
+  zone 1,  22 m  Contaminated    G:64% M:36%                   agree 36%
+  zone 2,  24 m  Good            G:99% M:1%                    agree 99%
+  zone 3,  57 m  Good to medium  GM:81% G:19%                  agree 81%
+  zone 4,  12 m  Patchy          P:70% GM:30%                  agree 0%
+
+## Well B (7 in 32 lb/ft, seven zones, 350 m) — half class
+interpretation: 73.1% of levels agree
+  zone 1,  66 m  Good            G:78% M:22%                   agree 78%
+  zone 2,  36 m  Medium          G:85% M:15%                   agree 15%
+  zone 3,  18 m  Good            G:82% M:18%                   agree 82%
+  zone 4,  73 m  Medium          M:61% G:39% P:0%              agree 61%
+  zone 5,  33 m  Good            G:59% M:41%                   agree 59%
+  zone 6,  53 m  Medium to good  M:86% G:14%                   agree 100%
+  zone 7,  71 m  Medium          M:96% G:3% P:0%               agree 96%
+zonation: 75.3% of levels agree
+  zone 1,  66 m  Good            G:86% M:14%                   agree 86%
+  zone 2,  36 m  Medium          G:100%                        agree 0%
+  zone 3,  18 m  Good            G:100%                        agree 100%
+  zone 4,  73 m  Medium          M:62% G:38%                   agree 62%
+  zone 5,  33 m  Good            G:62% M:38%                   agree 62%
+  zone 6,  53 m  Medium to good  M:100%                        agree 100%
+  zone 7,  71 m  Medium          M:100%                        agree 100%
+cross-check: 76.7% of levels agree
+  zone 1,  66 m  Good            G:57% M:43% F:0%              agree 57%
+  zone 2,  36 m  Medium          M:68% G:32%                   agree 68%
+  zone 3,  18 m  Good            G:57% M:43%                   agree 57%
+  zone 4,  73 m  Medium          M:92% G:8% F:0%               agree 92%
+  zone 5,  33 m  Good            G:71% M:29%                   agree 71%
+  zone 6,  53 m  Medium to good  M:51% G:49% F:0%              agree 100%
+  zone 7,  71 m  Medium          M:74% G:25% F:0%              agree 74%
+zone call: 95.0% of levels agree
+  zone 1,  66 m  Good            G:90% GM:10%                  agree 100%
+  zone 2,  36 m  Medium          GM:57% G:43%                  agree 57%
+  zone 3,  18 m  Good            G:95% GM:5%                   agree 100%
+  zone 4,  73 m  Medium          M:70% GM:28% G:1%             agree 99%
+  zone 5,  33 m  Good            G:65% GM:32% M:2%             agree 98%
+  zone 6,  53 m  Medium to good  GM:100%                       agree 100%
+  zone 7,  71 m  Medium          M:64% GM:36%                  agree 100%
+## Well B (7 in 32 lb/ft, seven zones, 350 m) — exact
+interpretation: 57.7% of levels agree
+  zone 1,  66 m  Good            G:78% M:22%                   agree 78%
+  zone 2,  36 m  Medium          G:85% M:15%                   agree 15%
+  zone 3,  18 m  Good            G:82% M:18%                   agree 82%
+  zone 4,  73 m  Medium          M:61% G:39% P:0%              agree 61%
+  zone 5,  33 m  Good            G:59% M:41%                   agree 59%
+  zone 6,  53 m  Medium to good  M:86% G:14%                   agree 0%
+  zone 7,  71 m  Medium          M:96% G:3% P:0%               agree 96%
+zonation: 59.9% of levels agree
+  zone 1,  66 m  Good            G:86% M:14%                   agree 86%
+  zone 2,  36 m  Medium          G:100%                        agree 0%
+  zone 3,  18 m  Good            G:100%                        agree 100%
+  zone 4,  73 m  Medium          M:62% G:38%                   agree 62%
+  zone 5,  33 m  Good            G:62% M:38%                   agree 62%
+  zone 6,  53 m  Medium to good  M:100%                        agree 0%
+  zone 7,  71 m  Medium          M:100%                        agree 100%
+cross-check: 61.1% of levels agree
+  zone 1,  66 m  Good            G:57% M:43% F:0%              agree 57%
+  zone 2,  36 m  Medium          M:68% G:32%                   agree 68%
+  zone 3,  18 m  Good            G:57% M:43%                   agree 57%
+  zone 4,  73 m  Medium          M:92% G:8% F:0%               agree 92%
+  zone 5,  33 m  Good            G:71% M:29%                   agree 71%
+  zone 6,  53 m  Medium to good  M:51% G:49% F:0%              agree 0%
+  zone 7,  71 m  Medium          M:74% G:25% F:0%              agree 74%
+zone call: 71.0% of levels agree
+  zone 1,  66 m  Good            G:90% GM:10%                  agree 90%
+  zone 2,  36 m  Medium          GM:57% G:43%                  agree 0%
+  zone 3,  18 m  Good            G:95% GM:5%                   agree 95%
+  zone 4,  73 m  Medium          M:70% GM:28% G:1%             agree 70%
+  zone 5,  33 m  Good            G:65% GM:32% M:2%             agree 65%
+  zone 6,  53 m  Medium to good  GM:100%                       agree 100%
+  zone 7,  71 m  Medium          M:64% GM:36%                  agree 64%

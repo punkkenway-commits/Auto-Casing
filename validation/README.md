@@ -43,7 +43,7 @@ The rows above changed when A_100% began to follow the casing wall (see *Through
 
 | Check | Result |
 |---|---|
-| Planted causes found (22 intervals, 3,450 depths) | **99.3 %** overall, lowest interval 91.7 % (the weak micro-annulus planted at the decision edge) |
+| Planted causes found (22 intervals, 3,450 depths) | **99.4 %** overall, lowest interval 91.7 % (the weak micro-annulus planted at the decision edge) |
 | Free pipe / good bond measured from the image | 50.4 mV (true 52) · 3.28 mV (true 3.4) |
 | Bond Index against the true references | mean \|error\| **0.010**, p95 0.013 (it was 0.12 with the chart value) |
 | Borderline intervals (planted at the decision edge) | 67 % and 66 % of the 27 runs agree, which is what the confidence measure is for |
@@ -170,6 +170,37 @@ Four operator LAS exports were loaded through the Open button: a Schlumberger SC
 The FORGE and synthetic results above are unchanged by these fixes, except one FORGE depth in 9,647.
 
 `inspect_file.js` prints what the workstation made of any file: curve mapping, calibration, top of cement, and findings by depth.
+
+## Against a service company's interpretation report
+
+Two operator wells logged with a Weatherford URS-CBL (CBL/VDL and an ultrasonic impedance image in one run, 7 in casing) came with the service company's final interpretation reports. The reports word each zone: *good*, *good to medium*, *medium*, *contaminated*, *patchy*. The LAS files carry the vendor's own Bond Index and its gas and liquid image shares (`PGAS`, `PGNF`). Agreement is measured by logged length. "Half class" counts *good to medium* as agreeing with good or with medium; "exact" needs the same words. *Contaminated* is scored as medium and *patchy* as medium to poor.
+
+What the files showed, and what changed:
+
+- **Free pipe.** The vendor's Bond Index is an exact function of the 3-ft amplitude. On one well it is the log form with A_free 62.0 mV and A_100% 3.31 mV; on the other it is linear, BI = 1 − A/62. The app had used 80 and 34 mV. When a Bond Index curve in the file fits the amplitude exactly (|r| ≥ 0.999), the free pipe (and, on the log form, A_100%) is now read back from it. A free pipe measured in the pass that is more than 30 % off the vendor's is reported and not used.
+- **Casing size.** Neither header names the casing. It is now read from the ultrasonic tool's inner diameter and wall thickness (`DIAV`, `THAV`, or the radius curves): 7 in on both wells, and 32 lb/ft on the one whose wall is in the file.
+- **Bond Index classes.** The reports call good bond at 12.5 mV or less in 7 in casing: 20 % of free pipe, or 80 % on a linear Bond Index. On the log form 12.5 mV falls near BI 0.55, so the old 80/60/40/20 bands put it in the wrong class. A vendor Bond Index on the log form is now classed on its linear equivalent 1 − A/A_free, with bands at 90 / 80 / 50 / 20 %.
+- **Cement threshold.** The vendor's gas + liquid shares are, level by level, the share of sectors below 2.30 MRayl (mean difference 0.3 % and 2.9 % of the ring). The app used 2.6 MRayl. When `PGAS` and `PGNF` are in the file, the threshold that reproduces them is used, and the calibration table says so.
+- **Speckle read as channels.** Isolated low-impedance sectors made a *channel* finding. A channel now has to run along the casing for at least the "channel from" length; a liquid patch that runs nowhere is partial cover. Channel levels fell from 3,526 to 2,192 on one well and from 1,274 to 310 on the other. FORGE and the synthetic well are unchanged by this.
+- **One call from both tools.** The reports word each zone from the CBL and the image together. A new *zone call* does the same. CBL: amplitude as a share of free pipe, up to 20 % good, 50 % medium, 80 % poor, above that free pipe. Image: share of the ring below the threshold, up to 15 % good, 50 % medium, 90 % poor. The same class from both gives that class; neighbouring classes give *good to medium* or *medium to poor*; classes further apart give the one between. Running medians over 3 m; zones under 5 m join the neighbour closest in class. It is the first tab of the cross-check, a log track, a section of the PDF report and a column of the CSV.
+
+Agreement with the reports by length, before → after (full output in `results.txt`):
+
+| | Well A, half class | Well A, exact | Well B, half class | Well B, exact |
+|---|---|---|---|---|
+| Bond Index classes | 78.4 → 83.6 % | 23.3 → 26.9 % | 57.4 → 73.1 % | 46.6 → 57.7 % |
+| Zonation | 77.7 → 79.7 % | 23.8 → 24.3 % | 63.1 → 75.3 % | 52.3 → 59.9 % |
+| Cross-check findings | 76.6 → 81.8 % | 23.3 → 30.3 % | 72.8 → 76.7 % | 56.9 → 61.1 % |
+| Zone call (new) | 87.6 % | 67.7 % | 95.0 % | 71.0 % |
+
+The Bond Index classes, the zonation and the cross-check findings have no *good to medium*, so their exact scores stay low on a report that uses it.
+
+Where the app and the reports still differ:
+
+- **A 36 m zone the report calls medium.** The CBL reads 9.7–10.8 mV there, 16–17 % of free pipe and under the report's own 12.5 mV good-bond limit, and the image is 78–93 % solid. The app calls it good or good to medium. The report's word must rest on something the LAS does not carry, such as the VDL or the analyst's judgement.
+- **A 22 m zone the report calls contaminated.** The app calls 64 % of it good and 36 % medium. Contaminated cement reads as cement on both tools; the numbers alone do not separate it.
+
+Effect on the other files: the four operator files above and the SCMT print comparison give the same results as before. On FORGE the categories are unchanged and "same in all 27 runs" moves from 50 to 51 %; on the synthetic well 99.3 → 99.4 %.
 
 ## Reproduce
 
