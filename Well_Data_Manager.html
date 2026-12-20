@@ -26,7 +26,7 @@
  --sb:#e2e5e9;--sb-tx:#2c3846;--sb-b:#c2c8d0;
  --tab:#dfe3e8;--tab1:#f4f6f8;--tab2:#e2e6ea;
  --menu-b:#8f9aa8;--shadow:0 6px 24px rgba(20,35,55,.24);--thumb:#eef1f4;
- --map-sea:#cfe0ee;--map-land:#fbf8f1;--map-nb:#ebe8e1;--map-nbb:#b9b4aa;--map-border:#57524b;--map-gov:#b8b0a3;--map-river:#7aa6cf;--map-oil:#f47230;--map-gas:#257de0;--map-cond:#00b894;--map-un:#aaa49a;--map-fs:rgba(40,30,20,.45);--map-has:#1b2430;--map-hastx:#ffffff;--map-txt:#2a2e34;--map-txt2:#857f75;--bar-c2:#e0701f;--bar-c3:#00967a;
+ --map-sea:#cfe0ee;--map-land:#fbf8f1;--map-nb:#ebe8e1;--map-nbb:#b9b4aa;--map-border:#57524b;--map-gov:#b8b0a3;--map-river:#7aa6cf;--map-oil:#f47230;--map-gas:#257de0;--map-cond:#00b894;--map-un:#aaa49a;--map-fs:rgba(40,30,20,.45);--map-has:#1b2430;--map-hastx:#ffffff;--map-txt:#2a2e34;--map-txt2:#857f75;--bar-c2:#e0701f;--bar-c3:#00967a;--bar-c4:#8a8f98;
  --ok:#2e7d32;--warn:#a86400;--err:#c62828;--tip:#ffffff;--tip-tx:#1b2430;--tip-b:#8f9aa8;--schem:#fbfcfd}
 [data-theme=dark]{color-scheme:dark;
  --tb:#14273f;--tb2:#0f1e31;--tb-b:#060d17;--tb-tx:#ffffff;--tb-tx2:rgba(255,255,255,.6);
@@ -45,7 +45,7 @@
  --sb:#1e2227;--sb-tx:#a9b4c0;--sb-b:#3a414b;
  --tab:#1e2227;--tab1:#2b3037;--tab2:#24282e;
  --menu-b:#4c5562;--shadow:0 8px 28px rgba(0,0,0,.55);--thumb:#1a1d22;
- --map-sea:#1c2a37;--map-land:#2b3036;--map-nb:#23272c;--map-nbb:#3d444c;--map-border:#a3acb6;--map-gov:#4b535d;--map-river:#4e7fae;--map-oil:#e76624;--map-gas:#338ced;--map-cond:#00a888;--map-un:#636b74;--map-fs:rgba(0,0,0,.5);--map-has:#f4f6f8;--map-hastx:#1b2430;--map-txt:#e3e8ee;--map-txt2:#8a939d;--bar-c2:#e76624;--bar-c3:#00a888;
+ --map-sea:#1c2a37;--map-land:#2b3036;--map-nb:#23272c;--map-nbb:#3d444c;--map-border:#a3acb6;--map-gov:#4b535d;--map-river:#4e7fae;--map-oil:#e76624;--map-gas:#338ced;--map-cond:#00a888;--map-un:#636b74;--map-fs:rgba(0,0,0,.5);--map-has:#f4f6f8;--map-hastx:#1b2430;--map-txt:#e3e8ee;--map-txt2:#8a939d;--bar-c2:#e76624;--bar-c3:#00a888;--bar-c4:#8b939d;
  --ok:#5cc26a;--warn:#f0b43c;--err:#ff6b6b;--tip:#2d3239;--tip-tx:#e6ebf0;--tip-b:#4c5562;--schem:#f4f6f8}
 html,body{height:100%;margin:0}
 body{font:12px/1.4 "Segoe UI",Tahoma,"Noto Sans Arabic",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);overflow:hidden}
@@ -379,12 +379,17 @@ a.hrow:hover{background:var(--hover)}a.hrow:hover .hl{color:var(--tx)}
 .lgd{display:flex;gap:14px;flex-wrap:wrap;padding:7px 12px 0;font-size:11.5px;color:var(--tx2)}
 .lgd span,.maplgd span{display:inline-flex;align-items:center;gap:5px}
 .sw{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none;background:var(--tx3)}
-.sw.s1{background:var(--bar-c)}.sw.s2{background:var(--bar-c2)}.sw.s3{background:var(--bar-c3)}.sw.s0{background:color-mix(in srgb,var(--bar-c) 24%,var(--card))}
+.sw.s1{background:var(--bar-c)}.sw.s2{background:var(--bar-c2)}.sw.s3{background:var(--bar-c3)}.sw.s0{background:color-mix(in srgb,var(--bar-c) 24%,var(--card))}.sw.s4,.nseg.s4{background:var(--bar-c4)}
 .sstack{width:min(22px,62%);display:flex;flex-direction:column-reverse;gap:2px;position:relative;min-height:2px}
 .sseg{display:block;min-height:2px;background:var(--bar-c)}.sseg.s2{background:var(--bar-c2)}.sseg.s3{background:var(--bar-c3)}
 .sstack>.sseg:nth-last-child(2){border-radius:2px 2px 0 0}
 .vcol.thin{min-width:8px}.vcol:hover .sseg{filter:brightness(1.15)}
 .hbar.comp{max-height:316px;overflow:auto}
+.nkpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}.nkpi>div{background:var(--card);padding:7px 12px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.nkl{font-size:11px;color:var(--tx2)}.nkv{font:600 15px var(--mono);color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nks{font:11px var(--mono);color:var(--tx2)}.nkv,.nks{direction:ltr;unicode-bidi:isolate;align-self:flex-start;max-width:100%}
+.hbar.nptw{max-height:420px;overflow:auto}.hbar.nptw .htrack{background-size:calc(100% - 76px) 100%}
+.nstk{height:12px;display:flex;gap:2px;flex:none;min-width:3px}.nseg{display:block;height:100%;min-width:2px;background:var(--bar-c)}.nseg.s2{background:var(--bar-c2)}.nseg.s3{background:var(--bar-c3)}.nstk .nseg:last-child{border-start-end-radius:2px;border-end-end-radius:2px}
+.hrow:hover .nstk{filter:brightness(1.12)}
 .hbar.comp .htrack{background-size:calc(100% - 78px) 100%}
 .hbg{height:12px;display:flex;flex:none;min-width:2px;background:color-mix(in srgb,var(--bar-c) 24%,var(--card));border-start-end-radius:2px;border-end-end-radius:2px;overflow:hidden}
 .hbg .hfill{height:100%;border-radius:0;min-width:0}
@@ -875,7 +880,7 @@ kbd.k{font:11px/17px var(--mono);border:1px solid var(--line);border-bottom-widt
    desktop app (data kept as files on disk through window.wdmDesktop).
    Hierarchy: Company → Field → Well.
    ===================================================================== */
-const APP_VER='2.10.0';
+const APP_VER='2.11.0';
 const DESK=window.wdmDesktop||null;
 
 /* ---------------- Arabic dictionary (English text is the key) ---------------- */
@@ -1283,6 +1288,23 @@ const AR={
 'Import From Excel / CSV':'استيراد من Excel / CSV',
 'Import from Excel / CSV':'استيراد من Excel / CSV',
 'Companies, fields, wells, casing, NPT and problems in one step':'الشركات والحقول والآبار والبطانات وNPT والمشاكل بخطوة واحدة','Rig Operations':'عمليات الحفارة','Rig Operation':'عملية حفارة','Rig Operation Type':'نوع عملية الحفارة','Operation':'العملية','Operations':'العمليات','Start Date':'تاريخ البدء','End Date':'تاريخ الانتهاء','Add Operation':'إضافة عملية','Completion':'إكمال','Sidetrack / Re-drill':'Sidetrack / إعادة حفر','No rig operations yet':'لا توجد عمليات حفارة بعد','Left empty: worked out from the dates':'إذا تُرك فارغاً يُحسب من التاريخين','The end date is before the start date':'تاريخ الانتهاء قبل تاريخ البدء','Days cannot be negative':'لا يمكن أن تكون الأيام سالبة','More than 1000 days — please check':'أكثر من 1000 يوم — يرجى التحقق','Completion, workover, sidetrack and other rig jobs on this well. They are counted in the Wells per Year chart on the dashboard.':'الإكمال والورك أوفر والـ Sidetrack وغيرها من عمليات الحفارة على هذه البئر. تُحتسب في مخطط عدد الآبار في كل سنة على لوحة المعلومات.','{n} rig operations were read from the columns {a}, one for each line of a cell: completion {c}, workover {w}, sidetrack {d}, other {o}. They are in the Rig Operations tab of each well.':'قُرئت {n} عملية حفارة من الأعمدة {a}، عملية لكل سطر في الخلية: إكمال {c}، ورك أوفر {w}، Sidetrack {d}، أخرى {o}. تجدها في تبويب «عمليات الحفارة» لكل بئر.','Rig operations':'عمليات الحفارة',
+'NPT by Well':'NPT حسب البئر',
+'No NPT records yet for these wells.':'لا توجد سجلات NPT لهذه الآبار بعد.',
+'Wells with NPT':'آبار فيها NPT',
+'Average per well with NPT':'المعدل لكل بئر فيها NPT',
+'Most NPT':'الأكثر NPT',
+'Other / not given':'أخرى / غير مذكورة',
+'The NPT of each well from its NPT records, split by the operation phase of each record.':'NPT كل بئر من سجلات NPT الخاصة بها، مقسّماً حسب مرحلة العملية في كل سجل.',
+'Show the top 15':'عرض أعلى 15',
+'Show all {n} wells':'عرض كل الآبار ({n})',
+'Both companies have a field named "{a}". Rename one of them first.':'في الشركتين حقل باسم "{a}". غيّر اسم أحدهما أولاً.',
+'A company named "{a}" already exists. Move the {n} fields of "{b}" into it, with their wells, and remove "{b}"?':'توجد شركة باسم "{a}". هل تريد نقل حقول "{b}" ({n}) إليها مع آبارها وحذف "{b}"؟',
+'Move and Remove':'نقل وحذف',
+'The fields were moved to "{a}"':'نُقلت الحقول إلى "{a}"',
+'Company of the fields that have none in the file:':'شركة الحقول التي لا يذكر الملف شركتها:',
+'Move a field that is already in the program under another company to the company chosen here, instead of making a second field':'نقل الحقل الموجود في البرنامج تحت شركة أخرى إلى الشركة المختارة هنا، بدلاً من إنشاء حقل ثانٍ',
+'The field "{f}" is in the program under "{a}". It will be moved to "{b}" with its wells.':'الحقل "{f}" موجود في البرنامج تحت "{a}"، وسيُنقل إلى "{b}" مع آباره.',
+'"{a}" will be removed: nothing is left under it.':'ستُحذف "{a}" لأنه لم يبقَ تحتها شيء.',
 'Awaiting Completion':'بانتظار الإكمال',
 'Fill Missing Statuses':'إكمال الحالات الناقصة',
 'Fill Missing Statuses…':'إكمال الحالات الناقصة…',
@@ -1690,7 +1712,14 @@ function validateEvent(v,wellId,isNPT){const {I,err,warn}=issues();
 
 function editCompany(id){const cur=id?S.companies.get(id):{};if(id&&!cur)return;
  formModal({title:esc(id?t('Edit Company'):t('New Company')),wide:true,fields:companyFields(),data:withCustom(cur),validate:validateCompany,onSave:async v=>{const {base,custom}=splitCustom(v);
-  if([...S.companies.values()].some(c=>c.id!==id&&norm(c.name)===norm(base.name))){toast(t('A company with this name already exists'),'err');return false;}
+  const dup=[...S.companies.values()].find(c=>c.id!==id&&norm(c.name)===norm(base.name));
+  // renaming to the name of another company: its fields move into that company, and this one (then empty) is removed
+  if(dup){if(!id){toast(t('A company with this name already exists'),'err');return false;}
+   const X=ix(),mine=X.fieldsByCo.get(id)||[],theirs=new Set((X.fieldsByCo.get(dup.id)||[]).map(f=>norm(f.name))),clash=mine.find(f=>theirs.has(norm(f.name)));
+   if(clash){toast(tfm(t('Both companies have a field named "{a}". Rename one of them first.'),{a:clash.name}),'err');return false;}
+   if(!await confirmBox(esc(tfm(t('A company named "{a}" already exists. Move the {n} fields of "{b}" into it, with their wells, and remove "{b}"?'),{a:dup.name,b:cur.name,n:fmt(mine.length)})),{ok:'Move and Remove',danger:false}))return false;
+   const now=nowISO(),by=who()||undefined;await applyOps([...mine.map(f=>({store:'fields',put:{...f,companyId:dup.id,updatedAt:now,updatedBy:by}})),{store:'companies',del:id}]);
+   TREE.open.add(dup.id);toast(tfm(t('The fields were moved to "{a}"'),{a:dup.name}));go('#/company/'+dup.id);return;}
   const o=await save('companies',{...cur,...base,custom:{...(cur.custom||{}),...custom}});toast(t('Company saved'));if(!id){TREE.open.add(o.id);go('#/company/'+o.id);}else rerender();}});}
 function editField(id,presetCo,preset){if(!S.companies.size){toast(t('Add a company first'),'err');return editCompany();}const cur=id?S.fields.get(id):{companyId:presetCo||(S.companies.size===1?[...S.companies.keys()][0]:''),...(preset||{})};if(id&&!cur)return;
  formModal({title:esc(id?t('Edit Field'):t('New Field')),wide:true,fields:fieldFields(),data:withCustom(cur),validate:validateField,onSave:async v=>{const {base,custom}=splitCustom(v);
@@ -1895,7 +1924,7 @@ function viewHome(){
  const recent=[...wells].sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||'')).slice(0,10);
  return head('home',t('Dashboard'),esc(t('Overview of all companies, fields and wells')),`<button class="btn pri" data-act="add-well">${ic('plus')} ${esc(t('New Well'))}</button><a class="btn" href="#/wells">${ic('list')} ${esc(t('Wells Manager'))}</a>`)+
  tiles([[t('Companies'),fmt(S.companies.size)],[t('Fields'),fmt(S.fields.size)],[t('Wells'),fmt(wells.length)],[t('Drilling now'),fmt(wells.filter(w=>stCls(w.status)==='st-drill').length)],[t('Producing'),fmt(wells.filter(w=>stCls(w.status)==='st-prod').length)],[t('Total NPT'),fmt(totN,1)+' h',fmt(totN/24,1)+' '+t('Days')],[t('Open Problems'),fmt(openP)],[t('Attachments'),fmt(S.attachments.size)]])+
- `<div class="cols2">${dashYearCard(wells)}${dashCompCard(wells)}</div>${mapCard()}
+ `<div class="cols2">${dashYearCard(wells)}${dashCompCard(wells)}</div>${mapCard()}${dashNptCard()}
  <div class="cols2"><div class="card"><h3>${ic('chart')} ${esc(t('Wells by Status'))}</h3>${statusChart(wells,{})}</div><div class="card"><h3>${ic('clock')} ${esc(t('NPT Hours by Category'))}</h3>${hbar(cItems,{d:1})}</div></div>
  <div class="card"><div class="chead">${ic('well')} ${esc(t('Recently Updated Wells'))}</div>${simpleTable(wellCols().filter(c=>['name','company','field','status','spudDate','md','npt','updatedAt',...(PROT()?['updatedBy']:[])].includes(c.k)),recent,w=>`data-act="go" data-h="#/well/${w.id}"`)}</div>`;}
 
@@ -2922,7 +2951,7 @@ const IQMAP={"v":1,"w":912.1,"h":895.0,"iqb":[39.7,27.4,858.4,858.7],"sea":"M912
 /* sources and licences of the map data, shown in Help > About > Third-party Licences */
 const MAP_NOTICES="================================================================\nMap of Iraq on the dashboard: data sources\n================================================================\n\nOil and gas field outlines\n  Global Oil & Gas Infrastructure Features Database (GOGI), version 10.3.1, Fields layer.\n  National Energy Technology Laboratory (NETL), U.S. Department of Energy, published on EDX:\n  https://edx.netl.doe.gov/dataset/global-oil-and-gas-features-database\n  Source use restrictions: Open Public Data.\n  In this program the outlines were converted to latitude / longitude and simplified;\n  some names were corrected, and labels that point to the wrong place are not shown.\n  The outlines are approximate.\n\nCountry borders, rivers and lakes\n  Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com\n  (public domain), through the packages below.\n\nCity positions: well-known public coordinates.\n\n----------------------------------------------------------------\nworld-atlas 2.0.2 (countries-10m) - ISC License\n----------------------------------------------------------------\nCopyright 2013-2019 Michael Bostock\n\nPermission to use, copy, modify, and/or distribute this software for any purpose\nwith or without fee is hereby granted, provided that the above copyright notice\nand this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH\nREGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND\nFITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,\nINDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS\nOF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER\nTORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF\nTHIS SOFTWARE.\n\n----------------------------------------------------------------\nsane-topojson 4.0.0 (rivers and lakes, world_50m) - MIT License\n----------------------------------------------------------------\nThe MIT License (MIT)\n\nCopyright (c) 2015  Étienne Tétreault-Pinard\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n----------------------------------------------------------------\ndatamaps 0.5.10 (governorates of Iraq, irq.topo.json) - MIT License\n----------------------------------------------------------------\nThe MIT License (MIT)\nCopyright (c) 2012 Mark DiMarco\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n";
 /* ================= dashboard: wells per year, completed wells per field, map of Iraq ================= */
-const DASH={yf:'',cy:''};
+const DASH={yf:'',cy:'',nf:'',nu:'d',nall:false};
 const WO_OPS=new Set(['Workover','Recompletion']),DONE_ST=new Set(['Completed','Producing','Injecting','Shut-in']);
 /* the year a well belongs to: its spud date, else its TD date, else its completion date */
 function wellYear(w){for(const k of ['spudDate','tdDate','completionDate']){const m=/^(\d{4})/.exec(String(w[k]||''));if(m)return +m[1];}return null;}
@@ -2975,6 +3004,30 @@ function dashCompCard(wells){
  return `<div class="card" id="dcomp"><div class="chead">${ic('field')} ${esc(t('Completed Wells by Field'))}<span class="cnt">${fmt(nDone)} / ${fmt(nAll)}</span><span style="flex:1"></span><select data-chg="dash-cy" aria-label="${esc(t('Completion year'))}">${optsHTML(yopts,cy)}</select></div>
   ${items.length?`<div class="lgd"><span><i class="sw s1"></i>${esc(t('Completed'))}</span><span><i class="sw s0"></i>${esc(t('All wells in the field'))}</span></div><div class="hbar comp">${rows}</div>`:`<div class="empty sm">${esc(t('No data'))}</div>`}
   <div class="cnote">${esc(cy?tfm(t('Wells with a completion date in {y}.'),{y:cy}):t('Completed = has a completion date, or status Completed, Producing, Injecting or Shut-in.'))}</div></div>`;}
+
+/* ---------- NPT by well: each well's NPT, split by the operation phase of its records ---------- */
+const NPT_GRP=[['w','Workover',/work ?-?over|re-? ?complet|stimul|fish|صيانه/],['c','Completion',/complet|test|اكمال/],['d','Drilling',/rig ?move|drill|trip|casing|cement|logg|حفر/]];
+const nptGrp=ph=>{const n=norm(ph);for(const [k,,re] of NPT_GRP)if(re.test(n))return k;return 'o';};
+const NPT_SER=[['d','Drilling','s1'],['c','Completion','s3'],['w','Workover','s2'],['o','Other / not given','s4']];
+function dashNptCard(){
+ const fsel=DASH.nf&&S.fields.has(DASH.nf)?DASH.nf:'',days=DASH.nu!=='h';
+ const wells=[...S.wells.values()].filter(w=>!fsel||w.fieldId===fsel),inW=new Set(wells.map(w=>w.id));
+ const by=new Map();let nRec=0;
+ for(const r of S.npt.values()){if(!inW.has(r.wellId))continue;const h=num(r.hours)||0;nRec++;const x=by.get(r.wellId)||{d:0,c:0,w:0,o:0,t:0,n:0};x[nptGrp(r.phase)]+=h;x.t+=h;x.n++;by.set(r.wellId,x);}
+ const rows=[...by.entries()].map(([id,x])=>({...x,wl:S.wells.get(id)})).filter(r=>r.wl&&r.t>0).sort((a,b)=>b.t-a.t||byName(a.wl,b.wl));
+ const tot=sum(rows.map(r=>r.t)),dd=h=>(h/24).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+' d',fv=h=>days?dd(h):fmt(h,1)+' h',both=h=>`${dd(h)} · ${fmt(h,1)} h`;
+ const fopts=[{v:'',l:t('All fields')},...[...S.fields.values()].sort(byName).map(f=>({v:f.id,l:f.name}))];
+ const head=`<div class="chead">${ic('clock')} ${esc(t('NPT by Well'))}<span class="cnt">${esc(fv(tot))}</span><span style="flex:1"></span><select data-chg="dash-nf" aria-label="${esc(t('Field'))}">${optsHTML(fopts,fsel)}</select><select data-chg="dash-nu" aria-label="${esc(t('Unit'))}">${optsHTML([{v:'d',l:t('Days')},{v:'h',l:t('Hours')}],days?'d':'h')}</select></div>`;
+ if(!rows.length)return `<div class="card" id="dnpt">${head}<div class="empty sm">${esc(t('No NPT records yet for these wells.'))}</div></div>`;
+ const top=rows[0],used=NPT_SER.filter(([k])=>rows.some(r=>r[k]>0)),m=top.t,lim=DASH.nall?rows.length:Math.min(rows.length,15);
+ const kpi=[[t('Total NPT'),fv(tot),days?fmt(tot,1)+' h':dd(tot)],[t('NPT records'),fmt(nRec)],[t('Wells with NPT'),`${fmt(rows.length)} / ${fmt(wells.length)}`],[t('Average per well with NPT'),fv(tot/rows.length)],[t('Most NPT'),top.wl.name,fv(top.t)]];
+ const bars=rows.slice(0,lim).map(r=>{const tip=[r.wl.name,...used.filter(([k])=>r[k]>0).map(([k,l])=>`${t(l)}: ${both(r[k])}`),`${t('Total')}: ${both(r.t)}`,`${t('NPT records')}: ${fmt(r.n)}`].join('\n');
+  return `<a class="hrow" href="#/well/${r.wl.id}?tab=npt" data-tip="${esc(tip)}"><span class="hl"><span style="overflow:hidden;text-overflow:ellipsis">${esc(r.wl.name)}</span></span><span class="htrack"><span class="nstk" style="width:calc((100% - 76px) * ${(r.t/m).toFixed(4)})">${used.filter(([k])=>r[k]>0).map(([k,,cl])=>`<i class="nseg ${cl}" style="flex-grow:${r[k].toFixed(3)}"></i>`).join('')}</span><span class="hv">${esc(fv(r.t))}</span></span></a>`;}).join('');
+ return `<div class="card" id="dnpt">${head}
+  <div class="nkpi">${kpi.map(([l,v,sub])=>`<div><span class="nkl">${esc(l)}</span><b class="nkv" title="${esc(v)}">${esc(v)}</b>${sub?`<span class="nks">${esc(sub)}</span>`:''}</div>`).join('')}</div>
+  <div class="lgd">${used.map(([,l,cl])=>`<span><i class="sw ${cl}"></i>${esc(t(l))}</span>`).join('')}</div>
+  <div class="hbar nptw">${bars}</div>
+  <div class="cnote">${esc(t('The NPT of each well from its NPT records, split by the operation phase of each record.'))}${rows.length>15?` <button class="btn sm ghost" data-act="dash-nall">${esc(DASH.nall?t('Show the top 15'):tfm(t('Show all {n} wells'),{n:fmt(rows.length)}))}</button>`:''} <a href="#/npt${fsel?'?field='+fsel:''}">${esc(t('NPT Analysis'))} →</a></div></div>`;}
 
 /* ---------- map of Iraq: projection, coordinates, matching ---------- */
 const MAPV={c:null,s:null,sel:null,only:false,wells:true};
@@ -3162,12 +3215,12 @@ function mapLinkField(id){const f=mapIdx().byId.get(id);if(!f)return;const opts=
   foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" id="mlgo">${ic('check')} ${esc(t('Link'))}</button>`});
  $('#mlgo').onclick=()=>guard('editor',async()=>{const d=S.fields.get($('#mlsel').value);if(!d)return;await save('fields',{...d,mapRef:f.id});m.close();toast(t('Field linked to the map'));MAPV.sel={m:f.id};rerender();});}
 Object.assign(ACT,{
- 'map-zin':()=>mapZoom(1.6),'map-zout':()=>mapZoom(1/1.6),'map-home':()=>{MAPV.c=null;MAPV.s=null;mapApply();},'map-mine':()=>mapMine(),
+ 'dash-nall':()=>{DASH.nall=!DASH.nall;rerender();},'map-zin':()=>mapZoom(1.6),'map-zout':()=>mapZoom(1/1.6),'map-home':()=>{MAPV.c=null;MAPV.s=null;mapApply();},'map-mine':()=>mapMine(),
  'map-sel':el=>mapSelect({m:el.dataset.f},true),'map-dsel':el=>mapSelect({d:el.dataset.id},true),'map-clear':()=>mapSelect(null),
  'map-add':el=>mapAddField(el.dataset.f),'map-link':el=>mapLinkField(el.dataset.f),
  'map-unlink':async el=>{const d=S.fields.get(el.dataset.id);if(!d)return;await save('fields',{...d,mapRef:'none'});toast(t('Field unlinked from the map'));rerender();}});
 Object.assign(CHG,{
- 'dash-yf':el=>{DASH.yf=el.value;rerender();},'dash-cy':el=>{DASH.cy=el.value;rerender();},
+ 'dash-yf':el=>{DASH.yf=el.value;rerender();},'dash-nf':el=>{DASH.nf=el.value;rerender();},'dash-nu':el=>{DASH.nu=el.value;rerender();},'dash-cy':el=>{DASH.cy=el.value;rerender();},
  'map-only':el=>{MAPV.only=el.checked;const s=$('#mapsvg');if(s)s.classList.toggle('only',MAPV.only);},
  'map-wells':el=>{MAPV.wells=el.checked;const s=$('#mapsvg');if(s)s.classList.toggle('nowells',!MAPV.wells);},
  'map-place':async el=>{const d=S.fields.get(el.dataset.id);if(!d)return;await save('fields',{...d,mapRef:el.value});toast(t('Saved'));const m=fieldMap({...d,mapRef:el.value});MAPV.sel=m?{m:m.id}:{d:d.id};rerender();}});
@@ -3305,7 +3358,8 @@ function xlWellMatch(list,name){const n=norm(name);let m=list.filter(w=>norm(w.n
 function xlBookWells(K,book){if(book._wells)return book._wells;const out=[...S.wells.values()].map(w=>({name:w.name}));
  for(const sh of book.sheets){if(xlSkipWhy(sh.name))continue;const n=xk(sh.name);if(!K.wells.sheet.some(s=>xk(s)===n)){const a=xlAnalyze(K,sh,'wells');if(a.score<3||!a.keys.has('name'))continue;}
   const a=xlAnalyze(K,sh,'wells'),c=a.cols.find(x=>x.k==='name');if(!c)continue;for(const {cells} of a.data){const v=cells[c.j];if(v!=null&&v!=='')out.push({name:String(typeof v==='object'?v.d:v).split('\n')[0].trim()});}}
- return book._wells=out;}
+ // a well already in the program is in the file too when it is imported again: one entry per name, or a sheet named after it matches twice
+ const seen=new Set();return book._wells=out.filter(w=>{const k=norm(w.name);if(seen.has(k))return false;seen.add(k);return true;});}
 const xlSheetWell=(K,book,sh)=>!!book&&xlWellMatch(xlBookWells(K,book),sh.name).length===1;
 function xlGuess(K,sh,book){const why=xlSkipWhy(sh.name);if(why)return {kind:'',why};const n=xk(sh.name);
  for(const kind of XL_ORDER)if(K[kind].sheet.some(s=>xk(s)===n))return {kind};
@@ -3490,8 +3544,24 @@ function xlPlan(book,targets,mode,opt){opt=opt||{npt:true};const K=xlKinds(),now
  book.sheets.forEach((sh,i)=>{if(targets[i]!=='wells')return;const A=xlAnalyze(K,sh,'wells'),cc=A.cols.find(c=>c.k==='company'),fc=A.cols.find(c=>c.k==='field');if(!cc||!fc)return;
   for(const {cells} of A.data){const co=xs(cells[cc.j]),fi=xs(cells[fc.j]);if(!co||!fi)continue;const m=hint.get(norm(fi))||new Map();if(!m.has(norm(co)))m.set(norm(co),co);hint.set(norm(fi),m);}});
  const hintCo=n=>{const m=hint.get(norm(n));return m&&m.size===1?[...m.values()][0]:'';};
- const field=(coName,fiName,warn)=>{let co;const h=coName?'':hintCo(fiName);if(coName||h)co=company(coName||h);else{const one=fieldsNamed(norm(fiName));if(one.length===1)return one[0];const cos=[...coBy.values()];if(cos.length===1)co=cos[0];else{co=company(t('Unassigned Company'));warn&&warn(t('Unassigned Company'));}}
-  const k=co.id+'|'+norm(fiName);let f=fiBy.get(k);if(!f){f={id:uid(),companyId:co.id,name:fiName,createdAt:now,updatedAt:now,...BY(1)};fiBy.set(k,f);put.set(f.id,{store:'fields',obj:f,nw:1});}return f;};
+ const UNCO=new Set(['Unassigned Company',AR['Unassigned Company']].map(norm));
+ const coOf=id=>cur('companies',id)||S.companies.get(id),isUnCo=id=>{const c=coOf(id);return !!c&&UNCO.has(norm(c.name));};
+ ctx.moved=[];ctx.canMove=0;ctx.unUsed=false;ctx.coGone=[];
+ // the company of a field: the file's, else the one its well rows give, else the one chosen in the window, else the field's own
+ // (when it is the only field of that name), else the only company, else "Unassigned Company"
+ const pickCo=(coName,fiName,warn)=>{const h=coName?'':hintCo(fiName);if(coName||h)return [company(coName||h),false];if(opt.company)return [company(opt.company),true];
+  // a field already under "Unassigned Company" still offers the company box, so that it can be given one
+  const one=fieldsNamed(norm(fiName)),cos=[...coBy.values()],got=one.length===1?coOf(one[0].companyId):cos.length===1?cos[0]:null;if(got){if(isUnCo(got.id))ctx.unUsed=true;return [got,false];}
+  ctx.unUsed=true;warn&&warn(t('Unassigned Company'));return [company(t('Unassigned Company')),false];};
+ // a field of that name under another company moves to this one, so that its wells are not made twice: from "Unassigned Company"
+ // always, from another company when the company was chosen in the window (unless the window says not to)
+ const moveTo=(co,fiName,chosen)=>{if(isUnCo(co.id))return null;const ex=fieldsNamed(norm(fiName)).filter(x=>x.companyId!==co.id),un=ex.filter(x=>isUnCo(x.companyId));
+  const pick=un.length===1?un[0]:chosen&&ex.length===1?ex[0]:null;if(!pick)return null;ctx.canMove++;if(opt.move===false)return null;
+  const old=cur('fields',pick.id)||pick,from=coOf(old.companyId),o={...old,companyId:co.id,updatedAt:now,...BY()};
+  fiBy.delete(old.companyId+'|'+norm(fiName));fiBy.set(co.id+'|'+norm(fiName),o);if(isNew(old.id))put.get(old.id).obj=o;else touch('fields',o);
+  ctx.moved.push({f:old.name,a:from?from.name:'',b:co.name,from:old.companyId});return o;};
+ const field=(coName,fiName,warn)=>{const [co,chosen]=pickCo(coName,fiName,warn);
+  const k=co.id+'|'+norm(fiName);let f=fiBy.get(k)||moveTo(co,fiName,chosen||!!coName&&coName===opt.company);if(!f){f={id:uid(),companyId:co.id,name:fiName,createdAt:now,updatedAt:now,...BY(1)};fiBy.set(k,f);put.set(f.id,{store:'fields',obj:f,nw:1});}return f;};
  const order=book.sheets.map((s,i)=>i).filter(i=>targets[i]).sort((a,b)=>XL_ORDER.indexOf(targets[a])-XL_ORDER.indexOf(targets[b])||a-b);
  const exKeys={casing:new Map(),npt:new Map(),problems:new Map()};
  const ckey={casing:(w,v)=>`${w}|${(frac(v.od)??-1).toFixed(3)}|${isNum(v.shoe)?Math.round(v.shoe):''}`,npt:(w,v)=>`${w}|${v.date||''}|${norm(v.category)}|${isNum(v.hours)?+(+v.hours).toFixed(2):''}`,problems:(w,v)=>`${w}|${v.date||''}|${norm(v.type)}|${isNum(v.depth)?Math.round(v.depth):''}`};
@@ -3537,10 +3607,9 @@ function xlPlan(book,targets,mode,opt){opt=opt||{npt:true};const K=xlKinds(),now
     if(ex){if(isNew(ex.id)){Object.assign(ex,{...data,custom:{...(ex.custom||{}),...custom}});sx.same++;continue;}const p=xlMergeInto(cur('companies',ex.id),data,mode);if(p){const o={...cur('companies',ex.id),...p,updatedAt:now,...BY()};coBy.set(norm(o.name),o);touch('companies',o);sx.up++;}else sx.same++;}
     else{const o={id:uid(),...data,custom,createdAt:now,updatedAt:now,...BY(1)};coBy.set(norm(o.name),o);put.set(o.id,{store:'companies',obj:o,nw:1});sx.nw++;}continue;}
    if(kind==='fields'){if(!rec.name){fail('The field name is missing.');continue;}
-    const coName=rec.company;delete rec.company;let co;
-    const h=coName?'':hintCo(rec.name);if(coName||h)co=company(coName||h);else{const one=fieldsNamed(norm(rec.name));if(one.length===1)co=cur('companies',one[0].companyId)||S.companies.get(one[0].companyId);else{const cos=[...coBy.values()];if(cos.length===1)co=cos[0];else{co=company(t('Unassigned Company'));iss(r,'No company given: the field goes under "{a}".',true,{a:t('Unassigned Company')});}}}
+    const coName=rec.company;delete rec.company;const [co,chosen]=pickCo(coName,rec.name,a=>iss(r,'No company given: the field goes under "{a}".',true,{a}));
     const data={...rec};if(Object.keys(custom).length)data.custom=custom;validateField(data).filter(x=>x.warn).forEach(x=>iss(r,x.m,true));
-    const k=co.id+'|'+norm(rec.name),ex=fiBy.get(k);
+    const k=co.id+'|'+norm(rec.name),ex=fiBy.get(k)||moveTo(co,rec.name,chosen);
     if(ex){if(isNew(ex.id)){Object.assign(ex,data);sx.same++;continue;}const p=xlMergeInto(cur('fields',ex.id),data,mode);if(p){const o={...cur('fields',ex.id),...p,updatedAt:now,...BY()};fiBy.set(k,o);touch('fields',o);sx.up++;}else sx.same++;}
     else{const o={id:uid(),companyId:co.id,...data,custom,createdAt:now,updatedAt:now,...BY(1)};fiBy.set(k,o);put.set(o.id,{store:'fields',obj:o,nw:1});sx.nw++;}continue;}
    if(kind==='wells'){if(!rec.name){fail('The well name is missing.');continue;}
@@ -3588,10 +3657,11 @@ function xlPlan(book,targets,mode,opt){opt=opt||{npt:true};const K=xlKinds(),now
    if(put.has(id))put.get(id).obj.status=a.v;else{o={...o,status:a.v,updatedAt:now,...BY()};touch('wells',o);sx.same--;sx.up++;}
    if(!LST('wellStatus').includes(a.v))(ctx.newVals.wellStatus=ctx.newVals.wellStatus||new Set()).add(a.v);}}
  const ops=[...put.values()].map(x=>({store:x.store,put:x.obj}));
+ for(const id of new Set(ctx.moved.map(m=>m.from)))if(isUnCo(id)&&![...fiBy.values()].some(f=>f.companyId===id)){const c=coOf(id);ctx.coGone.push(c.name);if(put.get(id)?.nw){put.delete(id);const i=ops.findIndex(o=>o.put&&o.put.id===id);if(i>=0)ops.splice(i,1);}else ops.push({store:'companies',del:id});}
  // list values the lists do not have yet
  const newVals={};for(const [lk,set] of Object.entries(ctx.newVals)){const have=new Set(LST(lk).map(norm));const add=[...set].filter(v=>!have.has(norm(v)));if(add.length)newVals[lk]=uniq(add);}
  const count=st=>{const r={nw:0,up:0};for(const x of put.values())if(x.store===st)r[x.nw?'nw':'up']++;return r;};
- return {ops,stats,issues,newVals,bookUnit,conv:[...ctx.conv],appUnit,multi:ctx.multi,noField:ctx.noField,unassigned:ctx.unassigned,placeField:ctx.placeField,ll:ctx.ll,sheetWell:ctx.sheetWell,nptCols:uniq(ctx.nptCols),nptMade:ctx.nptMade,jobs:ctx.jobs,jobCat:ctx.jobCat,jobCols:uniq(ctx.jobCols),stN:ctx.stN,stAuto:ctx.stAuto,totals:Object.fromEntries(['companies','fields','wells','casing','npt','problems'].map(s=>[s,count(s)]))};}
+ return {ops,stats,issues,newVals,bookUnit,conv:[...ctx.conv],appUnit,multi:ctx.multi,noField:ctx.noField,unassigned:ctx.unassigned,placeField:ctx.placeField,ll:ctx.ll,sheetWell:ctx.sheetWell,nptCols:uniq(ctx.nptCols),nptMade:ctx.nptMade,jobs:ctx.jobs,jobCat:ctx.jobCat,jobCols:uniq(ctx.jobCols),stN:ctx.stN,stAuto:ctx.stAuto,moved:ctx.moved,canMove:ctx.canMove,unUsed:ctx.unUsed,coGone:ctx.coGone,totals:Object.fromEntries(['companies','fields','wells','casing','npt','problems'].map(s=>[s,count(s)]))};}
 
 /* ---------- the window ---------- */
 function xlIsBook(file){return file.slice(0,4).arrayBuffer().then(b=>{const u=new Uint8Array(b);return (u[0]===0x50&&u[1]===0x4B&&u[2]===3&&u[3]===4)||(u[0]===0xD0&&u[1]===0xCF&&u[2]===0x11&&u[3]===0xE0);}).catch(()=>false);}
@@ -3621,20 +3691,25 @@ async function importXLSXFlow(file){let book;
   if(plan.ll)notes.push(tfm(t('Latitude and longitude of {n} wells were worked out from Easting / Northing in UTM zone {z}N.'),{n:fmt(plan.ll),z:opt.zone}));
   if(plan.nptMade)notes.push(tfm(t('{n} NPT records were made from the columns {a}: the total of each phase, without a date or category.'),{n:fmt(plan.nptMade),a:plan.nptCols.map(x=>'"'+xlSp(x)+'"').join(', ')}));
   if(plan.jobs)notes.push(tfm(t('{n} rig operations were read from the columns {a}, one for each line of a cell: completion {c}, workover {w}, sidetrack {d}, other {o}. They are in the Rig Operations tab of each well.'),{n:fmt(plan.jobs),a:plan.jobCols.map(x=>'"'+xlSp(x)+'"').join(', '),c:fmt(plan.jobCat.c),w:fmt(plan.jobCat.w),d:fmt(plan.jobCat.d),o:fmt(plan.jobCat.o)}));
+  for(const m of plan.moved)notes.push(tfm(t('The field "{f}" is in the program under "{a}". It will be moved to "{b}" with its wells.'),m));
+  for(const c of plan.coGone)notes.push(tfm(t('"{a}" will be removed: nothing is left under it.'),{a:c}));
   if(plan.stN&&opt.status!==false)notes.push(tfm(t('The file has no status for {n} wells. It was worked out from their dates, rig operations and phases: {a}. You can change it later in each well or from Tools → Fill Missing Statuses.'),{n:fmt(plan.stN),a:Object.entries(plan.stAuto).sort((a,b)=>b[1]-a[1]).map(([v,n])=>v+' '+fmt(n)).join(', ')}));
   const nv=Object.entries(plan.newVals);if(nv.length)notes.push(t('New values that will be added to the lists:')+' '+nv.map(([k,v])=>`${t((LIST_DEFS.find(d=>d.k===k)||{}).label||k)}: ${v.join(', ')}`).join(' · '));
   const made=[];for(const k of ['companies','fields','wells','casing','npt','problems']){const x=tot[k];if(x.nw||x.up)made.push(`${t(XL_KLABEL[k])}: ${x.nw?tfm(t('{n} new'),{n:fmt(x.nw)}):''}${x.nw&&x.up?', ':''}${x.up?tfm(t('{n} updated'),{n:fmt(x.up)}):''}`);}
   const errs=plan.issues.filter(x=>!x.warn),warns=plan.issues.filter(x=>x.warn),shown=[...errs,...warns].slice(0,300);
   const coL=[...S.companies.values()].map(c=>c.name).sort(),fiL=uniq([...S.fields.values()].map(f=>f.name)).sort();
-  const placeH=plan.noField?`<div class="xlopt xlplace"><span class="xlpl">${ic('map')} ${esc(tfm(t('{n} wells have no field in the file. They go to:'),{n:fmt(plan.noField)}))}</span>
+  const coOnly=!plan.noField&&(plan.unUsed||plan.canMove||opt.company);
+  const placeH=coOnly?`<div class="xlopt xlplace"><span class="xlpl">${ic('field')} ${esc(t('Company of the fields that have none in the file:'))}</span>
+   <label>${esc(t('Company'))} <input id="xlco" list="xlcl" value="${esc(opt.company||'')}" placeholder="${esc(t('Unassigned Company'))}"></label><datalist id="xlcl">${coL.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>`:plan.noField?`<div class="xlopt xlplace"><span class="xlpl">${ic('map')} ${esc(tfm(t('{n} wells have no field in the file. They go to:'),{n:fmt(plan.noField)}))}</span>
    <label>${esc(t('Field'))} <input id="xlfield" list="xlfl" value="${esc(opt.field||'')}" placeholder="${esc(t('Unassigned Field'))}"></label>
    <label>${esc(t('Company'))} <input id="xlco" list="xlcl" value="${esc(opt.company||'')}" placeholder="${esc(t('Unassigned Company'))}"></label>
    <datalist id="xlfl">${fiL.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="xlcl">${coL.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
    ${plan.placeField?`<span class="muted">${esc(!S.fields.has(plan.placeField.id)?t('A new field will be made.'):t('The field is already in the program.'))}${plan.unassigned?' '+esc(tfm(t('No company was chosen: the field goes under "{a}".'),{a:t('Unassigned Company')})):''}</span>`:''}</div>`:'';
+  const moveH=plan.canMove?`<div class="xlopt"><label class="chk"><input type="checkbox" id="xlmove"${opt.move!==false?' checked':''}> ${esc(t('Move a field that is already in the program under another company to the company chosen here, instead of making a second field'))}</label></div>`:'';
   const zoneH=zg?`<div class="xlopt"><label>${esc(t('UTM zone of Easting / Northing'))} <select id="xlzone">${[37,38,39].map(z=>`<option value="${z}"${opt.zone===z?' selected':''}>${z}N</option>`).join('')}<option value=""${!opt.zone?' selected':''}>${esc(t('Do not work out latitude / longitude'))}</option></select></label><span class="muted">${esc(zg.found?tfm(t('Zone {z}N puts the wells nearest to the oil fields of the map.'),{z:zg.zone}):t('In no zone are the wells in Iraq: check the coordinates.'))}</span></div>`:'';
   const nptH=plan.nptCols.length||opt.npt===false?`<div class="xlopt"><label class="chk"><input type="checkbox" id="xlnpt"${opt.npt?' checked':''}> ${esc(t('Make NPT records from the NPT columns of the wells sheet'))}</label></div>`:'';
   const stH=plan.stN||opt.status===false?`<div class="xlopt"><label class="chk"><input type="checkbox" id="xlst"${opt.status!==false?' checked':''}> ${esc(t('Fill the missing status from each well\'s dates, rig operations and phases'))}</label></div>`:'';
-  $('#xlbody').innerHTML=`${placeH}${zoneH}${nptH}${stH}<div class="xlopt"><label>${esc(t('Records that already exist'))} <select id="xlmode"><option value="fill"${mode==='fill'?' selected':''}>${esc(t('Fill only their empty fields'))}</option><option value="over"${mode==='over'?' selected':''}>${esc(t('Replace their values with the values in the file'))}</option></select></label><span class="muted">${esc(t('Empty cells never erase data. Companies, fields and wells are matched by name; casing, NPT and problems that are already saved are not added twice.'))}</span></div>
+  $('#xlbody').innerHTML=`${placeH}${moveH}${zoneH}${nptH}${stH}<div class="xlopt"><label>${esc(t('Records that already exist'))} <select id="xlmode"><option value="fill"${mode==='fill'?' selected':''}>${esc(t('Fill only their empty fields'))}</option><option value="over"${mode==='over'?' selected':''}>${esc(t('Replace their values with the values in the file'))}</option></select></label><span class="muted">${esc(t('Empty cells never erase data. Companies, fields and wells are matched by name; casing, NPT and problems that are already saved are not added twice.'))}</span></div>
    <div class="tblwrap"><table class="grid static xlsum"><thead><tr><th>${esc(t('Sheet'))}</th><th>${esc(t('Import as'))}</th><th class="num">${esc(t('Rows'))}</th><th class="num">${esc(t('New'))}</th><th class="num">${esc(t('Updated'))}</th><th class="num">${esc(t('No change'))}</th><th class="num">${esc(t('Errors'))}</th><th class="num">${esc(t('Warnings'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
    <div class="xlnotes">${notes.map(n=>`<div>${ic('info')} ${esc(n)}</div>`).join('')}${made.length?`<div class="xlmade">${ic('check')} <b>${esc(t('Will be saved'))}:</b> ${esc(made.join(' · '))}</div>`:`<div>${ic('info')} ${esc(t('Nothing new to save.'))}</div>`}</div>
    ${shown.length?`<div class="xliss"><div class="xlissh">${esc(t('Rows to check'))} <span class="cnt">${fmt(plan.issues.length)}</span></div><div class="xlisst"><table class="grid static"><tbody>${shown.map(x=>`<tr class="${x.warn?'w':'e'}"><td class="nw">${x.warn?ic('warn','xliw'):ic('x','xlie')}</td><td class="nw">${esc(x.s)} · ${esc(t('row'))} ${fmt(x.r)}</td><td>${esc(x.m)}</td></tr>`).join('')}</tbody></table></div>${plan.issues.length>shown.length?`<div class="muted">${esc(tfm(t('… and {n} more'),{n:fmt(plan.issues.length-shown.length)}))}</div>`:''}</div>`:''}
@@ -3644,7 +3719,7 @@ async function importXLSXFlow(file){let book;
       const extra=!c.k&&targets[i]==='wells'&&c.h.trim()&&!IGNORE_H.has(hk(c.h));if(J&&J.used.has(c.j))return `<span class="on"><b>${esc(c.h)}</b> → ${esc(t('Rig operations'))}${c.k?' · '+esc(t(f&&f.label||c.k)):''}</span>`;return `<span class="${c.k?'on':'off'}"><b>${esc(c.h)}</b> → ${c.k?esc(t(f&&f.label||c.k)):extra?esc(t('Additional property')):targets[i]==='casing'&&c.h.trim()?esc(t('Into the notes')):esc(t('Ignored'))}</span>`;}).join('')}</div>`;}).join('')}</details>`;
   if(op)$('#xlbody .xlcols').open=true;const go=$('#xlgo');go.disabled=!nAll;go.innerHTML=`${ic('up')} ${esc(nAll?tfm(t('Import ({n} records)'),{n:fmt(nAll)}):t('Import'))}`;};
  m.el.addEventListener('change',e=>{const s=e.target.closest('[data-xs]');if(s){targets[+s.dataset.xs]=s.value;draw();return;}const id=e.target.id;if(id==='xlmode'){mode=e.target.value;draw();}
-  else if(id==='xlfield'){opt.field=e.target.value.trim();draw();}else if(id==='xlco'){opt.company=e.target.value.trim();draw();}else if(id==='xlzone'){opt.zone=+e.target.value||null;draw();}else if(id==='xlnpt'){opt.npt=e.target.checked;draw();}else if(id==='xlst'){opt.status=e.target.checked;draw();}});
+  else if(id==='xlfield'){opt.field=e.target.value.trim();draw();}else if(id==='xlco'){opt.company=e.target.value.trim();draw();}else if(id==='xlzone'){opt.zone=+e.target.value||null;draw();}else if(id==='xlnpt'){opt.npt=e.target.checked;draw();}else if(id==='xlst'){opt.status=e.target.checked;draw();}else if(id==='xlmove'){opt.move=e.target.checked;draw();}});
  draw();
  $('#xlgo').onclick=()=>guard('editor',async()=>{const b=$('#xlgo');b.disabled=true;b.textContent=t('Importing…');
   try{plan=xlPlan(book,targets,mode,opt);await applyOps(plan.ops);let ch=false;for(const [lk,vals] of Object.entries(plan.newVals))for(const v of vals)if(addListVal(lk,v))ch=true;if(ch)await saveMeta();
