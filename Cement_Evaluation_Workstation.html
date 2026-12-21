@@ -1258,6 +1258,10 @@ html.no-dl .tb-out .tb-cap{display:none!important;}
       <select id="rsMode" onchange="RS.setMode(this.value)" style="font-size:12px;padding:3px 6px;max-width:100%">
         <option value="report">Service-report criteria — 3 ft CBL amplitude + impedance</option>
         <option value="tool">Tool's own — CBL × VDL majority vote</option>
+      </select>
+      <select id="rsImg" onchange="RS.setImg(this.value)" title="Ignore the impedance when the casing is corroded and the ultrasonic image is unreliable" style="font-size:12px;padding:3px 6px;max-width:100%">
+        <option value="use">Impedance: use in the grade</option>
+        <option value="ignore">Impedance: ignore (amplitude only)</option>
       </select></div>
     <div id="rsSummary" style="font-size:12px;color:var(--txt2)"></div>
     <details style="margin-top:6px;font-size:12px"><summary style="cursor:pointer;color:var(--acc)">Criteria</summary>
@@ -1406,9 +1410,9 @@ html.no-dl .tb-out .tb-cap{display:none!important;}
         <tr><td>3.6 &le; Z &lt; 3.75</td><td>&lt; 17.5 · &ge; 17.5 mV</td><td>Medium to good · Medium</td></tr>
         <tr><td>2.5 &le; Z &lt; 3.6</td><td>&lt; 6.2 · &ge; 6.2 mV</td><td>Medium to good · Medium</td></tr>
         <tr><td>Z &lt; 2.5</td><td>&lt; 40 · 40–50 · &ge; 50 mV</td><td>Patchy · Poor · Free pipe</td></tr>
-        <tr><td>no impedance</td><td>&lt; 12.5 · &lt; 17.5 · &lt; 25 · &lt; 40 · &lt; 50 · &ge; 50 mV</td><td>Good · Medium to good · Medium · Contaminated · Poor · Free pipe</td></tr>
+        <tr><td>no impedance, or set to Ignore</td><td>&lt; 12.5 · &lt; 17.5 · &lt; 25 · &lt; 40 · &lt; 50 · &ge; 50 mV</td><td>Good · Medium to good · Medium · Patchy · Poor · Free pipe</td></tr>
       </table>
-      <span style="color:var(--txt3);font-size:11px">Amplitude limits scale with this log's free-pipe amplitude, so they hold in any casing size. The impedance limits assume a conventional cement: lower them for a light or foamed slurry in the Criteria panel. The limits were set from two wells that have a written service-company report. On those wells the zone grades agree over 76–82 % of the length, and over 97–99 % to within half a grade. "Contaminated" and "Medium" read alike in the data, so a report may use either word for the same zone. A high amplitude over solid impedance (microannulus), low echo amplitude on the image, or a VDL that disagrees with the amplitude is written into the zone description.</span>
+      <span style="color:var(--txt3);font-size:11px">Amplitude limits scale with this log's free-pipe amplitude, so they hold in any casing size. The impedance limits assume a conventional cement: lower them for a light or foamed slurry in the Criteria panel. The limits were set from two wells that have a written service-company report: there the zone grades agree over 76–82 % of the length, and over 97–99 % to within half a grade. On two further wells, graded blind, the agreement was 72 % (100 % within half a grade) where the impedance was sound. On a corroded liner, where the report itself relied on the amplitude and VDL because the impedance image was spoilt, grading with the impedance agreed over only 17 %; set Impedance to <b>Ignore</b> for such casing (about 50 % then). The page warns when long intervals show poor or free-pipe amplitude over solid impedance: that is either a microannulus (cement present; a pressure pass confirms) or corroded casing (a caliper or thickness log shows it), and only the other logs can tell which. "Contaminated" and "Medium" read alike in the data, so a report may use either word for the same zone. A high amplitude over solid impedance, low echo amplitude on the image, or a VDL that disagrees with the amplitude is written into the zone description.</span>
     </div>
   </div>
   <div class="panel" style="margin-top:0">
@@ -6095,7 +6099,7 @@ function exportPDF(){
   let y2=14;
   pageTitle('AUTOMATIC ZONATION REPORT',y2); y2+=4;
   const rsPdf=!!(window.RS&&RS.active());
-  text(rsPdf?'Service-report criteria \u2014 3 ft CBL amplitude, VDL and average impedance, 3 m median smoothing, zones of 8 m or more graded from their own medians'
+  text(rsPdf?('Service-report criteria \u2014 3 ft CBL amplitude'+(RS.res.hasZ&&!RS.res.useZ?' alone (impedance ignored)':', VDL and average impedance')+', 3 m median smoothing, zones of 8 m or more graded from their own medians')
             :'Well segmented by dominant interpretation \u2014 majority-vote smoothing, thin-zone merging',14,y2+4,TXT3,7,'normal'); y2+=9;
   if(rsPdf) doc.autoTable({
     startY:y2, margin:{left:12,right:12,top:16,bottom:14},
@@ -7325,6 +7329,7 @@ const RS={
   },
   ORDER:['G','MG','M','C','PA','P','F'],
   mode:'report',
+  img:'use',      // 'use' the impedance in the grade, or 'ignore' it (amplitude-led, e.g. corroded casing)
   res:null
 };
 RS.DEF=Object.assign({},RS.P);
@@ -7346,7 +7351,8 @@ function grade(a7,z,P){
     if(z>=P.tPA) return a7<P.aX?'MG':'M';
     return a7>=P.aF?'F':(a7>=P.aC?'P':'PA');
   }
-  return a7<P.aG?'G':a7<P.aMG?'MG':a7<P.aM?'M':a7<P.aC?'C':a7<P.aF?'P':'F';
+  // amplitude only: a service report graded from amplitude and VDL calls the 25–40 mV band patchy
+  return a7<P.aG?'G':a7<P.aMG?'MG':a7<P.aM?'M':a7<P.aC?'PA':a7<P.aF?'P':'F';
 }
 RS.grade=grade;
 
@@ -7381,10 +7387,21 @@ RS.run=function(data){
   const A0=new Float64Array(n), Z0=new Float64Array(n); let nZ=0;
   for(let i=0;i<n;i++){ const d=D[i]; A0[i]=(d.cbl!=null&&isFinite(d.cbl))?d.cbl:NaN; const z=zOf(d); Z0[i]=z==null?NaN:z; if(z!=null) nZ++; }
   const hasZ=nZ>=0.2*n;
+  // a new log starts with the impedance in use
+  const sig=n+':'+dep[0]+':'+dep[n-1];
+  if(sig!==this._sig){ this._sig=sig; this.img='use'; }
+  const useZ=hasZ&&this.img!=='ignore';
   const half=P.win/2, tol=step*0.25;
   const A=runMed(dep,A0,half,tol), Z=hasZ?runMed(dep,Z0,half,tol):new Float64Array(n).fill(NaN);
+  const zg=i=>useZ&&Z[i]===Z[i]?Z[i]:null;
   const pc=new Array(n);
-  for(let i=0;i<n;i++){ pc[i]=grade(A[i]===A[i]?A[i]*sc:null, Z[i]===Z[i]?Z[i]:null, P); D[i].rsPt=pc[i]; }
+  for(let i=0;i<n;i++){ pc[i]=grade(A[i]===A[i]?A[i]*sc:null, zg(i), P); D[i].rsPt=pc[i]; }
+  // poor / free-pipe amplitude over solid-range impedance: microannulus, or an impedance image spoilt by corroded casing
+  let cf=0,both=0,run=0,longest=0;
+  if(hasZ) for(let i=0;i<n;i++){
+    if(A[i]===A[i]&&Z[i]===Z[i]){ both++; if(A[i]*sc>=P.aC&&Z[i]>=P.tMG){ cf++; if(++run>longest) longest=run; } else run=0; }
+    else run=0; }
+  const conflict={len:cf*step, frac:both?cf/both:0, longest:longest*step};
   // runs of equal grade
   let segs=[]; for(let j=0;j<n;){ let e=j; while(e+1<n&&pc[e+1]===pc[j]) e++; segs.push([j,e,pc[j]]); j=e+1; }
   const L=s=>(s[1]-s[0]+1)*step, rk=c=>c&&this.CLS[c]?this.CLS[c].rank:-9;
@@ -7405,7 +7422,7 @@ RS.run=function(data){
   const zones=segs.map((s,zi)=>{
     const [i0,i1]=s;
     const aM=median(finite(A,i0,i1)), zM=median(finite(Z,i0,i1));
-    const cls=grade(aM===aM?aM*sc:null, zM===zM?zM:null, P);
+    const cls=grade(aM===aM?aM*sc:null, useZ&&zM===zM?zM:null, P);
     const pts=D.slice(i0,i1+1);
     let same=0; for(let i=i0;i<=i1;i++) if(pc[i]===cls) same++;
     // circumferential cement: share of image sectors above the liquid limit
@@ -7425,17 +7442,17 @@ RS.run=function(data){
       avgCBL:pts.reduce((t,d)=>t+(isFinite(d.cbl)?d.cbl:0),0)/pts.length,
       avgBI:pts.reduce((t,d)=>t+(isFinite(d.bondIndex)?d.bondIndex:0),0)/pts.length*100,
       count:pts.length, i0, i1};
-    z.desc=describe(z,P,free,hasZ); z.rec=cls?this.CLS[cls].rec:'No amplitude reading in this interval.';
+    z.desc=describe(z,P,free,hasZ,useZ); z.rec=cls?this.CLS[cls].rec:'No amplitude reading in this interval.';
     for(const d of pts) d.rsCls=cls;
     return z;
   });
   const len={}; let tot=0; for(const z of zones){ if(!z.cls) continue; len[z.cls]=(len[z.cls]||0)+z.thick; tot+=z.thick; }
-  this.res={zones,len,tot,hasZ,free,step,P:Object.assign({},P)};
+  this.res={zones,len,tot,hasZ,useZ,conflict,free,step,P:Object.assign({},P)};
   return this.res;
 };
 
 const num=v=>String(Math.round(v*10)/10);
-function describe(z,P,free,hasZ){
+function describe(z,P,free,hasZ,useZ){
   const s=free/P.ref, mv=x=>num(x*s);
   const parts=[];
   if(z.aMed!=null){
@@ -7461,16 +7478,17 @@ function describe(z,P,free,hasZ){
     let c='impedance '+t+' MRayl (median '+v.toFixed(2)+')';
     if(z.cov!=null){ const p=Math.round(z.cov*100);
       c+=z.cov>=0.9?', full radial coverage':z.cov>=0.7?', cement around most of the ring ('+p+' %)':z.cov>=0.4?', partial radial coverage ('+p+' %)':', little cement on the image ('+p+' %)'; }
+    if(!useZ) c+=' (not used for the grade)';
     parts.push(c);
   } else if(hasZ) parts.push('no impedance reading in this interval');
   let s1=parts.join('; ');
   s1=s1.charAt(0).toUpperCase()+s1.slice(1);
   if(z.cls) s1+=' → '+RS.labelOf(z.cls).toLowerCase()+(z.cls==='F'?'':' cement')+'.';
   const a7=z.aMed!=null?z.aMed/s:null;
-  if(a7!=null&&z.zMed!=null&&z.zMed>=P.tMG&&a7>=P.aC) s1+=' High CBL amplitude over solid-range impedance: a microannulus or debonded casing is likely; a pressure pass would confirm.';
-  if(a7!=null&&z.zMed!=null&&z.zMed<P.tPA&&a7<P.aG) s1+=' Low CBL amplitude over liquid-range impedance: the two measurements disagree (a fast formation, a second casing string or a thin sheath can cause this); check the VDL and the image.';
+  if(useZ&&a7!=null&&z.zMed!=null&&z.zMed>=P.tMG&&a7>=P.aC) s1+=' High CBL amplitude over solid-range impedance: a microannulus or debonded casing is likely (a pressure pass would confirm), unless the casing is corroded and the impedance image unreliable (a caliper or thickness log shows it).';
+  if(useZ&&a7!=null&&z.zMed!=null&&z.zMed<P.tPA&&a7<P.aG) s1+=' Low CBL amplitude over liquid-range impedance: the two measurements disagree (a fast formation, a second casing string or a thin sheath can cause this); check the VDL and the image.';
   if(a7!=null&&z.vdl&&((z.vdl==='GOOD'&&a7>=P.aC)||(z.vdl==='FREE_PIPE'&&a7<P.aMG))) s1+=' The automatic VDL reading does not agree with the amplitude; check the VDL display.';
-  if(z.echo!=null&&z.echo<0.65) s1+=' Low echo amplitude on part of the ring (min/avg '+z.echo.toFixed(2)+'): the impedance image may be affected by the borehole.';
+  if(useZ&&z.echo!=null&&z.echo<0.65) s1+=' Low echo amplitude on part of the ring (min/avg '+z.echo.toFixed(2)+'): the impedance image may be affected by the borehole.';
   return s1;
 }
 
@@ -7479,6 +7497,11 @@ RS.setMode=function(m){
   try{ localStorage.setItem(KEY,this.mode); }catch(e){}
   try{ renderZonation(); }catch(e){ console.error(e); }
   try{ if(window.LV&&allData.length) LV.load(); }catch(e){}
+};
+RS.setImg=function(v){
+  this.img=v==='ignore'?'ignore':'use';
+  if(allData&&allData.length){ this.run(); try{ renderZonation(); }catch(e){ console.error(e); } try{ if(window.LV) LV.load(); }catch(e){} }
+  else this.fill();
 };
 RS.applyCriteria=function(reset){
   if(reset) this.P=Object.assign({},this.DEF);
@@ -7499,17 +7522,31 @@ RS.applyCriteria=function(reset){
 RS.fill=function(){
   const P=this.P, R=this.res, free=R?R.free:P.ref, s=free/P.ref, f=x=>num(x*s);
   const sel=document.getElementById('rsMode'); if(sel) sel.value=this.mode;
+  const im=document.getElementById('rsImg');
+  if(im){ im.value=this.img; im.style.display=R&&R.hasZ?'':'none'; }
   const put=(id,v)=>{ const el=document.getElementById(id); if(el&&document.activeElement!==el) el.value=v; };
   put('rsTG',P.tG); put('rsTMG',P.tMG); put('rsTPA',P.tPA); put('rsAG',P.aG); put('rsWin',P.win); put('rsMinZ',P.minZ);
   const lim=document.getElementById('rsLimits');
   if(lim) lim.innerHTML='Amplitude limits for this log (free pipe '+num(free)+' mV): good &lt; '+f(P.aG)+' · medium to good &lt; '+f(P.aMG)+
-    ' · medium &lt; '+f(P.aM)+' · contaminated &lt; '+f(P.aC)+' · free pipe ≥ '+f(P.aF)+' mV. With impedance: good Z ≥ '+P.tG+
+    ' · medium &lt; '+f(P.aM)+' · patchy &lt; '+f(P.aC)+' · poor &lt; '+f(P.aF)+' · free pipe ≥ '+f(P.aF)+' mV (amplitude alone). With impedance: good Z ≥ '+P.tG+
     ', medium to good Z ≥ '+P.tMG+', patchy Z &lt; '+P.tPA+' MRayl.';
   const sum=document.getElementById('rsSummary'); if(!sum) return;
   if(!R){ sum.innerHTML='<span style="color:var(--txt3)">Load a log to grade it.</span>'; return; }
   const bits=this.ORDER.filter(k=>R.len[k]).map(k=>`<span style="display:inline-block;margin:2px 10px 2px 0"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${this.CLS[k].color};margin-right:4px;vertical-align:-1px"></i>${this.CLS[k].label} <b>${num(R.len[k])} m</b> <span style="color:var(--txt3)">(${Math.round(R.len[k]/R.tot*100)} %)</span></span>`).join('');
-  sum.innerHTML=(R.hasZ?'Graded from the 3 ft CBL amplitude and the average impedance.':'No ultrasonic impedance in this log: graded from the 3 ft CBL amplitude alone'+(R.zones.some(z=>z.vdl)?' (the VDL reading is described per zone).':'.'))+
-    '<div style="margin-top:4px">'+bits+'</div>';
+  const C=R.conflict||{len:0,frac:0,longest:0};
+  let warn='';
+  if(R.hasZ&&R.useZ&&C.longest>=20&&C.frac>=0.08)
+    warn='<div style="margin-top:6px;padding:7px 9px;border-left:3px solid var(--mid,#f59e0b);background:rgba(245,158,11,.10);color:var(--txt);border-radius:4px">'+
+      '&#9888;&#65039; Over <b>'+num(C.len)+' m</b> ('+Math.round(C.frac*100)+' % of the log, longest stretch '+num(C.longest)+' m) the CBL amplitude reads poor or free pipe while the impedance reads solid cement. '+
+      'Two causes are common: a <b>microannulus</b> or debonded casing (the cement is there, and a pressure pass closes the gap), or <b>corroded or scaled casing</b> that scatters the ultrasonic signal so the impedance image cannot be trusted (a caliper or thickness log shows it). '+
+      'If the casing is corroded, grade from the amplitude alone: '+
+      '<button class="btn btn-o" style="padding:2px 8px;font-size:11.5px" onclick="RS.setImg(\'ignore\')">Ignore impedance</button></div>';
+  else if(R.hasZ&&!R.useZ)
+    warn='<div style="margin-top:6px;padding:7px 9px;border-left:3px solid var(--acc);background:rgba(127,127,127,.08);border-radius:4px">'+
+      'Impedance set to <b>Ignore</b>: zones are graded from the 3 ft CBL amplitude alone; the impedance is still listed in each zone description. '+
+      '<button class="btn btn-o" style="padding:2px 8px;font-size:11.5px" onclick="RS.setImg(\'use\')">Use impedance again</button></div>';
+  sum.innerHTML=(R.hasZ?(R.useZ?'Graded from the 3 ft CBL amplitude and the average impedance.':'Graded from the 3 ft CBL amplitude alone (impedance ignored).'):'No ultrasonic impedance in this log: graded from the 3 ft CBL amplitude alone'+(R.zones.some(z=>z.vdl)?' (the VDL reading is described per zone).':'.'))+
+    '<div style="margin-top:4px">'+bits+'</div>'+warn;
 };
 
 window.RS=RS;
