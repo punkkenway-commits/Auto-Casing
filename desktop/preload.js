@@ -29,7 +29,7 @@ contextBridge.exposeInMainWorld('wdmDesktop', {
   restoreAuto: name => inv('data:restore-auto', name),
   backupToFolder: () => inv('data:backup-folder'),
   readBackupFolder: () => inv('data:read-backup-folder'),
-  importFiles: dir => inv('data:import-files', dir),
+  importFiles: (dir, ids) => inv('data:import-files', dir, ids),
   orphans: () => inv('data:orphans'),
   cleanOrphans: () => inv('data:clean-orphans'),
   changeFolder: () => inv('data:change-folder'),

@@ -253,13 +253,14 @@ class FileStore {
     return n;
   }
   clearFiles() { return this.deleteFiles([...this.files.keys()]); }
-  importFilesFrom(dir) {
+  /* copies the files of a backup folder that are not here yet; with ids, only those files */
+  importFilesFrom(dir, ids) {
     let n = 0, list = [];
+    const only = Array.isArray(ids) ? new Set(ids.map(String)) : null;
     try { list = fs.readdirSync(dir); } catch (e) { return 0; }
     for (const f of list) {
-      const i = f.indexOf('__');
-      const id = i > 0 ? f.slice(0, i) : f.replace(/\.[^.]*$/, '');
-      if (!id || this.files.has(id) || /\.tmp-\d+$/.test(f)) continue;
+      const id = FileStore.fileId(f);
+      if (!id || this.files.has(id) || /\.tmp-\d+$/.test(f) || (only && !only.has(id))) continue;
       const src = path.join(dir, f);
       try { if (!fs.statSync(src).isFile()) continue; } catch (e) { continue; }
       retry(() => fs.copyFileSync(src, path.join(this.attDir, f)));
@@ -365,15 +366,17 @@ class FileStore {
     ].join('\r\n'));
     return { path: dest, files: n };
   }
+  static fileId(f) { const i = f.indexOf('__'); return i > 0 ? f.slice(0, i) : f.replace(/\.[^.]*$/, ''); }
   static readBackupFolder(folder) {
     let dbf = folder;
     try { if (fs.statSync(folder).isDirectory()) dbf = path.join(folder, 'database.json'); } catch (e) { /* ignore */ }
     const j = readJSON(dbf);
     if (!(j && j.format === FORMAT && j.stores)) throw new Error('Not a Well Data Manager backup');
     const att = path.join(path.dirname(dbf), 'attachments');
-    let fileCount = 0;
-    try { fileCount = fs.readdirSync(att).length; } catch (e) { /* none */ }
-    return { snap: j, filesDir: fileCount ? att : null, fileCount };
+    let names = [];
+    try { names = fs.readdirSync(att).filter(f => !/\.tmp-\d+$/.test(f)); } catch (e) { /* none */ }
+    const fileCount = names.length;
+    return { snap: j, filesDir: fileCount ? att : null, fileCount, fileIds: names.map(FileStore.fileId).filter(Boolean) };
   }
 
   /* ---------- lock (warns when the same folder is opened on two computers) ---------- */

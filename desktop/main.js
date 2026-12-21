@@ -299,7 +299,19 @@ H('data:list-backups', () => needStore().listBackups());
 H('data:restore-auto', name => { const s = needStore(); need('admin'); return s.restoreBackup(name); });
 H('data:orphans', () => needStore().orphans());
 H('data:clean-orphans', () => { const s = needStore(); need('editor'); return s.cleanOrphans(); });
-H('data:import-files', dir => { const s = needStore(); need('admin'); return s.importFilesFrom(dir); });
+const folderName = p => { try { return path.basename(fs.statSync(p).isDirectory() ? p : path.dirname(p)); } catch (e) { return ''; } };
+// all files of a backup folder: admin (restore). Chosen files of the folder last opened here: editor (merge)
+let lastFilesDir = null;
+H('data:import-files', (dir, ids) => {
+  const s = needStore();
+  if (Array.isArray(ids)) {
+    need('editor');
+    if (!lastFilesDir || typeof dir !== 'string' || path.resolve(dir) !== path.resolve(lastFilesDir)) throw new Error('Not the folder that was opened');
+    return s.importFilesFrom(dir, ids);
+  }
+  need('admin');
+  return s.importFilesFrom(dir);
+});
 H('data:backup-folder', async () => {
   const r = await dialog.showOpenDialog(win, { title: T().chooseBackup, defaultPath: lastDir(), properties: ['openDirectory', 'createDirectory'] });
   if (r.canceled || !r.filePaths[0]) return null;
@@ -313,8 +325,9 @@ H('data:read-backup-folder', async () => {
   });
   if (r.canceled || !r.filePaths[0]) return null;
   cfg.lastDir = path.dirname(r.filePaths[0]); saveCfg();
-  const { snap, filesDir, fileCount } = FileStore.readBackupFolder(r.filePaths[0]);
-  return { snap, filesDir, fileCount };
+  const { snap, filesDir, fileCount, fileIds } = FileStore.readBackupFolder(r.filePaths[0]);
+  lastFilesDir = filesDir;
+  return { snap, filesDir, fileCount, fileIds, name: folderName(r.filePaths[0]) };
 });
 H('data:change-folder', async () => {
   const s = needStore();
