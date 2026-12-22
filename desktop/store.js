@@ -409,4 +409,4 @@ class FileStore {
   }
 }
 
-module.exports = { FileStore, STORES, FORMAT, dstamp, tstamp, safeName, exists };
+module.exports = { FileStore, STORES, FORMAT, dstamp, tstamp, safeName, exists, retry, writeAll };

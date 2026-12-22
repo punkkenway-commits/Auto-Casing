@@ -1,7 +1,7 @@
 {
-  "name": "well-data-manager",
-  "productName": "Well Data Manager",
-  "version": "2.13.0",
+  "name": "well-data-manager-3",
+  "productName": "Well Data Manager 3",
+  "version": "3.2.0",
   "description": "Well Data Manager - offline desktop database for oil companies, fields and wells",
   "main": "main.js",
   "private": true,
@@ -21,8 +21,8 @@
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "com.welldatamanager.desktop",
-    "productName": "Well Data Manager",
+    "appId": "com.welldatamanager.desktop3",
+    "productName": "Well Data Manager 3",
     "copyright": "Well Data Manager",
     "directories": {
       "output": "dist",
@@ -53,7 +53,7 @@
         }
       ],
       "icon": "build/icon.ico",
-      "artifactName": "WellDataManager-Setup-${version}.${ext}"
+      "artifactName": "WellDataManager3-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -62,8 +62,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "Well Data Manager",
-      "uninstallDisplayName": "Well Data Manager",
+      "shortcutName": "Well Data Manager 3",
+      "uninstallDisplayName": "Well Data Manager 3",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico",

@@ -30,11 +30,13 @@ const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), pars
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-// The derrick glyph on a 24×24 grid: the same drawing as the logo inside the app.
-const DERRICK = [[12, 2, 6.5, 22], [12, 2, 17.5, 22], [8.4, 15.5, 15.6, 15.5], [9.7, 10, 14.3, 10], [4, 22, 20, 22], [10.9, 6, 13.1, 6]];
-const BLUE = hex('#1f6fd1'), TEAL = hex('#13a3b6'), WHITE = [255, 255, 255];
+// Casing strings, each one deeper than the one around it, on a 24×24 grid: the same drawing as the logo
+// inside the app. The last pair, the well itself, is amber. Small icons get fewer and thicker lines.
+const CASING = [[5, 2, 5, 9.5], [19, 2, 19, 9.5], [8.2, 2, 8.2, 15.5], [15.8, 2, 15.8, 15.5], [11, 2, 11, 22], [13, 2, 13, 22]];
+const CASING_S = [[4, 3, 4, 11], [20, 3, 20, 11], [12, 3, 12, 21]];
+const TEAL1 = hex('#0f7488'), TEAL2 = hex('#07363f'), AMBER = hex('#f0a02b'), WHITE = [255, 255, 255];
 
-// The logo tile: a rounded square with a diagonal blue→teal gradient and a white derrick.
+// The logo tile: a rounded square, teal, with the white casing strings and the amber well.
 // Returns a shader (x, y) → [r, g, b, a] or null outside the tile.
 function logoShader(size, ox = 0, oy = 0) {
   const inset = size <= 32 ? 0 : size * 0.03;
@@ -42,14 +44,15 @@ function logoShader(size, ox = 0, oy = 0) {
   const ring = Math.max(1, w / 64);
   const g = w * (size <= 24 ? 0.8 : size <= 48 ? 0.7 : 0.64); // small icons get a larger, bolder glyph
   const unit = g / 24, gx = x0 + (w - g) / 2, gy = y0 + (w - g) / 2;
-  const half = ((size <= 24 ? 2.6 : size <= 48 ? 2.1 : 1.7) * unit) / 2;
-  const segs = DERRICK.map(([a, b, c, d]) => [gx + a * unit, gy + b * unit, gx + c * unit, gy + d * unit]);
+  const small = size <= 32, half = ((small ? 3.4 : size <= 48 ? 1.5 : 1.3) * unit) / 2;
+  const src = small ? CASING_S : CASING, well = small ? 1 : 2;   // how many lines at the end are the well
+  const segs = src.map(([a, b, c, d], i) => [gx + a * unit, gy + b * unit, gx + c * unit, gy + d * unit, i >= src.length - well ? AMBER : WHITE]);
   return (x, y) => {
     const d = rrDist(x, y, x0, y0, w, w, r);
     if (d > 0) return null;
-    for (const s of segs) if (segDist(x, y, s[0], s[1], s[2], s[3]) <= half) return [255, 255, 255, 1];
-    let c = mix(BLUE, TEAL, clamp01((x - x0 + (y - y0)) / (2 * w)));
-    if (d > -ring) c = mix(c, WHITE, 0.18); // thin inner highlight, as in the app
+    for (const s of segs) if (segDist(x, y, s[0], s[1], s[2], s[3]) <= half) return [...s[4], 1];
+    let c = mix(TEAL1, TEAL2, clamp01((x - x0 + (y - y0)) / (2 * w)));
+    if (d > -ring) c = mix(c, WHITE, 0.14); // thin inner highlight
     return [c[0], c[1], c[2], 1];
   };
 }
@@ -128,7 +131,7 @@ function bmp24(W, H, rgba) {
 // through gently folded rock layers.
 function sidebarShader(W, H) {
   const L = 72, lx = (W - L) / 2, ly = 46, logo = logoShader(L, lx, ly);
-  const top = hex('#0b1726'), bot = hex('#0e3550'), glowC = hex('#1aa7c0'), pathC = hex('#62d9ea');
+  const top = hex('#061f25'), bot = hex('#0b4552'), glowC = hex('#1f9ab8'), pathC = hex('#f0a02b');
   const layers = [0.6, 0.68, 0.75, 0.82, 0.9].map((f, i) => ({ base: H * f, amp: 3 + i * 0.9, freq: 0.034 + 0.005 * i, ph: 0.7 + i * 1.4 }));
   const curve = (k, x) => layers[k].base + layers[k].amp * Math.sin(x * layers[k].freq + layers[k].ph);
   // the well: straight down from the logo, then a smooth build to horizontal near the bottom right

@@ -798,7 +798,17 @@ body{font:13.5px/1.5 "Plex Ar","Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-s
 a:hover{text-decoration:none}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .ic{stroke-width:1.7}
-.gone{display:none}
+.gone,.wbar{display:none}
+/* desktop window: a strip on top holds the name, the open record and the window buttons */
+.desktop #app{grid-template:34px 52px minmax(0,1fr) 28px/84px minmax(0,1fr)}
+.desktop .wbar{display:flex;align-items:center;gap:9px;grid-row:1;grid-column:1/-1;min-width:0;background:var(--rail);color:#fff;font-size:12.5px;padding-inline:14px;-webkit-app-region:drag;user-select:none}
+.desktop[dir=ltr] .wbar{padding-left:calc(var(--wcol) + 14px);padding-right:calc(var(--wco) + 14px)}.desktop[dir=rtl] .wbar{padding-left:calc(var(--wcol) + 14px);padding-right:calc(var(--wco) + 14px)}
+.wbar svg{width:18px;height:18px;flex:none;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}.wbar svg .w{stroke:var(--flare);stroke-width:3}.wbar b{font-weight:600;flex:none}
+.wbar .trec{color:var(--rail-tx);max-width:none;flex:0 1 auto;overflow:hidden;gap:7px;padding-inline-start:10px;border-inline-start:1px solid rgba(255,255,255,.22)}.wbar .trec:empty{display:none}.wbar .trec a{-webkit-app-region:no-drag;color:#fff!important;font-size:12.5px;border-radius:4px}.wbar .trec .trl{color:var(--rail-tx)}.wbar .tbadge{border:0;box-shadow:none;text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;background:none;padding:0;color:var(--rail-tx);display:inline-flex;align-items:center;gap:6px}.wbar .tbadge::before{content:'';width:8px;height:8px;border-radius:2px;background:var(--sc,#8a979b)}
+.desktop .rail{grid-row:2/-1;grid-column:1}.desktop .rlogo{display:none}.desktop .rail{padding-top:8px}
+.desktop .top{grid-row:2;grid-column:2}.desktop .main{grid-row:3}.desktop .statusbar{grid-row:4}
+.desktop .busy,.desktop #toasts,.desktop #tip{-webkit-app-region:no-drag}
+.desktop #modals .mback{padding-top:44px}.desktop .modal{max-height:calc(100vh - 62px)}.desktop .modal.ocrm{height:calc(100vh - 62px)}
 #app{grid-template:56px minmax(0,1fr) 28px/84px minmax(0,1fr)}
 /* rail */
 .rail{grid-row:1/-1;display:flex;flex-direction:column;align-items:stretch;gap:2px;background:var(--rail);padding:0 8px 10px;color:var(--rail-tx);min-height:0;overflow:hidden}
@@ -931,7 +941,7 @@ input[type=number],input[type=date]{font-size:13px}
 .chk{font-size:13px}.chead .mapsearch input{padding-inline-start:28px;width:200px}.mapsearch .ic{inset-inline-start:9px;width:14px;height:14px}
 /* charts */
 .lgd{padding:12px 0 0;font-size:12.5px}.hbar{padding:12px 0;gap:4px}.hrow{gap:12px}.hl{font-size:13px;color:var(--tx)}.htrack{height:24px;background-image:none!important;border-color:var(--axis)}.hfill,.hbg,.nstk{height:14px}.hv{font:500 12.5px "Plex Ar",sans-serif}
-.vbar{padding:12px 0 6px}.vv{font:500 12px "Plex Ar",sans-serif}.vl{font:12px "Plex Ar",sans-serif}.vfill,.sstack{width:min(26px,66%)}
+.vbar{padding:12px 14px 6px}.vcol{min-width:14px}.vv{font:500 12px "Plex Ar",sans-serif}.vl{font:12px "Plex Ar",sans-serif}.vfill,.sstack{width:min(26px,66%)}
 .sw{width:11px;height:11px}
 .nkpi{background:none;border:0;gap:20px;padding:14px 0 4px}.nkpi>div{padding:0;background:none}.nkl{font-size:12.5px}.nkv{font-size:19px;font-weight:600}.nks{font-size:12px}
 #dyear .chead .cnt{display:none}
@@ -1156,8 +1166,9 @@ dl.pg dt{background:none;border:0;padding:7px 0;font-size:13px}dl.pg dd{padding:
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
 </defs></svg>
 <div id="splash"><div class="spl"><span class="logo"><svg class="ic"><use href="#i-well"/></svg></span><b id="splname">Well Data Manager</b><small id="splmsg">Loading database…</small><div class="spbar"><i></i></div></div></div>
-<script>(function(){try{var d=document.documentElement,b=JSON.parse(localStorage.getItem('wdm.boot')||'{}');if(b.theme==='dark'&&b.uiv>=2)d.dataset.theme='dark';if(b.lang==='ar'){d.lang='ar';d.dir='rtl';}}catch(e){}})();</script>
+<script>(function(){try{var d=document.documentElement;if(window.wdmDesktop)d.classList.add('desktop');var b=JSON.parse(localStorage.getItem('wdm.boot')||'{}');if(b.theme==='dark'&&b.uiv>=2)d.dataset.theme='dark';if(b.lang==='ar'){d.lang='ar';d.dir='rtl';}}catch(e){}})();</script>
 <div id="app">
+ <div class="wbar"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4v10M24 4v10M12 4v17M20 4v17" /><path class="w" d="M16 4v24" /></svg><b>Well Data Manager</b><span class="trec" id="trec"></span></div>
  <nav class="rail" id="toolbar">
   <a class="rlogo brand" href="#/home" data-ttip="Dashboard"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4v9M23 4v9M12 4v16M20 4v16M15 4v24M17 4v24" /></svg></a>
   <a class="rl" href="#/home" data-m="home"><svg class="ic"><use href="#i-home"/></svg><span data-t="Dashboard">Dashboard</span></a>
@@ -1181,7 +1192,7 @@ dl.pg dt{background:none;border:0;padding:7px 0;font-size:13px}dl.pg dd{padding:
   <button class="tbt ico" data-act="lang" data-ttip="Language / اللغة"><span id="langlbl">ع</span></button>
   <div class="tuser" id="tuser" hidden></div>
   <button class="tbt go" data-act="add-well"><svg class="ic"><use href="#i-plus"/></svg><span data-t="New Well">New Well</span></button>
-  <span class="gone"><span id="tsub"></span><span id="trec"></span><span id="mbinfo"></span></span>
+  <span class="gone"><span id="tsub"></span><span id="mbinfo"></span></span>
  </header>
  <div class="main">
   <aside class="nav">
@@ -1220,7 +1231,7 @@ dl.pg dt{background:none;border:0;padding:7px 0;font-size:13px}dl.pg dd{padding:
    desktop app (data kept as files on disk through window.wdmDesktop).
    Hierarchy: Company → Field → Well.
    ===================================================================== */
-const APP_VER='3.1.0';
+const APP_VER='3.2.0';
 const DESK=window.wdmDesktop||null;
 
 /* ---------------- Arabic dictionary (English text is the key) ---------------- */
@@ -1773,7 +1784,7 @@ function niceStep(raw){if(!(raw>0))return 1;const p=Math.pow(10,Math.floor(Math.
 const safeName=s=>String(s||'file').replace(/[\\/:*?"<>|]+/g,'_');
 /* Save a file. Desktop app: native "Save as" dialog. Browser: normal download. Resolves true when saved. */
 async function dlBlob(blob,name){
- if(DESK){try{const r=await DESK.saveAs(name,new Uint8Array(await blob.arrayBuffer()));if(!r||!r.saved)return false;
+ if(DESK){try{const r=await deskSave(name,blob);if(!r||!r.saved)return false;
    toast(t('Saved to')+': '+r.path,'',{label:t('Show in folder'),fn:()=>DESK.showFile(r.path)});return true;}
   catch(e){console.error(e);toastErr(e,'Could not save');return false;}}
  const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),600000);return true;}
@@ -3052,7 +3063,7 @@ function applyChrome(){LANG=META.settings.lang==='ar'?'ar':'en';const de=documen
  $('#tsub').textContent='— '+t('Company · Field · Well Database')+' · v'+appVersion();
  $('#mbinfo').textContent=['WDM',t('depth')+' ('+U()+')',t('cost')+' '+CUR(),t(DESK?'Desktop edition':'Browser edition')].join(' · ');
  try{localStorage.setItem('wdm.boot',JSON.stringify({lang:LANG,theme,uiv:2}));}catch(e){}
- if(DESK){try{DESK.setLang(LANG);DESK.setTheme(theme==='light'?{color:'#1f3a61',symbolColor:'#ffffff',bg:'#e6e9ed',theme}:{color:'#14273f',symbolColor:'#ffffff',bg:'#1a1d22',theme});}catch(e){console.error(e);}}
+ if(DESK){try{DESK.setLang(LANG);DESK.setTheme(theme==='light'?{color:'#07363f',symbolColor:'#ffffff',bg:'#ffffff',theme}:{color:'#061f25',symbolColor:'#ffffff',bg:'#11252a',theme});}catch(e){console.error(e);}}
  renderUser();renderTabs();renderTitle();renderSummary();fitToolbar();updateStatus();}
 /* the toolbar drops its least important labels (then more) when the window is narrow */
 function fitToolbar(){const tb=$('#toolbar');if(!tb)return;tb.classList.remove('c1','c2','c3','c4');for(const c of ['c1','c2','c3','c4']){if(tb.scrollWidth<=tb.clientWidth+1)break;tb.classList.add(c);}}
@@ -6622,6 +6633,11 @@ async function bkFiles(files,names,ops){const r=await bkTake((files||[]).filter(
 async function bkMergeOps(ops){const r=await bkTake(ops.filter(o=>o.store==='files'&&o.put&&o.put.src).map(o=>({f:o.put.src,name:o.put.name,id:o.put.id})));if(!r)return null;
  const blobs=new Map(r.got.map(x=>[x.id,x.blob])),bad=new Set(r.bad.map(x=>x.id));
  return ops.filter(o=>!(bad.has(o.put&&o.put.id)&&(o.store==='files'||o.store==='attachments'))).map(o=>o.store==='files'&&o.put&&o.put.src?{store:'files',put:{id:o.put.id,name:o.put.name,blob:blobs.get(o.put.id)}}:o);}
+/* desktop: a file is handed to the main process in pieces, so its size does not matter */
+async function deskSave(name,blob){const s=await DESK.saveBegin(name);if(!s)return null;const big=blob.size>BK_READ;
+ try{for(let p=0;p<blob.size;p+=BK_READ){if(big)busy(t('Saving…'),p/blob.size);await DESK.saveChunk(s.id,new Uint8Array(await blob.slice(p,p+BK_READ).arrayBuffer()));}
+  return await DESK.saveEnd(s.id,true);}
+ catch(e){await DESK.saveEnd(s.id,false).catch(()=>{});throw e;}finally{if(big)busyHide();}}
 async function bkOpen(file,badMsg){let data=null,err=null;
  try{busy(t('Reading the file…'),0);data=mgRead(await bkRead(file,f=>busy(t('Reading the file…'),f)));}catch(e){console.error(e);err=e;}
  busyHide();if(data)return data;
@@ -6643,7 +6659,9 @@ function busyHide(){if(!BUSY.el)return;BUSY.el.remove();BUSY.el=null;removeEvent
 let LASTBTN=null,LASTPICK=null;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,a,.mi,[data-act]');if(!b||b.closest('#toasts,.errwin'))return;
  const l=(b.querySelector('.ml')||b).innerText||b.dataset.tip||b.title||'';LASTBTN={el:b,label:l.trim().split('\n')[0].slice(0,70),at:Date.now()};},true);
-function errPlain(e){const m=String(e&&e.message||e),x=(e&&e.name||'')+' '+m;const R=(a,b)=>({m:t(a),a:b,raw:m});
+function errPlain(e){const m=String(e&&e.message||e).replace(/^Error invoking remote method '[^']*': (?:[A-Za-z]*Error: )?/,''),x=(e&&e.name||'')+' '+m;const R=(a,b)=>({m:t(a),a:b,raw:m});
+ if(DESK&&/ENOSPC|no space/i.test(x))return R('There is no room left on the disk that holds the data folder.','Free some room on the disk, or move the data to another disk: Settings → Data & Backup → Change Data Folder.');
+ if(DESK&&/\b(EBUSY|EPERM|EACCES)\b/.test(x))return R('Windows did not allow a file to be changed.','The file may be open in another program, or its folder is protected. Close the programs that use it and try again, or choose another folder.');
  if(/quota|no space/i.test(x))return R('There is no room left for the data of the program in this browser.','Make a backup, then free some room on the disk or delete large images and files that are no longer needed.');
  if(/NotReadable|NotFoundError|could not be read/i.test(x))return R('A file could not be read.','It may have been moved or changed, or its drive was removed. Choose it again.');
  if(/invalid string length|allocation failed|out of memory|invalid array/i.test(x))return R('The data is too large to be handled in one piece.','Close other tabs and programs and try again, or choose a smaller part of the data.');
@@ -6670,9 +6688,9 @@ function goAtt(id){const a=S.attachments.get(id);if(!a)return;ATTF='';const h='#
  let n=0;const look=()=>{const c=$$('#view .athumb').find(x=>x.dataset.id===String(id));if(c&&location.hash===h)return flashEl(c.closest('.att'));if(n++<40)setTimeout(look,50);};setTimeout(look,60);}
 function errOpen(c){if(!c.err&&!c.items&&!c.file&&!c.att){const f=errField(c);if(f)return flashEl(f);}errDialog(c);}
 const attPath=id=>{const a=S.attachments.get(id),w=a&&S.wells.get(a.wellId);return w?[coOf(w)?.name,fieldOf(w)?.name,w.name].filter(Boolean).join(' › '):'';};
-function errDialog(c){const why={missing:'Its content is not in this browser',unreadable:'It could not be read'};
+function errDialog(c){const why={missing:DESK?'Its file is not in the data folder':'Its content is not in this browser',unreadable:'It could not be read'};
  const file=c.file?`${c.file.name} (${ltr(fmtBytes(c.file.size))})`:c.att&&S.attachments.get(c.att)?S.attachments.get(c.att).name:c.fileName;
- const adv=c.advice||(c.att?'The record is here, but the content of the file is not in this browser. This happens after restoring a backup without images and files. Delete the record, or delete it and upload the file again.':'');
+ const adv=c.advice||(c.att?DESK?'The record is here, but its file is not in the data folder. This happens after restoring a backup without images and files. Delete the record, or delete it and upload the file again.':'The record is here, but the content of the file is not in this browser. This happens after restoring a backup without images and files. Delete the record, or delete it and upload the file again.':'');
  const rows=[['Place',c.att?attPath(c.att)+' › '+t('Images & Files'):c.path],['Window',c.win],['Button',c.btn&&c.btn.label],['File Name',file],['Time',fmtDT(c.at)]].filter(r=>r[1]);
  const e=c.err,tech=e?[`${e.name||'Error'}: ${e.message||e}`,String(e.stack||'').split('\n').slice(0,8).map(s=>s.replace(/(file|https?):\/\/\S*\//g,'').trim()).filter(s=>!s.startsWith(e.name||'Error')).join('\n'),`v${appVersion()} · ${navigator.userAgent}`].filter(Boolean).join('\n'):'';
  const items=(c.items||[]).slice(0,300).map(x=>`<tr><td><b><bdi>${esc(x.name)}</bdi></b></td><td><bdi>${esc(attPath(x.att))}</bdi></td><td>${esc(t(why[x.why]||x.why))}</td><td style="width:1%"><button class="btn sm" data-go="${esc(x.att)}">${esc(t('Show Place'))}</button></td></tr>`).join('');
@@ -6712,6 +6730,9 @@ Object.assign(AR,{'Preparing the backup file…':'جارٍ تجهيز ملف ا�
  'There is no room left for the data of the program in this browser.':'لم تبقَ مساحة لبيانات البرنامج في هذا المتصفح.','Make a backup, then free some room on the disk or delete large images and files that are no longer needed.':'أنشئ نسخة احتياطية، ثم أفرغ مساحة على القرص أو احذف الصور والملفات الكبيرة التي لم تعد مطلوبة.',
  'A file could not be read.':'تعذّرت قراءة ملف.','The data is too large to be handled in one piece.':'البيانات أكبر من أن تُعالج دفعة واحدة.','Close other tabs and programs and try again, or choose a smaller part of the data.':'أغلق التبويبات والبرامج الأخرى وحاول مرة أخرى، أو اختر جزءاً أصغر من البيانات.',
  'The connection to the saved data was closed.':'انقطع الاتصال بالبيانات المحفوظة.','Reload the page and do it again. What was saved before is not affected.':'أعد تحميل الصفحة وكرّر العملية. ما حُفظ سابقاً لم يتأثر.',
+ 'There is no room left on the disk that holds the data folder.':'لم تبقَ مساحة على القرص الذي فيه مجلد البيانات.','Free some room on the disk, or move the data to another disk: Settings → Data & Backup → Change Data Folder.':'أفرغ مساحة على القرص، أو انقل البيانات إلى قرص آخر: الإعدادات ← البيانات والنسخ الاحتياطي ← تغيير مجلد البيانات.',
+ 'Windows did not allow a file to be changed.':'لم يسمح Windows بتغيير ملف.','The file may be open in another program, or its folder is protected. Close the programs that use it and try again, or choose another folder.':'ربما الملف مفتوح في برنامج آخر، أو أن مجلده محمي. أغلق البرامج التي تستخدمه وحاول مرة أخرى، أو اختر مجلداً آخر.',
+ 'Its file is not in the data folder':'ملفه غير موجود في مجلد البيانات','The record is here, but its file is not in the data folder. This happens after restoring a backup without images and files. Delete the record, or delete it and upload the file again.':'السجل موجود، لكن ملفه غير موجود في مجلد البيانات. يحدث هذا بعد استرجاع نسخة احتياطية بدون الصور والملفات. احذف السجل، أو احذفه وارفع الملف من جديد.',
  'Its content is not in this browser':'محتواه غير موجود في هذا المتصفح','It could not be read':'تعذّرت قراءته',
  'The record is here, but the content of the file is not in this browser. This happens after restoring a backup without images and files. Delete the record, or delete it and upload the file again.':'السجل موجود، لكن محتوى الملف غير موجود في هذا المتصفح. يحدث هذا بعد استرجاع نسخة احتياطية بدون الصور والملفات. احذف السجل، أو احذفه وارفع الملف من جديد.',
  'Place':'المكان','Window':'النافذة','Button':'الزر','Time':'الوقت','Reason':'السبب','Show Place':'عرض المكان','Where the error is':'مكان الخطأ','Technical details':'تفاصيل تقنية','Copy Details':'نسخ التفاصيل','Go to the Place':'الذهاب إلى المكان','Press to see where':'اضغط لعرض المكان'});

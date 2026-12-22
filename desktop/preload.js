@@ -34,7 +34,9 @@ contextBridge.exposeInMainWorld('wdmDesktop', {
   cleanOrphans: () => inv('data:clean-orphans'),
   changeFolder: () => inv('data:change-folder'),
   // files & printing
-  saveAs: (name, bytes) => inv('dlg:save', name, bytes),
+  saveBegin: name => inv('save:begin', name),
+  saveChunk: (id, bytes) => inv('save:chunk', id, bytes),
+  saveEnd: (id, ok) => inv('save:end', id, ok),
   pdf: name => inv('dlg:pdf', name),
   showFile: p => inv('app:show-file', p),
   openPath: p => inv('app:open-path', p),

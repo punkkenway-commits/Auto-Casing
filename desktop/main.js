@@ -1,18 +1,24 @@
 'use strict';
 /* =====================================================================
    Well Data Manager — desktop shell (Electron main process).
-   The user interface is the same Well_Data_Manager.html used in the
+   The user interface is the same Well_Data_Manager_3.html used in the
    browser; here its data is stored in a database folder on disk.
+
+   Version 3 is installed beside version 2 under its own name, and both
+   use the same data folder (one of them open at a time).
    ===================================================================== */
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu, session, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const crypto = require('crypto');
-const { FileStore, exists } = require('./store');
+const { FileStore, exists, retry, writeAll } = require('./store');
 
-const APP_NAME = 'Well Data Manager';
+const APP_NAME = 'Well Data Manager 3';
+const DATA_NAME = 'Well Data Manager';   // the data folder, and the settings folder of version 2
+const BAR = 34;                          // height of the title strip in the page (.wbar)
 app.setName(APP_NAME);
-if (process.platform === 'win32') app.setAppUserModelId('com.welldatamanager.desktop');
+if (process.platform === 'win32') app.setAppUserModelId('com.welldatamanager.desktop3');
 
 /* ---------------- small bilingual text table for native dialogs ---------------- */
 const TXT = {
@@ -21,6 +27,11 @@ const TXT = {
     lockTitle: 'Database already open',
     lockMsg: 'This database is open on another computer.',
     lockDetail: (j) => `Computer: ${j.host}\nUser: ${j.user || '-'}\n\nOpening the same database on two computers at the same time can overwrite changes. Close the program on the other computer first.`,
+    otherTitle: 'The data is already open',
+    otherMsg: 'The data is open in the other version of Well Data Manager on this computer.',
+    otherDetail: 'Both versions use the same data, so only one of them can be open at a time. Close the other one, then press Try again.',
+    tryAgain: 'Try again',
+    busyMsg: 'A file is still being saved or read.', busyDetail: 'If you close now, this work is not finished.', wait: 'Keep working', closeAnyway: 'Close anyway',
     openErrTitle: 'Cannot open the database',
     openErrMsg: (d) => `The data folder could not be opened:\n${d}`,
     useDefault: 'Use the default folder', choose: 'Choose another folder…',
@@ -37,6 +48,11 @@ const TXT = {
     lockTitle: 'قاعدة البيانات مفتوحة',
     lockMsg: 'قاعدة البيانات هذه مفتوحة على حاسبة أخرى.',
     lockDetail: (j) => `الحاسبة: ${j.host}\nالمستخدم: ${j.user || '-'}\n\nفتح نفس قاعدة البيانات على حاسبتين بنفس الوقت قد يؤدي إلى فقدان التعديلات. أغلق البرنامج على الحاسبة الأخرى أولاً.`,
+    otherTitle: 'البيانات مفتوحة',
+    otherMsg: 'البيانات مفتوحة في النسخة الأخرى من البرنامج على هذه الحاسبة.',
+    otherDetail: 'النسختان تستخدمان البيانات نفسها، لذلك تُفتح واحدة فقط في كل مرة. أغلق النسخة الأخرى ثم اضغط «حاول مرة أخرى».',
+    tryAgain: 'حاول مرة أخرى',
+    busyMsg: 'ما زال ملف قيد الحفظ أو القراءة.', busyDetail: 'إذا أغلقت البرنامج الآن فلن يكتمل هذا العمل.', wait: 'متابعة العمل', closeAnyway: 'إغلاق على أي حال',
     openErrTitle: 'تعذر فتح قاعدة البيانات',
     openErrMsg: (d) => `تعذر فتح مجلد البيانات:\n${d}`,
     useDefault: 'استخدام المجلد الافتراضي', choose: 'اختيار مجلد آخر…',
@@ -54,11 +70,13 @@ const T = () => TXT[cfg.lang === 'ar' ? 'ar' : 'en'];
 /* ---------------- config (window size, data folder, language) ---------------- */
 const cfgFile = () => path.join(app.getPath('userData'), 'config.json');
 let cfg = {};
-function loadCfg() { try { cfg = JSON.parse(fs.readFileSync(cfgFile(), 'utf8')) || {}; } catch (e) { cfg = {}; } }
+const readCfg = f => { try { const c = JSON.parse(fs.readFileSync(f, 'utf8')); return c && typeof c === 'object' ? c : null; } catch (e) { return null; } };
+// the first start takes over the settings of version 2: its data folder above all
+function loadCfg() { cfg = readCfg(cfgFile()) || readCfg(path.join(app.getPath('appData'), DATA_NAME, 'config.json')) || {}; }
 function saveCfg() {
   try { fs.mkdirSync(path.dirname(cfgFile()), { recursive: true }); fs.writeFileSync(cfgFile(), JSON.stringify(cfg, null, 2)); } catch (e) { console.error(e); }
 }
-const defaultDataDir = () => path.join(app.getPath('documents'), APP_NAME);
+const defaultDataDir = () => path.join(app.getPath('documents'), DATA_NAME);
 const dataDir = () => process.env.WDM_DATA_DIR || cfg.dataDir || defaultDataDir();
 
 let win = null;
@@ -121,7 +139,7 @@ if (!app.requestSingleInstanceLock()) {
 function rendererFile() {
   const packaged = path.join(__dirname, 'renderer', 'index.html');
   if (exists(packaged)) return packaged;
-  return path.join(__dirname, '..', 'Well_Data_Manager.html');
+  return path.join(__dirname, '..', 'Well_Data_Manager_3.html');
 }
 
 function visibleBounds(b) {
@@ -144,10 +162,10 @@ function createWindow() {
     minWidth: 980, minHeight: 620,
     show: false,
     title: APP_NAME,
-    backgroundColor: dark ? '#1a1d22' : '#e6e9ed',
+    backgroundColor: dark ? '#11252a' : '#ffffff',
     icon: path.join(__dirname, 'assets', 'icon.png'),
     titleBarStyle: 'hidden',
-    titleBarOverlay: process.platform === 'darwin' ? true : { color: dark ? '#14273f' : '#1f3a61', symbolColor: '#ffffff', height: 29 },
+    titleBarOverlay: process.platform === 'darwin' ? true : { color: dark ? '#061f25' : '#07363f', symbolColor: '#ffffff', height: BAR },
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -164,6 +182,11 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
+  });
+  // the page asks to stay open while a large file is being saved or read
+  win.webContents.on('will-prevent-unload', e => {
+    const r = dialog.showMessageBoxSync(win, { type: 'question', title: APP_NAME, message: T().busyMsg, detail: T().busyDetail, buttons: [T().wait, T().closeAnyway], defaultId: 0, cancelId: 0, noLink: true });
+    if (r === 1) e.preventDefault();
   });
   win.webContents.on('devtools-opened', () => { if (role() !== 'admin') win.webContents.closeDevTools(); });
   win.webContents.on('before-input-event', (e, input) => {
@@ -194,10 +217,12 @@ function start() {
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => {
   if (backupTimer) clearInterval(backupTimer);
+  for (const id of [...saves.keys()]) { try { endSave(id, false); } catch (e) { console.error(e); } }
   if (store) { try { store.close(); } catch (e) { console.error(e); } store = null; }
 });
 
 /* ---------------- open the database (with lock + error handling) ---------------- */
+const showWin = () => { if (win && !win.isVisible()) win.show(); };   // a question needs its window behind it
 function openStore() {
   for (;;) {
     const dir = dataDir();
@@ -205,6 +230,15 @@ function openStore() {
     try {
       fs.mkdirSync(dir, { recursive: true });
       const other = s.otherHolder();
+      if (other) showWin();
+      if (other && other.host === os.hostname()) {
+        const r = dialog.showMessageBoxSync(win, {
+          type: 'info', title: T().otherTitle, message: T().otherMsg, detail: T().otherDetail,
+          buttons: [T().tryAgain, T().exit], defaultId: 0, cancelId: 1, noLink: true
+        });
+        if (r === 0) continue;
+        app.exit(0); return null;
+      }
       if (other) {
         const r = dialog.showMessageBoxSync(win, {
           type: 'warning', title: T().lockTitle, message: T().lockMsg, detail: T().lockDetail(other),
@@ -220,6 +254,7 @@ function openStore() {
       console.error(err);
       try { s.close(); } catch (e) { /* ignore */ }
       if (process.env.WDM_DATA_DIR) throw err;
+      showWin();
       const r = dialog.showMessageBoxSync(win, {
         type: 'error', title: T().openErrTitle, message: T().openErrMsg(dir), detail: String(err && err.message || err),
         buttons: [T().useDefault, T().choose, T().exit], defaultId: 0, cancelId: 2, noLink: true
@@ -342,7 +377,7 @@ H('data:change-folder', async () => {
   } else {
     let entries = [];
     try { entries = fs.readdirSync(target).filter(f => !f.startsWith('.')); } catch (e) { /* ignore */ }
-    if (entries.length) target = path.join(target, APP_NAME);
+    if (entries.length) target = path.join(target, DATA_NAME);
     const a = dialog.showMessageBoxSync(win, {
       type: 'question', title: T().moveTitle, message: T().moveMsg, detail: `${T().moveDetail}\n\n${target}`,
       buttons: [T().copyData, T().startEmpty, T().cancel], defaultId: 0, cancelId: 2, noLink: true
@@ -362,13 +397,30 @@ H('data:change-folder', async () => {
 });
 
 /* ---------------- IPC: files, printing, window ---------------- */
-H('dlg:save', async (name, bytes) => {
+/* A file is written in pieces next to its final name and takes that name only when it is complete,
+   so its size does not matter and a stopped save never replaces a good file with half of one. */
+const saves = new Map();
+let saveNo = 0;
+function endSave(id, ok) {
+  const s = saves.get(id);
+  if (!s) throw new Error('No such save');
+  saves.delete(id);
+  try {
+    try { if (ok) fs.fsyncSync(s.fd); } finally { fs.closeSync(s.fd); }
+    if (ok) retry(() => fs.renameSync(s.tmp, s.path));
+  } finally { if (exists(s.tmp)) { try { fs.unlinkSync(s.tmp); } catch (e) { /* ignore */ } } }
+  return ok ? { saved: true, path: s.path } : { saved: false };
+}
+H('save:begin', async name => {
   const r = await dialog.showSaveDialog(win, { title: T().save, defaultPath: path.join(lastDir(), name || 'file'), filters: filtersFor(name) });
-  if (r.canceled || !r.filePath) return { saved: false };
-  fs.writeFileSync(r.filePath, Buffer.from(bytes));
+  if (r.canceled || !r.filePath) return null;
+  const id = ++saveNo, tmp = `${r.filePath}.${process.pid}-${id}.part`;
+  saves.set(id, { fd: fs.openSync(tmp, 'w'), tmp, path: r.filePath });
   rememberDir(r.filePath);
-  return { saved: true, path: r.filePath };
+  return { id };
 });
+H('save:chunk', (id, bytes) => { const s = saves.get(id); if (!s) throw new Error('No such save'); writeAll(s.fd, Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)); return true; });
+H('save:end', (id, ok) => endSave(id, !!ok));
 H('dlg:pdf', async name => {
   const r = await dialog.showSaveDialog(win, { title: T().save, defaultPath: path.join(lastDir(), name || 'report.pdf'), filters: filtersFor('x.pdf') });
   if (r.canceled || !r.filePath) return { saved: false };
@@ -383,7 +435,7 @@ ipcMain.on('app:lang', (e, l) => { if (cfg.lang !== l) { cfg.lang = l; saveCfg()
 ipcMain.on('win:theme', (e, c) => {
   if (!win || !c) return;
   if (c.theme && cfg.theme !== c.theme) { cfg.theme = c.theme; saveCfg(); }
-  try { if (process.platform !== 'darwin') win.setTitleBarOverlay({ color: c.color, symbolColor: c.symbolColor, height: 29 }); } catch (e) { /* ignore */ }
+  try { if (process.platform !== 'darwin') win.setTitleBarOverlay({ color: c.color, symbolColor: c.symbolColor, height: BAR }); } catch (e) { /* ignore */ }
   try { if (c.bg) win.setBackgroundColor(c.bg); } catch (e) { /* ignore */ }
 });
 ipcMain.on('win:zoom', (e, d) => {

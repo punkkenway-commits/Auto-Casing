@@ -1,16 +1,25 @@
 # Well Data Manager — Desktop (Windows)
 
-The desktop edition of `Well_Data_Manager.html`: the same program, installed on the computer, with its data kept as files in a folder you can see, back up and move.
+The desktop edition of `Well_Data_Manager_3.html` (version 3, the new interface): the same program, installed on the computer, with its data kept as files in a folder you can see, back up and move.
 
 ## بالعربي
 
 ### التنصيب
-1. شغّل `WellDataManager-Setup-2.13.0.exe`.
+1. شغّل `WellDataManager3-Setup-3.2.0.exe`.
 2. إذا ظهرت رسالة Windows SmartScreen («Windows protected your PC») اضغط **More info** ثم **Run anyway** — تظهر لأن البرنامج غير موقّع رقمياً بشهادة تجارية.
 3. اختر «لي فقط» (لا يحتاج صلاحيات مدير) أو «لكل المستخدمين»، ثم المجلد، ثم Install.
 4. يُنشأ اختصار على سطح المكتب وفي قائمة Start.
 
 يعمل على Windows 10 و 11 (64-bit)، وبدون إنترنت.
+
+### الإصدار 3: الواجهة الجديدة بجانب النسخة القديمة
+- **برنامج منفصل:** يُنصَّب باسم «Well Data Manager 3» وبأيقونة مختلفة، ولا يمس النسخة القديمة (الإصدار 2). يمكن إبقاء الاثنتين أو إلغاء تنصيب إحداهما في أي وقت. أغلق النسختين قبل إلغاء تنصيب أي منهما.
+- **البيانات نفسها:** النسختان تستخدمان مجلد البيانات نفسه، فلا حاجة لنقل شيء. عند أول تشغيل يأخذ الإصدار 3 مكان المجلد واللغة والسمة من إعدادات النسخة القديمة.
+- **واحدة في كل مرة:** إذا كانت النسخة الأخرى مفتوحة يظهر تنبيه: أغلقها ثم اضغط «حاول مرة أخرى». وإذا ظهر التنبيه في النسخة القديمة فاختر «خروج»، لا «فتح على أي حال».
+- **تغيير مجلد البيانات** لاحقاً من إحدى النسختين لا يغيّره في الأخرى. غيّره في الاثنتين ليبقى العمل واحداً.
+- **الشاشات:** شريط جانبي للصفحات، ورسم البئر حسب العمق بجانب بياناته، وأزرار الحالات مع العدد في قائمة الآبار. الوظائف المذكورة أدناه كلها موجودة، ومكان بعض الأزرار تغيّر.
+- **نسخة احتياطية بأي حجم:** ملف JSON الواحد يُحفظ ويُقرأ على أجزاء، فلا يظهر «Invalid string length» مهما كبر حجم الصور والملفات. الملف الأكبر من 500 MB لا يُفتح في الإصدار 2.
+- **الأخطاء:** الضغط على رسالة الخطأ يفتح مكانها: الحقل الناقص، أو قائمة الملفات التي لم تُقرأ مع آبارها، أو نافذة تذكر أين حدث الخطأ وما العمل.
 
 ### الواجهة (الإصدار 2.1)
 - **Well Explorer** على اليسار: الشركات ← الحقول ← الآبار، وتحت كل بئر البطانات (Casing) مرتبة من الأكبر للأصغر. اضغط على بطانة لتفتح جدول البطانات، وبالزر الأيمن تعدّلها أو تحذفها.
@@ -193,17 +202,18 @@ Requirements: Node.js 20 or newer. The installer can be built on Windows, macOS 
 cd desktop
 npm install
 npm start          # run the app from source
-npm run dist       # build dist/WellDataManager-Setup-<version>.exe
+npm run dist       # build dist/WellDataManager3-Setup-<version>.exe
 ```
 
-- The user interface is the single file `../Well_Data_Manager.html`. `scripts/sync.js` copies it to `renderer/index.html` before `start` and `dist`, so edit the HTML file, not the copy.
+- Version 3 has its own name, application id, icon, settings folder and install folder, so it is installed beside version 2. Both use `Documents\Well Data Manager` for the data, and the folder lock lets only one of them open it at a time. The source of the version 2 program (2.13.0) is in the history of this folder, at commit `517ac27`.
+- The user interface is the single file `../Well_Data_Manager_3.html`. `scripts/sync.js` copies it to `renderer/index.html` before `start` and `dist`, so edit the HTML file, not the copy.
 - `npm run icons` redraws `build/icon.ico`, `assets/icon.png` and the installer images from code (`scripts/make-icons.js`).
 - `WDM_DATA_DIR=<folder>` opens a different data folder (useful for testing).
 - F12 opens the developer tools. Once users are set up, only a signed-in administrator can open them.
 
 | File | Role |
 |---|---|
-| `main.js` | Window, dialogs, PDF export, IPC handlers, sign-in and the permission check on every write |
+| `main.js` | Window, dialogs, saving files in pieces, PDF export, IPC handlers, sign-in and the permission check on every write |
 | `preload.js` | The `window.wdmDesktop` bridge the page uses (context-isolated, sandboxed) |
 | `store.js` | File database: snapshot + fsync'd journal, attachments, daily backups, recovery, folder lock |
 | `scripts/` | `sync.js` (copy the HTML), `make-icons.js` (icons and installer images) |
