@@ -4,7 +4,7 @@
 
 ref16b.npz   : written by conv16b.py from the SLB DLIS (SLB answer curves + raw AIBK image)
 app16b.json  : written by run_app.js on the LAS made by conv16b.py (automatic settings)
-app16b_vendor.json (optional): same, with SLB's own references entered (A_fp 47, A_gb 6.6 mV)
+app16b_vendor.json (optional): same, with SLB's own references entered (A_fp 47 and MSA 4.04 mV)
 """
 import json, sys, warnings
 warnings.filterwarnings("ignore", category=RuntimeWarning)
@@ -120,7 +120,7 @@ print('3. Bond Index law - same formula, different references')
 a, sb = slb('SLB_CBLF'), slb('SLB_BI')
 ok = np.isfinite(a) & np.isfinite(sb)
 a, sb = a[ok], sb[ok]
-for name, afp, agb in (('SLB references 47 / 6.6 mV', 47, 6.6), ('app automatic', app['CAL']['freePipe'], app['CAL']['bonded'])):
+for name, afp, agb in (('SLB references 47 / 4.04 mV', 47, 4.04), ('app automatic', app['CAL']['freePipe'], app['CAL']['bonded'])):
     b = np.clip(np.log(afp / np.maximum(a, 1e-3)) / np.log(afp / agb), 0, 1)
     d = b - sb
     line(f'  BI = log(Afp/A)/log(Afp/A100), {name}', mean_abs=f'{np.mean(np.abs(d)):.3f}',

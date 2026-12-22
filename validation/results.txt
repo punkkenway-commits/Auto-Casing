@@ -9,27 +9,49 @@ sector agreement S/L/G                       n=339149  agree=90.9%
 2. Depth level - the app (automatic settings) against SLB answer curves
 CBL read by the app vs SLB CBLF              n=9647  r=1.000  mean_abs=0.003  bias=+0.000  p95_abs=0.005
 coverage vs SLB cement ratio USLGCR          n=9647  r=0.922  mean_abs=0.066  bias=-0.022  p95_abs=0.194
-Bond Index vs SLB BI (auto references)       n=9647  r=0.978  mean_abs=0.014  bias=-0.004  p95_abs=0.061
+Bond Index vs SLB BI (auto references)       n=9647  r=0.975  mean_abs=0.019  bias=-0.018  p95_abs=0.083
 free pipe A_fp (app, measured)               value=44.75 mV  chart=45 mV  SLB_CBRA=47 mV
 casing-fluid impedance (app, measured)       value=1.53 MRayl  fresh_water=~1.5 MRayl  SLB_mud=1.59 MRayl
 top of cement from the image (same rule)     app=753.0 ft  SLB_cement_ratio=750.0 ft  CBL_only=None
 
    SLB category (rows) against the app finding (columns)
                       FREE     BONDED    CHANNEL CHAN+MICRO      MICRO    other   recall
-   FREE               1038          0         50          1         47      106    83.6%
+   FREE               1038          0         43          7         50      104    83.6%
    BONDED                0          0          1          1          0        0     0.0%
-   CHANNEL             116          0        669         85          0        9    76.1%
-   CHAN+MICRO           10          0        481       1924        145       47    73.8%
-   MICRO                 1         10        115        498       4284        9    87.1%
-same category as SLB                         of_all=82.0%  of_classified=83.5%
-micro-annulus present (yes/no) vs SLB MDR    precision=98.1%  recall=91.1%  accuracy=91.6%
-findings outside the five categories         ECCS=3  ECCU=55  FAST=2  NOCBL=73  UNEXP=38
-pressure pass                                length=3976 ft  of_pass=4823 ft  both_tools_valid=98%  same_in_27=51%
+   CHANNEL             116          0        456        192          0      115    51.9%
+   CHAN+MICRO           10          0        213       2143        166       75    82.2%
+   MICRO                 1          0         39        536       4320       21    87.9%
+same category as SLB                         of_all=82.5%  of_classified=85.3%
+micro-annulus present (yes/no) vs SLB MDR    precision=96.6%  recall=95.2%  accuracy=93.7%
+findings outside the five categories         ECCS=3  ECCU=55  FAST=17  NOCBL=73  UNEXP=167
+pressure pass                                length=4085 ft  of_pass=4823 ft  both_tools_valid=98%  same_in_27=57%
 ====================================================================================================
 3. Bond Index law - same formula, different references
-  BI = log(Afp/A)/log(Afp/A100), SLB references 47 / 6.6 mV mean_abs=0.015  p95_abs=0.065  bonded_part_bias=+0.014
-  BI = log(Afp/A)/log(Afp/A100), app automatic mean_abs=0.014  p95_abs=0.061  bonded_part_bias=+0.004
-  app with SLB references entered            n=9647  r=0.979  mean_abs=0.015  bias=+0.006  p95_abs=0.065
+  BI = log(Afp/A)/log(Afp/A100), SLB references 47 / 4.04 mV mean_abs=0.009  p95_abs=0.071  bonded_part_bias=-0.041
+  BI = log(Afp/A)/log(Afp/A100), app automatic mean_abs=0.019  p95_abs=0.083  bonded_part_bias=-0.056
+  app with SLB references entered            n=9647  r=0.977  mean_abs=0.009  bias=-0.009  p95_abs=0.071
+
+# FORGE 16A(78)-32 and 78B-32 (CBL only) — python3 -I validation/compare_cbl_bi.py score
+## 16A(78)-32, no casing entered
+levels 21102  A_free 59.05 (company 64)  A_100% 4.39 (company MSA 5.66)
+Bond Index: mean |diff| 0.024  p95 0.090  r 0.9939
+good bond (BI >= 0.8), same call on 95.6 % of levels
+top of cement (CBL): 1206 ft
+## 16A(78)-32, 7 in 38 lb/ft entered
+levels 21102  A_free 58.68 (company 64)  A_100% 5.36 (company MSA 5.66)
+Bond Index: mean |diff| 0.009  p95 0.033  r 0.9996
+good bond (BI >= 0.8), same call on 98.7 % of levels
+top of cement (CBL): 1204 ft
+## 78B-32 without SLB's BI, no casing entered
+levels 16759  A_free 68.17 (company 65)  A_100% 5.07 (company MSA 6.93)
+Bond Index: mean |diff| 0.007  p95 0.038  r 0.9989
+good bond (BI >= 0.8), same call on 99.7 % of levels
+top of cement (CBL): 3294 ft
+## 78B-32 without SLB's BI, 7 in 41 lb/ft entered
+levels 16759  A_free 68.17 (company 65)  A_100% 7.54 (company MSA 6.93)
+Bond Index: mean |diff| 0.008  p95 0.026  r 0.9995
+good bond (BI >= 0.8), same call on 99.9 % of levels
+top of cement (CBL): 3274 ft
 
 # Synthetic well — node validation/demo_check.js
 2300-2380 m  FREE                    400/400  100.0%   runs agreeing 100%
@@ -77,8 +99,8 @@ console errors 0
    MICRO 2905-2918 m: sides with CBL 100 % of 65
    window: VDL casing-arrival window, samples 11–22 of 96 (set on free pipe), 5-ft/3-ft dB scale 0.97
 4. FORGE 16B (real log, pressure pass built from it)
-   shift -1.18 ft on GR (true -1.20, r 1.000) · gain 0.950 (true 0.950, free pipe, 897 levels)
-   sections: 605-636 ft open · 750-2004 ft open · 2004-2599 ft closes · 2599-3818 ft open · 3837-4195 ft open · 4224-4238 ft open · 4252-4263 ft open · 4307-4453 ft open · 4466-4812 ft open
+   shift -1.18 ft on GR (true -1.20, r 1.000) · gain 0.950 (true 0.950, free pipe, 898 levels)
+   sections: 576-652 ft open · 737-2004 ft open · 2004-2599 ft closes · 2600-3824 ft open · 3838-4195 ft open · 4214-4265 ft open · 4286-4295 ft open · 4307-4812 ft open
    5-ft receiver: The VDL waveform is clipped at its full scale (32767) on 89% of the free-pipe levels — a display trace, not a calibrated waveform — so the 5-ft casing arrival cannot be measured and does not vote
 console errors 0 []
 

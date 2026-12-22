@@ -17,7 +17,7 @@ No result here is a claim of 100 %. Each number is the measured agreement with a
 | Casing | 11.75 in, 65 lb/ft, in a 14.75 in hole below 1,100 ft. Above that it sits inside the 22 in-hole string. Fresh water in the casing. Cement 14 ppg, 549 bbl. |
 | Logged interval | −11 to 4,812 ft, 0.5 ft step, 9,647 levels with CBL |
 | Image | AIBK, 72-sector acoustic impedance (MRayl) |
-| SLB parameters (log print) | CBRA 47 mV (free-pipe reference), GOBO 6.6 mV (good bond), MATT 8.35 dB/ft, ZTCM 2.6 MRayl (cement), ZTGS 0.3 MRayl (gas). CBL adjustment factor 0.81 from 90 to 1,100 ft and 1.0 below. |
+| SLB parameters (log print) | CBRA 47 mV (free-pipe reference), MSA 4.04 mV (100 % bond), GOBO 6.6 mV (good bond, the 80 % limit), MATT 8.35 dB/ft, ZTCM 2.6 MRayl (cement), ZTGS 0.3 MRayl (gas). CBL adjustment factor 0.81 from 90 to 1,100 ft and 1.0 below. |
 
 `conv16b.py` turns the DLIS into an ordinary LAS that holds only measurements (GR, CCL, TT, CBL, ECCE, VDL waveform, AIBK image). The app is given that LAS and nothing else: it sees none of Schlumberger's answers. SLB's answer curves go to a separate file (`ref16b.npz`) and are used only for scoring.
 
@@ -30,14 +30,48 @@ No result here is a claim of 100 %. Each number is the measured agreement with a
 | Free-pipe amplitude, measured where the image shows no cement | SLB CBRA 47 mV · chart for 11.75 in, 45 mV | **44.8 mV** (−0.5 % from the chart, −4.8 % from SLB) |
 | Fluid impedance, measured where liquid is seen all round | fresh water ≈ 1.5 MRayl · SLB mud 1.59 | **1.53 MRayl** |
 | Top of cement from the image | same rule applied to SLB's cement ratio | **753 ft** vs **750 ft** (the CBL alone finds no TOC: it reads free pipe almost everywhere) |
-| Bond Index, same references as SLB (47 / 6.6 mV) | SLB BI | mean \|Δ\| = **0.015**, r = 0.979 |
-| Bond Index, automatic references (A_100% from the 65 lb/ft wall: 6.9 mV) | SLB BI (GOBO 6.6 mV) | mean \|Δ\| = **0.014**, r = 0.978 (0.030 with the old generic 2 mV) |
-| Micro-annulus present, yes/no | SLB micro-debonding ratio (MDR ≥ 0.5) | precision **98.1 %**, recall **91.1 %**, accuracy **91.6 %** |
-| Five-way category (free · bonded · channel · channel + micro-annulus · micro-annulus) | SLB cement ratio + MDR | **82.0 %** of all depths, **83.5 %** of the depths the app put in one of the five |
+| Bond Index, same references as SLB (CBRA 47, MSA 4.04 mV) | SLB BI | mean \|Δ\| = **0.009**, r = 0.977 |
+| Bond Index, automatic references (free pipe 44.75 mV measured, A_100% 4.02 mV from the 65 lb/ft wall) | SLB BI | mean \|Δ\| = **0.019**, r = 0.975 |
+| Micro-annulus present, yes/no | SLB micro-debonding ratio (MDR ≥ 0.5) | precision **96.6 %**, recall **95.2 %**, accuracy **93.7 %** |
+| Five-way category (free · bonded · channel · channel + micro-annulus · micro-annulus) | SLB cement ratio + MDR | **82.5 %** of all depths, **85.3 %** of the depths the app put in one of the five |
 
-On this well the whole cemented section reads near free pipe on the CBL, while the ultrasonic shows cement. Schlumberger's own micro-debonding answer says the same. The app reaches that conclusion by itself: free pipe sits on the prediction (1.03×) while the cemented levels read about 5× louder than predicted. It reports a **well-wide micro-annulus** and plans a pressure pass over 3,976 ft of the 4,823 ft pass.
+On this well the whole cemented section reads near free pipe on the CBL, while the ultrasonic shows cement. Schlumberger's own micro-debonding answer says the same. The app reaches that conclusion by itself: free pipe sits on the prediction (1.03×) while the cemented levels read about 5× louder than predicted. It reports a **well-wide micro-annulus** and plans a pressure pass over 4,085 ft of the 4,823 ft pass.
 
-The rows above changed when A_100% began to follow the casing wall (see *Through-tubing SCMT log against its print* below). Before, with the generic 2 mV: Bond Index mean |Δ| 0.030, micro-annulus precision 96.1 % / recall 96.3 % / accuracy 94.0 %, five-way 80.6 % of all depths and 85.3 % of those classified. Per SLB category the recall moved as follows: plain channel 24.3 % → **76.1 %**, channel + micro-annulus 84.2 % → 73.8 %, micro-annulus 88.0 % → 87.1 %, free pipe unchanged at 83.6 %. The 27 runs now give the same answer on 50 % of the levels (63 % before): more levels sit near the line between a plain channel and channel + micro-annulus.
+The rows above moved each time the 100 %-bond reference changed:
+
+| A_100% on this well | BI mean \|Δ\| | Micro-annulus precision / recall / accuracy | Five-way, all / classified | Plain channel · channel + micro-annulus recall |
+|---|---|---|---|---|
+| generic 2 mV | 0.030 | 96.1 / 96.3 / 94.0 % | 80.6 / 85.3 % | 24.3 · 84.2 % |
+| wall formula fitted to GOBO, 6.9 mV | 0.014 | 98.1 / 91.1 / 91.6 % | 82.0 / 83.5 % | 76.1 · 73.8 % |
+| wall formula fitted to MSA, 4.02 mV (now) | 0.019 | 96.6 / 95.2 / 93.7 % | 82.5 / 85.3 % | 51.9 · 82.2 % |
+
+The middle row has the smallest Bond Index difference only because two errors cancelled: a free pipe 5 % under SLB's and an A_100% above SLB's. With SLB's own CBRA entered, the MSA reproduces the recorded BI to within 0.005 on 50 % (below 1,100 ft) and 71 % (above) of the bonded levels, GOBO on 4 % and 2 %. On the other bonded levels SLB's BI curve does not follow its own CBLF curve through either value.
+
+## Results: two more FORGE wells, CBL only
+
+Utah FORGE 16A(78)-32 (7 in 38 lb/ft, logged 16 Aug 2021) and 78B-32 (7 in 41 lb/ft, 6 Oct 2021), both Schlumberger CBL. The reference for 16A is the Bond Index from the values printed on its log (CBRA 64, MSA 5.66 mV). For 78B it is SLB's own BI curve (CBRA 65, MSA 6.93 mV), which was **removed from the file the app was given**: with the curve left in, the app reads SLB's references back from it and agrees by construction (mean \|Δ\| 0.001).
+
+| Check | 16A(78)-32 | 78B-32 |
+|---|---|---|
+| Free pipe, app / SLB | 58.7 / 64 mV | 68.2 / 65 mV |
+| A_100%, app / SLB MSA | 5.36 / 5.66 mV | 7.54 / 6.93 mV |
+| Bond Index, mean \|Δ\| | **0.009** (r 0.9996) | **0.008** (r 0.9995) |
+| Good bond (BI ≥ 0.8), same call | **98.7 %** of 21,102 levels | **99.9 %** of 16,759 levels |
+| The same, no casing size entered | 0.024 · 95.6 % | 0.007 · 99.7 % |
+| Top of bonded cement (CBL) | 1,204 ft, free-pipe reading again at 2,385–2,451 ft | 3,274 ft (3,294 ft with SLB's references) |
+
+* **The free pipe is an independent check, A_100% is not.** These two wells are among the four casings the wall formula is fitted on. Left out one at a time, each of the four is predicted within 8 %.
+* **CBL top of cement against the drilling reports.** The 78B-32 end of well report (GDR submission 1330) has the 7 in cement circulated and topped up to surface, and the 16A(78)-32 drilling summary reports 15 bbl returned to surface. SLB's CBL reads free pipe to poor bond above about 3,295 ft in 78B and over 2,377–2,732 ft in 16A. The CBL shows where cement is bonded to the pipe, not where it was placed, and the page now says so next to the TOC.
+
+What these files changed in the engine:
+
+* **A_100% was tied to the wrong SLB number.** The wall formula had been fitted to GOBO, which is the amplitude at BI 0.8 (ln(CBRA/GOBO) / ln(CBRA/MSA) = 0.80 on all four prints). It is now fitted to the MSA: A_100% = A_free · 10^(−(14.6/t)·0.776/20). **Bond Index values for a known casing are lower than in earlier versions, and good bond is stricter.** Files with a vendor Bond Index, and files with no casing size, are not affected.
+* **Zip files.** The app opened the waveform file instead of the CBL. It now opens the LAS with the CBL amplitude over the longest interval, attaches the waveform found beside it, and names the files it did not open.
+* **VDL in a separate file.** A waveform-only LAS of the same well is attached by depth, in whichever order the two are opened.
+* **Vendor Bond Index with spikes.** The references are read back from SLB BI curves too, when the fit is exact on at least half of the levels.
+* **Negative spikes** (down to −213 mV) were read as loud pipe; they are now left out and counted. Small negative readings are noise around zero and are kept.
+* **Free pipe above a longer partial-bond interval** is recognised without a casing size (59 mV in place of 42 mV on 16A).
+* **Top of cement.** Good bond above a second free-pipe interval was missed (2,732 ft on 16A), and a short cemented patch above free pipe was taken as the top (1,740 ft on 78B).
 
 ## Results: synthetic well with known answers
 
@@ -102,7 +136,7 @@ An operator SCMT log was checked against the service company's log print. It is 
 |---|---|---|---|
 | Top 46 m | inside the tubing: collars every ~9.6 m, end of tubing at the strongest CCL signal, CBL falls from ~90 to ~3 mV | read as free pipe; its 86 mV became the free-pipe reference | found as tubing and left out (end of tubing at the CCL peak) |
 | Top of cement | cement from the first casing level | TOC called at the end of tubing | "cemented from the top of the logged interval; the casing above the end of tubing was not measured" |
-| Cemented interval in oil (~160 m) | CBL 0.9–4.7 mV, below GOBO: good bond | excellent by class, but the cross-check 59 % bonded, 39 % partial | BI ≥ 0.8 on 94–99 % of the levels; cross-check 81–92 % bonded (automatic, 7 in 29 lb/ft entered, or the vendor's 63 / 5.13 mV) |
+| Cemented interval in oil (~160 m) | CBL 0.9–4.7 mV, below GOBO: good bond | excellent by class, but the cross-check 59 % bonded, 39 % partial | BI ≥ 0.8 on 87 % of the levels and cross-check 71 % bonded with the vendor's CBRA 63 / MSA 2.74 mV; 77 % and 54 % with 7 in 29 lb/ft entered (the app's free pipe is 51.8 mV there); 94 % and 81 % with no casing size |
 | Step at the oil–water contact | CBL jumps from ~1 to ~48 mV where the fluid-density log changes | not flagged | flagged as a possible fluid effect, to check before reading it as a change in the cement |
 | Perforated water interval (~90 m) | partial to poor bond, near free pipe at the perforations | partial / poor / free; near-free intervals called poor (86 mV reference) | partial / poor / free; near-free intervals called free pipe; no 3 m interval at BI ≥ 0.8 |
 
@@ -110,9 +144,9 @@ What changed in the engine:
 
 * **Through-tubing logs.** The end of tubing is found from the collar spacing (tubing joints ~9.5 m above, casing joints ~12 m below), the strongest CCL signal there and the fall of the amplitude. The log above it is left out; *Properties → End of tubing* sets it by hand. No end of tubing is found on the other three operator files, the synthetic well or FORGE.
 * **No casing size in the file.** A dialog asks for the size and weight. It can be skipped.
-* **A_100% from the casing wall:** A_100% = A_free · 10^(−(14.2/t)·0.62/20). It gives 5.25 mV against the vendor's 5.13 mV here, and 6.9 against 6.6 mV on FORGE.
-* **Bond Index classes on the textbook scale.** With A_100% from the casing, or with the vendor's GOBO entered, the old limits (0.56 / 0.27 / 0.05, set for a fixed 2 mV) made BI 0.62 "excellent"; on this log that is 13.5 mV in water at the perforations. The limits are now 0.80 / 0.38 / 0.07, where 0.80 is the usual good-bond cut-off. With no casing size, A_100% is a generic 7.4 % of A_free, so at an 80 mV free pipe the classes are still the classic 10 / 30 mV. The other Bond Index gates (TOC, VDL channelling rule, average-impedance check, two-interface states, sector free pipe) were moved the same way. Attenuation logs (SBT) take their 100 % reference from the best-bonded 2 % of the log itself, so they keep their earlier limits.
-* **Seals from sector tools.** A sector tool's coverage is the mean sector Bond Index, so the image rule for a seal (coverage ≥ 0.97) almost never fired, and the cemented interval showed as *medium* isolating potential on 72–80 % of its levels. A sector seal is now a run where the mean sector Bond Index is at least 0.80 and no sector is open (a high mean can hide one open sector, which is a channel). On this log the cemented interval in oil is now *high* on 69–88 % of its levels (automatic to vendor references), with 137–155 m of seals; the perforated water interval has none. The seal text says that the sectors and the CBL come from the same tool, so a seal there is not a second, independent measurement.
+* **A_100% from the casing wall.** First fitted to the vendor's GOBO by mistake; corrected later to the MSA (see *Two more FORGE wells*). With 63 / 2.74 mV, BI 0.8 falls at 5.13 mV, which is the GOBO on this print.
+* **Bond Index classes on the textbook scale.** With A_100% from the casing, the old limits (0.56 / 0.27 / 0.05, set for a fixed 2 mV) called a Bond Index near 0.6 "excellent". The limits are now 0.80 / 0.38 / 0.07, where 0.80 is the usual good-bond cut-off. With no casing size, A_100% is a generic 7.4 % of A_free, so at an 80 mV free pipe the classes are still the classic 10 / 30 mV. The other Bond Index gates (TOC, VDL channelling rule, average-impedance check, two-interface states, sector free pipe) were moved the same way. Attenuation logs (SBT) take their 100 % reference from the best-bonded 2 % of the log itself, so they keep their earlier limits.
+* **Seals from sector tools.** A sector tool's coverage is the mean sector Bond Index, so the image rule for a seal (coverage ≥ 0.97) almost never fired, and the cemented interval showed as *medium* isolating potential on 72–80 % of its levels. A sector seal is now a run where the mean sector Bond Index is at least 0.80 and no sector is open (a high mean can hide one open sector, which is a channel). On this log the cemented interval in oil is *high* on 44 % of its levels with the vendor's references (111 m of seals), 17 % (79 m) with 7 in 29 lb/ft entered and 69 % (137 m) with no casing size; the perforated water interval has none. The seal text says that the sectors and the CBL come from the same tool, so a seal there is not a second, independent measurement.
 * **Fluid-change flag.** A sharp step from bonded to poor, with 20 m of good bond above it and the transit time losing the casing arrival above and finding it below, is flagged. On the four operator files it fires once, at the contact. A file with no transit time gets no flag.
 
 Effect on the other files: SBT and synthetic-well results unchanged; on the USIT export the classes move by a few levels per 20 m and the TOC by 0.0 m; on the long SCMT log the TOC moves from 903.7 to 903.9 m.
@@ -121,13 +155,14 @@ Effect on the other files: SBT and synthetic-well results unchanged; on the USIT
 
 * **One real well.** It is the only public well found with both a CBL and an ultrasonic image in machine-readable form. Its bonded class has 2 depths in SLB's own answers, so *bonded* is checked only on the synthetic well.
 * **The reference is an interpretation, not ground truth.** No pressure pass or pressure test was run on 16B. The scores measure agreement with Schlumberger's processing, not with what is in the annulus.
-* **Channel against channel + micro-annulus.** With A_100% from the casing wall the app agrees with SLB's plain channels on 76 % of their levels (24 % with the old generic 2 mV), but on 74 % of the channel + micro-annulus levels (84 % before). The line between the two is a ratio of measured to predicted amplitude; a pressure pass is what decides between them.
-* **The 100 %-bond amplitude** now comes from the casing wall (A_100% = A_free · 10^(−(14.2/t)·0.62/20), t in inches). Its two constants are fitted on two Schlumberger parameter sets, this well's (11.75 in, 65 lb/ft: 6.9 vs 6.6 mV) and one operator log (7 in, 29 lb/ft: 5.25 vs 5.13 mV). It is not checked on other casing sizes or on other tools. When the print lists the vendor's values, enter them in *Properties → Calibration*.
+* **Channel against channel + micro-annulus.** The app agrees with SLB's plain channels on 52 % of their levels and on 82 % of the channel + micro-annulus levels. The line between the two is a ratio of measured to predicted amplitude; a pressure pass is what decides between them.
+* **The 100 %-bond amplitude** comes from the casing wall (A_100% = A_free · 10^(−(14.6/t)·0.776/20), t in inches). Its two constants are fitted on the MSA of four Schlumberger prints (7 in 29, 38 and 41 lb/ft, 11.75 in 65 lb/ft), all within 6 %. One casing outside the fit (9.625 in 40 lb/ft, SLB) also agrees within 6 %. It is not checked on other tools. When the print lists the vendor's values, enter them in *Properties → Calibration*.
 * **Zone-dependent CBL scaling** (SLB used ×0.81 from 90 to 1,100 ft only) is invisible to a LAS reader. The cross-check uses one free-pipe value for the whole pass.
 * Some references could not be opened from the build environment (US patents 5036496 and 11015427, the BSEE cement-evaluation study, PetroWiki), so they are not used as evidence here.
 
 ## Sources
 
+* Utah FORGE 78B-32 end of well report, DOE GDR submission 1330: <https://gdr.openei.org/submissions/1330>. Utah FORGE 16A(78)-32 drilling summary, DOE GDR submission 1296: <https://gdr.openei.org/submissions/1296>.
 * Utah FORGE 16B(78)-32 wireline data, DOE GDR submission 1531: <https://gdr.openei.org/submissions/1531>. Schlumberger IBC-CBL main pass DLIS and log prints (parameter listings, calibration report).
 * US EPA Region 8, *Ground Water Section Guidance No. 34: Cement Bond Logging Techniques and Interpretation*: free-pipe amplitude and transit-time tables for the 3-ft receiver, the logarithmic bond-index method, 0 % / 100 % bond intervals read from the log, 80 % bond over a minimum length for isolation. <https://www.epa.gov/sites/default/files/2015-08/documents/r8uic-guide34.pdf>
 * Grosmangin, M., Kokesh, F.P. and Majani, P. (1961), *A sonic method for analyzing the quality of cementation of borehole casings*, J. Pet. Tech.: the bond-index relation used here.
@@ -226,8 +261,13 @@ pip install dlisio numpy           # converter only
 python3 validation/conv16b.py main.dlis f16b_ibc_cbl.las ref16b.npz
 node validation/run_app.js f16b_ibc_cbl.las app16b.json
 node validation/run_app.js f16b_ibc_cbl.las app16b_vendor.json \
-  "CAL.locked=true;CAL.freePipe=47;CAL.bonded=6.6;CAL.source='manual';runAnalysis();"
+  "CAL.locked=true;CAL.freePipe=47;CAL.bonded=4.04;CAL.source='manual';XT.P.afpMode='enter';XT.P.afp=47;XT.P.agbMode='enter';XT.P.agb=4.04;runAnalysis();"
 python3 -I validation/compare16b.py ref16b.npz app16b.json app16b_vendor.json
+# CBL-only wells: hide the company's answers, run the app, score it
+python3 -I validation/compare_cbl_bi.py strip 78B_curves.las blind.las BI,BILI,GOBO
+node validation/run_app.js blind.las app78b.json \
+  "document.getElementById('cpWt').value=41;document.querySelector('#loadNotice button[data-od=\"7\"]').click()"
+python3 -I validation/compare_cbl_bi.py score 78B_curves.las app78b.json 65 6.93 --curve CBLF --bi BI
 node validation/demo_check.js
 node validation/features_check.js f16b_ibc_cbl.las
 node validation/las_formats_check.js

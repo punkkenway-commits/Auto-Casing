@@ -1506,11 +1506,21 @@ html.no-dl .tb-out .tb-cap{display:none!important;}
         <tr><td>Cement coverage per depth</td><td>SLB cement ratio</td><td>r = <b>0.92</b>, mean |&Delta;| 0.066</td></tr>
         <tr><td>Free pipe measured where the image shows no cement</td><td>chart 45 mV &middot; SLB 47 mV</td><td><b>44.8 mV</b></td></tr>
         <tr><td>Top of cement from the image</td><td>same rule on SLB cement ratio: 750 ft</td><td><b>753 ft</b> (CBL alone: none)</td></tr>
-        <tr><td>Bond Index with the same references (47 / 6.6 mV)</td><td>SLB bond index</td><td>mean |&Delta;| <b>0.015</b></td></tr>
-        <tr><td>Bond Index, automatic references (A<sub>100%</sub> from the 65 lb/ft wall: 6.9 mV)</td><td>SLB bond index (GOBO 6.6 mV)</td><td>mean |&Delta;| <b>0.014</b> (0.030 with the old generic 2 mV)</td></tr>
-        <tr><td>Micro-annulus present, yes / no</td><td>SLB micro-debonding</td><td>precision <b>98 %</b> &middot; recall <b>91 %</b></td></tr>
-        <tr><td>Five-way finding (free, bonded, channel, channel + micro-annulus, micro-annulus)</td><td>SLB cement ratio + micro-debonding</td><td><b>82 %</b> of all depths</td></tr>
+        <tr><td>Bond Index with SLB&rsquo;s references (CBRA 47, MSA 4.04 mV)</td><td>SLB bond index</td><td>mean |&Delta;| <b>0.009</b></td></tr>
+        <tr><td>Bond Index, automatic references (free pipe 44.8 mV measured, A<sub>100%</sub> 4.0 mV from the 65 lb/ft wall)</td><td>SLB bond index</td><td>mean |&Delta;| <b>0.019</b></td></tr>
+        <tr><td>Micro-annulus present, yes / no</td><td>SLB micro-debonding</td><td>precision <b>97 %</b> &middot; recall <b>95 %</b></td></tr>
+        <tr><td>Five-way finding (free, bonded, channel, channel + micro-annulus, micro-annulus)</td><td>SLB cement ratio + micro-debonding</td><td><b>83 %</b> of all depths</td></tr>
         </tbody></table>
+      <b>Two more FORGE wells, CBL only</b> (7&Prime; casing, Schlumberger, 2021; SLB&rsquo;s Bond Index curve was removed from the 78B file for this test):
+      <table class="xt-tbl small" style="margin:8px 0">
+        <thead><tr><th>Check</th><th>16A(78)-32, 38 lb/ft</th><th>78B-32, 41 lb/ft</th></tr></thead><tbody>
+        <tr><td>Free pipe, app / SLB</td><td>58.7 / 64 mV</td><td>68.2 / 65 mV</td></tr>
+        <tr><td>A<sub>100%</sub>, app / SLB (MSA)</td><td>5.36 / 5.66 mV</td><td>7.54 / 6.93 mV</td></tr>
+        <tr><td>Bond Index, mean |&Delta;|</td><td><b>0.009</b></td><td><b>0.008</b></td></tr>
+        <tr><td>Good bond (BI &ge; 0.8), same call</td><td><b>98.7 %</b> of levels</td><td><b>99.9 %</b> of levels</td></tr>
+        <tr><td>The same with no casing size entered</td><td>95.6 %</td><td>99.7 %</td></tr>
+        </tbody></table>
+      <span style="color:var(--txt3);font-size:11px">The free pipe is an independent check; A<sub>100%</sub> is not, because these two wells are among the four the wall formula was fitted on (left out one at a time, each is predicted within 8 %). In both wells the drilling reports say cement was brought to surface, while the CBL, SLB&rsquo;s own included, reads free pipe or partial bond over long upper intervals: a CBL top is the top of <i>bonded</i> cement.</span><br>
       <b>Synthetic well</b> (Demo button, every cause planted at a known depth): <b>99.3 %</b> of 3,450 depths found, lowest interval 92 % (the weak micro-annulus planted at the decision edge); Bond Index against the true references, mean |error| <b>0.010</b>.<br>
       <b>Cement job, pressure pass, 5-ft receiver</b> (<code>validation/features_check.js</code>):
       <table class="xt-tbl small" style="margin:8px 0">
@@ -1521,8 +1531,8 @@ html.no-dl .tb-out .tb-cap{display:none!important;}
         <tr><td>5-ft receiver, synthetic</td><td>micro-annulus &amp; light cement &rarr; CBL; fast formation &amp; eccentring &rarr; image</td><td><b>100 %</b> each way</td></tr>
         <tr><td>5-ft receiver, FORGE 16B</td><td>&mdash;</td><td>no vote: the VDL is a display trace clipped at full scale on 89 % of free pipe, so its casing arrival cannot be measured</td></tr>
         </tbody></table>
-      <span style="color:var(--txt3);font-size:11px">Not proven: one real well only, and its reference is Schlumberger&rsquo;s interpretation (no pressure pass was run). It has almost no bonded cement, so <i>bonded</i> is checked on the synthetic well only. Since A<sub>100%</sub> follows the casing wall (6.9 mV here, SLB 6.6 mV) the app agrees with SLB&rsquo;s plain channels on 76 % of their levels, against 24 % with the old generic 2 mV; in exchange it agrees on 74 % of the channel + micro-annulus levels (84 % before), because a louder bonded reference leaves fewer of them louder than the cement allows. The service company&rsquo;s values, where the print lists them, still go in Properties &rarr; Calibration.<br>
-      <b>Operator SCMT log read against its log print</b> (7&Prime; liner logged through tubing, oil above water): the print&rsquo;s curve and the file agree to 0.3 mV (median) once the depth is matched; the end of tubing is found at the CCL signal and the tubing interval is left out; the cemented interval in oil reads good bond (BI &ge; 0.8 on 94&ndash;99 % of its levels, with or without the company&rsquo;s CBRA / GOBO); the change at the oil&ndash;water contact is flagged as a possible fluid effect; the perforated water interval reads partial to free, with no 3 m interval at BI &ge; 0.8. No interpretation from the service company was available to score against.<br>
+      <span style="color:var(--txt3);font-size:11px">Not proven: one real well only, and its reference is Schlumberger&rsquo;s interpretation (no pressure pass was run). It has almost no bonded cement, so <i>bonded</i> is checked on the synthetic well only. A<sub>100%</sub> follows the casing wall (4.0 mV here, SLB&rsquo;s MSA 4.04 mV). Earlier versions tied it to SLB&rsquo;s good-bond amplitude (GOBO, 6.6 mV), which is the 80 % limit, so they graded bond too high. With the right reference the app agrees with SLB&rsquo;s plain channels on 52 % of their levels and on 82 % of the channel + micro-annulus levels (76 % and 74 % before). The service company&rsquo;s values, where the print lists them, still go in Properties &rarr; Calibration.<br>
+      <b>Operator SCMT log read against its log print</b> (7&Prime; liner logged through tubing, oil above water): the print&rsquo;s curve and the file agree to 0.3 mV (median) once the depth is matched; the end of tubing is found at the CCL signal and the tubing interval is left out; the cemented interval in oil reads good bond on 87 % of its levels with the company&rsquo;s CBRA / MSA (BI 0.8 is then 5.13 mV, exactly the GOBO on the print), and on 77 % with the app&rsquo;s own lower free pipe; the change at the oil&ndash;water contact is flagged as a possible fluid effect; the perforated water interval reads partial to free, with no 3 m interval at BI &ge; 0.8. No interpretation from the service company was available to score against.<br>
       Scripts and full results: <code>validation/</code> in the repository.</span>
     </div>
   </div>
@@ -2259,10 +2269,12 @@ const CAL={
 // Fully bonded casing attenuates the 3-ft signal by α_100 = K / t (dB/m, wall t in
 // inches) over an effective length L of the receiver spacing, so
 //   A_100% = A_free · 10^(−α_100·L/20).
-// K and L reproduce the service company's own field parameters on two casings of
-// different size: 7 in 29 lb/ft (α 34.75 dB/m; good bond 5.13 mV for 63 mV free
-// pipe) and 11.75 in 65 lb/ft (8.35 dB/ft = 27.4 dB/m; 6.6 mV for 47 mV), within 3–7 %.
-const BOND_ATT_K=14.2, BOND_ATT_L=0.62;
+// K and L reproduce the Minimum Sonic Amplitude (MSA) printed by Schlumberger on four
+// casings: 7 in 29, 38 and 41 lb/ft and 11.75 in 65 lb/ft, all within 6 % (K·L = 11.1 to
+// 11.5 dB·in). A 9.625 in 40 lb/ft log not used for the fit agrees within 6 % as well.
+// Schlumberger's recorded Bond Index curves reach 1 at the MSA; the good-bond amplitude
+// (GOBO) on the same prints is the 80 % limit, not the 100 % reference.
+const BOND_ATT_K=14.6, BOND_ATT_L=0.776;
 // Wall (in) of a common weight for each OD, used only when the weight is not known.
 const TYP_WALL=[[2.375,0.190,4.7],[2.875,0.217,6.5],[3.5,0.254,9.3],[4.5,0.250,11.6],[5,0.362,18],[5.5,0.304,17],[6.625,0.352,24],[7,0.408,29],[7.625,0.375,29.7],[8.625,0.352,32],[9.625,0.435,43.5],[10.75,0.450,51],[11.75,0.435,54],[13.375,0.480,68],[16,0.495,84],[18.625,0.435,87.5],[20,0.438,94]];
 function typicalCasing(od){ let b=TYP_WALL[0]; for(const r of TYP_WALL) if(Math.abs(r[0]-od)<Math.abs(b[0]-od)) b=r; return {wall:b[1], wt:b[2]}; }
@@ -2504,7 +2516,54 @@ function handleFile(e){const f=e.target.files&&e.target.files[0];if(f)processFil
 const LARGE_FILE_BYTES   = 60 * 1024 * 1024;   // >60 MB → stream + auto-downsample
 const MAX_PARSE_ROWS     = 25000;              // target max depth rows after downsampling
 
+// ── Waveform (VDL) delivered in its own file ────────────────────────────────
+// Service companies often export the amplitude and the waveform as separate files. A file
+// that holds only a waveform is attached by depth to the open log of the same well, or kept
+// until that log is opened.
+let WAVE_ATT=null;    // the waveform attached to the open log
+let WAVE_HOLD=null;   // a waveform the user opened, waiting for its log
+let WAVE_ZIP=null;    // the waveform found beside the log in the same zip
+let LOADED=null;      // the last log that opened, with the user's choices for it
+let ZIP_NOTE=null;
+const wellKey=w=>String((w&&w.WELL)||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function waveFits(res, W){
+  const a=wellKey(res.wellMeta), b=W.well; if(a&&b&&a!==b) return false;
+  const D=res.rawData; if(!D.length||!W.rows.length) return false;
+  const lo=Math.max(D[0].depth,W.rows[0].depth), hi=Math.min(D[D.length-1].depth,W.rows[W.rows.length-1].depth);
+  return hi-lo>=0.3*Math.min(D[D.length-1].depth-D[0].depth, W.rows[W.rows.length-1].depth-W.rows[0].depth) && hi>lo;
+}
+function waveFrom(res, file){ return {rows:res.waveOnly, n:res.waveOnly[0].waveform.length, well:wellKey(res.wellMeta), wellName:((res.wellMeta||{}).WELL||'').trim(), label:res.curveMap.wfSourceName.replace(/ \(VDL waveform\)$/,''), file}; }
+function attachWave(res, W){
+  const D=res.rawData, R=W.rows, step=R.length>1?Math.abs(R[R.length-1].depth-R[0].depth)/(R.length-1):0.15, tol=Math.max(0.1,0.6*step);
+  let j=0, n=0;
+  for(const r of D){ while(j+1<R.length&&Math.abs(R[j+1].depth-r.depth)<=Math.abs(R[j].depth-r.depth)) j++;
+    if(Math.abs(R[j].depth-r.depth)<=tol){ r.waveform=R[j].waveform; n++; } else r.waveform=null; }
+  if(!n) return 0;
+  const cm=res.curveMap;
+  cm.waveformCurves=Array.from({length:W.n},(_,k)=>({i:-1,name:'VDL['+k+']',unit:''}));
+  cm.hasWaveform=true; cm.wfSourceName=W.label+' from '+W.file; if(/no VDL waveform/.test(cm.interpMethod)) cm.interpMethod='CBL + VDL Matrix';
+  res.notes=(res.notes||[]).filter(t=>!/^(No VDL waveform|VDL waveform:)/.test(t));
+  res.notes.push('VDL waveform: '+W.label+', '+W.n+' samples, attached by depth from '+W.file+' to '+n.toLocaleString()+' of '+D.length.toLocaleString()+' levels.');
+  return n;
+}
+function takeWaveOnly(res){
+  const W=waveFrom(res, fileName), L=LOADED;
+  if(L && waveFits(L.parsed,W)){
+    const name=fileName;
+    fileName=L.name; LAST_LAS_TEXT=L.text; CASING_USER=L.casing; PIPE=L.pipe; CBL_FORCE=L.cbl; VDL_FORCE=null; WAVE_ATT=W; WAVE_HOLD=null;
+    finishProcessing(parseLAS(L.text));
+    showToast('Waveform from '+name+' attached to '+L.name+'.');
+    return;
+  }
+  WAVE_HOLD=W; LOAD_PENDING=false; hideStatus();
+  showLoadNotice({kind:'warn', title:'This file holds only the waveform (VDL)', ok:'OK',
+    msg:fileName+' has '+W.label+' ('+W.rows.length.toLocaleString()+' levels'+(W.wellName?', well '+W.wellName:'')+') but no CBL amplitude, so the bond cannot be graded from it alone. '
+      +(L&&wellKey(L.parsed.wellMeta)&&W.well&&wellKey(L.parsed.wellMeta)!==W.well?'The log that is open is another well ('+((L.parsed.wellMeta||{}).WELL||'').trim()+'), so it was not attached. ':'')
+      +'Open the CBL file of the same well: this waveform will then be attached to it by depth.'});
+}
+
 function finishProcessing(res){
+  if(!res.rawData.length && res.waveOnly && res.waveOnly.length>=20){ takeWaveOnly(res); return; }
   if(!res.rawData.length){
     const cm=res.curveMap||{};
     const why = cm.cblCurve
@@ -2514,6 +2573,12 @@ function finishProcessing(res){
     showStatus('No CBL data found in this file.',true,{curves:res.curveMeta, why, openhole:oh});
     return;
   }
+  if(WAVE_HOLD && waveFits(res,WAVE_HOLD)){ WAVE_ATT=WAVE_HOLD; WAVE_HOLD=null; }
+  else if(WAVE_ZIP && !res.curveMap.hasWaveform && waveFits(res,WAVE_ZIP)) WAVE_ATT=WAVE_ZIP;
+  WAVE_ZIP=null;
+  if(WAVE_ATT && VDL_FORCE==null) attachWave(res,WAVE_ATT);
+  if(ZIP_NOTE){ (res.notes=res.notes||[]).push(ZIP_NOTE); ZIP_NOTE=null; }
+  LOADED={parsed:res, text:LAST_LAS_TEXT, name:fileName, casing:CASING_USER, pipe:PIPE, cbl:CBL_FORCE};
   lastParsed=res;
   wellMeta=res.wellMeta; curveMeta=res.curveMeta; paramMeta=res.paramMeta||{};
   depthUnitFile=res.depthUnitFile||'m'; parseNotes=res.notes||[];
@@ -2618,7 +2683,7 @@ function showCasingPicker(res){
     '<div>The free-pipe amplitude and the 100 %-bond amplitude both depend on the casing. Pick its size (and the weight if you know it); until then the free pipe is measured from the log and the 100 %-bond amplitude is a generic 7.4 % of it.</div>'+tub+
     '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 6px">'+sizes.map(s=>'<button data-od="'+s[0]+'" style="padding:7px 12px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font:13px system-ui;cursor:pointer">'+s[1]+'&Prime;</button>').join('')+'</div>'+
     '<label style="font-size:12px;color:#94a3b8">Weight (lb/ft, optional) <input id="cpWt" type="number" step="0.1" min="2" max="200" style="width:80px;margin-left:6px;padding:4px;border-radius:5px;border:1px solid #475569;background:#0f172a;color:#e2e8f0"></label>'+
-    '<div style="font-size:11.5px;color:#94a3b8;margin-top:6px">A log print usually states the casing in its heading, and SLB prints list the free-pipe (CBRA) and good-bond (GOBO) amplitudes under Parameters: those can be typed in Properties → Bond-Index calibration.</div>'+
+    '<div style="font-size:11.5px;color:#94a3b8;margin-top:6px">A log print usually states the casing in its heading, and SLB prints list the free-pipe (CBRA) and 100 %-bond (MSA, minimum sonic amplitude) values under Parameters: those can be typed in Properties → Bond-Index calibration. GOBO is the 80 % limit, not the 100 % value; if only GOBO is printed, A<sub>100%</sub> = CBRA · (GOBO / CBRA)<sup>1.25</sup>.</div>'+
     '<div style="text-align:right;margin-top:14px"><button data-close style="padding:7px 16px;border-radius:7px;border:1px solid #475569;background:#334155;color:#fff;font:13px system-ui;cursor:pointer">Skip</button></div></div>';
   m.addEventListener('click',ev=>{
     const b=ev.target.closest('button');
@@ -2698,7 +2763,7 @@ function showLoadNotice(o){
     '<div>'+e(o.msg)+'</div>'+
     (o.openhole&&window.FP&&LAST_LAS_TEXT ? '<div style="margin:10px 0 2px;padding:10px;border-radius:8px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.35)">It has density / sonic curves, so it looks like an open-hole log. Those go into the pore- &amp; fracture-pressure document.<div style="margin-top:8px"><button data-ppfg style="padding:7px 14px;border-radius:7px;border:1px solid #38bdf8;background:#0c4a6e;color:#fff;font:13px system-ui;cursor:pointer">Open in PPFG</button></div></div>' : '')+
     pick+list+
-    '<div style="text-align:right;margin-top:14px"><button data-close style="padding:7px 16px;border-radius:7px;border:1px solid #475569;background:#334155;color:#fff;font:13px system-ui;cursor:pointer">'+(o.kind==='warn'?'Keep':'OK')+'</button></div></div>';
+    '<div style="text-align:right;margin-top:14px"><button data-close style="padding:7px 16px;border-radius:7px;border:1px solid #475569;background:#334155;color:#fff;font:13px system-ui;cursor:pointer">'+(o.ok||(o.kind==='warn'?'Keep':'OK'))+'</button></div></div>';
   m.addEventListener('click',ev=>{
     const b=ev.target.closest('button');
     if(ev.target===m||(b&&b.hasAttribute('data-close'))){ m.remove(); return; }
@@ -2778,12 +2843,32 @@ function fitVendorBI(raw, pct){
   const lin=fit(A), lg=fit(A.map(Math.log));
   const pick = lin&&lg ? (Math.abs(lg.r)>=Math.abs(lin.r)?'log':'linear') : (lg?'log':lin?'linear':null);
   if(!pick) return null;
-  const F=pick==='log'?lg:lin; if(!(F.d<0&&Math.abs(F.r)>=0.999)) return null;
+  let form=pick, F=pick==='log'?lg:lin, used=A.length;
+  if(!(F.d<0&&Math.abs(F.r)>=0.999)){
+    // Spikes, edited intervals and depth joins break the relation at some levels. Start from the
+    // median slope over spread pairs, keep the levels on that line and fit again: the relation
+    // must be exact (|r| ≥ 0.999) on at least half of the levels.
+    let best=null;
+    for(const fm of ['log','linear']){
+      const X=fm==='log'?A.map(Math.log):A, n=X.length, h=n>>1, sl=[];
+      const ord=X.map((_,i)=>i).sort((a,b)=>X[a]-X[b]);
+      for(let i=0;i+h<n;i++){ const p=ord[i], q=ord[i+h], dx=X[q]-X[p]; if(dx>1e-9) sl.push((B[q]-B[p])/dx); }
+      if(sl.length<100) continue; sl.sort((a,b)=>a-b); let d=sl[sl.length>>1];
+      const ic=X.map((x,i)=>B[i]-d*x).sort((a,b)=>a-b); let c=ic[n>>1], tol=0.02, g=null;
+      for(let k=0;k<8;k++){ const ix=[]; for(let i=0;i<n;i++) if(Math.abs(B[i]-(c+d*X[i]))<=tol) ix.push(i);
+        if(ix.length<Math.max(200,0.5*n)){ if(g) break; g=null; break; }
+        let sx=0,sy=0,sxx=0,syy=0,sxy=0; const m=ix.length; for(const i of ix){ const x=X[i],y=B[i]; sx+=x; sy+=y; sxx+=x*x; syy+=y*y; sxy+=x*y; }
+        const vx=sxx-sx*sx/m, vy=syy-sy*sy/m, cv=sxy-sx*sy/m; if(!(vx>0&&vy>0)) break;
+        d=cv/vx; c=(sy-d*sx)/m; g={c,d,r:cv/Math.sqrt(vx*vy),m}; tol=Math.max(0.004,tol*0.7); }
+      if(g&&g.d<0&&Math.abs(g.r)>=0.999&&(!best||Math.abs(g.r)>Math.abs(best.g.r))) best={fm,g};
+    }
+    if(!best) return null; form=best.fm; F=best.g; used=best.g.m;
+  }
   let Af, A100;
-  if(pick==='log'){ Af=Math.exp(-F.c/F.d); A100=Math.exp((1-F.c)/F.d); }
+  if(form==='log'){ Af=Math.exp(-F.c/F.d); A100=Math.exp((1-F.c)/F.d); }
   else { Af=-F.c/F.d; A100=(1-F.c)/F.d; }
   if(!(Af>10&&Af<200)) return null;
-  return {form:pick, Af, A100:(A100>0.3&&A100<Af/2)?A100:null, r:F.r, n:A.length};
+  return {form, Af, A100:(A100>0.3&&A100<Af/2)?A100:null, r:F.r, n:used, of:A.length};
 }
 // The service company's share of the image below its solid threshold (Weatherford PGAS + PGNF,
 // gas + liquid) is reproduced by one impedance threshold: the cement / liquid boundary its
@@ -2855,19 +2940,22 @@ function autoCalibrate(res){
   const pl0 = freePipePlateau(res.rawData, od?free:0);
   const pl = pl0&&!pl0.rejected ? pl0 : null;
   const vb=res.vendorBI, chartV=od?freePipeForOD(od):null;
-  const vbOK=!!(vb && (!chartV || (vb.Af>=0.6*chartV && vb.Af<=1.6*chartV)));
+  // Far from the chart is still right when the log itself reads that level in free pipe: the
+  // amplitude was then recorded before the service company's fluid or tool correction.
+  const vbOK=!!(vb && (!chartV || (vb.Af>=0.6*chartV && vb.Af<=1.6*chartV) || (pl0&&Math.abs(pl0.level/vb.Af-1)<=0.15)));
   if(vb && !vbOK) CAL.notes.push('The Bond Index curve in the file implies a free pipe of '+vb.Af.toFixed(1)+' mV, far from the '+chartV.toFixed(0)+' mV chart value for '+od+'" casing — not used.');
   if(pl0&&pl0.rejected&&!vbOK) CAL.notes.push('The longest steady interval reads '+pl0.level.toFixed(1)+' mV ('+pl0.from.toFixed(0)+'–'+pl0.to.toFixed(0)+' m), below 70 % of the chart free pipe for '+od+'" casing ('+free.toFixed(0)+' mV): heavy mud lowers free pipe by up to ~30 % (API TR 10TR1), not more. That is more likely uniform partial bond (for example a light lead slurry) than free pipe, so it was NOT used as A_free; the chart value is used. If the casing really is free there (heavy mud, different tool calibration), type the free-pipe amplitude in Properties.');
   if(p995!=null && p995<1.5 && vals.length>50){
-    CAL.notes.push('The whole amplitude curve stays below '+p995.toFixed(2)+' (99.5th percentile). No CBL in mV reads that low through casing, even with perfect bond, so the curve is probably in volts or scaled: check its unit. Until then every level reads as good bond, which cannot be trusted.');
+    CAL.notes.push('The whole amplitude curve stays below '+p995.toFixed(2)+' (99.5th percentile). If this is a short pass over a well-cemented interval (a repeat section, for example) that can be real. If the log is meant to include free or poorly cemented pipe, the curve is probably in volts or scaled: check its unit before trusting the good bond shown here.');
   }
   if(p995!=null && p995>250){
     CAL.notes.push('Primary curve reaches '+p995.toFixed(0)+' (99.5th percentile) — far above any CBL amplitude in mV. Check the curve mapping / units; the free-pipe reference was NOT raised.');
   } else if(vbOK){
     const bn=(cm.biCurve||{}).name||'BI', an=(cm.cblCurve||{}).name||'the amplitude';
-    CAL.notes.push('A_free '+vb.Af.toFixed(1)+' mV read back from the service company\'s own Bond Index curve: '+bn+' is an exact '+(vb.form==='log'?'logarithmic':'linear')+' function of '+an+' (|r| = '+Math.abs(vb.r).toFixed(5)+' over '+vb.n+' levels)'
+    CAL.notes.push('A_free '+vb.Af.toFixed(1)+' mV read back from the service company\'s own Bond Index curve: '+bn+' is an exact '+(vb.form==='log'?'logarithmic':'linear')+' function of '+an+' (|r| = '+Math.abs(vb.r).toFixed(5)+' over '+vb.n+(vb.of>vb.n?' of '+vb.of:'')+' levels)'
       +(vb.form==='log'&&vb.A100?', with A_100% = '+vb.A100.toFixed(2)+' mV':vb.form==='linear'?' that reaches 100 % bond at '+Math.max(0,(vb.A100||0)).toFixed(1)+' mV':'')+'. Their references are used'
       +(chartV&&Math.abs(vb.Af/chartV-1)>0.1?' (the chart gives '+chartV.toFixed(0)+' mV for '+od+'")':'')+(pl&&Math.abs(pl.level/vb.Af-1)>0.15?'; the steadiest high-amplitude interval of this log reads '+pl.level.toFixed(1)+' mV':'')+'.');
+    if(chartV&&vb.Af>1.3*chartV) CAL.notes.push('The amplitude in this file reads '+(vb.Af/chartV).toFixed(2)+' × the chart free pipe: it was recorded without the borehole-fluid correction the service company applies on its print. The Bond Index is a ratio to the same free pipe, so it is not affected.');
     free=vb.Af; src='vendor BI';
   } else if(pl){
     // A long, steady high-amplitude interval is free pipe: its level is the measured reference.
@@ -2875,6 +2963,7 @@ function autoCalibrate(res){
     CAL.notes.push('Free pipe measured at '+pl.level.toFixed(1)+' mV (median over '+pl.from.toFixed(0)+'–'+pl.to.toFixed(0)+' m, '+pl.len.toFixed(0)+' m of steady amplitude) — used as A_free.'
       +(od&&Math.abs(pl.level/free-1)>0.3?' The chart gives '+free.toFixed(0)+' mV for '+od+'": tool calibration or casing size differs from the chart.'
         :od&&Math.abs(pl.level/free-1)>0.1?' That is '+(100*(pl.level/free-1)).toFixed(0)+' % from the chart value for '+od+'" casing ('+free.toFixed(0)+' mV); API TR 10TR1 expects free pipe within ±10 % of the service company figure (lower in fluid heavier than 11 ppg). Check the tool calibration.':''));
+    if(pl.partial) CAL.notes.push('A longer steady interval at '+pl.partial.from.toFixed(0)+'–'+pl.partial.to.toFixed(0)+' m reads only '+pl.partial.level.toFixed(1)+' mV. The louder interval above it is taken as free pipe, because cement can only lower the amplitude; the longer one is then partial bond. Enter the casing size to check this against the chart.');
     free=pl.level; src='data';
     if(pl.above.length) CAL.notes.push('Amplitude stays above that free-pipe level at '+pl.above.map(a=>a[0].toFixed(0)+'–'+a[1].toFixed(0)+' m').join(', ')+'. No cement can raise the amplitude, so the casing size or the tool calibration differs there: the bond index in those intervals is not valid.');
   } else if(p995!=null && p995>free*1.05){
@@ -2885,7 +2974,7 @@ function autoCalibrate(res){
   if(vbOK && vb.form==='log' && vb.A100){ CAL.bonded=+vb.A100.toFixed(2); CAL.bondedSrc='vendor BI';
     CAL.notes.push('A_100% = '+CAL.bonded.toFixed(2)+' mV, from the same Bond Index curve.'); }
   else if(od&&wall){ const r=a100Ratio(wall); CAL.bonded=+(free*r).toFixed(2);
-    CAL.notes.push('A_100% = '+CAL.bonded.toFixed(2)+' mV: fully bonded '+od+'" casing with a '+wall.toFixed(3)+'-in wall ('+wallSrc+') attenuates '+(BOND_ATT_K/wall).toFixed(1)+' dB/m over '+BOND_ATT_L+' m of the receiver spacing → '+(r*100).toFixed(1)+' % of A_free. If the log print lists the service company\'s values (SLB: CBRA free pipe, GOBO good bond), type them in Properties.'); }
+    CAL.notes.push('A_100% = '+CAL.bonded.toFixed(2)+' mV: fully bonded '+od+'" casing with a '+wall.toFixed(3)+'-in wall ('+wallSrc+') attenuates '+(BOND_ATT_K/wall).toFixed(1)+' dB/m over '+BOND_ATT_L+' m of the receiver spacing → '+(r*100).toFixed(1)+' % of A_free. If the log print lists the service company\'s values (SLB: CBRA free pipe, MSA at 100 % bond), type them in Properties.'); }
   else { CAL.bonded=+(free*A100_GENERIC).toFixed(2); CAL.notes.push('A_100% = '+CAL.bonded.toFixed(2)+' mV: generic, 7.4 % of A_free (the classic 10 mV good-bond limit at an 80 mV free pipe). Set the casing OD and weight in Properties for a size-specific value.'); }
   CAL.source=src;
 }
@@ -2934,14 +3023,27 @@ function freePipePlateau(raw, chart){
   const floor = chart>0 ? 0.7*chart : 0.6*maxL;
   const ok=runs.filter(r=>r.level>=floor);
   if(!ok.length){ const lo=lo0; return {rejected:true, level:lo.level, from:lo.from, to:lo.to, len:lo.len, above:[]}; }
-  const best=ok.reduce((b,r)=>r.len>b.len||(r.len===b.len&&r.level>b.level)?r:b);
+  let best=ok.reduce((b,r)=>r.len>b.len||(r.len===b.len&&r.level>b.level)?r:b);
+  // Without the casing, the longest steady interval can be a uniform partial bond with the real
+  // free pipe above it. A steadier (within ±8 %), at least 25 % louder interval of 10 m or more
+  // above it is then the free pipe: cement can only lower the amplitude.
+  if(!(chart>0)){
+    const tight=[]; let i=0;
+    while(i<n&&z[i]<best.from){ let lo=s[i],up=s[i],j=i;
+      while(j+1<n&&z[j+1]<best.from&&z[j+1]-z[j]<1){ const l=Math.min(lo,s[j+1]),u=Math.max(up,s[j+1]); if(u>1.17*l) break; lo=l; up=u; j++; }
+      if(z[j]-z[i]>=5&&(lo+up)/2>=1.25*best.level) tight.push([i,j]);
+      i=j+1; }
+    const len=tight.reduce((t,q)=>t+z[q[1]]-z[q[0]],0);
+    if(len>=10){ const seg=[]; for(const [a,b] of tight) for(let k=a;k<=b;k++) seg.push(s[k]); seg.sort((a,b)=>a-b);
+      best={from:z[tight[0][0]], to:z[tight[tight.length-1][1]], len, level:seg[seg.length>>1], partial:{level:best.level, from:best.from, to:best.to}}; }
+  }
   const above=[]; let b0=-1;
   for(let i=0;i<=n;i++){
     const hiHere=i<n&&s[i]>1.2*best.level;
     if(hiHere&&b0<0) b0=i;
     if(!hiHere&&b0>=0){ const i1=i-1; if(Math.abs(z[i1]-z[b0])>=3) above.push([Math.min(z[b0],z[i1]),Math.max(z[b0],z[i1])]); b0=-1; }
   }
-  return {level:best.level, from:best.from, to:best.to, len:best.len, above};
+  return {level:best.level, from:best.from, to:best.to, len:best.len, partial:best.partial||null, above};
 }
 
 // Down-sample the ~A data section of a LAS string by keeping every Nth row.
@@ -2995,6 +3097,8 @@ function showToast(msg){
 }
 
 function processFile(f){
+  if(LOADED&&!LOAD_PENDING){ LOADED.casing=CASING_USER; LOADED.pipe=PIPE; LOADED.cbl=CBL_FORCE; }
+  WAVE_ATT=null; if(!/\.zip$/i.test(f.name)&&!f._fromZip){ ZIP_NOTE=null; WAVE_ZIP=null; }
   fileName=f.name; VDL_FORCE=null; CBL_FORCE=null; CASING_USER=null; PIPE={mode:'auto',eot:null}; LOAD_PENDING=true;
   if(window.XT) XT.resetWell();
   const lower=f.name.toLowerCase();
@@ -3009,10 +3113,29 @@ function processFile(f){
         const rank=n=>{ const x=n.toLowerCase(); return /\.las$/.test(x)?0:/\.dlis$/.test(x)?1:/\.(xlsx|xlsm)$/.test(x)?2:/\.(xml|witsml)$/.test(x)?3:/\.(csv|txt|tsv|dat|asc)$/.test(x)?4:9; };
         const cands=z.names.filter(n=>!/(^|\/)(__MACOSX|\.)/.test(n)&&rank(n)<9).sort((a,b)=>rank(a)-rank(b)||z.size(b)-z.size(a));
         if(!cands.length){ showStatus('No LAS, DLIS, Excel, WITSML or CSV file inside '+f.name+'.',true); return; }
-        const bytes=await z.bytes(cands[0]);
-        const inner=new File([bytes], cands[0].split('/').pop());
+        // Several logs: read each LAS header and open the one with the CBL amplitude over the
+        // longest interval (a repeat or a short pass comes second), not simply the biggest file,
+        // which is often the waveform.
+        const base=n=>n.split('/').pop(), info=[];
+        for(const n of cands){ if(rank(n)!==0) continue;
+          const t=new TextDecoder().decode(await z.head(n,1<<20)), k=t.search(/^~A/m);
+          const o={n, amp:false, wave:0, span:0, rich:0}; info.push(o);
+          try{ const h=lasCore(k>=0?t.slice(0,k):t), cm=mapCurves(detectVendor(h.wellMeta,h.curveMeta),h.curveMeta), f=depthFactor((h.curveMeta[0]||{}).unit)||1;
+            o.amp=!!(cm.cblCurve&&!cm.cblCurve.fallback); o.wave=cm.waveformCurves.length;
+            o.span=Math.abs(parseFloat(h.wellMeta.STOP)-parseFloat(h.wellMeta.STRT))*f||0; o.rich=(cm.biCurve?2:0)+(cm.hasSectors?2:0)+(o.wave?2:0)+(cm.families.some(x=>x.kind==='imp')?3:0);
+          }catch(e){ console.warn('zip header',n,e); } }
+        const amps=info.filter(o=>o.amp), maxS=Math.max(0,...amps.map(o=>o.span)), sc=o=>Math.round(20*o.span/(maxS||1))*100-(/repeat|_rep\b|down.?log/i.test(base(o.n))?300:0)+o.rich*10;
+        amps.sort((x,y)=>sc(y)-sc(x)||z.size(y.n)-z.size(x.n));
+        const pickN = amps.length?amps[0].n:(cands.find(n=>rank(n)===1)&&!info.some(o=>o.wave)?cands.find(n=>rank(n)===1):cands[0]);
+        const inner=new File([await z.bytes(pickN)], base(pickN)); inner._fromZip=true;
+        // the waveform of the same log, when it is in its own file
+        const wv=amps.length&&!amps[0].wave ? info.filter(o=>!o.amp&&o.wave>=8).sort((x,y)=>(/vdl/i.test(base(y.n))-/vdl/i.test(base(x.n)))||y.span-x.span)[0] : null;
+        if(wv){ showStatus('Reading the waveform '+base(wv.n)+'...');
+          try{ const p=parseLAS(downsampleLAS(new TextDecoder().decode(await z.bytes(wv.n)),MAX_PARSE_ROWS).text); if(p.waveOnly&&p.waveOnly.length>=20) WAVE_ZIP=waveFrom(p,base(wv.n)); }catch(e){ console.warn('waveform in zip',e); } }
+        const rest=cands.filter(n=>n!==pickN&&!(wv&&n===wv.n)).map(base);
+        ZIP_NOTE = cands.length>1 ? base(pickN)+' was opened from '+f.name+(rest.length?'. Also in the zip, not opened: '+rest.slice(0,8).join(', ')+(rest.length>8?' …':'')+'.':'.') : null;
         processFile(inner);
-        if(cands.length>1) showToast('Opened '+inner.name+' from the zip ('+cands.length+' log files inside — the first LAS was used).');
+        if(ZIP_NOTE) showToast(ZIP_NOTE);
       }catch(err){ showStatus('Could not open the zip: '+err.message,true); console.error(err); }
     };
     r.onerror=()=>showStatus('Could not read the zip file.',true);
@@ -3387,7 +3510,7 @@ function mapCurves(vendor, curveMeta) {
 
   if (vendor === 'Schlumberger') {
     toolType = 'CBL/VDL';
-    cblCurve = firstOf('CBL','DCBL','DCBL_CBL','CBL1','CBAM','CBLF','CBL_3FT','AMP3');
+    cblCurve = firstOf('CBLF','CBL','DCBL','DCBL_CBL','CBL1','CBAM','CBL_3FT','AMP3');   // CBLF = fluid-compensated CBL
     const w = pickWave(true);
     if(w){ waveformCurves=w.cols; wfSourceName=w.name+' (VDL waveform)'; }
     else {
@@ -3439,6 +3562,8 @@ function mapCurves(vendor, curveMeta) {
 
   // Other common amplitude mnemonics, whichever vendor wrote the file.
   if (!cblCurve) cblCurve = firstOf('CBL','CBLAMP','CBL_AMP','CBAMP','CBLA','CBLM','CBL1','CBL3','CBLF','CBLC','CBL3FT','CBL_3FT','AMP3','AMP3FT','AMP_3FT','A3FT','E1','AMPL');
+  // A Bond Index curve recorded beside the amplitude, whichever vendor wrote it.
+  if (!biCurve) biCurve = firstOf('BI','BI_AVG','BIAV');
   // The user picked the amplitude curve: that wins over every guess.
   if (CBL_FORCE){
     const c=firstOf(CBL_FORCE);
@@ -3448,7 +3573,9 @@ function mapCurves(vendor, curveMeta) {
   // first). Open-hole curves (density, sonic, neutron, resistivity…) are never taken:
   // reading RHOB as a CBL amplitude would give a confident, meaningless log.
   if (!cblCurve && curveMeta.length > 1){
-    const cand = curveMeta.map((c,ix)=>ix).filter(ix=>ix>0 && !/\[\d+\]$/.test(curveMeta[ix].name) && !NOT_CBL_RE.test(curveMeta[ix].name.trim()));
+    // A curve that states a unit of time, length, temperature… is not an amplitude either.
+    const ampUnit = u => /^(M\s*V|MILLIVOLTS?|V|VOLTS?|DB\/(FT|M)|%|UNITLESS|NONE|-+)?$/i.test(String(u||'').trim());
+    const cand = curveMeta.map((c,ix)=>ix).filter(ix=>ix>0 && !/\[\d+\]$/.test(curveMeta[ix].name) && !NOT_CBL_RE.test(curveMeta[ix].name.trim()) && ampUnit(curveMeta[ix].unit));
     const ix = cand.find(i=>/^m\s*v$/i.test((curveMeta[i].unit||'').trim())) ?? cand[0];
     if(ix!=null) cblCurve = { i:ix, name:curveMeta[ix].name, unit:curveMeta[ix].unit||'', fallback:true };
   }
@@ -3748,7 +3875,7 @@ function parseLAS(text){
   const auxVal=(v)=>(!isNull(v)&&v>-900)?v:null;
   const at=(vals,ix)=>ix>=0&&ix<vals.length?vals[ix]:null;
 
-  const rawData=[]; let nNegCbl=0, minNegCbl=0;
+  const rawData=[], waveOnly=[]; let nNegCbl=0, minNegCbl=0;
   // amplitude in volts (unit V / VOLT) → mV, so a 0.06 V free pipe is not read as 0.06 mV (perfect bond)
   const cblU=(curveMap.cblCurve&&curveMap.cblCurve.unit||'').trim().toUpperCase();
   const cblFac = curveMap.cblKind!=='att' && /^(V|VOLTS?)$/.test(cblU) ? 1000 : 1;
@@ -3757,7 +3884,11 @@ function parseLAS(text){
     const d0=vals[0]; if(isNull(d0)) continue;
     const depth=d0*dFac;
     const rc=at(vals,cblIdx);
-    if(rc===null||isNull(rc)) continue;
+    if(rc===null||isNull(rc)){
+      // a separate waveform (VDL) export: keep its samples, to go with the amplitude file of the same well
+      if(cblIdx<0&&vdlIdx.length>=8){ const w=new Array(vdlIdx.length); let ok=0; for(let k=0;k<w.length;k++){ const v=at(vals,vdlIdx[k]); if(v!==null&&!isNull(v)){ w[k]=v; ok++; } else w[k]=NaN; } if(ok>=8) waveOnly.push({depth,waveform:w}); }
+      continue;
+    }
     if(curveMap.cblKind!=='att' && rc<0){ nNegCbl++; if(rc<minNegCbl) minNegCbl=rc; }
     const cblRaw = curveMap.cblKind==='att' ? rc : Math.abs(rc)*cblFac;
     let wave=null;
@@ -3768,7 +3899,7 @@ function parseLAS(text){
     const ccl=auxVal(at(vals,cclIdx)), gr=auxVal(at(vals,grIdx));
     let immp=null;
     if(immpIdx.length>=8){ immp=[]; for(const ix of immpIdx){ const v=auxVal(at(vals,ix)); if(v!==null) immp.push(v); } if(immp.length<8) immp=null; }
-    rawData.push({depth, cblRaw, waveform:wave, sectorsRaw, bi, ccl, gr,
+    rawData.push({depth, cblRaw, neg:rc<0, waveform:wave, sectorsRaw, bi, ccl, gr,
       ttav:auxVal(at(vals,ttavIdx)), ammn:auxVal(at(vals,ammnIdx)), ammx:auxVal(at(vals,ammxIdx)), amav:auxVal(at(vals,amavIdx)),
       imav:auxVal(at(vals,imavIdx)), immn:auxVal(at(vals,immnIdx)), immp,
       am3f:auxVal(at(vals,am3fIdx)), am5f:auxVal(at(vals,am5fIdx)),
@@ -3779,18 +3910,30 @@ function parseLAS(text){
   const wasDescending = rawData.length>1 && rawData[0].depth>rawData[rawData.length-1].depth;
   rawData.sort((a,b)=>a.depth-b.depth);
   const ded=[]; for(const r of rawData){ if(!ded.length||Math.abs(r.depth-ded[ded.length-1].depth)>1e-6) ded.push(r); }
-  if(nNegCbl) notes.push(nNegCbl+' level'+(nNegCbl>1?'s':'')+' of '+curveMap.cblCurve.name+' read a negative amplitude (lowest '+minNegCbl.toFixed(1)+'). The absolute value is used, as for a tool that records inverted polarity. If the sign is not a polarity convention, the curve has an offset or a calibration fault: check the log print before trusting those levels.');
+  const nDup=rawData.length-ded.length;
+  // Negative amplitudes. A curve that is mostly negative has inverted polarity: its size is used.
+  // When only some levels are negative, those near zero are noise around zero (perfect bond) and
+  // their size is used too; a large negative reading is a bad measurement, and its size would be
+  // read as loud, badly bonded pipe, so that level is left out.
+  if(nNegCbl && nNegCbl<=0.2*ded.length){
+    const av=ded.map(r=>r.cblRaw).sort((a,b)=>a-b), lim=Math.max(1,0.03*av[Math.floor(0.995*(av.length-1))]);
+    const keep=ded.filter(r=>!(r.neg&&r.cblRaw>lim)), nBad=ded.length-keep.length;
+    if(nBad){ ded.length=0; for(const r of keep) ded.push(r); }
+    notes.push((nBad?nBad+' level'+(nBad>1?'s':'')+' left out: '+curveMap.cblCurve.name+' reads below −'+lim.toFixed(1)+' mV there (lowest '+(minNegCbl*cblFac).toFixed(1)+'), which is noise or a bad reading, not an amplitude.':'')
+      +(nNegCbl>nBad?(nBad?' ':'')+(nNegCbl-nBad)+' small negative reading'+(nNegCbl-nBad>1?'s':'')+' near zero '+(nNegCbl-nBad>1?'are':'is')+' noise around perfect bond: the size is used.':''));
+  } else if(nNegCbl) notes.push(nNegCbl+' level'+(nNegCbl>1?'s':'')+' of '+curveMap.cblCurve.name+' read a negative amplitude (lowest '+minNegCbl.toFixed(1)+'). The absolute value is used, as for a tool that records inverted polarity. If the sign is not a polarity convention, the curve has an offset or a calibration fault: check the log print before trusting those levels.');
   if(wasDescending) notes.push('Log recorded bottom-up — re-ordered shallow → deep.');
-  if(ded.length<rawData.length) notes.push((rawData.length-ded.length)+' duplicate depth row(s) removed.');
+  if(nDup) notes.push(nDup+' duplicate depth row(s) removed.');
   if(wrap) notes.push('Wrapped LAS (WRAP = YES) re-assembled.');
   // VDL samples stored unsigned (e.g. 0–255 / 0–4095 with a mid-scale zero) are
   // centred on their median so peaks/troughs display and classify correctly.
+  const wvRows = ded.length ? ded : waveOnly.sort((a,b)=>a.depth-b.depth);
   if(vdlIdx.length){
-    const smp=[]; let mn=Infinity; const st=Math.max(1,Math.floor(ded.length/1500));
-    for(let i=0;i<ded.length;i+=st){ const w=ded[i].waveform; if(w) for(const v of w){ if(isFinite(v)){ smp.push(v); if(v<mn) mn=v; } } }
+    const smp=[]; let mn=Infinity; const st=Math.max(1,Math.floor(wvRows.length/1500));
+    for(let i=0;i<wvRows.length;i+=st){ const w=wvRows[i].waveform; if(w) for(const v of w){ if(isFinite(v)){ smp.push(v); if(v<mn) mn=v; } } }
     let off=0;
     if(smp.length && mn>=0){ smp.sort((a,b)=>a-b); off=smp[smp.length>>1]; notes.push('VDL samples are unsigned (all ≥ 0) — centred on their median ('+off.toFixed(1)+') before display and classification.'); }
-    for(const r of ded){ const w=r.waveform; if(w) for(let k=0;k<w.length;k++) w[k]=isFinite(w[k])?w[k]-off:0; }
+    for(const r of wvRows){ const w=r.waveform; if(w) for(let k=0;k<w.length;k++) w[k]=isFinite(w[k])?w[k]-off:0; }
   }
   const fams=curveMap.families||[];
   if(usFamName) notes.push('Ultrasonic impedance image: '+usFamName+' ('+immpIdx.length+' sectors) — used for the cross-check.');
@@ -3808,7 +3951,7 @@ function parseLAS(text){
     notes.push('Bond Index curve '+curveMeta[biIdx].name+' read as '+(biScale==='pct'?'percent (0–100)':'fraction (0–1)')+'.');
   }
 
-  return{wellMeta, curveMeta, paramMeta, vendor, curveMap, rawData:ded, nullVal, notes,
+  return{wellMeta, curveMeta, paramMeta, vendor, curveMap, rawData:ded, waveOnly, nullVal, notes,
          depthUnitFile, depthFactor:dFac, casingOD, casingKey, casingSizes, biScale, casingWall, casingWallKey, casingWt, casingWeightBySize,
          hasCCL: cclIdx>=0, hasGR: grIdx>=0, grName: grIdx>=0?curveMeta[grIdx].name:null,
          ttName: ttavIdx>=0?curveMeta[ttavIdx].name:null,
@@ -4086,6 +4229,16 @@ function analyzeAll(parsed){
 }
 
 // ===== TOC =====
+// What else the bond says around the top of cement: partial bond above it, free pipe below it.
+function tocExtra(t){
+  if(!t||t.tocDepth==null) return '';
+  const iv=q=>fmtDepth(q[0],0)+'–'+fmtDepth(q[1],0); let x='';
+  if(t.goodFrom!=null) x+=' The bond is partial there; good bond starts at '+fmtDepth(t.goodFrom,0)+'.';
+  if(t.partialFrom!=null) x+=' Partial bond continues above it, up to '+fmtDepth(t.partialFrom,0)+'.';
+  if(t.patches&&t.patches.length) x+=' Short bonded stretch above, over longer free pipe: '+t.patches.map(iv).join(', ')+'.';
+  if(t.gaps&&t.gaps.length) x+=' Reads as free pipe again at '+t.gaps.slice(0,4).map(iv).join(', ')+(t.gaps.length>4?' …':'')+'.';
+  return x+' Cement that was pumped higher but is not bonded to the pipe reads the same as free pipe.';
+}
 // Data are ordered shallow → deep. The Top Of Cement is the SHALLOWEST depth
 // below which the annulus stays cemented:
 //   • ≤ 50 % of the window above is cemented (BI ≥ thr),
@@ -4104,15 +4257,34 @@ function detectTOC(data, thr=+(0.40*BI_K).toFixed(2)){
   for(let i=0;i<n;i++){ const b=data[i].bondIndex; cem[i+1]=cem[i]+(b>=thr?1:0); fp[i+1]=fp[i]+(b<fpT?1:0); any[i+1]=any[i]+(b>=fpT?1:0); }
   const idxAt=(z)=>{let lo=0,hi=n;while(lo<hi){const m=(lo+hi)>>1;if(data[m].depth<z)lo=m+1;else hi=m;}return lo;};
   const frac=(a,b,c=cem)=>{const i=idxAt(a),j=idxAt(b);return j>i?(c[j]-c[i])/(j-i):null;};
-  // Free pipe above the candidate: a run of BI < 0.21 at least min(5 m, L) long within 4 L above.
-  // The change from free pipe to cement is often gradual (contaminated cement at the top),
-  // so free pipe is looked for above that transition, not right at it.
-  const freeRunAbove=(z)=>{ const i0=idxAt(z-4*L), i1=idxAt(z), need=Math.min(5,L); let a=-1;
+  // Free pipe above the candidate: a run of BI < 0.21 at least min(5 m, L) long. For a good-bond
+  // candidate it can be anywhere above (the change from free pipe to cement can take hundreds of
+  // metres); for partial bond it is looked for within 4 L.
+  const freeRunAbove=(z,any)=>{ const i0=any?0:idxAt(z-4*L), i1=idxAt(z), need=Math.min(5,L); let a=-1;
     for(let k=i0;k<i1;k++){ if(data[k].bondIndex<fpT){ if(a<0) a=k; if(data[k].depth-data[a].depth>=need) return true; } else a=-1; }
     return false; };
+  // Free-pipe intervals (≥ L long, ≥ 60 % of their levels free) below a depth.
+  const freeBelow=(z)=>{ const out=[], h=L/3; let a=null;
+    for(let q=z;q<z1;q+=h){ const f=frac(q,Math.min(z1,q+h),fp), on=f!=null&&f>=0.6; if(on){ if(a==null) a=q; } if(a!=null&&(!on||q+h>=z1)){ const e=on?z1:q; if(e-a>=L) out.push([a,e]); a=null; } }
+    return out; };
   // The window above a candidate may be shorter than L at the top of the log (≥ 5 m of
   // free pipe is enough), so a TOC just below the start of the log is still found.
   const Lup=Math.min(L,5);
+  let patch=null; const patches=[];
+  // Top of partial bond: the shallowest depth in [a, b] where the amplitude leaves free pipe for
+  // good. Same test on "any cement" (BI ≥ the free-pipe limit), with a lower confidence.
+  const partialTop=(a,b)=>{
+    for(let i=idxAt(a);i<n&&data[i].depth<=b;i++){
+      const z=data[i].depth;
+      if(z-Lup<z0-1e-9 || z+3*L>z1+1e-9) continue;
+      if(data[i].bondIndex<fpT) continue;
+      const above=frac(Math.max(z0,z-L),z,any), below=frac(z,z+L,any), sustain=frac(z,z+3*L,any);
+      if(above==null||below==null||sustain==null) continue;
+      if(above<=0.5 && below>=0.8 && sustain>=0.8 && freeRunAbove(z))
+        return {tocDepth:z, confidence:Math.round(Math.min(80,30+50*(below-above)*sustain)), partial:true,
+                window:L, above, below, sustain, method:'top of partial bond: shallowest sustained BI ≥ '+fpT.toFixed(2)+' below free pipe (no good bond at the top of the cement)'};
+    }
+    return null; };
   for(let i=0;i<n;i++){
     const z=data[i].depth;
     if(z-Lup<z0-1e-9 || z+3*L>z1+1e-9) continue;
@@ -4120,26 +4292,27 @@ function detectTOC(data, thr=+(0.40*BI_K).toFixed(2)){
     const above=frac(Math.max(z0,z-L),z), below=frac(z,z+L), sustain=frac(z,z+3*L);
     if(above==null||below==null||sustain==null) continue;
     // the top of cement has free pipe above it; partial bond above means cement continues upward
-    if(above<=0.5 && below>=0.6 && sustain>=0.7 && freeRunAbove(z)){
-      const contrast=below-above;
-      return {tocDepth:z, confidence:Math.round(Math.min(99,40+60*contrast*sustain)),
-              window:L, above, below, sustain, method:'shallowest sustained BI ≥ '+thr};
+    if(above<=0.5 && below>=0.6 && sustain>=0.7 && freeRunAbove(z,true)){
+      const contrast=below-above, gaps=freeBelow(z);
+      const r={tocDepth:z, confidence:Math.round(Math.min(99,40+60*contrast*sustain)),
+              window:L, above, below, sustain, gaps, method:'shallowest sustained BI ≥ '+thr};
+      // A short cemented stretch above a longer free pipe is a patch, not the top of the cement
+      // column: go on below that free pipe, and come back to it only if nothing better follows.
+      const g=gaps[0];
+      if(g && g[1]-g[0]>g[0]-z){ if(!patch) patch=r; patches.push([z,g[0]]); const k=idxAt(g[1]); i=Math.max(i,k-1); continue; }
+      r.patches=patches;
+      // Partial bond that continues upward from the good bond to the free pipe is cement too (a
+      // light lead slurry reads partial for hundreds of metres): the top of cement is then where
+      // the amplitude leaves free pipe, and the good bond starts lower.
+      const wv=frac(z-L,z,any);
+      if(wv!=null&&wv>=0.8){ let p=z; while(p-L>=z0&&frac(p-L,p,any)>=0.8) p-=L/3;
+        if(z-p>L){ const t=partialTop(p-L,z); if(t) return Object.assign(r,{tocDepth:t.tocDepth, confidence:Math.min(r.confidence,t.confidence), above:t.above, below:t.below, sustain:t.sustain, partial:true, goodFrom:z, method:t.method}); r.partialFrom=p; } }
+      return r;
     }
   }
-  // No good bond below free pipe: the top of cement is still where the amplitude leaves
-  // free pipe for good (a light lead slurry often reads partial bond for hundreds of metres).
-  // Same test on "any cement" (BI ≥ the free-pipe limit), with a lower confidence.
-  for(let i=0;i<n;i++){
-    const z=data[i].depth;
-    if(z-Lup<z0-1e-9 || z+3*L>z1+1e-9) continue;
-    if(data[i].bondIndex<fpT) continue;
-    const above=frac(Math.max(z0,z-L),z,any), below=frac(z,z+L,any), sustain=frac(z,z+3*L,any);
-    if(above==null||below==null||sustain==null) continue;
-    if(above<=0.5 && below>=0.8 && sustain>=0.8 && freeRunAbove(z)){
-      return {tocDepth:z, confidence:Math.round(Math.min(80,30+50*(below-above)*sustain)), partial:true,
-              window:L, above, below, sustain, method:'top of partial bond: shallowest sustained BI ≥ '+fpT.toFixed(2)+' below free pipe (no good bond at the top of the cement)'};
-    }
-  }
+  if(patch){ patch.patches=[]; return patch; }
+  // No good bond below free pipe: the top of the partial bond is the top of cement.
+  const pt=partialTop(z0,z1); if(pt) return Object.assign(pt,{gaps:freeBelow(pt.tocDepth)});
   const fTop=frac(z0, z0+Math.min(span,3*L));
   if(fTop!=null && fTop>=0.7)
     return {tocDepth:null, confidence:0, aboveLog:true,
@@ -5306,7 +5479,8 @@ function renderTOC(){
   if(tocResult&&tocResult.tocDepth!=null){
     dEl.textContent=fmtDepth(tocResult.tocDepth,1);
     cEl.textContent=(tocResult.confidence||0)+'%';
-    desc.textContent='Shallowest depth below which the annulus stays cemented (BI ≥ 40 % over ≥70 % of the next '+(3*tocResult.window).toFixed(0)+' m).';
+    desc.textContent=(tocResult.partial?'Depth where the amplitude leaves free pipe for good (BI ≥ '+Math.round(15*BI_K)+' % over ≥80 % of the next '
+      :'Shallowest depth below which the annulus stays cemented (BI ≥ '+Math.round(40*BI_K)+' % over ≥70 % of the next ')+(3*tocResult.window).toFixed(0)+' m).'+tocExtra(tocResult);
     c.classList.remove('toc-none');
   } else {
     dEl.textContent = tocResult&&tocResult.aboveLog ? 'At/above log top' : 'Not detected';
@@ -7269,6 +7443,15 @@ IO.unzip=async function(buf){
   return {
     names:Object.keys(files),
     size:n=>files[n]?files[n].usz:0,
+    // the first bytes of an entry, without unpacking all of it
+    head:async (n,max)=>{ const f=files[n]; if(!f) return new Uint8Array(0);
+      const lnl=dv.getUint16(f.off+26,true), lxl=dv.getUint16(f.off+28,true), st=f.off+30+lnl+lxl, data=u8.subarray(st,st+f.csz);
+      if(f.meth===0) return data.slice(0,max);
+      if(f.meth!==8||typeof DecompressionStream==='undefined') return new Uint8Array(0);
+      const rd=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts=[]; let len=0;
+      while(len<max){ const {done,value}=await rd.read(); if(done) break; parts.push(value); len+=value.length; }
+      try{ await rd.cancel(); }catch(e){}
+      const out=new Uint8Array(len); let p=0; for(const q of parts){ out.set(q,p); p+=q.length; } return out.subarray(0,Math.min(len,max)); },
     bytes:async n=>{ const f=files[n]; if(!f) return null;
       const lnl=dv.getUint16(f.off+26,true), lxl=dv.getUint16(f.off+28,true), st=f.off+30+lnl+lxl, data=u8.subarray(st,st+f.csz);
       if(f.meth===0) return data.slice();
@@ -8947,7 +9130,7 @@ const APP={
       else { const x=$('pgXt'); if(x) x.innerHTML=`<tr><td class="k">—</td><td class="v">${esc(XT.res?XT.res.reason:'')}</td></tr>`; }
       if(XT.res){ if(XT.res.available){ this.log('Cross-check: '+XT.summaryLine(),'ok');
         if(XT.res.src==='segmented') this.log('Cross-check: the sectors come from the same tool as the bond curve ('+((curveMapping||{}).secSourceName||'sectors')+'). They show where the bond sits around the casing, but they are not an independent second measurement like an ultrasonic image, and the average curve is often computed from them.','warn'); if(XT.res.calWarn) this.log('Cross-check: median measured / predicted CBL = '+XT.res.medR.toFixed(2)+'× over the whole log — check the CBL calibration or the free-pipe / good-bond amplitudes.','warn'); else if(XT.res.wideMicro) this.log('Cross-check: free pipe matches the prediction but the cemented levels read '+XT.res.medRc.toFixed(2)+'× louder — well-wide micro-annulus likely.','warn'); if(XT.res.tocImg!=null) this.log('Cross-check: top of cement from the '+(XT.res.src==='segmented'?'sector amplitudes ':'ultrasonic image ')+(XT.res.tocImgTop?'at or above ':'')+fmtDepth(XT.res.tocImg)+(tocResult&&tocResult.tocDepth!=null?' (CBL-only TOC '+fmtDepth(tocResult.tocDepth)+')':(tocResult&&tocResult.aboveLog?' — the CBL'+(XT.res.tocImgTop?' also':'')+' reads cement from the top of the log':' — the CBL alone finds none')),'ok'); this.markWf(['xcheck']); } else this.log('Cross-check: '+XT.res.reason,'warn'); } }catch(e){ console.error(e); } }
-    if(tocResult) this.log(tocResult.tocDepth!=null?`TOC ${fmtDepth(tocResult.tocDepth)} (confidence ${tocResult.confidence}%)`:'TOC: '+(tocResult.reason||'not detected'), tocResult.tocDepth!=null?'ok':'warn');
+    if(tocResult) this.log(tocResult.tocDepth!=null?`TOC ${fmtDepth(tocResult.tocDepth)} (confidence ${tocResult.confidence}%).${tocExtra(tocResult)}`:'TOC: '+(tocResult.reason||'not detected'), tocResult.tocDepth!=null?'ok':'warn');
     (ANALYSIS_FLAGS||[]).forEach(f=>this.log(f.text,'warn'));
     $('sumSub').textContent=(wellMeta.WELL||fileName)+' · '+detectedVendor+' · '+allData.length.toLocaleString()+' levels';
   },
