@@ -1063,6 +1063,20 @@ dl.pg dt{background:none;border:0;padding:7px 0;font-size:13px}dl.pg dd{padding:
 @media(max-width:1800px){.wpage.wp-npt,.wpage.wp-problems,.wpage.wp-jobs{grid-template-columns:minmax(0,1fr)}.wp-npt .depthcol,.wp-problems .depthcol,.wp-jobs .depthcol{position:static;width:100%;max-width:440px;margin-top:8px}}
 @media(max-width:1560px){.wfacts{gap:12px 26px}.wfacts dd{font-size:18px}.tabs{gap:15px}.tab,.tab.on{font-size:13px}.tab .cnt{padding:0 6px;font-size:11.5px}.wp-casing .grid{font-size:12.5px}.wp-casing .grid td,.wp-casing .grid th{padding-inline:4px}.wp-casing .grid th{white-space:normal;vertical-align:bottom}}
 @media(max-width:1380px){.tabs{gap:10px}.tab,.tab.on{font-size:12.5px}.tab .cnt{padding:0 5px;font-size:11px}}
+
+/* errors that lead to their place, and long work */
+.toast.err{padding:0 4px 0 0;padding-inline:0 4px;gap:2px;align-items:stretch}
+.tgo{flex:1;min-width:0;background:none;border:0;color:inherit;font:inherit;text-align:start;padding:9px 12px;cursor:pointer;display:grid;gap:2px;border-radius:var(--r1)}.tgo:hover{background:var(--hover)}.tgo small{color:var(--acc);font-weight:500;font-size:12px}
+.toast.err .tx,.toast.err .tact{align-self:center;flex:none}
+.errflash{outline:3px solid var(--flare)!important;outline-offset:3px;border-radius:var(--r1);animation:errf .65s ease-in-out 3}@keyframes errf{50%{outline-color:transparent}}
+.errw{width:min(620px,100%)}.errw.wide{width:min(860px,100%)}.errm{display:flex;gap:10px;align-items:flex-start;margin-top:0;font-size:15px}.errm .ic{color:var(--err);flex:none;margin-top:3px}
+.errd{margin:14px 0 0;display:grid}.errd>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line2)}.errd dt{color:var(--tx2)}.errd dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.errt{margin-top:14px}.errt summary{cursor:pointer;color:var(--tx2)}.errt pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 Consolas,"DejaVu Sans Mono",monospace;background:var(--panel);padding:10px 12px;border-radius:var(--r1);max-height:180px;overflow:auto;margin:8px 0 0;text-align:left}
+.errl{max-height:46vh;margin-top:12px}
+.busy{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(5,32,38,.5);animation:busyin .01s .35s both}@keyframes busyin{from{opacity:0}to{opacity:1}}
+.busy>div{background:var(--card);color:var(--tx);border-radius:var(--r2);padding:22px 26px;width:min(420px,calc(100vw - 32px));display:grid;gap:12px;box-shadow:var(--shadow)}.busy b{font-weight:600;font-size:15px}.busy span{color:var(--tx2);font-size:13px}
+.busyb{height:8px;border-radius:4px;background:var(--panel);overflow:hidden}.busyb i{display:block;height:100%;width:0;background:var(--acc);border-radius:4px}.busyb.any i{width:35%;animation:busym 1.3s ease-in-out infinite alternate}@keyframes busym{to{margin-inline-start:65%}}
+@media(prefers-reduced-motion:reduce){.errflash,.busyb.any i{animation:none}}
 /* smaller windows */
 @media(max-width:1380px){.gs{flex:1 1 200px}.tbt:not(.go):not(.ico) span{display:none}.tbt:not(.go){padding:0;width:36px;justify-content:center}.depthcol{padding:12px 10px}.wpage{grid-template-columns:minmax(0,1fr) 320px;gap:0 24px}#view{padding-inline:20px}.crumbs{padding-inline:20px}.doctabs{padding-inline:16px}}
 @media(max-width:1180px){.wpage{grid-template-columns:minmax(0,1fr)}.depthcol{position:static;max-width:440px;width:100%;margin-top:24px}.setwrap{grid-template-columns:minmax(0,1fr);gap:16px}.mapbody{grid-template-columns:minmax(0,1fr)}.mappanel{border-inline-start:0;border-top:1px solid var(--line)}.cols2{grid-template-columns:minmax(0,1fr)}}
@@ -1206,7 +1220,7 @@ dl.pg dt{background:none;border:0;padding:7px 0;font-size:13px}dl.pg dd{padding:
    desktop app (data kept as files on disk through window.wdmDesktop).
    Hierarchy: Company → Field → Well.
    ===================================================================== */
-const APP_VER='3.0.0';
+const APP_VER='3.1.0';
 const DESK=window.wdmDesktop||null;
 
 /* ---------------- Arabic dictionary (English text is the key) ---------------- */
@@ -1761,10 +1775,10 @@ const safeName=s=>String(s||'file').replace(/[\\/:*?"<>|]+/g,'_');
 async function dlBlob(blob,name){
  if(DESK){try{const r=await DESK.saveAs(name,new Uint8Array(await blob.arrayBuffer()));if(!r||!r.saved)return false;
    toast(t('Saved to')+': '+r.path,'',{label:t('Show in folder'),fn:()=>DESK.showFile(r.path)});return true;}
-  catch(e){console.error(e);toast(t('Could not save')+': '+(e.message||e),'err');return false;}}
- const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),15000);return true;}
+  catch(e){console.error(e);toastErr(e,'Could not save');return false;}}
+ const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),600000);return true;}
 const dlText=(text,name,type)=>dlBlob(new Blob([text],{type:type+';charset=utf-8'}),name);
-function pickFile(accept,cb,multiple=false){const i=document.createElement('input');i.type='file';if(accept)i.accept=accept;i.multiple=multiple;i.style.display='none';document.body.appendChild(i);i.onchange=()=>{const f=multiple?[...i.files]:i.files[0];i.remove();cb(f);};i.click();}
+function pickFile(accept,cb,multiple=false){const i=document.createElement('input');i.type='file';if(accept)i.accept=accept;i.multiple=multiple;i.style.display='none';document.body.appendChild(i);i.onchange=()=>{const f=multiple?[...i.files]:i.files[0];i.remove();LASTPICK={name:[...i.files].map(x=>x.name).slice(0,5).join(', '),at:Date.now()};cb(f);};i.click();}
 const blobToB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(b);});
 function b64ToBlob(b64,type){const bin=atob(b64||'');const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:type||'application/octet-stream'});}
 
@@ -1871,7 +1885,7 @@ function pstCls(s){if(isClosed(s))return 'st-prod';if(/monitor|مراقب/.test(
 const badge=(s,cls)=>s?`<span class="badge ${cls||stCls(s)}"><i></i>${esc(s)}</span>`:'<span class="muted">—</span>';
 
 /* ---------------- UI primitives ---------------- */
-function toast(msg,type,action){const box=$('#toasts');if(!box)return;const el=document.createElement('div');el.className='toast '+(type||'');const sp=document.createElement('span');sp.textContent=msg;el.appendChild(sp);
+function toast_app(msg,type,action){const box=$('#toasts');if(!box)return;const el=document.createElement('div');el.className='toast '+(type||'');const sp=document.createElement('span');sp.textContent=msg;el.appendChild(sp);
  if(action){const b=document.createElement('button');b.className='tact';b.textContent=action.label;b.onclick=()=>{el.remove();action.fn();};el.appendChild(b);}
  box.appendChild(el);while(box.children.length>4)box.firstChild.remove();setTimeout(()=>el.remove(),action?9000:type==='err'?6000:2800);}
 const ESC=[];const pushEsc=f=>ESC.push(f);const popEsc=f=>{const i=ESC.lastIndexOf(f);if(i>=0)ESC.splice(i,1);};
@@ -1927,7 +1941,7 @@ function formModal({title,fields,data={},wide=false,saveLabel='Save',onSave,vali
      if(fe)fe.focus();toast(errs.length>1?t('Please correct the highlighted fields'):errs[0].m,'err');return;}
     if(warns.length&&!(await confirmBox(`<p>${esc(t('Please check:'))}</p><ul class="wlist">${warns.map(w=>`<li>${esc(w.m)}</li>`).join('')}</ul>`,{ok:'Save anyway',danger:false})))return;}
    const r=await onSave(vals);if(r!==false)m.close();}
-  catch(err){if(err&&err.ro){signInDialog({need:err.need,then:submit});return;}console.error(err);toast(t('Could not save')+': '+(err&&err.message||String(err)),'err');}finally{busy=false;}
+  catch(err){if(err&&err.ro){signInDialog({need:err.need,then:submit});return;}console.error(err);toastErr(err,'Could not save');}finally{busy=false;}
  };
  $('[data-save]',m.el).onclick=submit;form.onsubmit=e=>{e.preventDefault();submit();};
  form.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit();}});
@@ -2090,7 +2104,7 @@ function editCompany(id){const cur=id?S.companies.get(id):{};if(id&&!cur)return;
  formModal({title:esc(id?t('Edit Company'):t('New Company')),wide:true,fields:companyFields(),data:withCustom(cur),validate:validateCompany,onSave:async v=>{const {base,custom}=splitCustom(v);
   const dup=[...S.companies.values()].find(c=>c.id!==id&&norm(c.name)===norm(base.name));
   // renaming to the name of another company: its fields move into that company, and this one (then empty) is removed
-  if(dup){if(!id){toast(t('A company with this name already exists'),'err');return false;}
+  if(dup){if(!id){toast(t('A company with this name already exists'),'err',null,{k:'name'});return false;}
    const X=ix(),mine=X.fieldsByCo.get(id)||[],theirs=new Set((X.fieldsByCo.get(dup.id)||[]).map(f=>norm(f.name))),clash=mine.find(f=>theirs.has(norm(f.name)));
    if(clash){toast(tfm(t('Both companies have a field named "{a}". Rename one of them first.'),{a:clash.name}),'err');return false;}
    if(!await confirmBox(esc(tfm(t('A company named "{a}" already exists. Move the {n} fields of "{b}" into it, with their wells, and remove "{b}"?'),{a:dup.name,b:cur.name,n:fmt(mine.length)})),{ok:'Move and Remove',danger:false}))return false;
@@ -2099,7 +2113,7 @@ function editCompany(id){const cur=id?S.companies.get(id):{};if(id&&!cur)return;
   const o=await save('companies',{...cur,...base,custom:{...(cur.custom||{}),...custom}});toast(t('Company saved'));if(!id){TREE.open.add(o.id);go('#/company/'+o.id);}else rerender();}});}
 function editField(id,presetCo,preset){if(!S.companies.size){toast(t('Add a company first'),'err');return editCompany();}const cur=id?S.fields.get(id):{companyId:presetCo||(S.companies.size===1?[...S.companies.keys()][0]:''),...(preset||{})};if(id&&!cur)return;
  formModal({title:esc(id?t('Edit Field'):t('New Field')),wide:true,fields:fieldFields(),data:withCustom(cur),validate:validateField,onSave:async v=>{const {base,custom}=splitCustom(v);
-  if([...S.fields.values()].some(f=>f.id!==id&&f.companyId===base.companyId&&norm(f.name)===norm(base.name))){toast(t('A field with this name already exists in this company'),'err');return false;}
+  if([...S.fields.values()].some(f=>f.id!==id&&f.companyId===base.companyId&&norm(f.name)===norm(base.name))){toast(t('A field with this name already exists in this company'),'err',null,{k:'name'});return false;}
   const o=await save('fields',{...cur,...base,custom:{...(cur.custom||{}),...custom}});toast(t('Field saved'));TREE.open.add(o.companyId);if(!id)go('#/field/'+o.id);else rerender();}});}
 function editWell(id,presetFi){if(!S.fields.size){toast(t('Add a field first'),'err');return editField(null,ctx().co);}const cur=id?S.wells.get(id):{fieldId:presetFi||(S.fields.size===1?[...S.fields.keys()][0]:''),status:'',drillOp:LST('drillOp')[0]||''};if(id&&!cur)return;
  formModal({title:esc(id?t('Edit Well')+' — '+cur.name:t('New Well')),wide:true,fields:wellFields(),data:withCustom(cur),validate:v=>validateWell(v,id),onSave:async v=>{const {base,custom}=splitCustom(v);
@@ -2147,7 +2161,7 @@ async function purgeTrash(ids){const set=new Set(ids);const gone=[...S.trash.val
  const keep=new Set(S.attachments.keys());for(const e of S.trash.values())if(!set.has(e.id))for(const f of (e.fileIds||[]))keep.add(f);
  const ops=gone.map(e=>({store:'trash',del:e.id}));for(const e of gone)for(const f of (e.fileIds||[]))if(!keep.has(f))ops.push({store:'files',del:f});
  await applyOps(ops);}
-const undoAct=entry=>({label:t('Undo'),fn:async()=>{try{const n=await restoreTrash(entry.id);if(n&&KIND_STORE[entry.kind])go('#/'+entry.kind+'/'+entry.refId);else rerender();}catch(e){console.error(e);toast(e.message||String(e),'err');}}});
+const undoAct=entry=>({label:t('Undo'),fn:async()=>{try{const n=await restoreTrash(entry.id);if(n&&KIND_STORE[entry.kind])go('#/'+entry.kind+'/'+entry.refId);else rerender();}catch(e){console.error(e);toastErr(e);}}});
 
 async function delEntity(kind,id){const T=trashOps(kind,id);if(!T)return;const n=s=>(T.rec[s]||[]).length;
  const parts=[];if(kind==='company')parts.push(n('fields')+' '+t('fields'));if(kind!=='well')parts.push(n('wells')+' '+t('wells'));parts.push(n('casing')+' '+t('casing strings'),n('npt')+' '+t('NPT records'),n('problems')+' '+t('problems'),n('attachments')+' '+t('attachments'));
@@ -2172,18 +2186,18 @@ async function uploadFiles(wellId,files,category){files=[...files].filter(Boolea
  for(const f of files){const id=uid();const mime=f.type||'application/octet-stream';let thumb=null;if(mime.startsWith('image/'))thumb=await makeThumb(f).catch(()=>null);
   const name=f.name||('pasted-'+today()+'.png');
   ops.push({store:'files',put:{id,blob:f,name}});ops.push({store:'attachments',put:{id,wellId,name,mime,size:f.size,category:category||'Other',desc:'',thumb,createdAt:nowISO(),updatedAt:nowISO(),...BY(1)}});}
- try{await applyOps(ops);toast(files.length+' '+t('file(s) uploaded'));}catch(e){console.error(e);toast(e.message||String(e),'err');}
+ try{await applyOps(ops);toast(files.length+' '+t('file(s) uploaded'));}catch(e){console.error(e);toastErr(e,null,{h:'#/well/'+wellId+'?tab=attachments',fileName:files.map(f=>f.name).slice(0,5).join(', ')});}
  rerender();}
 function attCard(a){const img=(a.mime||'').startsWith('image/');const ext=(a.name.split('.').pop()||'').slice(0,5).toUpperCase();
  return `<div class="att"><div class="athumb" data-act="view-att" data-id="${a.id}" data-tip="${esc(a.name)}">${a.thumb?`<img src="${a.thumb}" alt="" loading="lazy">`:`${ic(img?'img':'file')}<span class="ext">${esc(ext)}</span>`}</div><div class="ameta"><div class="an" title="${esc(a.name)}">${esc(a.name)}</div><div class="ac">${esc(a.category||'')} · ${fmtBytes(a.size)} · ${esc((a.createdAt||'').slice(0,10))}${a.text?`<span class="atxt" title="${esc(t('The read text is kept with this file and can be found by search'))}">${esc(t('Text'))}</span>`:''}</div>${a.desc?`<div class="ad">${esc(a.desc)}</div>`:''}</div><div class="aact"><button class="ibtn" data-act="view-att" data-id="${a.id}" data-tip="${esc(t('View'))}">${ic('eye')}</button><button class="ibtn" data-act="dl-att" data-id="${a.id}" data-tip="${esc(t(DESK?'Save':'Download'))}">${ic('down')}</button>${DESK?`<button class="ibtn" data-act="open-att" data-id="${a.id}" data-tip="${esc(t('Open with default program'))}">${ic('ext')}</button>`:''}${img||/pdf/i.test(a.mime||'')||/\.pdf$/i.test(a.name)?`<button class="ibtn" data-act="ocr-att" data-id="${a.id}" data-tip="${esc(t(a.text?'Show the Read Text':'Read Text (OCR)'))}">${ic('scan')}</button>`:''}<button class="ibtn" data-act="edit-att" data-id="${a.id}" data-tip="${esc(t('Edit'))}">${ic('edit')}</button><button class="ibtn del" data-act="del-att" data-id="${a.id}" data-tip="${esc(t('Delete'))}">${ic('del')}</button></div></div>`;}
 async function viewAtt(id){const a=S.attachments.get(id);if(!a)return;
  if((a.mime||'').startsWith('image/')){const list=(ix().byWell.attachments.get(a.wellId)||[]).filter(x=>(x.mime||'').startsWith('image/')&&(!ATTF||x.category===ATTF||x.id===id)).sort((x,y)=>(y.createdAt||'').localeCompare(x.createdAt||''));return lightbox(list,Math.max(0,list.findIndex(x=>x.id===id)));}
  if(DESK)return openAtt(id);
- const rec=await DB.get('files',id);if(!rec){toast(t('File not found'),'err');return;}
+ const rec=await DB.get('files',id);if(!rec){toast(t('File not found'),'err',null,{att:id});return;}
  if(/pdf|text\//.test(a.mime)){const u=URL.createObjectURL(rec.blob);const wnd=window.open(u,'_blank');if(!wnd)dlBlob(rec.blob,a.name);setTimeout(()=>URL.revokeObjectURL(u),120000);}else dlBlob(rec.blob,a.name);}
-async function dlAtt(id){const a=S.attachments.get(id);const rec=await DB.get('files',id);if(!a||!rec){toast(t('File not found'),'err');return;}dlBlob(rec.blob,a.name);}
+async function dlAtt(id){const a=S.attachments.get(id);const rec=await DB.get('files',id);if(!a||!rec){toast(t('File not found'),'err',null,{att:id});return;}dlBlob(rec.blob,a.name);}
 /* desktop: open the stored file with the program Windows uses for it (PDF reader, Excel, image viewer…) */
-async function openAtt(id){if(!DESK)return viewAtt(id);try{const r=await DESK.fileOpen(id);if(r)toast(r==='File not found'?t('File not found'):r,'err');}catch(e){toast(e.message||String(e),'err');}}
+async function openAtt(id){if(!DESK)return viewAtt(id);try{const r=await DESK.fileOpen(id);if(r)toast(r==='File not found'?t('File not found'):r,'err');}catch(e){toastErr(e);}}
 function editAtt(id){const a=S.attachments.get(id);if(!a)return;formModal({title:esc(t('Edit Attachment')),fields:[{k:'name',label:'File Name',req:true,span:3},{k:'category',label:'Category',type:'select',list:'attCategory'},{type:'blank'},{k:'desc',label:'Description',type:'textarea',span:3}],data:a,onSave:async v=>{await save('attachments',{...a,...v});toast(t('Saved'));rerender();}});}
 function lightbox(list,idx){if(!list.length)return;
  const el=document.createElement('div');el.className='lb';
@@ -2704,13 +2718,13 @@ function normDate(v){v=String(v||'').trim();if(!v)return '';let m=v.match(/^(\d{
  const d=new Date(v);return isNaN(d)?v:`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;}
 const IMPORT_ACCEPT='.xlsx,.xlsm,.xls,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.ms-excel';
 function importCSVFlow(){pickFile(IMPORT_ACCEPT,file=>{if(file)importFile(file).catch(onErr);});}
-async function importFile(file){if(/\.(xlsx|xlsm|xls)$/i.test(file.name)||await xlIsBook(file))return importXLSXFlow(file);const rows=parseCSV(await file.text());if(rows.length<2){toast(t('The file has no data rows'),'err');return;}
+async function importFile(file){if(/\.(xlsx|xlsm|xls)$/i.test(file.name)||await xlIsBook(file))return importXLSXFlow(file);const rows=parseCSV(await file.text());if(rows.length<2){toast(t('The file has no data rows'),'err',null,{file});return;}
  const hdr=rows[0].map(h=>h.trim());const map=mapHeaders(hdr);const label=k=>t((CSV_COLS.find(c=>c[0]===k)||[])[1]||k);
  const mtxt=m=>m.kind==='std'?`<b>${esc(label(m.k))}</b>`:m.kind==='cf'?`${esc(t('Custom field'))}: <b>${esc(META.defs.find(d=>d.id===m.id)?.label)}</b>`:m.kind==='extra'?`<span class="muted">${esc(t('Additional property'))}</span>`:`<span class="muted">${esc(t('Ignored'))}</span>`;
  const m=openModal({title:esc(t('Import Wells'))+' — '+esc(file.name),wide:true,body:`<p><b>${fmt(rows.length-1)}</b> ${esc(t('rows found'))}. ${esc(t('Companies and fields that do not exist are created automatically. Wells that already exist (same name in the same field) are updated.'))}</p><div class="tblwrap" style="max-height:50vh"><table class="grid static maptbl"><thead><tr><th>${esc(t('Column in file'))}</th><th>${esc(t('Mapped to'))}</th><th>${esc(rows[1].length?'1':'')}</th></tr></thead><tbody>${hdr.map((h,i)=>`<tr><td>${esc(h)}</td><td>${mtxt(map[i])}</td><td class="muted">${esc((rows[1][i]||'').slice(0,40))}</td></tr>`).join('')}</tbody></table></div>`,
   foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" id="impgo">${ic('up')} ${esc(t('Import'))}</button>`});
  $('#impgo').onclick=async()=>{$('#impgo').disabled=true;$('#impgo').textContent=t('Importing…');try{const r=await doImportCSV(rows,map);m.close();rerender();
-  openModal({title:esc(t('Import finished')),body:`<p>✔ ${fmt(r.nN)} ${esc(t('new wells'))}<br>✔ ${fmt(r.nU)} ${esc(t('updated'))}<br>✔ ${fmt(r.nC)} ${esc(t('new companies'))}, ${fmt(r.nF)} ${esc(t('new fields'))}${r.skip?`<br>⚠ ${fmt(r.skip)} ${esc(t('skipped (no well name)'))}`:''}</p>`,foot:`<button class="btn pri" data-close>OK</button>`});}catch(e){console.error(e);toast(e.message||String(e),'err');$('#impgo').disabled=false;}};}
+  openModal({title:esc(t('Import finished')),body:`<p>✔ ${fmt(r.nN)} ${esc(t('new wells'))}<br>✔ ${fmt(r.nU)} ${esc(t('updated'))}<br>✔ ${fmt(r.nC)} ${esc(t('new companies'))}, ${fmt(r.nF)} ${esc(t('new fields'))}${r.skip?`<br>⚠ ${fmt(r.skip)} ${esc(t('skipped (no well name)'))}`:''}</p>`,foot:`<button class="btn pri" data-close>OK</button>`});}catch(e){console.error(e);toastErr(e);$('#impgo').disabled=false;}};}
 async function doImportCSV(rows,map){const ops=[];const now=nowISO();
  const coBy=new Map([...S.companies.values()].map(c=>[norm(c.name),c]));const fiBy=new Map([...S.fields.values()].map(f=>[f.companyId+'|'+norm(f.name),f]));const weBy=new Map([...S.wells.values()].map(w=>[w.fieldId+'|'+norm(w.name),w]));
  let nC=0,nF=0,nN=0,nU=0,skip=0;const newVals={};
@@ -2747,16 +2761,16 @@ async function refreshDesk(){if(!DESK)return;try{DINFO=await DESK.info();}catch(
 function backupFlow(){
  if(DESK)return openModal({title:esc(t('Backup')),body:`<div class="choice">${sact('bk-folder','folder','Backup to a folder (recommended)','A folder with the database and all images & files. Choose a USB drive or a cloud-synced folder.')}${sact('bk-json','file','Single backup file (JSON)','One portable file that includes the images. It can also be restored in the browser version.')}${sact('quick-backup','save','Quick backup now','Saves a copy of the database in the Backups folder inside the data folder.')}</div>`,foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button>`});
  jsonBackupDialog();}
-function jsonBackupDialog(){const m=openModal({title:esc(t('Export Backup')),body:`<p>${esc(t('A backup file contains all companies, fields, wells, casing, NPT, problems, settings and (optionally) all images and files.'))}</p><label class="chk"><input type="checkbox" id="bkimg" checked> ${esc(t('Include images & files'))}</label><p class="muted small">${esc(t('Keep backups in a safe place (USB, cloud drive). Restore them from this menu on any computer.'))}</p>`,
+function jsonBackupDialog(){const m=openModal({title:esc(t('Export Backup')),body:`<p>${esc(t('A backup file contains all companies, fields, wells, casing, NPT, problems, settings and (optionally) all images and files.'))}</p><label class="chk"><input type="checkbox" id="bkimg" checked> ${esc(t('Include images & files'))} <span class="muted">(<bdi>${esc(fmtBytes(attSize()))}</bdi>)</span></label><p class="muted small">${esc(t('Keep backups in a safe place (USB, cloud drive). Restore them from this menu on any computer.'))}</p>`,
  foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button><button class="btn pri" id="bkgo">${ic('down')} ${esc(t(DESK?'Save':'Download Backup'))}</button>`});
- $('#bkgo').onclick=async()=>{const b=$('#bkgo');b.disabled=true;b.textContent=t('Preparing…');try{if(await exportBackup($('#bkimg').checked))m.close();else{b.disabled=false;b.textContent=t(DESK?'Save':'Download Backup');}}catch(e){console.error(e);toast(e.message||String(e),'err');b.disabled=false;}};}
+ $('#bkgo').onclick=async()=>{const b=$('#bkgo');b.disabled=true;b.textContent=t('Preparing…');try{if(await exportBackup($('#bkimg').checked))m.close();else{b.disabled=false;b.textContent=t(DESK?'Save':'Download Backup');}}catch(e){console.error(e);toastErr(e);b.disabled=false;b.textContent=t(DESK?'Save':'Download Backup');}};}
 async function exportBackup(inc){const out={app:'WellDataManager',schema:2,version:appVersion(),exportedAt:nowISO(),meta:{settings:META.settings,lists:META.lists,defs:META.defs},data:{},files:[]};
  for(const k of MEM)out.data[k]=[...S[k].values()];
- if(inc)for(const a of S.attachments.values()){const f=await DB.get('files',a.id).catch(()=>null);if(f&&f.blob)out.files.push({id:a.id,type:f.blob.type||a.mime||'',b64:await blobToB64(f.blob)});}
- const ok=await dlBlob(new Blob([JSON.stringify(out)],{type:'application/json'}),`WellData_Backup_${today()}.json`);
- if(ok){markBackup();if(!DESK)toast(t('Backup downloaded'));}return ok;}
-async function quickBackup(){try{const name=await DESK.backupNow('manual');toast(t('Backup saved')+': '+name,'',{label:t('Open Backups Folder'),fn:()=>DESK.openBackupsFolder()});refreshDesk();}catch(e){console.error(e);toast(e.message||String(e),'err');}}
-async function backupToFolder(){try{const r=await DESK.backupToFolder();if(!r)return;toast(t('Backup saved')+' — '+fmt(r.files)+' '+t('images & files copied'),'',{label:t('Open folder'),fn:()=>DESK.openPath(r.path)});refreshDesk();}catch(e){console.error(e);toast(t('Could not save')+': '+(e.message||e),'err');}}
+ const made=await bkWrite(out,inc?[...S.attachments.values()]:[]);
+ const ok=await dlBlob(made.blob,`WellData_Backup_${today()}.json`);
+ busyHide();if(ok){markBackup();if(!DESK)toast(t('Backup downloaded')+' ('+ltr(fmtBytes(made.blob.size))+')');bkReport(made);}return ok;}
+async function quickBackup(){try{const name=await DESK.backupNow('manual');toast(t('Backup saved')+': '+name,'',{label:t('Open Backups Folder'),fn:()=>DESK.openBackupsFolder()});refreshDesk();}catch(e){console.error(e);toastErr(e);}}
+async function backupToFolder(){try{const r=await DESK.backupToFolder();if(!r)return;toast(t('Backup saved')+' — '+fmt(r.files)+' '+t('images & files copied'),'',{label:t('Open folder'),fn:()=>DESK.openPath(r.path)});refreshDesk();}catch(e){console.error(e);toastErr(e,'Could not save');}}
 /* a desktop database snapshot (database.json or an automatic backup) → the JSON backup shape */
 function snapToBackup(snap){const st=snap.stores||{};const meta={};for(const m of (st.meta||[]))if(m&&m.id)meta[m.id]=m.v;
  const data={};for(const k of MEM)data[k]=Array.isArray(st[k])?st[k]:[];
@@ -2764,11 +2778,11 @@ function snapToBackup(snap){const st=snap.stores||{};const meta={};for(const m o
 function restoreFlow(){
  if(!DESK)return pickBackupJSON();
  openModal({title:esc(t('Restore Backup')),body:`<div class="choice">${sact('rs-folder','folder','Restore from a backup folder','Choose a folder made with "Backup to a folder".')}${sact('rs-json','file','Restore from a backup file (JSON)','Also for backups exported from the browser version.')}${sact('auto-backups','clock','Restore an automatic backup','Go back to the data as it was on an earlier day.')}</div>`,foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button>`});}
-function pickBackupJSON(){pickFile('.json,application/json',async file=>{if(!file)return;let data=null;try{data=JSON.parse(await file.text());}catch(e){}
+function pickBackupJSON_app(){pickFile('.json,application/json',async file=>{if(!file)return;let data=null;try{data=JSON.parse(await file.text());}catch(e){}
  if(data&&data.format==='WellDataManager.db'&&data.stores)data=snapToBackup(data);
  if(!data||data.app!=='WellDataManager'||!data.data){toast(t('Invalid backup file'),'err');return;}
  restoreDialog(data,null);});}
-async function restoreFromFolder(){let r=null;try{r=await DESK.readBackupFolder();}catch(e){toast(t('Invalid backup file')+': '+(e.message||e),'err');return;}if(r)restoreDialog(snapToBackup(r.snap),r);}
+async function restoreFromFolder(){let r=null;try{r=await DESK.readBackupFolder();}catch(e){toastErr(e,'Invalid backup file');return;}if(r)restoreDialog(snapToBackup(r.snap),r);}
 function restoreDialog(data,folder){const D=data.data;const nFiles=folder?folder.fileCount:(data.files||[]).length;
  const counts=[cntN((D.companies||[]).length,'companies'),cntN((D.fields||[]).length,'fields'),cntN((D.wells||[]).length,'wells'),cntN((D.npt||[]).length,'NPT records'),cntN((D.problems||[]).length,'problems'),cntN(nFiles,'images & files')].join(', ');
  const m=openModal({title:esc(t('Restore Backup')),body:`<p>${esc(t('Backup date'))}: <b><bdi>${esc(fmtDT(data.exportedAt)||'—')}</bdi></b></p><p class="muted small">${esc(counts)}</p><p>• ${esc(t('Merge: add the records of the backup to the current data, with a preview first. Nothing is deleted.'))}<br>• ${esc(t('Replace: delete all current data first, then load the backup.'))}</p>`,
@@ -2778,31 +2792,31 @@ function restoreDialog(data,folder){const D=data.data;const nFiles=folder?folder
    if(folder&&folder.filesDir)await DESK.importFiles(folder.filesDir);
    const names=new Map((D.attachments||[]).map(a=>[a&&a.id,a&&a.name]));const ops=[];
    if(replace)for(const k of [...MEM,'trash','files'])ops.push({store:k,clear:true});
-   for(const f of (data.files||[]))if(f&&f.id)ops.push({store:'files',put:{id:f.id,blob:b64ToBlob(f.b64,f.type),name:names.get(f.id)||String(f.id)}});
+   if(!await bkFiles(data.files,names,ops))return;
    for(const k of MEM)for(const r of (D[k]||[]))if(r&&r.id!=null)ops.push({store:k,put:r});
    await applyOps(ops);
    const bm=data.meta||{};
    if(replace){if(bm.lists)META.lists={...META.lists,...bm.lists};if(Array.isArray(bm.defs))META.defs=bm.defs;if(bm.settings)META.settings={...META.settings,...bm.settings,lang:META.settings.lang,theme:META.settings.theme,uiv:META.settings.uiv};}
    else{for(const [k,arr] of Object.entries(bm.lists||{})){if(!Array.isArray(arr))continue;META.lists[k]=[...new Set([...(META.lists[k]||[]),...arr])];}for(const d of (bm.defs||[]))if(d&&!META.defs.some(x=>x.id===d.id))META.defs.push(d);}
    for(const k in DEF_LISTS)if(!Array.isArray(META.lists[k]))META.lists[k]=[...DEF_LISTS[k]];
-   await saveMeta();IX=null;applyChrome();render();toast(t('Backup restored'));refreshDesk();}
-  catch(e){console.error(e);toast(t('Could not save')+': '+(e.message||String(e)),'err');}};
+   await saveMeta();IX=null;applyChrome();render();busyHide();toast(t('Backup restored'));refreshDesk();}
+  catch(e){console.error(e);toastErr(e,'Could not save');}};
  $('[data-x=m]',m.el).onclick=()=>{m.close();mergeDialog(data,{folder:folder&&folder.filesDir?{filesDir:folder.filesDir,ids:folder.fileIds||[]}:null});};$('[data-x=r]',m.el).onclick=()=>run(true);}
-async function autoBackupsDialog(){if(!DESK)return;let list=[];try{list=await DESK.listBackups();}catch(e){toast(e.message||String(e),'err');return;}
+async function autoBackupsDialog(){if(!DESK)return;let list=[];try{list=await DESK.listBackups();}catch(e){toastErr(e);return;}
  const rows=list.map(b=>`<tr><td><bdi>${esc(b.name)}</bdi></td><td class="nowrap">${esc(fmtDT(b.mtime))}</td><td class="num">${fmtBytes(b.size)}</td><td style="width:1%"><button class="btn sm" data-rb="${esc(b.name)}">${ic('restore')} ${esc(t('Restore'))}</button></td></tr>`).join('');
  const m=openModal({title:esc(t('Automatic Backups')),wide:true,body:`<p class="muted" style="margin-top:0">${esc(t('A copy of the database is made automatically every day the program is used. The last 30 copies are kept.'))}</p>${list.length?`<div class="tblwrap" style="max-height:52vh"><table class="grid static"><thead><tr><th>${esc(t('Backup'))}</th><th>${esc(t('Date'))}</th><th class="num">${esc(t('Size'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">${esc(t('No automatic backups yet'))}</div>`}`,
   foot:`<button class="btn" data-x="open" style="margin-inline-end:auto">${ic('folder')} ${esc(t('Open Backups Folder'))}</button><button class="btn" data-x="now">${ic('save')} ${esc(t('Back up now'))}</button><button class="btn pri" data-close>${esc(t('Close'))}</button>`});
  m.el.addEventListener('click',async e=>{const b=e.target.closest('[data-rb]');
   if(b){if(!await confirmBox(esc(t('Restore this backup? The current data will be replaced. A safety copy of the current data is made first.'))+`<br><b><bdi>${esc(b.dataset.rb)}</bdi></b>`,{ok:'Restore'}))return;
-   try{await DESK.restoreAuto(b.dataset.rb);sessionStorage.setItem('wdm.toast',t('Backup restored'));location.reload();}catch(err){console.error(err);toast(err.message||String(err),'err');}return;}
+   try{await DESK.restoreAuto(b.dataset.rb);sessionStorage.setItem('wdm.toast',t('Backup restored'));location.reload();}catch(err){console.error(err);toastErr(err);}return;}
   const x=e.target.closest('[data-x]');if(!x)return;if(x.dataset.x==='open')DESK.openBackupsFolder();if(x.dataset.x==='now'){m.close();await quickBackup();autoBackupsDialog();}});}
-async function cleanOrphans(){if(!DESK)return;let o;try{o=await DESK.orphans();}catch(e){toast(e.message||String(e),'err');return;}if(!o.count){toast(t('No unused files'));return;}
+async function cleanOrphans(){if(!DESK)return;let o;try{o=await DESK.orphans();}catch(e){toastErr(e);return;}if(!o.count){toast(t('No unused files'));return;}
  if(!await confirmBox(`${esc(t('Remove unused files'))}: <b>${fmt(o.count)}</b> (${fmtBytes(o.size)})<br><span class="muted">${esc(t('Unused files are images or files that no longer belong to any record (for example after a restore). Removing them frees disk space.'))}</span>`,{ok:'Delete'}))return;
- try{const n=await DESK.cleanOrphans();toast(fmt(n)+' '+t('files removed'));}catch(e){toast(e.message||String(e),'err');}storageInfo();}
-async function changeFolder(){try{const r=await DESK.changeFolder();if(r&&r.changed)location.reload();}catch(e){console.error(e);toast(e.message||String(e),'err');}}
+ try{const n=await DESK.cleanOrphans();toast(fmt(n)+' '+t('files removed'));}catch(e){toastErr(e);}storageInfo();}
+async function changeFolder(){try{const r=await DESK.changeFolder();if(r&&r.changed)location.reload();}catch(e){console.error(e);toastErr(e);}}
 async function exportPDF(wellId){if(!DESK){window.print();return;}const w=S.wells.get(wellId);
  try{const r=await DESK.pdf(safeName((w?w.name:'Well')+'_Report_'+today())+'.pdf');if(r&&r.saved)toast(t('PDF saved'),'',{label:t('Open file'),fn:()=>DESK.openPath(r.path)});}
- catch(e){console.error(e);toast(t('Could not save')+': '+(e.message||e),'err');}}
+ catch(e){console.error(e);toastErr(e,'Could not save');}}
 
 /* ---------------- demo data ---------------- */
 async function genDemo(n){const R=a=>a[Math.floor(Math.random()*a.length)],rnd=(a,b)=>a+Math.random()*(b-a),r5=v=>Math.round(v/5)*5,now=nowISO();const ops=[];const P=o=>({...o,demo:true,createdAt:now,updatedAt:now});
@@ -2980,7 +2994,7 @@ const ACT={
  demo:()=>formModal({title:esc(t('Generate Demo Data')),fields:[{k:'n',label:'Number of wells',type:'number',req:true,span:3}],data:{n:300},saveLabel:'Generate',onSave:async v=>{const n=Math.min(20000,Math.max(1,Math.round(v.n)));toast(t('Generating…'));await sleep(40);await genDemo(n);toast(t('Demo data created')+' ('+fmt(n)+')');go('#/home');}}),
  'clear-demo':()=>removeDemo(),
  wipe:async()=>{if(!await confirmBox(esc(t('Delete ALL companies, fields, wells, NPT, problems and images? Settings, lists and users are kept.')),{typeWord:'DELETE'}))return;
-  if(DESK){try{await DESK.backupNow('before-delete-all');}catch(e){toast(t('Could not save')+': '+(e.message||e),'err');return;}}
+  if(DESK){try{await DESK.backupNow('before-delete-all');}catch(e){toastErr(e,'Could not save');return;}}
   await applyOps([...MEM,'trash','files'].map(k=>({store:k,clear:true})));toast(t('All data deleted'));go('#/home');refreshDesk();},
  persist:async()=>{let ok=false;try{ok=await navigator.storage.persist();}catch(e){}toast(ok?t('Persistent storage enabled'):t('The browser did not grant persistent storage'),ok?'':'err');storageInfo();},
  'add-def':el=>editDef(null,el.dataset.e),'edit-def':el=>editDef(el.dataset.id),
@@ -3092,7 +3106,7 @@ const NEED={};
 'restore rs-folder rs-json auto-backups demo clear-demo wipe change-folder add-user edit-user del-user new-reckey users-off'.split(' ').forEach(a=>NEED[a]='admin');
 const CHG_NEED={extra:'editor',idle:'admin'};
 function roErr(why){const e=new Error(t(why==='admin'?'Only an administrator can do this.':'Read-only: sign in to make changes.'));e.ro=true;e.need=why==='admin'?'admin':'editor';return e;}
-function onErr(err){if(err&&err.ro)return signInDialog({need:err.need});console.error(err);toast((err&&err.message)||String(err),'err');}
+function onErr_app(err){if(err&&err.ro)return signInDialog({need:err.need});console.error(err);toastErr(err);}
 /* what a write may touch: nothing when signed out; the users list only for an administrator,
    or for a user changing their own password */
 function usersChangeOK(next){const r=ROLE();if(r==='admin')return true;const me=meUser();if(!r||!me||!next||!Array.isArray(next.list))return false;
@@ -3307,7 +3321,7 @@ function bindEvents(){
  try{const nw=localStorage.getItem('wdm.navw');if(nw)document.documentElement.style.setProperty('--navw',nw.trim());if(localStorage.getItem('wdm.nav')==='0')$('.main').classList.add('navhidden');}catch(e){}
  if(innerWidth<760)$('.main').classList.add('navhidden');
 }
-window.addEventListener('unhandledrejection',e=>{if(e.reason&&e.reason.ro){e.preventDefault();try{signInDialog({need:e.reason.need});}catch(x){}return;}console.error(e.reason);try{toast((e.reason&&e.reason.message)||String(e.reason),'err');}catch(x){}});
+window.addEventListener('unhandledrejection',e=>{if(e.reason&&e.reason.ro){e.preventDefault();try{signInDialog({need:e.reason.need});}catch(x){}return;}console.error(e.reason);try{toastErr(e.reason);}catch(x){}});
 async function init(){
  try{await loadAll();if(DESK)DINFO=await DESK.info();
   await loadSession();
@@ -4329,7 +4343,7 @@ function mgPlan(bk,opt){opt=opt||{};const pol=opt.policy||'newer',D=bk.data||{},
    if(idMap[store]&&loc)idMap[store].set(raw.id,loc.id);
    if(loc){const o=mergeRec(store,loc,inc);if(o){set(store,o,0);st[store].up++;}else st[store].same++;continue;}
    // new record: it keeps its id, so that the same file merged again finds it
-   if(store==='attachments'){const f=files.get(inc.id);if(f&&f.b64){set('files',{id:inc.id,blob:b64ToBlob(f.b64,f.type),name:inc.name||String(inc.id)},1);}
+   if(store==='attachments'){const f=files.get(inc.id);if(f&&f.b64){set('files',{id:inc.id,src:f,name:inc.name||String(inc.id)},1);}
     else if(folderIds&&folderIds.has(String(inc.id)))fileIds.push(String(inc.id));else{st[store].skip++;continue;}}
    if(store==='wells')for(const j of (inc.jobs||[]))if(j){st.jobs.file++;st.jobs.nw++;}
    set(store,inc,1);st[store].nw++;if(MG_KEY[store])childKeys[store].set(MG_KEY[store](inc.wellId,inc),inc.id);}}
@@ -4371,7 +4385,7 @@ function mergeDialog(bk,src){src=src||{};const name=src.name||'';let pol='newer'
   try{plan=mgPlan(bk,{policy:pol,folder:src.folder});
    if(DESK)await DESK.backupNow('before-merge');
    if(plan.fileIds.length&&src.folder)await DESK.importFiles(src.folder.filesDir,plan.fileIds);
-   await applyOps(plan.ops);
+   const mops=await bkMergeOps(plan.ops);if(!mops){b.disabled=false;return;}await applyOps(mops);busyHide();
    let mc=false;for(const d of plan.newDefs){META.defs.push(d);mc=true;}for(const [k,vals] of Object.entries(plan.newVals)){META.lists[k]=[...META.lists[k],...vals];mc=true;}
    if(mc)await saveMeta();
    m.close();IX=null;applyChrome();render();refreshDesk&&refreshDesk();
@@ -4381,9 +4395,9 @@ function mergeDialog(bk,src){src=src||{};const name=src.name||'';let pol='newer'
 function mergeFlow(){
  if(DESK)return openModal({title:esc(t('Merge Data from Another Computer')),body:`<p class="muted" style="margin-top:0">${esc(t('Adds a colleague\'s work to the data here. Nothing here is deleted.'))}</p><div class="choice">${sact('mg-json','file','From a file (JSON)','A file made with "Export for a Colleague", or a backup file.')}${sact('mg-folder','folder','From a backup folder','A folder made with "Backup to a folder" on the other computer.')}</div>`,foot:`<button class="btn" data-close>${esc(t('Cancel'))}</button>`});
  mergePickJSON();}
-function mergePickJSON(){pickFile('.json,application/json',async file=>{if(!file)return;let data=null;try{data=mgRead(JSON.parse(await file.text()));}catch(e){}
+function mergePickJSON_app(){pickFile('.json,application/json',async file=>{if(!file)return;let data=null;try{data=mgRead(JSON.parse(await file.text()));}catch(e){}
  if(!data){toast(t('This is not a file of this program.'),'err');return;}mergeDialog(data,{name:file.name});});}
-async function mergeFromFolder(){let r=null;try{r=await DESK.readBackupFolder();}catch(e){toast(t('Invalid backup file')+': '+(e.message||e),'err');return;}
+async function mergeFromFolder(){let r=null;try{r=await DESK.readBackupFolder();}catch(e){toastErr(e,'Invalid backup file');return;}
  if(!r)return;mergeDialog(snapToBackup(r.snap),{name:r.name||'',folder:r.filesDir?{filesDir:r.filesDir,ids:r.fileIds||[]}:null});}
 
 /* export for a colleague: all the data, or chosen companies and fields */
@@ -4404,19 +4418,19 @@ function shareExportDialog(){const cos=[...S.companies.values()].sort(byName);
  tr.querySelectorAll('[data-fi]').forEach(y=>y.onchange=()=>{const x=tr.querySelector(`[data-co="${y.dataset.of}"]`);const all=[...tr.querySelectorAll(`[data-of="${y.dataset.of}"]`)];x.checked=all.some(z=>z.checked);});
  $('#shgo').onclick=async()=>{const b=$('#shgo');const part=$('input[name=shsc]:checked',m.el).value==='part';
   const fids=part?new Set([...tr.querySelectorAll('[data-fi]:checked')].map(x=>x.dataset.fi)):null,cids=part?new Set([...tr.querySelectorAll('[data-co]:checked')].map(x=>x.dataset.co)):null;
-  if(part&&!fids.size&&!cids.size){toast(t('Choose at least one company or field.'),'err');return;}
+  if(part&&!fids.size&&!cids.size){toast(t('Choose at least one company or field.'),'err',null,{sel:'.shtree'});return;}
   b.disabled=true;b.textContent=t('Preparing…');
-  try{if(await shareExport({fids,cids,files:$('#shimg').checked}))m.close();else{b.disabled=false;b.innerHTML=`${ic('down')} ${esc(t(DESK?'Save':'Download'))}`;}}catch(e){console.error(e);toast(e.message||String(e),'err');b.disabled=false;}};}
+  try{if(await shareExport({fids,cids,files:$('#shimg').checked}))m.close();else{b.disabled=false;b.innerHTML=`${ic('down')} ${esc(t(DESK?'Save':'Download'))}`;}}catch(e){console.error(e);toastErr(e);b.disabled=false;b.textContent=t(DESK?'Save':'Download');}};}
 async function shareExport({fids,cids,files}){const out={app:'WellDataManager',schema:2,version:appVersion(),exportedAt:nowISO(),
   share:{from:who()||'',scope:fids?'part':'all'},meta:{settings:{unit:U(),currency:META.settings.currency},lists:META.lists,defs:META.defs},data:{},files:[]};
  const fi=[...S.fields.values()].filter(f=>!fids||fids.has(f.id)),fset=new Set(fi.map(f=>f.id));
  const co=[...S.companies.values()].filter(c=>!cids||cids.has(c.id)||fi.some(f=>f.companyId===c.id));
  const we=[...S.wells.values()].filter(w=>fset.has(w.fieldId)),wset=new Set(we.map(w=>w.id));
  out.data={companies:co,fields:fi,wells:we};for(const k of ['casing','npt','problems','attachments'])out.data[k]=[...S[k].values()].filter(r=>wset.has(r.wellId));
- if(files)for(const a of out.data.attachments){const f=await DB.get('files',a.id).catch(()=>null);if(f&&f.blob)out.files.push({id:a.id,type:f.blob.type||a.mime||'',b64:await blobToB64(f.blob)});}
+ const made=await bkWrite(out,files?out.data.attachments:[]);
  const nm=String(who()||'').replace(/[\\/:*?"<>|]+/g,'').trim().replace(/\s+/g,'_');
- const ok=await dlBlob(new Blob([JSON.stringify(out)],{type:'application/json'}),`WellData_${nm?nm+'_':''}${today()}.json`);
- if(ok&&!DESK)toast(t('File downloaded'));return ok;}
+ const ok=await dlBlob(made.blob,`WellData_${nm?nm+'_':''}${today()}.json`);
+ busyHide();if(ok){if(!DESK)toast(t('File downloaded')+' ('+ltr(fmtBytes(made.blob.size))+')');bkReport(made);}return ok;}
 
 /* ---------------- OCR engine: offline text recognition (Tesseract) and PDF reading (PDF.js) ----------------
    The libraries and the English/Arabic recognition data sit in <script type="text/plain" id="wdm-x-…">
@@ -5925,7 +5939,7 @@ async function ocrCopy(v){try{await navigator.clipboard.writeText(v);}catch(e){c
 /* an attachment already in the program: show its saved text if it has one, otherwise read it */
 async function ocrFromAtt(st,id){const a=S.attachments.get(id);if(!a)return;let rec=null;
  try{rec=await DB.get('files',id);}catch(e){console.error(e);}
- if(!rec||!rec.blob){toast(t('File not found'),'err');return;}
+ if(!rec||!rec.blob){toast(t('File not found'),'err',null,{att:id});return;}
  const blob=rec.blob.type||!a.mime?rec.blob:new Blob([rec.blob],{type:a.mime});
  st.wellId=a.wellId;
  if(a.text){await ocrLoad(st,blob,a.name,{noRead:true});const ta=$('.ocrtxt',st.m.el);ta.value=a.text;st.saved=a.text;
@@ -6114,7 +6128,7 @@ function ocrAttachDlg(st){if(!S.wells.size){toast(t('Add a well first'),'err');r
    toast(t('File attached to the well'),'',{label:t('Open Well'),fn:()=>go('#/well/'+v.wellId+'?tab=attachments')});rerender();}});}
 async function ocrSaveAttText(st){const a=S.attachments.get(st.attId);if(!a){toast(t('File not found'),'err');return;}const text=$('.ocrtxt',st.m.el).value;
  try{await save('attachments',{...a,...ocrMeta(st,text),...(text.trim()?{}:{text:undefined,ocr:undefined})});st.saved=text;st.edited=false;toast(t('Text saved with the attachment'));rerender();}
- catch(e){if(e&&e.ro)return signInDialog({need:e.need,then:()=>ocrSaveAttText(st)});toast(t('Could not save')+': '+(e.message||e),'err');}}
+ catch(e){if(e&&e.ro)return signInDialog({need:e.need,then:()=>ocrSaveAttText(st)});toastErr(e,'Could not save');}}
 
 /* ---- what the document says about the well: shown after reading, checked, then saved in one step ---- */
 const OCR_WELL_KEYS=['code','status','purpose','formation','trajectory','drillOp','drillMethod','rig','contractor','mudType','spudDate','tdDate','completionDate','plannedTD','md','tvd','kb','gl','maxInc','lat','lon','x','y'];
@@ -6373,12 +6387,12 @@ function ocrFoundDlg(st,r,{focus=''}={}){
   const ops=[...sh.cos.map(c=>({store:'companies',put:c})),...sh.fis.map(f=>({store:'fields',put:f})),...x.ops,...att];
   if(!ops.length){toast(t('Nothing is selected.'),'err');return;}
   try{await applyOps(ops);}
-  catch(e){if(e&&e.ro)return signInDialog({need:e.need,then:()=>$q('[data-ok]').click()});toast(t('Could not save')+': '+(e.message||e),'err');return;}
+  catch(e){if(e&&e.ro)return signInDialog({need:e.need,then:()=>$q('[data-ok]').click()});toastErr(e,'Could not save');return;}
   st.wellId=x.wid;if(att.length){st.attId=att[0].put.id;st.saved=text;st.edited=false;}
   const parts=[x.isNew?t('A new well')+': '+x.name:x.nv?tfm('{n} values',{n:x.nv}):'',x.rows?`${x.rows} ${t(x.rows===1?'string added':'strings added')}`:'',x.nn?tfm('{n} NPT added',{n:x.nn}):'',x.np?tfm('{n} problems added',{n:x.np}):'',att.length?t('the document is attached'):''].filter(Boolean);
   const tab=x.isNew||x.nv?'':x.rows?'casing':x.np&&!x.nn?'problems':x.nn?'npt':'';
   m.close();st.m.close();toast(t('Saved')+' — '+parts.join(' · '));go('#/well/'+x.wid+(tab?'?tab='+tab:''));rerender();};
- $q('[data-ok]').onclick=()=>guard('editor',async()=>{if(busy)return;busy=true;try{await doSave();}catch(e){console.error(e);toast(t('Could not save')+': '+(e.message||e),'err');}finally{busy=false;}});
+ $q('[data-ok]').onclick=()=>guard('editor',async()=>{if(busy)return;busy=true;try{await doSave();}catch(e){console.error(e);toastErr(e,'Could not save');}finally{busy=false;}});
  return m;}
 
 /* several wells in one document: a list of the wells, the values of the chosen one, and one Save for all that are ticked */
@@ -6445,12 +6459,12 @@ function ocrWellsDlg(st,r,{focus=''}={}){
   const att=kd&&st.file?await ocrAttOps(st,{wellId:kd.wid,name:st.name,category:ocrCat(st),keep:true,text}):[];
   const ops=[...sh.cos.map(c=>({store:'companies',put:c})),...sh.fis.map(f=>({store:'fields',put:f})),...done.flatMap(d=>d.ops),...att];
   try{await applyOps(ops);}
-  catch(e){if(e&&e.ro)return signInDialog({need:e.need,then:()=>$q('[data-ok]').click()});toast(t('Could not save')+': '+(e.message||e),'err');return;}
+  catch(e){if(e&&e.ro)return signInDialog({need:e.need,then:()=>$q('[data-ok]').click()});toastErr(e,'Could not save');return;}
   const nNew=done.filter(d=>d.isNew).length,nRows=done.reduce((s,d)=>s+d.rows,0),nN=done.reduce((s,d)=>s+d.nn,0),nP=done.reduce((s,d)=>s+d.np,0),first=kd||done[0];
   st.wellId=first.wid;if(att.length){st.attId=att[0].put.id;st.saved=text;st.edited=false;}
   const parts=[tfm('{n} wells',{n:done.length}),nNew?tfm('{n} new',{n:nNew}):'',nRows?`${nRows} ${t(nRows===1?'string added':'strings added')}`:'',nN?tfm('{n} NPT added',{n:nN}):'',nP?tfm('{n} problems added',{n:nP}):'',att.length?t('the document is attached'):''].filter(Boolean);
   m.close();st.m.close();toast(t('Saved')+' — '+parts.join(' · '));const f=S.wells.get(first.wid);go(f?'#/field/'+f.fieldId:'#/well/'+first.wid);rerender();};
- $q('[data-ok]').onclick=()=>guard('editor',async()=>{if(busy)return;busy=true;try{await doSave();}catch(e){console.error(e);toast(t('Could not save')+': '+(e.message||e),'err');}finally{busy=false;}});
+ $q('[data-ok]').onclick=()=>guard('editor',async()=>{if(busy)return;busy=true;try{await doSave();}catch(e){console.error(e);toastErr(e,'Could not save');}finally{busy=false;}});
  return m;}
 
 /* ================= NEW INTERFACE: replaces a few view functions of the app ================= */
@@ -6549,6 +6563,158 @@ function mapEdges(){const g=$('#mapsvg .mbase');if(!g)return;const W=IQMAP.w,H=I
  const d=mk('defs',{});d.append(grad('meL',0,0,1,0),grad('meR',1,0,0,0),grad('meT',0,0,0,1),grad('meB',0,1,0,0));g.append(d);
  for(const [f,x,y,w,h] of [['meL',-3,-3,e*.45,H+6],['meR',W-e+3,-3,e,H+6],['meT',-3,-3,W+6,e*.5],['meB',-3,H-e*.5+3,W+6,e*.5]])g.append(mk('rect',{x,y,width:w,height:h,fill:`url(#${f})`,'pointer-events':'none'}));}
 function dashAfter(){for(const b of $$('#dyear .vbar'))b.scrollLeft=b.scrollWidth;const r=mapInit();mapEdges();return r;}
+
+/* ================= backups of any size =================
+   The backup is still one JSON file. It is written in pieces, because one text cannot be longer than about 512 MB,
+   and read in pieces: the bytes of the images and files stay in the file and are taken out only when they are saved. */
+const BK_RAW=6291456,BK_B64=8388608,BK_READ=16777216; /* BK_RAW is a multiple of 3 and BK_B64 of 4 */
+const ltr=s=>'\u2066'+s+'\u2069'; /* a size reads the same way in Arabic */
+const attSize=()=>sum([...S.attachments.values()].map(a=>+a.size||0));
+async function bkWrite(out,atts){const {data,files,...head}=out,parts=[],bad=[];let buf=[],n=0;
+ const flush=()=>{if(n)parts.push(new Blob(buf));buf=[];n=0;},add=s=>{buf.push(s);n+=s.length;if(n>BK_B64)flush();};
+ const tot=Math.max(1,sum(atts.map(a=>+a.size||0)));let done=0;const tell=x=>busy(t('Preparing the backup file…'),(done+x)/tot);tell(0);
+ add(JSON.stringify(head).slice(0,-1)+',"data":{');
+ Object.keys(data).forEach((k,i)=>{add((i?',':'')+JSON.stringify(k)+':[');data[k].forEach((r,j)=>add((j?',':'')+JSON.stringify(r)));add(']');});
+ add('},"files":[');let first=true;
+ for(const a of atts){let f=null,why='';const b64=[];
+  try{f=await DB.get('files',a.id);if(!f||!f.blob)why='missing';else for(let p=0;p<f.blob.size;p+=BK_RAW){const s=await blobToB64(f.blob.slice(p,p+BK_RAW));b64.push(f.blob.size>BK_RAW?new Blob([s]):s);tell(p);}}
+  catch(e){console.error(e);why='unreadable';}
+  done+=+a.size||0;tell(0);
+  if(why){bad.push({att:a.id,name:a.name||a.id,why});continue;}
+  add((first?'':',')+`{"id":${JSON.stringify(a.id)},"type":${JSON.stringify(f.blob.type||a.mime||'')},"b64":"`);first=false;
+  for(const s of b64){if(typeof s==='string')add(s);else{flush();parts.push(s);}}
+  add('"}');}
+ add(']}');flush();const blob=new Blob(parts,{type:'application/json'});
+ if(await blob.slice(-2).text()!==']}')throw new Error('The backup file could not be prepared');
+ return {blob,bad};}
+/* after a backup: say which files are not in it, and when an older version could not open it */
+function bkReport(made){busyHide();
+ if(made.blob.size>5e8)toast(tfm('The file is {a}. Files over 500 MB can be restored or merged with version 3.1 or later only.',{a:ltr(fmtBytes(made.blob.size))}),'warn',{label:t('OK'),fn:()=>{}});
+ if(made.bad.length)toast(tfm('{n} images or files could not be read, so they are not in the backup. Everything else is.',{n:fmt(made.bad.length)}),'err',null,{items:made.bad,advice:'Open each one, delete it, and upload the file again if you have it. Then make a new backup.'});}
+
+async function bkRead(file,tell,step=BK_READ){const mk=new TextEncoder().encode('"b64":"'),enc=new TextEncoder(),parts=[],refs=[];let pos=0,inside=-1;
+ while(pos<file.size){tell&&tell(pos/file.size);const u=new Uint8Array(await file.slice(pos,pos+step).arrayBuffer());let i=0,seg=0,next=pos+u.length;const last=next>=file.size;
+  for(;;){const q=u.indexOf(34,i);
+   if(inside>=0){if(q<0){seg=u.length;break;}refs.push([inside,pos+q]);inside=-1;parts.push(enc.encode('#'+(refs.length-1)));seg=q;i=q+1;continue;}
+   if(q<0)break;
+   if(q+mk.length>u.length&&!last){next=pos+q;parts.push(u.slice(seg,q));seg=u.length;break;}
+   if(mk.every((c,k)=>u[q+k]===c)){parts.push(u.slice(seg,q+mk.length));inside=pos+q+mk.length;i=q+mk.length;seg=u.length;continue;}
+   i=q+1;}
+  if(seg<u.length)parts.push(u.slice(seg));pos=next;}
+ const cut=()=>{const e=new Error('The end of the file is missing');e.cut=1;return e;};
+ if(inside>=0)throw cut();
+ const text=await new Blob(parts).text();let data;try{data=JSON.parse(text);}catch(e){throw /^\s*\{/.test(text)&&!/\}\s*$/.test(text)?cut():e;}
+ for(const f of (data&&Array.isArray(data.files)?data.files:[]))if(f&&typeof f.b64==='string'&&f.b64[0]==='#'){f.at=refs[+f.b64.slice(1)];f.src=file;}
+ return data;}
+const unb64Bytes=s=>Uint8Array.fromBase64?Uint8Array.fromBase64(s):unb64(s);
+async function bkBlob(f){if(!f.at)return b64ToBlob(f.b64,f.type);const parts=[];
+ for(let p=f.at[0];p<f.at[1];p+=BK_B64)parts.push(new Blob([unb64Bytes(await f.src.slice(p,Math.min(p+BK_B64,f.at[1])).text())]));
+ return new Blob(parts,{type:f.type||'application/octet-stream'});}
+/* take the images and files out of the backup before anything is written; a damaged one can be left out */
+async function bkTake(list){const got=[],bad=[],len=f=>f.at?f.at[1]-f.at[0]:(f.b64||'').length,tot=Math.max(1,sum(list.map(x=>len(x.f))));let done=0;
+ for(const x of list){busy(t('Reading the images and files…'),done/tot);
+  try{got.push({...x,blob:await bkBlob(x.f)});}catch(e){if(/NotReadable|NotFound/.test(e&&e.name))throw e;console.error(e);bad.push(x);}
+  done+=len(x.f);}
+ if(bad.length){busyHide();if(!await confirmBox(`${esc(tfm('{n} images or files in the backup are damaged:',{n:fmt(bad.length)}))}<ul class="wlist">${bad.slice(0,50).map(x=>`<li><bdi>${esc(x.name)}</bdi></li>`).join('')}</ul>${bad.length>50?`<p class="muted small">${esc(tfm('… and {n} more',{n:fmt(bad.length-50)}))}</p>`:''}<p>${esc(t('Nothing has been saved yet.'))}</p>`,{ok:'Continue without them',danger:false}))return null;}
+ busy(t('Saving…'));return {got,bad};}
+async function bkFiles(files,names,ops){const r=await bkTake((files||[]).filter(f=>f&&f.id).map(f=>({f,name:names.get(f.id)||String(f.id)})));if(!r)return false;
+ for(const x of r.got)ops.push({store:'files',put:{id:x.f.id,blob:x.blob,name:x.name}});return true;}
+async function bkMergeOps(ops){const r=await bkTake(ops.filter(o=>o.store==='files'&&o.put&&o.put.src).map(o=>({f:o.put.src,name:o.put.name,id:o.put.id})));if(!r)return null;
+ const blobs=new Map(r.got.map(x=>[x.id,x.blob])),bad=new Set(r.bad.map(x=>x.id));
+ return ops.filter(o=>!(bad.has(o.put&&o.put.id)&&(o.store==='files'||o.store==='attachments'))).map(o=>o.store==='files'&&o.put&&o.put.src?{store:'files',put:{id:o.put.id,name:o.put.name,blob:blobs.get(o.put.id)}}:o);}
+async function bkOpen(file,badMsg){let data=null,err=null;
+ try{busy(t('Reading the file…'),0);data=mgRead(await bkRead(file,f=>busy(t('Reading the file…'),f)));}catch(e){console.error(e);err=e;}
+ busyHide();if(data)return data;
+ toast(t(badMsg),'err',null,{err,file,advice:err&&err.cut?'The end of the file is missing: it was not copied or downloaded completely. Copy it again from where it was made.':/NotReadable|NotFound/.test(err&&err.name)?'It may have been moved or changed, or its drive was removed. Choose it again.':'Choose a file made with File → Backup or File → Export for a Colleague. Its name starts with WellData and ends with .json.'});
+ return null;}
+function pickBackupJSON(){pickFile('.json,application/json',async file=>{if(!file)return;const d=await bkOpen(file,'Invalid backup file');if(d)restoreDialog(d,null);});}
+function mergePickJSON(){pickFile('.json,application/json',async file=>{if(!file)return;const d=await bkOpen(file,'This is not a file of this program.');if(d)mergeDialog(d,{name:file.name});});}
+
+/* long work: what is being done and how far it is; shown only when it takes more than a moment */
+const BUSY={el:null};const busyLeave=e=>{e.preventDefault();e.returnValue='';};
+function busy(label,part){if(!BUSY.el){const el=BUSY.el=document.createElement('div');el.className='busy';el.innerHTML='<div role="status"><b></b><div class="busyb"><i></i></div><span></span></div>';document.body.appendChild(el);addEventListener('beforeunload',busyLeave);}
+ const el=BUSY.el,k=part==null?null:Math.min(100,Math.floor(part*100)),b=$('b',el);if(b.textContent!==label)b.textContent=label;
+ $('.busyb',el).classList.toggle('any',k==null);$('i',el).style.width=k==null?'':k+'%';$('span',el).textContent=k==null?t('Please keep this page open.'):fmt(k)+'%';}
+function busyHide(){if(!BUSY.el)return;BUSY.el.remove();BUSY.el=null;removeEventListener('beforeunload',busyLeave);}
+
+/* ================= errors that lead to their place =================
+   Pressing an error message goes to the field it is about, or opens a window that says where it happened,
+   what to do about it, and has a button that goes there. */
+let LASTBTN=null,LASTPICK=null;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,a,.mi,[data-act]');if(!b||b.closest('#toasts,.errwin'))return;
+ const l=(b.querySelector('.ml')||b).innerText||b.dataset.tip||b.title||'';LASTBTN={el:b,label:l.trim().split('\n')[0].slice(0,70),at:Date.now()};},true);
+function errPlain(e){const m=String(e&&e.message||e),x=(e&&e.name||'')+' '+m;const R=(a,b)=>({m:t(a),a:b,raw:m});
+ if(/quota|no space/i.test(x))return R('There is no room left for the data of the program in this browser.','Make a backup, then free some room on the disk or delete large images and files that are no longer needed.');
+ if(/NotReadable|NotFoundError|could not be read/i.test(x))return R('A file could not be read.','It may have been moved or changed, or its drive was removed. Choose it again.');
+ if(/invalid string length|allocation failed|out of memory|invalid array/i.test(x))return R('The data is too large to be handled in one piece.','Close other tabs and programs and try again, or choose a smaller part of the data.');
+ if(/connection is clos|database.*clos/i.test(x))return R('The connection to the saved data was closed.','Reload the page and do it again. What was saved before is not affected.');
+ return {m,a:'',raw:m};}
+function toastErr(e,pre,where){busyHide();const p=errPlain(e);toast((pre?t(pre)+': ':'')+p.m,'err',null,{err:e,advice:p.a,...(where||{})});}
+function onErr(err){busyHide();if(err&&err.ro)return signInDialog({need:err.need});console.error(err);toastErr(err);}
+const topModal=()=>$$('#modals .mback:not(.errwin)').pop()||null;
+function errCtx(msg,w){const m=topModal(),a=document.activeElement,now=Date.now(),btn=LASTBTN&&now-LASTBTN.at<6e5?LASTBTN:null,tab=$('#view .tabs .tab.on');
+ const pick=LASTPICK&&btn&&LASTPICK.at>=btn.at?LASTPICK.name:'';
+ return {msg,at:nowISO(),modal:m,win:m?($('.mhead span',m)||{}).innerText||'':'',btn,hash:location.hash||'#/home',
+  path:[...(VIEW.crumbs||[]).map(c=>c.l),tab?[...tab.childNodes].filter(n=>n.nodeType===3).map(n=>n.data.trim()).join(' ').trim():''].filter(Boolean).join(' › ')||t('Dashboard'),
+  el:a&&a.matches&&a.matches('input,select,textarea')?a:null,fileName:pick,...(w||{})};}
+function flashEl(el){if(!el)return;el.scrollIntoView({block:'center',inline:'nearest'});if(el.matches('input,select,textarea,button,a'))el.focus({preventScroll:true});el.classList.remove('errflash');void el.offsetWidth;el.classList.add('errflash');setTimeout(()=>el.classList.remove('errflash'),2600);}
+const shown=el=>!!el&&el.isConnected&&el.getClientRects().length>0;
+/* the field an error is about: the marked fields one after the other, or the one that was in use */
+function errField(c){const m=c.modal&&c.modal.isConnected?c.modal:topModal();
+ if(m){if(c.sel){const s=$(c.sel,m);if(shown(s))return s;}
+  const bad=$$('.invalid',m).filter(shown);if(bad.length){c.i=((c.i??-1)+1)%bad.length;return bad[c.i];}
+  if(c.k){const s=$(`[name="${c.k}"]`,m);if(shown(s))return s;}}
+ if(shown(c.el)&&(!m||m.contains(c.el)))return c.el;
+ return m?$$('.mbody input:not([type=checkbox]):not([type=radio]),.mbody select,.mbody textarea',m).find(shown)||null:null;}
+function goAtt(id){const a=S.attachments.get(id);if(!a)return;ATTF='';const h='#/well/'+a.wellId+'?tab=attachments';if(location.hash===h)rerender();else go(h);
+ let n=0;const look=()=>{const c=$$('#view .athumb').find(x=>x.dataset.id===String(id));if(c&&location.hash===h)return flashEl(c.closest('.att'));if(n++<40)setTimeout(look,50);};setTimeout(look,60);}
+function errOpen(c){if(!c.err&&!c.items&&!c.file&&!c.att){const f=errField(c);if(f)return flashEl(f);}errDialog(c);}
+const attPath=id=>{const a=S.attachments.get(id),w=a&&S.wells.get(a.wellId);return w?[coOf(w)?.name,fieldOf(w)?.name,w.name].filter(Boolean).join(' › '):'';};
+function errDialog(c){const why={missing:'Its content is not in this browser',unreadable:'It could not be read'};
+ const file=c.file?`${c.file.name} (${ltr(fmtBytes(c.file.size))})`:c.att&&S.attachments.get(c.att)?S.attachments.get(c.att).name:c.fileName;
+ const adv=c.advice||(c.att?'The record is here, but the content of the file is not in this browser. This happens after restoring a backup without images and files. Delete the record, or delete it and upload the file again.':'');
+ const rows=[['Place',c.att?attPath(c.att)+' › '+t('Images & Files'):c.path],['Window',c.win],['Button',c.btn&&c.btn.label],['File Name',file],['Time',fmtDT(c.at)]].filter(r=>r[1]);
+ const e=c.err,tech=e?[`${e.name||'Error'}: ${e.message||e}`,String(e.stack||'').split('\n').slice(0,8).map(s=>s.replace(/(file|https?):\/\/\S*\//g,'').trim()).filter(s=>!s.startsWith(e.name||'Error')).join('\n'),`v${appVersion()} · ${navigator.userAgent}`].filter(Boolean).join('\n'):'';
+ const items=(c.items||[]).slice(0,300).map(x=>`<tr><td><b><bdi>${esc(x.name)}</bdi></b></td><td><bdi>${esc(attPath(x.att))}</bdi></td><td>${esc(t(why[x.why]||x.why))}</td><td style="width:1%"><button class="btn sm" data-go="${esc(x.att)}">${esc(t('Show Place'))}</button></td></tr>`).join('');
+ const live=c.modal&&c.modal.isConnected,can=c.items?false:c.att?S.attachments.has(c.att):live||location.hash!==(c.h||c.hash)||c.btn&&shown(c.btn.el);
+ const m=openModal({title:esc(t('Where the error is')),cls:'errw',wide:!!c.items,body:`<p class="errm">${ic('warn')} <b>${esc(c.msg)}</b></p>${adv?`<p>${esc(t(adv))}</p>`:''}
+  ${items?`<div class="tblwrap errl"><table class="grid static"><thead><tr><th>${esc(t('File Name'))}</th><th>${esc(t('Well'))}</th><th>${esc(t('Reason'))}</th><th></th></tr></thead><tbody>${items}</tbody></table></div>`:`<dl class="errd">${rows.map(r=>`<div><dt>${esc(t(r[0]))}</dt><dd><bdi>${esc(r[1])}</bdi></dd></div>`).join('')}</dl>`}
+  ${tech?`<details class="errt"><summary>${esc(t('Technical details'))}</summary><pre dir="ltr">${esc(tech)}</pre></details>`:''}`,
+  foot:`${tech?`<button class="btn" data-x="copy" style="margin-inline-end:auto">${ic('copy')} ${esc(t('Copy Details'))}</button>`:''}<button class="btn" data-close>${esc(t('Close'))}</button>${can?`<button class="btn pri" data-x="go">${esc(t('Go to the Place'))}</button>`:''}`});
+ m.el.classList.add('errwin');
+ m.el.addEventListener('click',ev=>{const g=ev.target.closest('[data-go]');if(g){m.close();return goAtt(g.dataset.go);}
+  const x=ev.target.closest('[data-x]');if(!x)return;
+  if(x.dataset.x==='copy')return ocrCopy([c.msg,...rows.map(r=>t(r[0])+': '+r[1]),'',tech].join('\n'));
+  m.close();if(c.att)return goAtt(c.att);const f=!live?null:errField(c);if(live)return flashEl(f||c.btn&&shown(c.btn.el)&&c.btn.el);
+  const h=c.h||c.hash;if(location.hash!==h)go(h);setTimeout(()=>flashEl(c.btn&&shown(c.btn.el)?c.btn.el:$('#view .tabs .tab.on')||$('#view h1')),250);});}
+/* messages stand above the buttons of an open window, never on them */
+function placeToasts(){const box=$('#toasts');if(!box)return;const m=$$('#modals .mback').pop(),f=m&&$('.mfoot',m);let b='';
+ if(f&&box.children.length){const r=f.getBoundingClientRect(),q=box.getBoundingClientRect();if(r.height&&r.left<q.right&&r.right>q.left&&r.bottom>innerHeight-30-Math.max(q.height,90))b=Math.round(innerHeight-r.top+8)+'px';}
+ if(box.style.bottom!==b)box.style.bottom=b;}
+{const ro=new ResizeObserver(placeToasts),mo=new MutationObserver(()=>{ro.disconnect();const m=$('#modals .mback:last-child .modal');if(m)ro.observe(m);placeToasts();});mo.observe($('#modals'),{childList:true});new MutationObserver(placeToasts).observe($('#toasts'),{childList:true});addEventListener('resize',placeToasts);}
+function toast(msg,type,action,where){if(type!=='err')return toast_app(msg,type,action);const box=$('#toasts');if(!box)return;const c=errCtx(msg,where);
+ const el=document.createElement('div');el.className='toast err';el.setAttribute('role','alert');
+ el.innerHTML=`<button class="tgo"><span></span><small>${esc(t('Press to see where'))}</small></button>${action?'<button class="tact"></button>':''}<button class="ibtn tx" data-tip="${esc(t('Close'))}" aria-label="${esc(t('Close'))}">${ic('x')}</button>`;
+ $('span',el).textContent=msg;$('.tgo',el).onclick=()=>errOpen(c);$('.tx',el).onclick=()=>el.remove();
+ if(action){const b=$('.tact',el);b.textContent=action.label;b.onclick=()=>{el.remove();action.fn();};}
+ box.appendChild(el);while(box.children.length>4)box.firstChild.remove();
+ if(c.items)return;let left=15000,at=0,h=0;const run=()=>{at=Date.now();h=setTimeout(()=>el.remove(),left);};el.onmouseenter=()=>{clearTimeout(h);left=Math.max(3000,left-(Date.now()-at));};el.onmouseleave=run;run();}
+window.addEventListener('error',e=>{if(e.error&&!/ResizeObserver/.test(e.message))try{toastErr(e.error);}catch(x){}});
+Object.assign(AR,{'Preparing the backup file…':'جارٍ تجهيز ملف النسخة الاحتياطية…','Reading the images and files…':'جارٍ قراءة الصور والملفات…','Reading the file…':'جارٍ قراءة الملف…','Saving…':'جارٍ الحفظ…','Please keep this page open.':'يرجى إبقاء هذه الصفحة مفتوحة.',
+ 'The backup file could not be prepared':'تعذّر تجهيز ملف النسخة الاحتياطية',
+ 'The file is {a}. Files over 500 MB can be restored or merged with version 3.1 or later only.':'حجم الملف {a}. الملفات الأكبر من 500 MB يمكن استرجاعها أو دمجها بالإصدار 3.1 أو أحدث فقط.',
+ '{n} images or files could not be read, so they are not in the backup. Everything else is.':'تعذّرت قراءة {n} من الصور أو الملفات، لذلك ليست في النسخة الاحتياطية. كل ما عداها محفوظ فيها.',
+ 'Open each one, delete it, and upload the file again if you have it. Then make a new backup.':'افتح كل واحد منها واحذفه، وارفع الملف من جديد إن كان لديك. ثم أنشئ نسخة احتياطية جديدة.',
+ '{n} images or files in the backup are damaged:':'{n} من الصور أو الملفات في النسخة الاحتياطية تالفة:','Nothing has been saved yet.':'لم يُحفظ أي شيء بعد.','Continue without them':'المتابعة بدونها',
+ 'The end of the file is missing: it was not copied or downloaded completely. Copy it again from where it was made.':'نهاية الملف ناقصة: لم يُنسخ أو يُنزَّل بالكامل. انسخه مرة أخرى من المكان الذي أُنشئ فيه.',
+ 'It may have been moved or changed, or its drive was removed. Choose it again.':'ربما نُقل الملف أو تغيّر، أو أُزيل القرص الذي هو فيه. اختره مرة أخرى.',
+ 'Choose a file made with File → Backup or File → Export for a Colleague. Its name starts with WellData and ends with .json.':'اختر ملفاً أُنشئ من ملف ← نسخة احتياطية أو ملف ← تصدير لزميل. يبدأ اسمه بـ WellData وينتهي بـ .json.',
+ 'There is no room left for the data of the program in this browser.':'لم تبقَ مساحة لبيانات البرنامج في هذا المتصفح.','Make a backup, then free some room on the disk or delete large images and files that are no longer needed.':'أنشئ نسخة احتياطية، ثم أفرغ مساحة على القرص أو احذف الصور والملفات الكبيرة التي لم تعد مطلوبة.',
+ 'A file could not be read.':'تعذّرت قراءة ملف.','The data is too large to be handled in one piece.':'البيانات أكبر من أن تُعالج دفعة واحدة.','Close other tabs and programs and try again, or choose a smaller part of the data.':'أغلق التبويبات والبرامج الأخرى وحاول مرة أخرى، أو اختر جزءاً أصغر من البيانات.',
+ 'The connection to the saved data was closed.':'انقطع الاتصال بالبيانات المحفوظة.','Reload the page and do it again. What was saved before is not affected.':'أعد تحميل الصفحة وكرّر العملية. ما حُفظ سابقاً لم يتأثر.',
+ 'Its content is not in this browser':'محتواه غير موجود في هذا المتصفح','It could not be read':'تعذّرت قراءته',
+ 'The record is here, but the content of the file is not in this browser. This happens after restoring a backup without images and files. Delete the record, or delete it and upload the file again.':'السجل موجود، لكن محتوى الملف غير موجود في هذا المتصفح. يحدث هذا بعد استرجاع نسخة احتياطية بدون الصور والملفات. احذف السجل، أو احذفه وارفع الملف من جديد.',
+ 'Place':'المكان','Window':'النافذة','Button':'الزر','Time':'الوقت','Reason':'السبب','Show Place':'عرض المكان','Where the error is':'مكان الخطأ','Technical details':'تفاصيل تقنية','Copy Details':'نسخ التفاصيل','Go to the Place':'الذهاب إلى المكان','Press to see where':'اضغط لعرض المكان'});
 
 </script>
 </body>
