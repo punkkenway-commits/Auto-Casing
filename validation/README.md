@@ -237,6 +237,31 @@ Where the app and the reports still differ:
 
 Effect on the other files: the four operator files above and the SCMT print comparison give the same results as before. On FORGE the categories are unchanged and "same in all 27 runs" moves from 50 to 51 %; on the synthetic well 99.3 → 99.4 %.
 
+## The VDL reading
+
+The page used to split every VDL trace at fixed shares of its length and compare the energies. It took no account of when the casing wave arrives, so it called almost everything "good": 96 % of the levels on FORGE 16B(78)-32, a well whose CBL reads near free pipe, and 64 % of the free-pipe levels on FORGE 78B-32.
+
+The new reader finds the casing arrival once per well, measures a casing window (the first 3 cycles of 50 µs) and a formation window (cycles 4.5 to 10.5), averages both over ±2.5 m, scales the casing window to free pipe with the well's own CBL, and does not count late energy that is as straight as the casing wave. Each depth gets two words, casing arrivals and formation arrivals, as in a cement report.
+
+**Against four service-company reports.** The reports of four operator wells (Weatherford, 7 in casing) describe the pipe and formation arrivals of every zone. Over the 1,541 m where the LAS files carry the waveform, by length:
+
+| | Casing word, equal | within one step | Formation word, equal | within one step |
+|---|---|---|---|---|
+| Old reading | 44 % | 92 % | 50 % | 80 % |
+| Always the commonest word | 44 % | | 50 % | |
+| **New reading** | **85 %** | 100 % | **76 %** | 100 % |
+| New, limits tuned on three wells and tried on the fourth | 68 % | 100 % | 63 % | 95 % |
+
+The limits in the page were chosen on these four wells, so the last row is the fair guess for a new one. The words are grouped in three steps (none or weak, medium, strong or good). Two zones (81 m) are left out because the report describes a clear casing arrival where the CBL in the file reads 1–6 mV over most of the length.
+
+**On the public wells** (`vdl_check.js`). FORGE 78B-32: 99 % of the levels with Bond Index 0.8 or more read as bonded, and no free-pipe level does (79 % read casing only, 20 % casing and formation together). FORGE 16B: no level under Bond Index 0.2 reads as bonded.
+
+**What the VDL cannot say.** Casing and formation arrivals together over a partial CBL are usually read as a channel or as a micro-annulus. On FORGE 16B the ultrasonic image shows what is there: in that picture (Bond Index 0.2–0.5) the ring was over 80 % cemented on 43 % of the levels, 30–80 % on 42 %, and mostly liquid on 15 %. The page therefore reports "Channel or Microannulus", in place of the two separate names it used before, and asks for a pressure pass or an image.
+
+Limits: the casing word is scaled and capped by the CBL, so it is not a second, independent measurement of the casing bond. The ±2.5 m averaging hides thinner beds. The casing cycle is taken as 50 µs (20 kHz tools) and the time span from the VDL start and end time in Properties. All four reference wells have 7 in casing.
+
+Top of cement, Bond Index, calibration, report grades and cross-check findings are unchanged on all 22 test runs. Only the CBL × VDL interpretation moves, on the two FORGE wells whose waveform feeds it.
+
 ## Changes made on the published page, merged here
 
 The published page had been edited outside this branch after the SCMT print check. Those edits are merged into this version:
@@ -268,6 +293,7 @@ python3 -I validation/compare_cbl_bi.py strip 78B_curves.las blind.las BI,BILI,G
 node validation/run_app.js blind.las app78b.json \
   "document.getElementById('cpWt').value=41;document.querySelector('#loadNotice button[data-od=\"7\"]').click()"
 python3 -I validation/compare_cbl_bi.py score 78B_curves.las app78b.json 65 6.93 --curve CBLF --bi BI
+node validation/vdl_check.js f16b_ibc_cbl.las
 node validation/demo_check.js
 node validation/features_check.js f16b_ibc_cbl.las
 node validation/las_formats_check.js

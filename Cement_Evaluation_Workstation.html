@@ -1126,7 +1126,7 @@ html.no-dl .tb-out .tb-cap{display:none!important;}
   <div class="dc c3"><div class="dc-lbl">&#9646; Partial Bond</div><div class="dc-val" id="dMid">0%</div><div class="dc-sub" id="dMidN">—</div></div>
   <div class="dc c4"><div class="dc-lbl">&#9646; Free+Poor</div><div class="dc-val" id="dBad">0%</div><div class="dc-sub" id="dBadN">—</div></div>
   <div class="dc c5"><div class="dc-lbl">Bond Index</div><div class="dc-val" id="dBI">—</div><div class="dc-sub">average</div></div>
-  <div class="dc c6"><div class="dc-lbl">Channeling Intervals</div><div class="dc-val" id="dVDL">—</div><div class="dc-sub" id="dVDLsub">depth levels</div></div>
+  <div class="dc c6"><div class="dc-lbl">Channel or Microannulus</div><div class="dc-val" id="dVDL">—</div><div class="dc-sub" id="dVDLsub">depth levels</div></div>
   <div class="dc c7"><div class="dc-lbl">Cement Coverage</div><div class="dc-val" id="dCov">—</div><div class="dc-sub">of interval</div></div>
 </div>
 
@@ -1170,10 +1170,11 @@ html.no-dl .tb-out .tb-cap{display:none!important;}
         </div>
       </div>
       <div style="margin-top:8px;font-size:10.5px;color:var(--txt3);line-height:1.6">
-        &#9888; <b>Tip:</b> strong straight lines can also mean a <b>microannulus</b> (tiny gap). Check CBL: high CBL &rarr; free pipe; low CBL with straight lines &rarr; microannulus. &nbsp;&mdash;&nbsp;
-        <span style="direction:rtl;unicode-bidi:embed">&#1575;&#1604;&#1582;&#1591;&#1608;&#1591; &#1575;&#1604;&#1605;&#1587;&#1578;&#1602;&#1610;&#1605;&#1577; &#1602;&#1583; &#1578;&#1593;&#1606;&#1610; microannulus &#1571;&#1610;&#1590;&#1575;&#1611;: &#1573;&#1584;&#1575; CBL &#1593;&#1575;&#1604;&#1613; &#1601;&#1607;&#1608; &#1571;&#1606;&#1576;&#1608;&#1576; &#1581;&#1585;&#1548; &#1608;&#1573;&#1584;&#1575; CBL &#1605;&#1606;&#1582;&#1601;&#1590; &#1605;&#1593; &#1582;&#1591;&#1608;&#1591; &#1605;&#1587;&#1578;&#1602;&#1610;&#1605;&#1577; &#1601;&#1607;&#1608; microannulus.</span>
+        &#9888; <b>Tip:</b> casing <b>and</b> formation arrivals together mean a partial bond: a <b>channel</b> or a <b>microannulus</b>. The VDL alone cannot tell which; a pressure pass or an ultrasonic image can. &nbsp;&mdash;&nbsp;
+        <span style="direction:rtl;unicode-bidi:embed">&#1573;&#1584;&#1575; &#1591;&#1604;&#1593;&#1578; &#1605;&#1608;&#1580;&#1577; &#1575;&#1604;&#1571;&#1606;&#1576;&#1608;&#1576; &#1608;&#1605;&#1608;&#1580;&#1577; &#1575;&#1604;&#1578;&#1603;&#1608;&#1610;&#1606; &#1587;&#1608;&#1610;&#1577; &#1601;&#1575;&#1604;&#1578;&#1585;&#1575;&#1576;&#1591; &#1580;&#1586;&#1574;&#1610;: channel &#1571;&#1608; microannulus. &#1575;&#1604;&#1600; VDL &#1608;&#1581;&#1583;&#1607; &#1604;&#1575; &#1610;&#1601;&#1585;&#1617;&#1602; &#1576;&#1610;&#1606;&#1607;&#1605;&#1575;&#1563; &#1610;&#1601;&#1585;&#1617;&#1602; &#1576;&#1610;&#1606;&#1607;&#1605;&#1575; pressure pass &#1571;&#1608; &#1589;&#1608;&#1585;&#1577; ultrasonic.</span>
       </div>
     </div>
+    <div id="vdlZones"></div>
     <div id="vdlWrap"></div>
   </div>
 </div>
@@ -1195,7 +1196,7 @@ html.no-dl .tb-out .tb-cap{display:none!important;}
     <button class="fbtn" onclick="setFilter('Partial Bond',this)">Partial Bond</button>
     <button class="fbtn" onclick="setFilter('Poor Bond',this)">Poor Bond</button>
     <button class="fbtn" onclick="setFilter('Free Pipe',this)">Free Pipe</button>
-    <button class="fbtn" onclick="setFilter('Possible Channeling',this)">Channeling</button>
+    <button class="fbtn" onclick="setFilter('Channel or Microannulus',this)">Channel / Microannulus</button>
   </div>
   <div class="tbl-wrap">
     <table>
@@ -1425,30 +1426,27 @@ html.no-dl .tb-out .tb-cap{display:none!important;}
       A logarithmic BI curve is banded on its linear equivalent 1&nbsp;&minus;&nbsp;A/A<sub>free</sub>, with A<sub>free</sub> read back from the curve itself (on the log scale the 12.5&nbsp;mV limit falls near BI&nbsp;0.55, not 0.8).
       The CBL Class column then shows <strong>"BI-BASED"</strong>. BI scale is decided once for the whole curve (unit &ldquo;%&rdquo; or values &gt; 1.5 &rarr; percent, otherwise fraction) &mdash; never per sample, so 0.8 % in free pipe is not mistaken for 80 %.</span><br><br>
 
-      <span style="color:var(--acc);font-weight:700">STEP 2 — VDL Pattern Analysis (Confirmation Tool)</span><br>
-      &nbsp;&nbsp;<span style="color:#10b981;font-weight:700">&rarr; "Strong Formation Response"</span>: Weak pipe signal, strong formation arrivals, continuous pattern<br>
-      &nbsp;&nbsp;<span style="color:#f59e0b;font-weight:700">&rarr; "Partial Formation Response"</span>: Moderate pipe + moderate formation signals<br>
-      &nbsp;&nbsp;<span style="color:#ef4444;font-weight:700">&rarr; "Dominant Pipe Response"</span>: Very strong pipe signal (&gt;65% energy), minimal formation<br>
-      &nbsp;&nbsp;<span style="color:#a78bfa;font-weight:700">&rarr; "Irregular Waveform Pattern"</span>: Abrupt alternating responses, low continuity &mdash; <em>Possible Channeling only</em><br>
-      &nbsp;&nbsp;<span style="color:#22d3ee;font-weight:700">&rarr; "Residual Pipe Signal"</span>: Significant pipe with good continuity &mdash; CBL GOOD &rarr; Possible Microannulus<br>
-      <span style="color:var(--txt3);font-size:11px">Runs only on genuine time-domain waveforms (VDL[&nbsp;], WF[&nbsp;] arrays, &ge;8 samples/depth). Azimuthal sector maps (Weatherford AMMP[&nbsp;], Baker ATC1&ndash;6) feed the azimuthal analysis instead, and transit times (TT1&ndash;TT8, M1TT&ndash;M8TT) are never read as a waveform.
-      On the Weatherford BI-Direct path the VDL pattern is still computed and shown in the Analysis Table as <strong>confirmation</strong>,
-      while the final interpretation stays BI-based. A single-column VDL[0] (1 sample/depth) is a placeholder, not an analysable waveform.</span><br><br>
+      <span style="color:var(--acc);font-weight:700">STEP 2 — VDL reading (casing arrivals and formation arrivals)</span><br>
+      &nbsp;&nbsp;1. The casing arrival is found once for the whole well: the first energy after the quiet part of the record.<br>
+      &nbsp;&nbsp;2. <b>Casing window</b>: the first 3 casing cycles (50 &micro;s each) from that arrival. <b>Formation window</b>: cycles 4.5 to 10.5 after it, before the fluid arrival. Both are averaged over &plusmn;2.5 m.<br>
+      &nbsp;&nbsp;3. <b>Casing arrivals</b>, as a share of free pipe: below 20 % weak or none, 20&ndash;40 % medium, above 40 % strong. The scale comes from the CBL of the same well, so gain and units cancel, and the reading may not exceed what the CBL allows.<br>
+      &nbsp;&nbsp;4. <b>Formation arrivals</b>, as the ratio of the formation window to the casing window: below 0.6 weak or none, 0.6&ndash;1.1 medium, above 1.1 strong. Late energy that is as straight as the casing wave is casing ringing and is not counted.<br>
+      &nbsp;&nbsp;5. A casing window much louder than the CBL allows is a formation that arrives with the casing wave (fast formation) and counts as a formation arrival.<br>
+      <span style="color:var(--txt3);font-size:11px">Checked against the zone descriptions of four service-company reports (1,541 m, 7 in casing): casing word equal on 85 % of the length and within one step on all of it, formation word equal on 76 % and within one step on all of it. The limits were chosen on the same four wells, so expect somewhat less on a new one: with limits tuned on three wells and tried on the fourth it was 68 % and 63 %, within one step on 100 % and 95 %.
+      Runs only on genuine time-domain waveforms (VDL[&nbsp;], WF[&nbsp;] arrays, &ge;8 samples/depth). Azimuthal sector maps (Weatherford AMMP[&nbsp;], Baker ATC1&ndash;6) feed the azimuthal analysis instead, and transit times (TT1&ndash;TT8, M1TT&ndash;M8TT) are never read as a waveform.
+      On the Weatherford BI-Direct path the VDL reading is shown as <strong>confirmation</strong>, while the final interpretation stays BI-based.</span><br><br>
 
       <span style="color:var(--acc);font-weight:700">STEP 3 — Final Interpretation Matrix</span><br>
       <table style="font-size:10.5px;border-collapse:collapse;margin-top:6px;width:auto">
-        <tr style="color:var(--txt3)"><th style="padding:4px 10px;border:1px solid var(--bdr)">CBL \ VDL</th><th style="padding:4px 10px;border:1px solid var(--bdr);color:#10b981">Strong<br>Formation</th><th style="padding:4px 10px;border:1px solid var(--bdr);color:#f59e0b">Partial<br>Formation</th><th style="padding:4px 10px;border:1px solid var(--bdr);color:#ef4444">Dominant<br>Pipe</th><th style="padding:4px 10px;border:1px solid var(--bdr);color:#a78bfa">Irregular<br>Pattern</th><th style="padding:4px 10px;border:1px solid var(--bdr);color:#22d3ee">Residual<br>Pipe Signal</th></tr>
-        <tr><td style="padding:4px 10px;border:1px solid var(--bdr);color:#10b981;font-weight:700">EXCELLENT<br><span style="font-size:9px;font-weight:400">&le;<span class="mvx" data-k="E">10</span> mV</span></td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#10b981">Excellent</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#10b981">Excellent</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#34d399">Good Bond</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#34d399">Good Bond</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#22d3ee">Possible Microannulus</td></tr>
-        <tr><td style="padding:4px 10px;border:1px solid var(--bdr);color:#f59e0b;font-weight:700">MEDIUM<br><span style="font-size:9px;font-weight:400"><span class="mvx" data-k="E">10</span>&ndash;<span class="mvx" data-k="M">30</span> mV</span></td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#34d399">Good Bond</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#f59e0b">Partial Bond</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#ef4444">Poor Bond</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#f59e0b">Partial Bond</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#22d3ee">Possible Microannulus</td></tr>
-        <tr><td style="padding:4px 10px;border:1px solid var(--bdr);color:#ef4444;font-weight:700">POOR<br><span style="font-size:9px;font-weight:400"><span class="mvx" data-k="M">30</span>&ndash;<span class="mvx" data-k="F">66</span> mV</span></td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#ef4444">Poor Bond</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#ef4444">Poor Bond</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#ef4444">Poor Bond<br><span style="font-size:9px;color:#dc2626">Free Pipe if BI&lt;10%</span></td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#a78bfa">Channeling<br><span style="font-size:9px">(if BI&lt;50%)</span></td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#ef4444">Poor Bond</td></tr>
+        <tr style="color:var(--txt3)"><th style="padding:4px 10px;border:1px solid var(--bdr)">CBL \ VDL</th><th style="padding:4px 10px;border:1px solid var(--bdr);color:#10b981">Formation arrivals,<br>weak casing</th><th style="padding:4px 10px;border:1px solid var(--bdr);color:#38bdf8">Weak casing,<br>weak formation</th><th style="padding:4px 10px;border:1px solid var(--bdr);color:#f59e0b">Medium<br>casing</th><th style="padding:4px 10px;border:1px solid var(--bdr);color:#a78bfa">Casing and<br>formation</th><th style="padding:4px 10px;border:1px solid var(--bdr);color:#ef4444">Strong casing,<br>no formation</th></tr>
+        <tr><td style="padding:4px 10px;border:1px solid var(--bdr);color:#10b981;font-weight:700">EXCELLENT<br><span style="font-size:9px;font-weight:400">&le;<span class="mvx" data-k="E">10</span> mV</span></td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#10b981">Excellent</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#34d399">Good</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#10b981">Excellent</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#34d399">Good</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#34d399">Good</td></tr>
+        <tr><td style="padding:4px 10px;border:1px solid var(--bdr);color:#f59e0b;font-weight:700">MEDIUM<br><span style="font-size:9px;font-weight:400"><span class="mvx" data-k="E">10</span>&ndash;<span class="mvx" data-k="M">30</span> mV</span></td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#34d399">Good</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#f59e0b">Partial</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#f59e0b">Partial</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#a78bfa">Channel or Microannulus</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#ef4444">Poor</td></tr>
+        <tr><td style="padding:4px 10px;border:1px solid var(--bdr);color:#ef4444;font-weight:700">POOR<br><span style="font-size:9px;font-weight:400"><span class="mvx" data-k="M">30</span>&ndash;<span class="mvx" data-k="F">66</span> mV</span></td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#ef4444">Poor</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#ef4444">Poor</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#ef4444">Poor</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#a78bfa">Channel or Microannulus<br><span style="font-size:9px">(Poor near free pipe)</span></td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#ef4444">Poor<br><span style="font-size:9px;color:#dc2626">Free Pipe near free pipe</span></td></tr>
         <tr><td style="padding:4px 10px;border:1px solid var(--bdr);color:#dc2626;font-weight:700">FREE PIPE<br><span style="font-size:9px;font-weight:400">&gt;<span class="mvx" data-k="F">66</span> mV</span></td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#dc2626">Free Pipe</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#dc2626">Free Pipe</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#dc2626">Free Pipe</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#dc2626">Free Pipe</td><td style="padding:4px 10px;border:1px solid var(--bdr);color:#dc2626">Free Pipe</td></tr>
       </table><br>
+      <span style="color:#a78bfa;font-weight:700">Channel or Microannulus</span>: casing and formation arrivals together over a partial CBL. The VDL cannot name the cause: on Utah FORGE 16B(78)-32, where an ultrasonic image shows the annulus, this picture stood over partly cemented rings and over full rings about equally often. A pressure pass or an ultrasonic image tells which.<br><br>
       <span style="color:#818cf8;font-weight:700">Bond Index (BI)</span> = [log&#8321;&#8320;(A<sub>meas</sub>) &minus; log&#8321;&#8320;(A<sub>free</sub>)] / [log&#8321;&#8320;(A<sub>100%</sub>) &minus; log&#8321;&#8320;(A<sub>free</sub>)]<br>
       <span style="color:var(--txt3);font-size:11px">Standard logarithmic formula (Grosmangin 1960; API TR 10TR1). Current references: A<sub>free</sub> = <span class="mvx" data-k="AF">80</span> mV (free pipe), A<sub>100%</sub> = <span class="mvx" data-k="AB">5.95</span> mV (fully bonded). A<sub>free</sub> depends on casing OD (&asymp;81 mV for 4&frac12;&Prime;, 61 mV for 7&Prime;, 52 mV for 9&#8541;&Prime; &mdash; 3-ft receiver, water-filled); set the casing OD in Properties &rarr; Calibration or type your service company&rsquo;s values. A<sub>100%</sub> follows the casing wall t (from the weight): fully bonded casing attenuates &alpha;<sub>100</sub> = 14.2&nbsp;/&nbsp;t&nbsp;dB/m over 0.62&nbsp;m of the 3-ft spacing, A<sub>100%</sub> = A<sub>free</sub>&middot;10<sup>&minus;&alpha;&middot;0.62/20</sup> &mdash; this reproduces the service company&rsquo;s good-bond amplitude on a 7&Prime; 29&nbsp;lb/ft casing (5.25 vs 5.13&nbsp;mV) and an 11&frac34;&Prime; 65&nbsp;lb/ft casing (6.8 vs 6.6&nbsp;mV). With no casing size, A<sub>100%</sub> is a generic 7.4&nbsp;% of A<sub>free</sub>. <b>Through-tubing logs</b>: above the end of tubing the tool reads the tubing, not the casing; it is found from tubing joints (&asymp;9.5&nbsp;m) above and casing joints (&asymp;12&nbsp;m) below, the strongest CCL signal and the fall of the amplitude there, and that interval is left out. <b>Well fluid</b>: oil or gas-cut fluid lowers the amplitude; a sharp change from bonded above to poor below is flagged so the fluid can be checked first. Casing amplitude is logarithmically related to the fraction of circumference bonded. BI &gt; 80% = good cement per industry convention.</span><br><br>
-
-      <span style="color:#f59e0b;font-weight:700">&#9881; Possible Channeling — Strict 3-Condition Rule</span><br>
-      &nbsp;&nbsp;Requires ALL three: (1) CBL class POOR / FREE PIPE (CBL &gt; <span class="mvx" data-k="M">30</span> mV) &nbsp;(2) VDL = Irregular Waveform Pattern &nbsp;(3) Bond Index &lt; 50%<br>
-      &nbsp;&nbsp;<span style="color:var(--txt3);font-size:11px">If any condition fails, the depth is NOT classified as channeling.</span>
     </div>
   </div>
   <div class="panel" style="margin-top:0" id="bakerNormPanel">
@@ -2325,8 +2323,7 @@ const CLS = {
   'Good Bond':             {color:'#34d399',badge:'bg-go'},
   'Partial Bond':          {color:'#f59e0b',badge:'bg-pa'},
   'Poor Bond':             {color:'#fb923c',badge:'bg-po'},
-  'Possible Channeling':   {color:'#a78bfa',badge:'bg-ch'},
-  'Possible Microannulus': {color:'#22d3ee',badge:'bg-mi'},
+  'Channel or Microannulus':{color:'#a78bfa',badge:'bg-ch'},
   'Free Pipe':             {color:'#ef4444',badge:'bg-fr'},
 };
 
@@ -2427,33 +2424,33 @@ const VENDORS = {
 const VDL_CLS = {
   'GOOD': {
     color:'#10b981',
-    label:'Strong Formation Response',
-    meaning:'Good to Excellent Cement Bond',
+    label:'Formation arrivals, weak casing',
+    meaning:'Bonded to the casing and to the formation',
     icon:'[GD]'
+  },
+  'CASING_ONLY': {
+    color:'#38bdf8',
+    label:'Weak casing, weak formation',
+    meaning:'Bonded to the casing; weak coupling to the formation',
+    icon:'[CO]'
   },
   'PARTIAL': {
     color:'#f59e0b',
-    label:'Partial Formation Response',
-    meaning:'Partial Cement Bond',
+    label:'Medium casing arrivals',
+    meaning:'Partial bond to the casing',
     icon:'[PA]'
+  },
+  'BOTH': {
+    color:'#a78bfa',
+    label:'Casing and formation arrivals together',
+    meaning:'Partial bond: channel or micro-annulus',
+    icon:'[CF]'
   },
   'FREE_PIPE': {
     color:'#ef4444',
-    label:'Dominant Pipe Response',
-    meaning:'Free Pipe',
+    label:'Strong casing, no formation',
+    meaning:'Free or very poorly bonded pipe',
     icon:'[FP]'
-  },
-  'CHANNELING': {
-    color:'#a78bfa',
-    label:'Irregular Waveform Pattern',
-    meaning:'Possible Channeling',
-    icon:'[CH]'
-  },
-  'MICROANNULUS': {
-    color:'#22d3ee',
-    label:'Residual Pipe Signal',
-    meaning:'Possible Microannulus',
-    icon:'[MA]'
   },
 };
 
@@ -3621,7 +3618,6 @@ function classifyByBI(biValue, isPct, amp) {
     interpretation,
     bondIndex: biPct / 100,   // stored as 0–1 for consistency with charts/CSV
     isWFT_BI:  true,
-    diag:{ pipeSignal:null, formSignal:null, continuity:null },
   };
 }
 
@@ -3981,130 +3977,108 @@ function classifyCBL(cbl, bi){
   return 'FREE_PIPE';
 }
 
-// ── STEP 2: VDL Pattern Analysis ────────────────────────────────────────────
-// Extracts: Pipe Signal Strength, Formation Signal Strength,
-//           Pattern Continuity, Waveform Consistency, Black/White Density
-function classifyVDL(wave, prev, next){
-  // Only genuine time-domain waveforms reach here (azimuthal sectors and
-  // transit times are routed elsewhere by mapCurves).
-  if(!wave||wave.length<8) return null;
-  const n=wave.length;
-
-  // Time windows
-  const pipeEnd   = Math.max(1, Math.floor(n*0.35));   // early  = pipe arrivals
-  const formStart = Math.min(n-1, Math.floor(n*0.55)); // late   = formation arrivals
-
-  let pipeE=0, formE=0, totalE=0;
-  for(let i=0;i<n;i++){
-    const v2=wave[i]*wave[i];
-    totalE+=v2;
-    if(i<pipeEnd)  pipeE+=v2;
-    if(i>=formStart) formE+=v2;
+// ── STEP 2: VDL reading ─────────────────────────────────────────────────────
+// ===== VDL READER (casing arrivals and formation arrivals, whole-well) =====
+// A VDL is read in time, not by eye alone: nothing arrives before the casing wave, the casing wave is
+// a train of ~50 µs cycles that stands at the same time at every depth, and the formation arrives
+// after it at a time that moves with depth. So the reader
+//   1. finds the casing arrival e0 once for the whole well (first energy after the quiet part),
+//   2. measures the energy of the first 3 casing cycles (casing window) and of the cycles 4.5–10.5
+//      after e0 (formation window, before the fluid arrival), averaged over ±2.5 m,
+//   3. scales the casing window to free pipe with the CBL of the same well (gain and units cancel),
+//   4. checks how straight both windows are over ±2.5 m: casing ringing is straight, formation is not.
+// Output per depth: vdlPipe 0 weak/none · 1 medium · 2 strong, vdlForm 0 weak/none · 1 medium · 2 strong.
+const VDLR={
+  CYC:50, HALF:2.5, PIPE:[0.20,0.40], FORM:[0.60,1.10], RING_C:0.75, RING_F:0.60, info:null,
+  PW:['weak or no','medium','strong'], FW:['weak or no','medium','strong'],
+  setup(W,n,span){
+    const N=W.length, st=Math.max(1,Math.floor(N/1500)), nb=Math.max(2,Math.floor(n/10)), med=a=>{ a.sort((x,y)=>x-y); return a.length?a[a.length>>1]:0; };
+    const b=[]; for(let i=0;i<N;i+=st) for(let k=0;k<nb;k++){ const v=W[i][k]; if(isFinite(v)) b.push(v); }
+    const dc=med(b), q=new Float64Array(n); let clip=0;
+    for(let k=0;k<n;k++){ const a=[]; for(let i=0;i<N;i+=st){ const v=Math.abs((W[i][k]||0)-dc); a.push(v); if(Math.abs(W[i][k])>clip) clip=Math.abs(W[i][k]); } a.sort((x,y)=>x-y); q[k]=a[Math.min(a.length-1,Math.floor(a.length*0.85))]; }
+    const noise=med(Array.from(q.slice(Math.min(2,nb-1),nb))); let pk=0; for(let k=0;k<n/2;k++) if(q[k]>pk) pk=q[k];
+    if(!(pk>0)) return null;
+    const P=Math.max(1,Math.min(Math.round(0.09*n),Math.round(this.CYC*n/span)));
+    const near=k=>{ let m=0; for(let j=k;j<Math.min(n,k+Math.max(2,P));j++) if(q[j]>m) m=q[j]; return m>0.3*pk; };
+    let e0=-1; for(let k=2;k<n;k++) if(q[k]>Math.max(4*noise,0.12*pk)&&near(k)){ e0=k; break; }
+    const quiet=e0>=0; if(!quiet) for(let k=0;k<n;k++) if(q[k]>0.3*pk){ e0=k; break; }
+    if(e0+Math.ceil(6*P)>n) return null;           // the record ends before the formation window
+    return {n,dc,e0,P,quiet,clip,c0:e0,c1:Math.min(n,e0+3*P),f0:Math.min(n-2,Math.floor(e0+4.5*P)),f1:Math.min(n,Math.floor(e0+10.5*P))};
+  },
+  // rows: [{depth, waveform, cbl}] in depth order; free: free-pipe amplitude in the unit of cbl
+  read(rows,free,span){
+    const D=rows.filter(d=>d.waveform&&d.waveform.length>=8); this.info=null;
+    if(D.length<20) return null;
+    const n=D[0].waveform.length, R=D.filter(d=>d.waveform.length===n), N=R.length, W=R.map(d=>d.waveform);
+    const s=this.setup(W,n,span>0?span:1000); if(!s) return null;
+    const ds=[]; for(let i=1;i<N;i++) ds.push(Math.abs(R[i].depth-R[i-1].depth)); ds.sort((a,b)=>a-b);
+    const step=ds[ds.length>>1]||0.1, h=Math.max(1,Math.round(this.HALF/step)), hc=Math.max(1,Math.round(1/step));
+    // running sums over depth: energy and energy of the stacked trace, per window
+    const win=(a,b)=>{ const E=new Float64Array(N), M=new Float64Array(N);
+      for(let k=a;k<b;k++){ let s1=0,s2=0,lo=0,hi=0; for(let i=0;i<N;i++){ while(hi<Math.min(N,i+h+1)){ const v=(W[hi][k]||0)-s.dc; s1+=v; s2+=v*v; hi++; } while(lo<i-h){ const v=(W[lo][k]||0)-s.dc; s1-=v; s2-=v*v; lo++; } const c=hi-lo, m=s1/c; E[i]+=Math.max(0,s2/c); M[i]+=m*m; } }
+      const rms=new Float64Array(N), str=new Float64Array(N); for(let i=0;i<N;i++){ rms[i]=Math.sqrt(E[i]/(b-a)); str[i]=E[i]>0?Math.min(1,M[i]/E[i]):0; } return {rms,str}; };
+    const C=win(s.c0,s.c1), F=win(s.f0,s.f1), a=new Float64Array(N), raw=R.map(d=>typeof d.cbl==='number'&&isFinite(d.cbl)?Math.max(0,d.cbl)/free:NaN);
+    { let t=0,c=0,lo=0,hi=0; for(let i=0;i<N;i++){ while(hi<Math.min(N,i+hc+1)){ if(raw[hi]===raw[hi]){t+=raw[hi];c++;} hi++; } while(lo<i-hc){ if(raw[lo]===raw[lo]){t-=raw[lo];c--;} lo++; } a[i]=c?Math.max(0,t/c):NaN; } }
+    const med=v=>{ v.sort((x,y)=>x-y); return v.length?v[v.length>>1]:NaN; };
+    const clipped=i=>{ let c=0; for(let k=s.c0;k<s.c1;k++) if(Math.abs(W[i][k])>=0.995*s.clip) c++; return c>=0.1*(s.c1-s.c0); };
+    const cal=t=>{ const v=[]; for(let i=0;i<N;i++) if(raw[i]>t&&!clipped(i)) v.push(C.rms[i]/Math.min(1,raw[i])); return v; };
+    let v=cal(0.15), basis='CBL'; if(v.length<50){ v=cal(0.05); basis='CBL, well bonded almost everywhere'; }
+    let ref=v.length>=50?med(v):NaN; if(!(ref>0)){ const c=Array.from(C.rms).sort((x,y)=>x-y); ref=c[Math.floor(0.95*(c.length-1))]; basis='loudest casing arrivals in the well'; }
+    if(!(ref>0)) return null;
+    const cnt={};
+    for(let i=0;i<N;i++){ const d=R[i], p0=C.rms[i]/ref, A=a[i], lim=A===A?1.5*A+0.05:Infinity, p=Math.min(p0,lim), q=C.rms[i]>0?F.rms[i]/C.rms[i]:0;
+      const fast=A===A&&p0>2*A+0.15; let pg=p<this.PIPE[0]?0:p<this.PIPE[1]?1:2, fg=q<this.FORM[0]?0:q<this.FORM[1]?1:2;
+      const ring=pg===2&&C.str[i]>=this.RING_C&&F.str[i]>=this.RING_F; if(ring) fg=0; if(fast&&pg===0) fg=2;
+      const cls=this.cls(pg,fg);
+      d.vdlPipe=pg; d.vdlForm=fg; d.vdlP=p; d.vdlR=q; d.vdlRing=ring; d.vdlFast=fast; d.vdlStr=C.str[i]; d.vdlClass=cls; cnt[cls]=(cnt[cls]||0)+1; }
+    return this.info=Object.assign(s,{ref,basis,step,rows:N,span:span>0?span:1000,cnt});
+  },
+  cls:(pg,fg)=>pg===2&&fg===0?'FREE_PIPE':pg===0&&fg>=1?'GOOD':pg===0?'CASING_ONLY':fg===2?'BOTH':'PARTIAL',
+  words(p,f,ring){ return this.PW[p]+' casing arrivals, '+(ring?'formation arrivals hidden by casing ringing':this.FW[f]+' formation arrivals'); },
+  // one reading for a group of levels: the median grades
+  sum(pts){ const q=pts.filter(d=>d.vdlClass), md=f=>{ const v=q.map(f).filter(x=>x!=null&&isFinite(x)).sort((a,b)=>a-b); return v.length?v[v.length>>1]:null; };
+    const pipe=md(d=>d.vdlPipe), form=md(d=>d.vdlForm); if(pipe==null) return {pipe:null,form:null,cls:null,ring:false,fast:false,cbl:null};
+    return {pipe,form,cls:this.cls(pipe,form),ring:form===0&&q.filter(d=>d.vdlRing).length>0.5*q.length,fast:q.filter(d=>d.vdlFast).length>0.5*q.length,cbl:md(d=>d.cbl)}; },
+  // zones of equal reading, at least minL metres thick (default 5 m or 1 % of the log)
+  zones(data,minL){
+    const D=data.filter(d=>d.vdlClass), N=D.length; if(N<20) return [];
+    const need=minL||Math.max(5,0.01*Math.abs(D[N-1].depth-D[0].depth)); let z=[];
+    for(let i=0,s=0;i<N;i++) if(i===N-1||D[i+1].vdlClass!==D[i].vdlClass){ z.push([s,i,D[i].vdlClass]); s=i+1; }
+    const len=q=>Math.abs(D[Math.min(N-1,q[1]+1)].depth-D[q[0]].depth);
+    while(z.length>1){ let k=0, m=Infinity; for(let i=0;i<z.length;i++){ const l=len(z[i]); if(l<m){ m=l; k=i; } } if(m>=need) break;
+      const L=k>0?len(z[k-1]):-1, R=k<z.length-1?len(z[k+1]):-1, j=L>=R?k-1:k+1, a=Math.min(j,k); z.splice(a,2,[z[a][0],z[a+1][1],z[j][2]]);
+      for(let i=Math.max(1,a);i<=a+1&&i<z.length;i++) if(z[i][2]===z[i-1][2]){ z.splice(i-1,2,[z[i-1][0],z[i][1],z[i][2]]); i--; } }
+    let out=z.map(q=>Object.assign({i0:q[0],i1:q[1]},this.sum(D.slice(q[0],q[1]+1))));
+    for(let i=1;i<out.length;i++) if(out[i].pipe===out[i-1].pipe&&out[i].form===out[i-1].form&&out[i].ring===out[i-1].ring){ out.splice(i-1,2,Object.assign({i0:out[i-1].i0,i1:out[i].i1},this.sum(D.slice(out[i-1].i0,out[i].i1+1)))); i--; }
+    const Af=typeof CAL!=='undefined'?CAL.freePipe:null;
+    return out.map(o=>Object.assign(o,{from:D[o.i0].depth,to:D[Math.min(N-1,o.i1+1)].depth,text:this.text(o,Af)}));
+  },
+  text(o,Af){
+    const free=Af&&o.cbl!=null&&o.cbl>=0.6*Af;
+    if(o.cls==='GOOD') return 'Bonded to the casing and to the formation'+(o.form===1?' (medium formation arrivals)':'')+'.'+(o.fast?' The formation arrives with the casing wave (fast formation), so read the bond on the ultrasonic image if there is one.':'');
+    if(o.cls==='CASING_ONLY') return 'Bonded to the casing, but little signal comes back from the formation: poor bond to the formation, or a formation that absorbs sound (gas, loose sand, washout).';
+    if(o.cls==='BOTH') return free?'Mostly free pipe that still passes signal to the formation: casing against the wall on one side, or a little cement.':'Partial bond: a channel or a micro-annulus. The VDL cannot tell which; a pressure pass or an ultrasonic image can.';
+    if(o.cls==='FREE_PIPE') return free?'Reads as free pipe: the sound stays in the casing. Either there is no cement, or the cement does not touch the casing.':'Poor bond: mostly casing signal'+(o.ring?', and its ringing hides any formation arrival.':', little from the formation.');
+    return (o.pipe===2?'Poor to partial bond':'Partial bond')+' to the casing, '+(o.form===0?'with little signal from the formation.':'with some signal from the formation.');
   }
-
-  const pipeRatio = totalE>0 ? pipeE/totalE : 0;   // 0-1  higher = stronger pipe signal
-  const formRatio = totalE>0 ? formE/totalE : 0;   // 0-1  higher = stronger formation signal
-
-  // Pattern Continuity: Pearson correlation with neighbouring depth waveforms
-  const nb=[prev,next].filter(Boolean);
-  const continuity = nb.length
-    ? nb.reduce((s,w)=>s+Math.abs(corr(wave,w)),0)/nb.length
-    : 0.5;
-
-  // Waveform Consistency: how uniform is the amplitude across samples (low = irregular)
-  const mean = wave.reduce((s,v)=>s+v,0)/n;
-  const variance = wave.reduce((s,v)=>s+(v-mean)*(v-mean),0)/n;
-  const cv = mean!==0 ? Math.sqrt(variance)/Math.abs(mean) : 1; // coefficient of variation
-
-  // Black Density (high amplitude fraction) and White Density (low amplitude fraction)
-  const maxAmp = arrMax(wave.map(Math.abs))||1;
-  const blackDensity = wave.filter(v=>Math.abs(v)>maxAmp*0.6).length/n; // strong amplitude
-  const whiteDensity = wave.filter(v=>Math.abs(v)<maxAmp*0.25).length/n; // weak amplitude
-
-  // ── VDL Waveform Interpretation Decision Tree ────────────────────────────
-  // Based on: Pipe Signal Strength, Formation Signal Strength,
-  //           Signal Attenuation, Waveform Continuity, Pattern Regularity
-
-  // FREE PIPE — "Dominant Pipe Response"
-  // Very strong pipe signal dominates; minimal or absent formation arrivals.
-  // Attenuation is minimal. Pattern is continuous but pipe-dominated.
-  if(pipeRatio > 0.65 && formRatio < 0.10)
-    return 'FREE_PIPE';
-
-  // CHANNELING — "Irregular Waveform Pattern"
-  // Abrupt alternating pipe and formation responses.
-  // Low waveform continuity = spatial irregularity between depths.
-  // NOTE: Only display "Possible Channeling", never "Channeling Confirmed".
-  if(continuity < 0.35 && pipeRatio > 0.20 && formRatio > 0.08)
-    return 'CHANNELING';
-
-  // GOOD BOND — "Strong Formation Response"
-  // Formation arrivals dominate. Pipe signal well-attenuated.
-  // Continuous, regular pattern across depths.
-  if(formRatio > 0.42 && pipeRatio < 0.28 && continuity > 0.50)
-    return 'GOOD';
-
-  // MICROANNULUS — "Residual Pipe Signal"
-  // Significant pipe signal still present despite good waveform continuity.
-  // Formation signal partially present. Not free pipe — cement exists but
-  // a thin gap (microannulus) allows pipe wave to propagate.
-  // Combined with CBL GOOD → "Possible Microannulus".
-  if(pipeRatio > 0.32 && pipeRatio < 0.65 && continuity > 0.42 && formRatio < 0.35)
-    return 'MICROANNULUS';
-
-  // POOR BOND — (no distinct VDL label — classified by matrix into Poor Bond)
-  // Dominant pipe signal. Formation response weak or absent.
-  // Combined with CBL POOR → Free Pipe via matrix.
-  if(pipeRatio > 0.45 && formRatio < 0.20)
-    return 'FREE_PIPE';   // treat as dominant pipe response
-
-  // PARTIAL — "Partial Formation Response"
-  // Moderate signals from both pipe and formation.
-  return 'PARTIAL';
-}
+};
+// ===== END VDL READER =====
 
 // ── STEP 3: Final Interpretation Matrix ──────────────────────────────────────
-// CBL is primary. VDL is the confirmation tool.
-// ── STEP 3: Final Interpretation Matrix ──────────────────────────────────────
-// CBL is the PRIMARY measurement. VDL is the CONFIRMATION tool.
-//
-// CHANNELING DETECTION — STRICT 3-CONDITION RULE (industry standard):
-//   Condition 1: CBL > 30 mV           (CBL_Class = POOR)
-//   Condition 2: VDL = Irregular        (vdlClass  = CHANNELING)
-//   Condition 3: Bond Index < 71%       (bondIndex < 0.50 × BI_K; 50 % on attenuation logs)
-//   ALL three must be satisfied — if any fails → NOT channeling.
-//
-// Priority order (when resolving):
-//   1. Free Pipe  2. Possible Microannulus  3. Possible Channeling
-//   4. Poor Bond  5. Partial Bond  6. Good Bond  7. Excellent Bond
+// CBL is the PRIMARY measurement, the VDL reading confirms it.
+//   · casing and formation arrivals together over a partial CBL = partial bond with a cause the VDL
+//     cannot name: on a real well with an ultrasonic image the same picture stood over channels and
+//     over full rings with a micro-annulus about equally often. It is reported as "Channel or
+//     Microannulus"; a pressure pass or an ultrasonic image tells which.
+//   · near free pipe (BI below 0.15 × BI_K) the CBL grade stands: late energy there is mostly ringing.
 
-// ── STEP 3: Final Interpretation Lookup Table (4 CBL classes × 5 VDL) ──────
+// ── STEP 3: Final Interpretation Lookup Table (4 CBL classes × 5 VDL readings) ──
+const CH_MA='Channel or Microannulus';
 const LOOKUP = {
-  // CBL EXCELLENT (≤10 mV) ──────────────────────────────────────────────────
-  'EXCELLENT-GOOD':         'Excellent Bond',
-  'EXCELLENT-PARTIAL':      'Excellent Bond',  // CBL dominates
-  'EXCELLENT-FREE_PIPE':    'Good Bond',        // Anomalous VDL; CBL is primary
-  'EXCELLENT-CHANNELING':   'Good Bond',        // Example A: CBL=5mV → Good Bond
-  'EXCELLENT-MICROANNULUS': 'Possible Microannulus',
-  // CBL MEDIUM (10–30 mV) ───────────────────────────────────────────────────
-  'MEDIUM-GOOD':            'Good Bond',        // VDL confirms good formation coupling
-  'MEDIUM-PARTIAL':         'Partial Bond',
-  'MEDIUM-FREE_PIPE':       'Poor Bond',        // CBL medium but pipe-dominated VDL
-  'MEDIUM-CHANNELING':      'Partial Bond',     // CBL<30, strict channeling rule fails
-  'MEDIUM-MICROANNULUS':    'Possible Microannulus',
-  // CBL POOR (30–80 mV) ─────────────────────────────────────────────────────
-  'POOR-GOOD':              'Poor Bond',        // Example B: CBL=45mV, VDL=Strong → Poor Bond
-  'POOR-PARTIAL':           'Poor Bond',
-  'POOR-FREE_PIPE':         'Poor Bond',        // Upgraded to Free Pipe only when amplitude is
-                                                // near the free-pipe reference (see interpretMatrix)
-  'POOR-CHANNELING':        'Poor Bond',        // Upgraded to Channeling if BI<50% (see below)
-  'POOR-MICROANNULUS':      'Poor Bond',
-  // CBL FREE PIPE (>80 mV) ──────────────────────────────────────────────────
-  'FREE_PIPE-GOOD':         'Free Pipe',        // Very high amplitude — un-cemented casing
-  'FREE_PIPE-PARTIAL':      'Free Pipe',
-  'FREE_PIPE-FREE_PIPE':    'Free Pipe',
-  'FREE_PIPE-CHANNELING':   'Free Pipe',
-  'FREE_PIPE-MICROANNULUS': 'Free Pipe',
+  'EXCELLENT-GOOD':'Excellent Bond', 'EXCELLENT-PARTIAL':'Excellent Bond', 'EXCELLENT-CASING_ONLY':'Good Bond', 'EXCELLENT-BOTH':'Good Bond', 'EXCELLENT-FREE_PIPE':'Good Bond',
+  'MEDIUM-GOOD':'Good Bond', 'MEDIUM-PARTIAL':'Partial Bond', 'MEDIUM-CASING_ONLY':'Partial Bond', 'MEDIUM-BOTH':CH_MA, 'MEDIUM-FREE_PIPE':'Poor Bond',
+  'POOR-GOOD':'Poor Bond', 'POOR-PARTIAL':'Poor Bond', 'POOR-CASING_ONLY':'Poor Bond', 'POOR-BOTH':CH_MA, 'POOR-FREE_PIPE':'Poor Bond',
+  'FREE_PIPE-GOOD':'Free Pipe', 'FREE_PIPE-PARTIAL':'Free Pipe', 'FREE_PIPE-CASING_ONLY':'Free Pipe', 'FREE_PIPE-BOTH':'Free Pipe', 'FREE_PIPE-FREE_PIPE':'Free Pipe',
 };
 
 const CBL_ONLY_MAP = {
@@ -4114,74 +4088,22 @@ const CBL_ONLY_MAP = {
 
 function interpretMatrix(cblClass, vdlClass, bondIndex){
   if(!vdlClass) return CBL_ONLY_MAP[cblClass]||'Partial Bond';
-
-  // Possible Microannulus — Priority 2 (checked before matrix)
-  // Low-to-moderate CBL (EXCELLENT or MEDIUM) + VDL shows Residual Pipe Signal
-  if((cblClass==='EXCELLENT'||cblClass==='MEDIUM') && vdlClass==='MICROANNULUS')
-    return 'Possible Microannulus';
-
-  // Free Pipe upgrade — Priority 2b
-  // Near-free-pipe amplitudes that still sit in the POOR band are upgraded to
-  // Free Pipe ONLY when both:
-  //   (a) VDL shows Dominant Pipe Response ("train-track"), AND
-  //   (b) amplitude is near the free-pipe reference (log BI < 10% ⇒ CBL ≳ 55 mV)
-  if(cblClass==='POOR' && vdlClass==='FREE_PIPE' && bondIndex < 0.10*BI_K)
-    return 'Free Pipe';
-
-  // Possible Channeling — STRICT 3-condition rule (Priority 3)
-  // Condition 1: CBL > 30 mV  (POOR or FREE_PIPE class)
-  // Condition 2: VDL = Irregular Waveform Pattern
-  // Condition 3: Bond Index < 50%
-  if((cblClass==='POOR'||cblClass==='FREE_PIPE') && vdlClass==='CHANNELING' && bondIndex < 0.50*BI_K)
-    return 'Possible Channeling';  // Example C: CBL=60mV, VDL=Irregular, BI~8% (log)
-
-  // Free Pipe — Priority 1
-  if(LOOKUP[cblClass+'-'+vdlClass]==='Free Pipe')
-    return 'Free Pipe';
-
+  // Near-free-pipe amplitude in the POOR band is Free Pipe when the VDL shows only casing.
+  if(cblClass==='POOR' && vdlClass==='FREE_PIPE' && bondIndex < 0.10*BI_K) return 'Free Pipe';
+  if(cblClass==='POOR' && vdlClass==='BOTH' && bondIndex < 0.15*BI_K) return 'Poor Bond';
   return LOOKUP[cblClass+'-'+vdlClass] || 'Partial Bond';
 }
 
 // ── Main analysis entry point ────────────────────────────────────────────────
-function analyzePoint(cbl, wave, prev, next, biOverride){
+function analyzePoint(cbl, vdlClass, biOverride){
   // Bond Index — standard logarithmic formula (Grosmangin 1960; API TR 10TR1),
   // or the attenuation-derived BI for attenuation tools.
   const bondIndex = (biOverride!=null) ? biOverride : computeBondIndex(cbl);
-
   // Primary CBL classification (on BI, so it follows the casing calibration)
   const cblClass = classifyCBL(cbl, bondIndex);
-
-  // VDL pattern analysis
-  const vdlClass = classifyVDL(wave, prev, next);
-
-  // Diagnostic internals (labelled clearly as derived analytics)
-  let diagPipeSignal=null, diagFormSignal=null, diagContinuity=null;
-  if(wave&&wave.length>=8){
-    const n=wave.length;
-    const pipeEnd=Math.max(1,Math.floor(n*0.35));
-    const formStart=Math.min(n-1,Math.floor(n*0.55));
-    let pE=0,fE=0,tE=0;
-    for(let i=0;i<n;i++){const v2=wave[i]*wave[i];tE+=v2;if(i<pipeEnd)pE+=v2;if(i>=formStart)fE+=v2;}
-    const nb=[prev,next].filter(Boolean);
-    diagPipeSignal  = tE>0 ? Math.round(pE/tE*100) : 0;
-    diagFormSignal  = tE>0 ? Math.round(fE/tE*100) : 0;
-    diagContinuity  = nb.length ? Math.round(nb.reduce((s,w)=>s+Math.abs(corr(wave,w)),0)/nb.length*100) : null;
-  }
-
-  // Final engineering interpretation (CBL × VDL matrix result, strict channeling rule)
-  const interpretation = interpretMatrix(cblClass, vdlClass, bondIndex);
-
-  // Human-readable VDL label for display (industry terminology)
-  const vdlLabel   = vdlClass ? (VDL_CLS[vdlClass]||{label:vdlClass}).label   : null;
-  const vdlMeaning = vdlClass ? (VDL_CLS[vdlClass]||{meaning:''}).meaning : null;
-
-  return{
-    cblClass, vdlClass, vdlLabel, vdlMeaning, interpretation,
-    bondIndex,
-    // Diagnostic / internal analytics (clearly labelled as derived)
-    diag:{ pipeSignal:diagPipeSignal, formSignal:diagFormSignal, continuity:diagContinuity }
-  };
+  return Object.assign({cblClass, interpretation:interpretMatrix(cblClass, vdlClass, bondIndex), bondIndex}, vdlWords(vdlClass));
 }
+function vdlWords(c){ const v=c?VDL_CLS[c]:null; return {vdlClass:c||null, vdlLabel:v?v.label:null, vdlMeaning:v?v.meaning:null}; }
 
 function analyzeAll(parsed){
   const raw=parsed.rawData, res=[];
@@ -4191,8 +4113,11 @@ function analyzeAll(parsed){
   setBiScale(isAtt);
   const biPct = parsed.biScale==='pct';
   const secAtt = cm.sectorKind==='att';
+  // VDL first, on the whole well: its time windows and its gain are properties of the well.
+  const A0=window.APP||{}, VR=raw.map(r=>({depth:r.depth, waveform:r.waveform, cbl:isAtt?mvAtBI(biFromAttenuation(r.cblRaw)):r.cblRaw}));
+  const vInfo=VDLR.read(VR, CAL.freePipe, A0.vdlT1>A0.vdlT0?A0.vdlT1-A0.vdlT0:1000);
   for(let i=0;i<raw.length;i++){
-    const r=raw[i];
+    const r=raw[i], v=VR[i];
     // Primary bond measurement → Bond Index + mV-equivalent amplitude
     let cbl, biCalc;
     if(isAtt){ biCalc=biFromAttenuation(r.cblRaw); cbl=mvAtBI(biCalc); }
@@ -4201,7 +4126,6 @@ function analyzeAll(parsed){
     // amplitude sectors as measured (mV); attenuation sectors as % un-bonded.
     let sectors=null;
     if(r.sectorsRaw) sectors = secAtt ? r.sectorsRaw.map(a=>100*(1-biFromAttenuation(a))) : r.sectorsRaw;
-    const prevW = i>0?raw[i-1].waveform:null, nextW = i<raw.length-1?raw[i+1].waveform:null;
     let a;
     if(useBI && r.bi!==null){
       // Weatherford: use the tool's own BI for the final interpretation. A real
@@ -4212,19 +4136,14 @@ function analyzeAll(parsed){
       const vb=parsed.vendorBI;
       if(vb && vb.form==='log' && r.cblRaw>0){ a=classifyByBI(Math.max(0,Math.min(1,1-r.cblRaw/vb.Af)), false, r.cblRaw); a.bondIndex=Math.max(0,Math.min(1,biPct?r.bi/100:r.bi)); }
       else a = classifyByBI(r.bi, biPct, r.cblRaw);
-      if(r.waveform && r.waveform.length>=8){
-        const vdlClass = classifyVDL(r.waveform, prevW, nextW);
-        if(vdlClass){
-          a.vdlClass   = vdlClass;
-          a.vdlLabel   = (VDL_CLS[vdlClass]||{label:vdlClass}).label;
-          a.vdlMeaning = (VDL_CLS[vdlClass]||{meaning:''}).meaning;
-        }
-      }
+      Object.assign(a, vdlWords(v.vdlClass));
     } else {
-      a = analyzePoint(cbl, r.waveform, prevW, nextW, biCalc);
+      a = analyzePoint(cbl, v.vdlClass, biCalc);
     }
+    if(v.vdlClass) Object.assign(a, {vdlPipe:v.vdlPipe, vdlForm:v.vdlForm, vdlP:v.vdlP, vdlR:v.vdlR, vdlRing:v.vdlRing, vdlFast:v.vdlFast});
     res.push(Object.assign({}, r, {cbl, cblIsAtt:isAtt, cblNormalized:false, sectors}, a));
   }
+  res.vdlInfo=vInfo;
   return res;
 }
 
@@ -4371,8 +4290,7 @@ function buildZones(data, own){
     'Partial Bond':'Monitor; evaluate against isolation requirements before perforating nearby.',
     'Poor Bond':'Candidate for remedial (squeeze) cementing if zonal isolation is required here.',
     'Free Pipe':'Un-cemented interval — squeeze cementing required before relying on isolation.',
-    'Possible Channeling':'High risk of fluid migration — pressure-test and plan squeeze remediation.',
-    'Possible Microannulus':'Re-log under pressure (pressure-pass CBL) to confirm before remediation.',
+    'Channel or Microannulus':'Re-log under pressure or run an ultrasonic image before any remediation: a micro-annulus closes under pressure, a channel does not.',
   };
   return zones.map(z=>{
     const pts=data.slice(z.i0,z.i1+1);
@@ -4616,28 +4534,16 @@ const IFACE_LABEL={
 // thresholds
 let IF_CAS_GOOD=BI_EXC, IF_CAS_GATE=0.30*BI_K;   // casing limits: Bond Index (setBiScale)
 const IF_FORM_GOOD=0.55, IF_FORM_POOR=0.30;
-const IF_FORM_LOW=0.10, IF_FORM_HIGH=0.42; // VDL formation-energy normalization band
 
-// Formation coupling (2nd-interface) index from a single VDL waveform, using the
-// SAME energy windows as the VDL classifier (pipe <35%, formation ≥55%).
-function formationCoupling(wave, prev, next){
-  if(!wave || wave.length<2) return null;
-  const n=wave.length;
-  const formStart=Math.min(n-1,Math.floor(n*0.55));
-  let formE=0, totalE=0;
-  for(let i=0;i<n;i++){ const v2=wave[i]*wave[i]; totalE+=v2; if(i>=formStart) formE+=v2; }
-  const formRatio = totalE>0 ? formE/totalE : 0;
-  // continuity with neighbours (sharp, vertically-consistent formation arrivals
-  // indicate genuine formation coupling rather than random noise)
-  const nb=[prev,next].filter(w=>w&&w.length>=2);
-  let cont=0.5;
-  if(nb.length){ cont=nb.reduce((s,w)=>s+Math.abs(corr(wave,w)),0)/nb.length; }
-  // normalize formation energy to 0–1 across the physical band, then weight by
-  // continuity (0.6 floor so a strong-but-isolated arrival still counts)
-  let base=(formRatio-IF_FORM_LOW)/(IF_FORM_HIGH-IF_FORM_LOW);
-  base=Math.max(0,Math.min(1,base));
-  const fbi=base*(0.6+0.4*Math.max(0,Math.min(1,cont)));
-  return {formationBI:Math.max(0,Math.min(1,fbi)), formRatio, continuity:cont};
+// Formation coupling (2nd-interface) index from the VDL reader: half the ratio of the formation
+// window to the casing window, so its limits 0.30 and 0.55 are the reader's 0.60 and 1.10.
+// Casing ringing in the formation window counts as no formation arrival; a formation that arrives
+// with the casing wave (fast formation) counts as coupled.
+function formationCoupling(d){
+  if(!d || d.vdlForm==null) return null;
+  let f=d.vdlRing?0:Math.min(1,d.vdlR/2);
+  if(d.vdlFast&&d.vdlForm===2) f=Math.max(IF_FORM_GOOD,f);
+  return {formationBI:f};
 }
 
 // Classify the interface state at one depth from casing BI + formation BI.
@@ -4662,7 +4568,7 @@ function evaluateInterfaces(data){
   for(let i=0;i<data.length;i++){
     const d=data[i];
     const casingBI = (typeof d.bondIndex==='number') ? d.bondIndex : 0;
-    const form = hasWf ? formationCoupling(d.waveform, i>0?data[i-1].waveform:null, i<data.length-1?data[i+1].waveform:null) : null;
+    const form = hasWf ? formationCoupling(d) : null;
     const res = classifyInterface(casingBI, form);
     d.casingBI = casingBI;
     d.formationBI = res.formationBI;
@@ -4935,7 +4841,7 @@ function renderZonation(){
   const CLR = {
     'Excellent Bond':'#10b981','Good Bond':'#34d399','Partial Bond':'#f59e0b',
     'Poor Bond':'#fb923c','Free Pipe':'#ef4444',
-    'Possible Channeling':'#a78bfa','Possible Microannulus':'#22d3ee'
+    'Channel or Microannulus':'#a78bfa'
   };
   const tb=document.getElementById('zonesBody');
   const rsOn=!!(window.RS&&RS.active());
@@ -5319,7 +5225,7 @@ function renderComparison(cmpName,cmpRes,cmpData,cmpToc){
   const CLR = {
     'Excellent Bond':'#10b981','Good Bond':'#34d399','Partial Bond':'#f59e0b',
     'Poor Bond':'#fb923c','Free Pipe':'#ef4444',
-    'Possible Channeling':'#a78bfa','Possible Microannulus':'#22d3ee'
+    'Channel or Microannulus':'#a78bfa'
   };
   const dist=(arr)=>{const c={};arr.forEach(d=>c[d.interpretation]=(c[d.interpretation]||0)+1);return c;};
   const d1=dist(allData), d2=dist(cmpData);
@@ -5451,7 +5357,7 @@ function renderDashboard(){
   const pa   = allData.filter(d=>d.interpretation==='Partial Bond').length;
   const po   = allData.filter(d=>d.interpretation==='Poor Bond').length;
   const fr   = allData.filter(d=>d.interpretation==='Free Pipe').length;
-  const ch   = allData.filter(d=>d.interpretation==='Possible Channeling').length;
+  const ch   = allData.filter(d=>d.interpretation===CH_MA).length;
   const goodT = ex+go;
   const badT  = po+fr;
   const avgBI = (allData.reduce((s,d)=>s+d.bondIndex,0)/n*100).toFixed(1);
@@ -5572,8 +5478,19 @@ function drawVDLGuide(){
     }
   }
 }
+// What the VDL says, zone by zone, in the words of a cement report.
+function renderVDLZones(){
+  const el=document.getElementById('vdlZones'); if(!el) return;
+  const I=allData.vdlInfo; if(!I){ el.innerHTML=hasVDL?'<div class="formula-box" style="margin-bottom:12px">The waveform could not be read as a VDL: no casing arrival with room for the formation after it. Check the VDL source and its start and end time in Properties.</div>':''; return; }
+  const Z=VDLR.zones(allData), dt=I.span/I.n, t0=(window.APP&&APP.vdlT0!=null)?APP.vdlT0:200, us=k=>Math.round(t0+k*dt);
+  const e=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  el.innerHTML='<div style="font-weight:700;font-size:13px;margin:2px 0 6px">VDL interpretation by zone</div>'+
+    '<div style="overflow-x:auto"><table class="data-table" style="width:100%"><thead><tr><th>From</th><th>To</th><th>Casing arrivals</th><th>Formation arrivals</th><th>CBL</th><th>What it means</th></tr></thead><tbody>'+
+    Z.map(z=>`<tr><td style="white-space:nowrap">${fmtDepth(z.from,1)}</td><td style="white-space:nowrap">${fmtDepth(z.to,1)}</td><td>${e(VDLR.PW[z.pipe])}</td><td>${z.ring?'hidden by casing ringing':e(VDLR.FW[z.form])}</td><td style="white-space:nowrap">${z.cbl!=null?z.cbl.toFixed(1)+' mV':'—'}</td><td style="text-align:left"><b style="color:${VDL_CLS[z.cls].color}">&#9632;</b> ${e(z.text)}</td></tr>`).join('')+'</tbody></table></div>'+
+    `<div style="font-size:11px;color:var(--txt3);margin:6px 0 14px;line-height:1.6">Casing arrival found at ${us(I.e0)} &micro;s. Casing window ${us(I.c0)}&ndash;${us(I.c1)} &micro;s, formation window ${us(I.f0)}&ndash;${us(I.f1)} &micro;s, averaged over &plusmn;${VDLR.HALF} m. The casing window is scaled to free pipe with ${e(I.basis==='CBL'?'the CBL of this well':I.basis)}, so the casing word follows the CBL and is not a second, independent measurement of the casing bond; the formation word comes from the waveform alone.</div>`;
+}
 function renderVDL(){
-  drawVDLGuide();
+  drawVDLGuide(); renderVDLZones();
   const wrap=document.getElementById('vdlWrap');
   // Without a time-domain waveform, fall back to the azimuthal sector map so the
   // document never stays empty; the user can also pick the VDL family manually.
@@ -5760,28 +5677,11 @@ function drawVDLPattern(){
   ctx.lineWidth=1;ctx.strokeRect(0.5,0.5,W-1,H-1);
 }
 
-// Pattern metric per depth, normalized 0 (wavy/chevron = formation = good bond)
-// … 1 (straight parallel lines = pipe = poor bond). Based on the physical energy
-// split used by the VDL classifier: straight strong "railroad tracks" concentrate
-// energy in the early pipe window and carry almost no late formation arrivals;
-// wavy/chevron patterns push energy into the late formation window.
+// Pattern metric per depth, 0 (wavy = formation arrivals) … 1 (straight parallel lines = casing),
+// taken from the VDL reader so that the sketch and the interpretation never disagree.
+const VDL_STRAIGHT={FREE_PIPE:1, BOTH:0.5, PARTIAL:0.5, CASING_ONLY:0.2, GOOD:0};
 function vdlStraightness(d){
-  const cur=vdlWaveData[d]; if(!cur||!cur.waveform||cur.waveform.length<2) return null;
-  if(cur._straight!=null) return cur._straight;
-  const w=cur.waveform, n=w.length;
-  const pipeEnd=Math.floor(n*0.35), formStart=Math.floor(n*0.55);
-  let ep=0, ef=0, et=0;
-  for(let i=0;i<n;i++){const v=w[i]*w[i]; et+=v; if(i<pipeEnd)ep+=v; if(i>=formStart)ef+=v;}
-  if(et<=0){cur._straight=0.5;return 0.5;}
-  const pipeFrac=ep/et, formFrac=ef/et;
-  // straightness index: dominated by pipe energy AND lacking formation energy → ~1.
-  // Strong formation arrivals → pushes toward 0. Map the (pipe−form) contrast, which
-  // ranged ≈0.17 (bonded) … 0.79 (free pipe) in validation, onto 0..1.
-  const contrast=pipeFrac - formFrac;                 // ≈ -0.1 … 0.8
-  let s=(contrast - 0.15)/(0.75 - 0.15);              // 0.15→0 , 0.75→1
-  s=Math.max(0,Math.min(1,s));
-  cur._straight=s;
-  return s;
+  const c=vdlWaveData[d]; return c&&c.vdlClass!=null?VDL_STRAIGHT[c.vdlClass]:null;
 }
 function blendRGB(a,b,t){t=Math.max(0,Math.min(1,t));return [Math.round(a[0]+(b[0]-a[0])*t),Math.round(a[1]+(b[1]-a[1])*t),Math.round(a[2]+(b[2]-a[2])*t)];}
 
@@ -5861,7 +5761,6 @@ function renderTableBody(){
     const cbcfg = CBL_CLS[d.cblClass] || (d.isWFT_BI ? (CLS[d.interpretation]||{color:'#818cf8'}) : {color:'#888'});
     const vdcfg = d.vdlClass ? (VDL_CLS[d.vdlClass]||{color:'#888',label:d.vdlClass,meaning:''}) : null;
     const bi    = (d.bondIndex*100).toFixed(1);
-    const cont  = d.diag&&d.diag.continuity!=null ? d.diag.continuity+'%' : '—';
     return`<tr>
       <td style="color:var(--txt3)">${st+i+1}</td>
       <td style="color:var(--txt);font-weight:600">${d.depth.toFixed(2)}</td>
@@ -5918,10 +5817,10 @@ function renderClsCards(){
     // CBL-class buckets.
     html += '<div style="grid-column:1/-1;font-size:12px;font-weight:700;color:var(--txt2);padding:4px 0 2px;border-bottom:1px solid var(--bdr);margin-bottom:4px">STEP 1 — Bond Index Primary Classification <span style="color:var(--txt3);font-weight:400">(Weatherford RBT — direct BI curve)</span></div>';
     const biBuckets = [
-      ['Excellent Bond', '#10b981', 'BI &gt; 80%'],
-      ['Good Bond',      '#34d399', 'BI 60&ndash;80%'],
-      ['Partial Bond',   '#f59e0b', 'BI 40&ndash;60%'],
-      ['Poor Bond',      '#fb923c', 'BI 20&ndash;40%'],
+      ['Excellent Bond', '#10b981', 'BI &ge; 90%'],
+      ['Good Bond',      '#34d399', 'BI 80&ndash;90%'],
+      ['Partial Bond',   '#f59e0b', 'BI 50&ndash;80%'],
+      ['Poor Bond',      '#fb923c', 'BI 20&ndash;50%'],
       ['Free Pipe',      '#ef4444', 'BI &lt; 20%'],
     ];
     biBuckets.forEach(([lbl,color,rng])=>{
@@ -5969,8 +5868,8 @@ function renderClsCards(){
   html += '<div style="grid-column:1/-1;font-size:12px;font-weight:700;color:var(--txt2);padding:8px 0 2px;border-bottom:1px solid var(--bdr);margin-bottom:4px">STEP 3 — Final Engineering Interpretation (CBL × VDL Matrix)</div>';
   Object.entries(CLS).forEach(([lbl,cfg])=>{
     const cnt = intDist[lbl]||0, p = pct(cnt);
-    // Channeling: show count, not %; per industry practice % is not reported
-    const isChanneling = lbl === 'Possible Channeling' || lbl === 'Possible Microannulus';
+    // shown as a count, not as a share of the well
+    const isChanneling = lbl === CH_MA;
     html+=`<div class="cls-card" style="border-right:4px solid ${cfg.color}">
       <div style="font-size:10px;color:var(--txt3);margin-bottom:4px">INTERPRETATION</div>
       <div style="font-weight:700;font-size:12px;color:${cfg.color};margin-bottom:6px">${lbl}</div>
@@ -6038,7 +5937,7 @@ function exportPDF(){
   const GOOD=[5,150,105], GOODB=[16,185,129], MID=[217,119,6], BAD=[234,88,12];
   const FREE=[220,38,38], CHAN=[124,58,237], MICRO=[8,145,178], LIQ=[37,99,235];
   const ICLR={'Excellent Bond':GOOD,'Good Bond':GOODB,'Partial Bond':MID,'Poor Bond':BAD,
-    'Free Pipe':FREE,'Possible Channeling':CHAN,'Possible Microannulus':MICRO};
+    'Free Pipe':FREE,'Channel or Microannulus':CHAN};
 
   // ── helpers ────────────────────────────────────────────────
   const text=(s,x,y,clr,size,style,align)=>{doc.setTextColor(...clr);doc.setFontSize(size);doc.setFont('helvetica',style||'normal');doc.text(pdfSafe(String(s)),x,y,align?{align}:undefined);};
@@ -6055,8 +5954,7 @@ function exportPDF(){
   const byCBL=(v)=>allData.filter(d=>d.cblClass===v).length;
   const pct=(x)=>(x/n*100).toFixed(1)+'%';
   const ex=byInterp('Excellent Bond'),go=byInterp('Good Bond'),pa=byInterp('Partial Bond'),
-        po=byInterp('Poor Bond'),fr=byInterp('Free Pipe'),ch=byInterp('Possible Channeling'),
-        ma=byInterp('Possible Microannulus');
+        po=byInterp('Poor Bond'),fr=byInterp('Free Pipe'),ch=byInterp(CH_MA), fmN=allData.filter(d=>d.vdlForm>=1).length;
   const cblEx=byCBL('EXCELLENT'),cblM=byCBL('MEDIUM'),cblR=byCBL('POOR'),cblF=byCBL('FREE_PIPE');
   const depths=allData.map(d=>d.depth), cbls=allData.map(d=>d.cbl);
   const dMin=arrMin(depths), dMax=arrMax(depths);
@@ -6142,8 +6040,8 @@ function exportPDF(){
     ['EXCELLENT+GOOD',((ex+go)/n*100).toFixed(1)+'%',GOOD],
     ['FREE+POOR',((fr+po)/n*100).toFixed(1)+'%',FREE],
     ['TOC',tocResult&&tocResult.tocDepth?tocResult.tocDepth.toFixed(1)+' m':(tocResult&&tocResult.aboveLog?'above '+allData[0].depth.toFixed(0)+' m':'\u2014'),MICRO],
-    ['CHANNELING',pct(ch),CHAN],
-    ['MICROANNULUS',pct(ma),MICRO],
+    ['CHANNEL OR MICROANNULUS',pct(ch),CHAN],
+    ['VDL FORMATION ARRIVALS',hasVDL?pct(fmN):'\u2014',MICRO],
     ['ZONES',String(zones.length),ACC],
   ];
   const cw=(W-24-9)/4;
@@ -6424,6 +6322,21 @@ function exportPDF(){
     if(imgImp){const x2=imgRadial?16+mw:12;rrect(x2,y3,mw,mh+8,2,S1);text('MATERIAL  (green=cement, blue=liquid, red=gas)',x2+2,y3+4,TXT3,5.8,'bold');doc.addImage(imgImp,'PNG',x2+2,y3+6,mw-4,mh);}
   }
 
+  // ── VDL reading by zone ──
+  if(allData.vdlInfo){
+    const vz=VDLR.zones(allData);
+    if(vz.length){
+      if(y3>H-50){ doc.addPage(); pageBG(); y3=16; }
+      y3=sectionBar('VDL INTERPRETATION BY ZONE',y3);
+      doc.autoTable({ startY:y3, margin:{left:12,right:12,top:16,bottom:14},
+        head:[['From','To','Casing arrivals','Formation arrivals','CBL (mV)','What it means']],
+        body:vz.map(z=>[fmtDepth(z.from,1),fmtDepth(z.to,1),VDLR.PW[z.pipe],z.ring?'hidden by casing ringing':VDLR.FW[z.form],z.cbl!=null?z.cbl.toFixed(1):'\u2014',pdfSafe(z.text)]),
+        styles:{fillColor:BG,textColor:TXT,lineColor:LINE,lineWidth:0.1,fontSize:6.8,cellPadding:1.3},
+        headStyles:{fillColor:NAVY,textColor:[255,255,255],fontStyle:'bold',fontSize:6.8}, columnStyles:{0:{cellWidth:20},1:{cellWidth:20},2:{cellWidth:24},3:{cellWidth:28},4:{cellWidth:16}} });
+      y3=doc.lastAutoTable.finalY+6;
+    }
+  }
+
   // ════════ COMPOSITE LOG — full page ════════
   if(imgComposite){
     doc.addPage(); pageBG();
@@ -6449,8 +6362,8 @@ function exportPDF(){
   pageTitle('METHODOLOGY & CLASSIFICATION STANDARDS',y4); y4+=9;
   y4=sectionBar((biMode?'STEP 1 \u2014 BOND INDEX CLASSIFICATION (Weatherford RBT direct BI)':'STEP 1 \u2014 CBL AMPLITUDE CLASSIFICATION')+(CUTS.enabled?'  \u2014  user-defined cutoffs':''),y4);
   if(biMode && !CUTS.enabled){
-    const bRows=[['Excellent Bond','BI > 80%',byInterp('Excellent Bond')],['Good Bond','60\u201380%',byInterp('Good Bond')],
-      ['Partial Bond','40\u201360%',byInterp('Partial Bond')],['Poor Bond','20\u201340%',byInterp('Poor Bond')],['Free Pipe','< 20%',byInterp('Free Pipe')]];
+    const bRows=[['Excellent Bond','BI >= 90%',byInterp('Excellent Bond')],['Good Bond','80\u201390%',byInterp('Good Bond')],
+      ['Partial Bond','50\u201380%',byInterp('Partial Bond')],['Poor Bond','20\u201350%',byInterp('Poor Bond')],['Free Pipe','< 20%',byInterp('Free Pipe')]];
     bRows.forEach((r,i)=>{
       const x=12+i*((W-24)/5), bw=(W-24)/5-3;
       rrect(x,y4,bw,17,2,S1);
@@ -6498,7 +6411,7 @@ function exportPDF(){
     });
     y4=doc.lastAutoTable.finalY+6; }
   y4=sectionBar('FINAL INTERPRETATION DISTRIBUTION',y4);
-  const iRows=[['Excellent Bond',ex],['Good Bond',go],['Partial Bond',pa],['Poor Bond',po],['Free Pipe',fr],['Possible Channeling',ch],['Possible Microannulus',ma]];
+  const iRows=[['Excellent Bond',ex],['Good Bond',go],['Partial Bond',pa],['Poor Bond',po],['Free Pipe',fr],['Channel or Microannulus',ch]];
   iRows.forEach((r,i)=>{
     const yy3=y4+i*7;
     text(r[0],16,yy3+4,ICLR[r[0]],7.5,'bold');
@@ -6512,7 +6425,7 @@ function exportPDF(){
   rrect(12,y4,W-24,22,2,S1);
   text('BI = [log\u2081\u2080(A) \u2212 log\u2081\u2080(A_free)] / [log\u2081\u2080(A_100%) \u2212 log\u2081\u2080(A_free)]',16,y4+7,TXT,8.5,'bold');
   text('A_free = '+CAL.freePipe.toFixed(1)+' mV   \u00b7   A_100% = '+CAL.bonded.toFixed(1)+' mV   ('+CAL.source+(CAL.casingOD?', casing '+CAL.casingOD+' in':'')+')   \u00b7   CBL range this well: '+arrMin(cbls).toFixed(1)+' \u2013 '+arrMax(cbls).toFixed(1)+' mV'+(bakerNormalized?'   \u00b7   attenuation tool: BI = (\u03b1\u2212'+CAL.attFree.toFixed(1)+')/('+CAL.attBond.toFixed(1)+'\u2212'+CAL.attFree.toFixed(1)+')':''),16,y4+13,TXT2,6.5,'normal');
-  text('Channeling rule (strict): CBL > 30 mV  AND  VDL = Irregular Pattern  AND  BI < 50%.   Microannulus: low CBL + Residual Pipe VDL \u2014 confirm with pressure-pass re-log.',16,y4+18.5,TXT3,6,'normal');
+  text('Channel or Microannulus: casing and formation arrivals together over a partial CBL. The VDL cannot tell the two apart \u2014 a pressure pass or an ultrasonic image can.',16,y4+18.5,TXT3,6,'normal');
 
   // ════════ PAGE 5+ — DATA TABLE (sampled) ════════
   doc.addPage(); pageBG();
@@ -7616,11 +7529,12 @@ RS.run=function(data){
     // echo amplitude spread on the ultrasonic image (low minimum = echo loss, bad borehole)
     const er=[]; for(const d of pts) if(d.immp&&d.ammn!=null&&d.amav!=null&&d.amav>0) er.push(d.ammn/d.amav);
     const echo=er.length>=0.3*pts.length?median(er):null;
-    const vc={}; let nv=0; for(const d of pts) if(d.vdlClass){ vc[d.vdlClass]=(vc[d.vdlClass]||0)+1; nv++; }
-    const vdl=nv>=0.3*pts.length?Object.keys(vc).sort((a,b)=>vc[b]-vc[a])[0]:null;
+    let nv=0; for(const d of pts) if(d.vdlClass) nv++;
+    let vdl=null, vdlP=null, vdlF=null, vdlRing=false;
+    if(nv>=0.3*pts.length){ const v=VDLR.sum(pts); vdl=v.cls; vdlP=v.pipe; vdlF=v.form; vdlRing=v.ring; }
     const from=dep[i0], to=zi+1<segs.length?dep[segs[zi+1][0]]:dep[i1];
     const z={from,to,thick:Math.abs(to-from),cls,label:this.labelOf(cls),color:this.colorOf(cls),
-      aMed:aM===aM?aM:null, zMed:zM===zM?zM:null, cov, echo, vdl,
+      aMed:aM===aM?aM:null, zMed:zM===zM?zM:null, cov, echo, vdl, vdlP, vdlF, vdlRing,
       pctDominant:Math.round(same/pts.length*100),
       avgCBL:pts.reduce((t,d)=>t+(isFinite(d.cbl)?d.cbl:0),0)/pts.length,
       avgBI:pts.reduce((t,d)=>t+(isFinite(d.bondIndex)?d.bondIndex:0),0)/pts.length*100,
@@ -7650,12 +7564,7 @@ function describe(z,P,free,hasZ,useZ){
     else t='CBL amplitude close to free pipe (>'+mv(P.aF)+' mV)';
     parts.push(t+', median '+z.aMed.toFixed(1)+' mV');
   }
-  const VD={GOOD:'weak casing arrivals, strong formation arrivals',
-            PARTIAL:'moderate casing arrivals, formation arrivals present',
-            FREE_PIPE:'strong casing arrivals, no formation arrivals',
-            CHANNELING:'casing and formation arrivals both present',
-            MICROANNULUS:'casing arrivals with formation arrivals behind them'};
-  if(z.vdl) parts.push('VDL: '+(VD[z.vdl]||String(z.vdl).toLowerCase().replace(/_/g,' ')));
+  if(z.vdl) parts.push('VDL: '+VDLR.words(z.vdlP,z.vdlF,z.vdlRing));
   if(z.zMed!=null){
     const v=z.zMed; const t=v>=4?'>4':v>=3.75?'~4':v>=3.25?'~3.5':v>=2.75?'~3':v>=2.5?'~2.5':v>=2?'<2.5':'<2';
     let c='impedance '+t+' MRayl (median '+v.toFixed(2)+')';
@@ -8134,10 +8043,10 @@ XT.drawAnnulus=function(d){
     if(!wf||wf.length<8){ c.textAlign='center'; c.fillText('No VDL waveform at this depth',w/2,h/2); }
     else {
       const n=wf.length; let mx=1e-9; for(const v of wf) if(isFinite(v)&&Math.abs(v)>mx) mx=Math.abs(v);
-      c.fillStyle=L?'rgba(15,108,189,.07)':'rgba(76,159,255,.10)'; c.fillRect(0,0,w*0.35,h); c.fillStyle=L?'rgba(16,185,129,.08)':'rgba(16,185,129,.12)'; c.fillRect(w*0.55,0,w*0.45,h);
+      c.fillStyle=L?'rgba(15,108,189,.07)':'rgba(76,159,255,.10)'; const I=allData.vdlInfo&&allData.vdlInfo.n===n?allData.vdlInfo:null, X=k=>k/(n-1)*w; if(I){ c.fillRect(X(I.c0),0,X(I.c1)-X(I.c0),h); c.fillStyle=L?'rgba(16,185,129,.08)':'rgba(16,185,129,.12)'; c.fillRect(X(I.f0),0,X(I.f1)-X(I.f0),h); }
       c.strokeStyle=L?'#1f2937':'#e5e7eb'; c.lineWidth=1; c.beginPath();
       for(let k=0;k<n;k++){ const x=k/(n-1)*w, y=h/2-(isFinite(wf[k])?wf[k]:0)/mx*(h/2-8); if(k===0) c.moveTo(x,y); else c.lineTo(x,y); } c.stroke();
-      c.fillStyle=fg; c.textAlign='left'; c.fillText('pipe',3,10); c.textAlign='right'; c.fillText('formation',w-3,10);
+      c.fillStyle=fg; if(I){ c.textAlign='left'; c.fillText('casing',X(I.c0)+2,10); c.fillText('formation',X(I.f0)+2,10); }
       if(d.vdlLabel){ c.textAlign='center'; c.fillText(d.vdlLabel,w/2,h-3); }
     }
   }
@@ -8693,7 +8602,7 @@ window.LogPlot=LogPlot;
 /* ════════════════════════════════════════════════════════════════════════
    LV — the CBL/VDL cement-evaluation log view (main document)
    ════════════════════════════════════════════════════════════════════════ */
-const ICLR={'Excellent Bond':'#1a9850','Good Bond':'#91cf60','Partial Bond':'#fee08b','Poor Bond':'#fc8d59','Free Pipe':'#d73027','Possible Channeling':'#8e6bbf','Possible Microannulus':'#3fb8d6'};
+const ICLR={'Excellent Bond':'#1a9850','Good Bond':'#91cf60','Partial Bond':'#fee08b','Poor Bond':'#fc8d59','Free Pipe':'#d73027','Channel or Microannulus':'#8e6bbf'};
 function q(arr,p){ if(!arr.length) return null; const s=arr.slice().sort((a,b)=>a-b); return s[Math.min(s.length-1,Math.max(0,Math.floor(p*(s.length-1))))]; }
 function niceMax(v){ if(!(v>0)) return 1; const p=Math.pow(10,Math.floor(Math.log10(v))); for(const m of [1,1.5,2,2.5,3,4,5,6,8,10]) if(m*p>=v) return m*p; return 10*p; }
 const LV={
@@ -8777,6 +8686,10 @@ const LV={
       const A=window.APP||{}; const t0=A.vdlT0!=null?A.vdlT0:200, t1=A.vdlT1!=null?A.vdlT1:1200;
       T.push({id:'vdl',type:'image',title:'VDL',imgName:(cm.wfSourceName||'VDL').split(' ')[0],axis:[String(t0),String(t1)],axisUnit:'µs',width:230,img:{get:d=>d.waveform,palette:'vdl'},
         tip:d=>d.vdlLabel?`<span>${esc(d.vdlLabel)}</span>`:'no VDL class',version:nS});
+      const G='#1a9850', Y='#fee08b', B='#d73027';
+      T.push({id:'vdlr',type:'flags',title:'VDL read',width:62,cols:[
+        {name:'CSG',desc:'Casing arrivals: green weak or none, yellow medium, red strong',get:d=>d.vdlPipe==null?null:[G,Y,B][d.vdlPipe],tip:d=>d.vdlPipe==null?'':'casing arrivals '+VDLR.PW[d.vdlPipe]},
+        {name:'FM',desc:'Formation arrivals: green strong, yellow medium, red weak or none, grey hidden by casing ringing',get:d=>d.vdlForm==null?null:d.vdlRing?'#bbbbbb':[B,Y,G][d.vdlForm],tip:d=>d.vdlForm==null?'':'formation arrivals '+(d.vdlRing?'hidden by casing ringing':VDLR.FW[d.vdlForm])}]});
     }
     // ── ratio + agreement ──
     if(xt){
@@ -8850,7 +8763,7 @@ const LV={
     try{ const az=computeAzimuthal(D); if(az.available&&az.channels&&az.channels.length) cols.push({name:'CHN',desc:'vertically continuous channel',intervals:az.channels.map(c=>({from:c.from,to:c.to,color:'#8e6bbf'})),color:'#8e6bbf'}); }catch(e){}
     try{ const cen=analyzeCentralization(D); if(cen.available) cols.push({name:'CTR',desc:'poor centralization (TT jitter)',intervals:cen.zones.map(z=>({from:Math.min(z.from,z.to),to:Math.max(z.from,z.to),color:'#f0a500'})),color:'#f0a500'}); }catch(e){}
     if(D.some(d=>d.impGasPct!=null)) cols.push({name:'GAS',desc:'gas behind casing (impedance)',get:d=>d.impGasPct>10?'#d73027':null});
-    cols.push({name:'CHL',desc:'Possible channeling / microannulus (CBL×VDL matrix)',get:d=>d.interpretation==='Possible Channeling'?'#8e6bbf':d.interpretation==='Possible Microannulus'?'#3fb8d6':null});
+    cols.push({name:'CHL',desc:'Channel or microannulus (CBL × VDL matrix)',get:d=>d.interpretation===CH_MA?'#8e6bbf':null});
     if(xt){
       if(xt.seals&&xt.seals.length) cols.push({name:'SEAL',desc:xt.src==='segmented'?'bonded all round (sectors)':'full-ring seal (ultrasonic)',intervals:xt.seals.map(v=>({from:v.from,to:v.to,color:v.both>=0.6?'#1a9850':'#7fbf7b'})),color:'#1a9850',tip:d=>d.xtSeal?'seal '+d.xtSeal:''});
       if(xt.pp&&xt.pp.length) cols.push({name:'PP',desc:'pressure pass needed (micro-annulus)',intervals:xt.pp.map(v=>({from:v.from,to:v.to,color:'#2fa8cc'})),color:'#2fa8cc'});
@@ -8858,7 +8771,7 @@ const LV={
     }
     T.push({id:'flags',type:'flags',title:'Flags',width:Math.max(70,cols.length*22),cols});
     if(xt){
-      const ord=['depth','corr','ecc','usimg','leak','amp','vdl','ratio','agree','rs','call','find','fm','pot','cls','bi','cs','az','imp','flags'];
+      const ord=['depth','corr','ecc','usimg','leak','amp','vdl','vdlr','ratio','agree','rs','call','find','fm','pot','cls','bi','cs','az','imp','flags'];
       const W={corr:130,vdl:170,bi:96,flags:Math.max(70,cols.length*19)};
       T.forEach(t=>{ if(W[t.id]) t.width=W[t.id]; });
       T.sort((a,b)=>{ const ia=ord.indexOf(a.id), ib=ord.indexOf(b.id); return (ia<0?99:ia)-(ib<0?99:ib); });
@@ -9092,12 +9005,14 @@ const APP={
   },
   applyVdl(){
     const t0=parseFloat($('vdlT0').value), t1=parseFloat($('vdlT1').value);
+    const sp0=this.vdlT1-this.vdlT0;
     if(isFinite(t0)&&isFinite(t1)&&t1>t0){ this.vdlT0=t0; this.vdlT1=t1; }
     const v=$('vdlSrc').value, force = v==='auto'?null:v;
     if(force!==VDL_FORCE && LAST_LAS_TEXT){
       VDL_FORCE=force; this.status('Re-reading the file with the selected VDL source…','busy');
       setTimeout(()=>{ try{ finishProcessing(parseLAS(LAST_LAS_TEXT)); this.status('Ready','ready'); }catch(e){ this.status('VDL source failed: '+e.message,'error'); } },20);
-    } else { try{ renderVDL(); }catch(e){} if(window.LV) LV.refreshTracks(); this.fillVdl(); }
+    } else if(hasVDL&&lastParsed&&Math.abs(this.vdlT1-this.vdlT0-sp0)>1){ this.recompute(); this.fillVdl(); }   // the reader's windows are set in µs
+    else { try{ renderVDL(); }catch(e){} if(window.LV) LV.refreshTracks(); this.fillVdl(); }
   },
   // ── after load / analysis ──
   onDataLoaded(res){
@@ -9148,7 +9063,7 @@ const APP={
     if(!allData.length) return;
     const n=allData.length, cnt=k=>allData.filter(d=>d.interpretation===k).length;
     const avgBI=allData.reduce((s,d)=>s+d.bondIndex,0)/n*100, iso=allData.filter(d=>d.bondIndex>=0.8).length/n*100;
-    const good=(cnt('Excellent Bond')+cnt('Good Bond'))/n*100, free=cnt('Free Pipe')/n*100, ch=cnt('Possible Channeling'), ma=cnt('Possible Microannulus');
+    const good=(cnt('Excellent Bond')+cnt('Good Bond'))/n*100, free=cnt('Free Pipe')/n*100, ch=cnt(CH_MA);
     const k=(l,v,c)=>`<div class="kpi"><div class="kl">${l}</div><div class="kv" style="color:${c||'var(--ws-text)'}">${v}</div></div>`;
     $('kpiRow').innerHTML=
       k('TOC', tocResult&&tocResult.tocDepth!=null?toDU(tocResult.tocDepth).toFixed(1)+' '+DISPLAY_DU:(tocResult&&tocResult.aboveLog?'≤ top':'—'),'#0ea5e9')+
@@ -9157,7 +9072,7 @@ const APP={
       k('Good+Exc.', good.toFixed(0)+'%', good>=60?'var(--good)':'var(--mid)')+
       k('Free pipe', free.toFixed(0)+'%', free>20?'var(--bad)':'var(--ws-text)')+
       (window.RS&&RS.res&&RS.res.tot>0?k('Report G+M-G', Math.round(((RS.res.len.G||0)+(RS.res.len.MG||0))/RS.res.tot*100)+'%', ((RS.res.len.G||0)+(RS.res.len.MG||0))/RS.res.tot>=0.6?'var(--good)':'var(--mid)'):'')+
-      k('Chan./μ-ann.', ch+' / '+ma, ch?'#8e6bbf':'var(--ws-text)');
+      k('Chan./μ-ann.', (ch/n*100).toFixed(0)+'%', ch?'#8e6bbf':'var(--ws-text)');
   },
   // ── cursor readout ──
   onCursor(z,d){
@@ -9174,7 +9089,7 @@ const APP={
     h+=r(cm.cblKind==='att'?'CBL eq.':((cm.cblCurve||{}).name||'CBL'),d.cbl.toFixed(2)+' mV');
     h+=r('Bond index',(d.bondIndex*100).toFixed(1)+' %');
     if(d.cblClass) h+=r('CBL class',d.cblClass);
-    if(d.vdlLabel) h+=r('VDL',esc(d.vdlLabel));
+    if(d.vdlLabel) h+=r('VDL',esc(d.vdlLabel)+'<br><span style="opacity:.75">casing '+VDLR.PW[d.vdlPipe]+' · formation '+(d.vdlRing?'hidden by ringing':VDLR.FW[d.vdlForm])+'</span>');
     if(d.azBondedPct!=null) h+=r('Bonded circ.',d.azBondedPct.toFixed(0)+' %');
     if(d.compStrength!=null) h+=r('CS est.',d.compStrength.toFixed(0)+' psi');
     if(d.cpi!=null) h+=r('CPI',d.cpi.toFixed(3));
@@ -9199,7 +9114,7 @@ const APP={
     for(const c of curveMeta){ const m=/^(.+?)\[(\d+)\]$/.exec(c.name); if(m){ const b=m[1]; if(!seen[b]){ seen[b]={name:b+'[ ]',unit:c.unit,n:0,arr:true,first:c.name}; groups.push(seen[b]); } seen[b].n++; } else groups.push({name:c.name,unit:c.unit,desc:c.desc}); }
     const z0=toDU(allData[0].depth).toFixed(1), z1=toDU(allData[allData.length-1].depth).toFixed(1);
     const zones=(typeof currentZones!=='undefined'&&currentZones)||[];
-    const ZC={'Excellent Bond':'#1a9850','Good Bond':'#91cf60','Partial Bond':'#fee08b','Poor Bond':'#fc8d59','Free Pipe':'#d73027','Possible Channeling':'#8e6bbf','Possible Microannulus':'#3fb8d6'};
+    const ZC={'Excellent Bond':'#1a9850','Good Bond':'#91cf60','Partial Bond':'#fee08b','Poor Bond':'#fc8d59','Free Pipe':'#d73027','Channel or Microannulus':'#8e6bbf'};
     const node=(ic,label,sub,attrs,kids,open)=>`<li class="${kids&&!open?'closed':''}"><div class="tn" ${attrs||''}><span class="tw" onclick="APP.twist(event,this)">${kids?(open?'&#9660;':'&#9654;'):''}</span><span class="tic">${ic}</span><span>${label}</span>${sub?`<span class="tsub">${sub}</span>`:''}</div>${kids?`<ul>${kids}</ul>`:''}</li>`;
     const curves=groups.map((g,i)=>node(`<span class="cdot" style="background:${famColor(g.name)}"></span>`, esc(g.name), esc((g.unit||'')+(g.arr?' · '+g.n+' samples':'')+(roles[g.arr?g.first:g.name]?' · '+roles[g.arr?g.first:g.name]:'')), `onclick="APP.selCurve(${i})" data-ci="${i}"`)).join('');
     this._groups=groups;

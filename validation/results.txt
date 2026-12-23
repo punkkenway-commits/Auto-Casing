@@ -254,3 +254,25 @@ zone call: 71.0% of levels agree
   zone 5,  33 m  Good            G:65% GM:32% M:2%             agree 65%
   zone 6,  53 m  Medium to good  GM:100%                       agree 100%
   zone 7,  71 m  Medium          M:64% GM:36%                  agree 64%
+
+
+=== VDL reader: public wells (vdl_check.js) ===
+--- FORGE 16B(78)-32
+9647 levels · casing arrival at sample 49 · casing window 49–88 · formation window 107–185
+BI 0–0.2  n 8833  PARTIAL 0% · BOTH 27% (image cement: under 30 % of the ring 18%, 30–80 % 44%, over 80 % 38%) · FREE_PIPE 73% (image cement: under 30 % of the ring 20%, 30–80 % 42%, over 80 % 38%)
+BI 0.2–0.5  n 619  BOTH 90% (image cement: under 30 % of the ring 15%, 30–80 % 42%, over 80 % 43%) · FREE_PIPE 10% (image cement: under 30 % of the ring 8%, 30–80 % 59%, over 80 % 32%)
+BI 0.5–0.8  n 111  BOTH 98% (image cement: under 30 % of the ring 35%, 30–80 % 53%, over 80 % 12%) · FREE_PIPE 2%
+BI 0.8–1  n 84  GOOD 90% (image cement: under 30 % of the ring 95%, 30–80 % 5%, over 80 % 0%) · BOTH 10%
+errors 0
+--- FORGE 78B-32
+16759 levels · casing arrival at sample 41 · casing window 41–80 · formation window 99–177
+BI 0–0.2  n 4863  PARTIAL 1% · BOTH 20% · FREE_PIPE 79%
+BI 0.2–0.5  n 1340  GOOD 0% · BOTH 75% · FREE_PIPE 25%
+BI 0.5–0.8  n 233  GOOD 5% · BOTH 95% · FREE_PIPE 0%
+BI 0.8–1  n 10323  GOOD 99% · BOTH 1%
+errors 0
+
+=== VDL reader against the zone wording of four service-company reports (1,541 m) ===
+old reading: casing word equal 44 %, within one step 92 % | formation word equal 50 %, within one step 80 %
+new reading: casing word equal 85 %, within one step 100 % | formation word equal 76 %, within one step 100 %
+one well left out of the tuning at a time: casing 68 / 100 % | formation 63 / 95 %
