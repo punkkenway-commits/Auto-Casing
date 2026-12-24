@@ -27,6 +27,7 @@ struct Report {
 	size_t maxUnits = 0, maxMissiles = 0, maxBullets = 0;
 	bool finite = true;
 	std::string lastLoss;
+	std::vector<int> checkpoints{0};
 	float hurtBy[static_cast<size_t>(sg::TypeId::Count) + 1] = {}; // damage to the player by attacker type; last = unknown
 };
 
@@ -117,6 +118,7 @@ inline Report play(sg::MissionId id, sg::Campaign& camp, int frame, const Plan& 
 			if (plan.verbose) std::printf("    %-12s stage %d at %5.1f s  hull %3.0f%%  darts %d special %d\n", missionInfo(id).title, m->stage, static_cast<double>(m->missionTime), static_cast<double>(p.health() * 100.0f), w.kit.darts, w.kit.special);
 			lastStage = m->stage;
 			++rep.stages;
+			if (m->checkpoint == m->stage && m->stage > rep.checkpoints.back()) rep.checkpoints.push_back(m->stage);
 		}
 		if (m->result == Mission::Result::Won) { rep.won = true; break; }
 		if (m->result == Mission::Result::Lost || spent > plan.timeLimit || !rep.finite) {

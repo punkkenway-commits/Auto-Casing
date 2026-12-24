@@ -50,6 +50,7 @@ void World::reset(uint32_t seed) {
 	nextMissileId = 1;
 	areaRadius = 21000.0f;
 	crashed = false;
+	playerImmortal = false;
 }
 
 void World::emit(Ev type, const Vec3& pos, int a, int b, float value, const Vec3& to) {

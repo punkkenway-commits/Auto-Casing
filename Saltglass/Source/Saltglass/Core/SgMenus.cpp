@@ -146,12 +146,9 @@ void Game::drawScreen(float) {
 	case Screen::Chart: drawChart(); break;
 	case Screen::Briefing: drawBriefing(); break;
 	case Screen::Hangar: drawHangar(); break;
-	case Screen::Flying: {
-		if (panel == Panel::Pause || panel == Panel::Options || panel == Panel::Keys) ui.globalAlpha = 0.25f;
-		if (panel != Panel::Failed) drawHud(ui, world, mission.get(), radio, view, controls, camp, hud);
-		ui.globalAlpha = 1.0f;
+	case Screen::Flying:
+		if (panel == Panel::None) drawHud(ui, world, mission.get(), radio, view, controls, camp, hud);
 		break;
-	}
 	case Screen::Debrief: drawDebrief(); break;
 	case Screen::Ending: drawEnding(); break;
 	case Screen::Credits: drawCredits(); break;
@@ -701,7 +698,7 @@ void Game::drawBriefing() {
 	}
 	if (info.reward[0]) ui.text(gx, gy + 12.0f, info.reward, Font::DataBold, 22.0f, gold);
 	const float ly = std::max(344.0f + used + 40.0f, h - 260.0f);
-	const int sug = camp.hasFrame(info.suggested) ? info.suggested : camp.frame;
+	const int sug = camp.suggest(picked);
 	ui.text(x, ly, "SUGGESTED AIRCRAFT", Font::DataBold, 21.0f, red);
 	ui.text(x, ly + 36.0f, std::string(airframe(sug).name) + ", " + airframe(sug).role, Font::Body, 27.0f, pen);
 
@@ -711,7 +708,7 @@ void Game::drawBriefing() {
 	else if (next) {
 		if (shown < total && controls.menu.confirm && !typedOut) typedOut = true;
 		else {
-			if (camp.flown(picked) == false && camp.hasFrame(info.suggested)) camp.frame = info.suggested;
+			if (!camp.flown(picked)) camp.frame = sug;
 			go(Screen::Hangar);
 			audio.play(Sfx::Pick, 0.8f);
 		}
@@ -742,7 +739,7 @@ void Game::drawHangar() {
 	label(ui, x, y + 146.0f, std::to_string(a.darts) + " darts   " + std::to_string(a.flares) + " flares   " + std::to_string(static_cast<int>(a.top * 3.6f)) + " km/h", Font::Data, 22.0f, ivory.alpha(0.7f));
 
 	// Choose
-	const float cy = h - 104.0f, cx = w * 0.62f;
+	const float cy = h - 104.0f, cx = std::min(w * 0.62f, w - 700.0f); // clear of the launch button on narrow screens
 	int dir = controls.menu.right ? 1 : (controls.menu.left ? -1 : 0);
 	for (int i = 0; i < kAirframeCount; ++i) {
 		const Vec2 p(cx + (static_cast<float>(i) - 2.0f) * 74.0f, cy);

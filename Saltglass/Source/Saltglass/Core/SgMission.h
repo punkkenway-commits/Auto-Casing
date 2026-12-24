@@ -31,6 +31,7 @@ struct Campaign {
 	bool flown(MissionId id) const { return best[static_cast<size_t>(id)] > 0; }
 	bool hasFrame(int f) const { return (unlocked >> f) & 1U; }
 	void unlock(int f) { unlocked |= 1U << f; }
+	int suggest(MissionId id) const; // the best aircraft for a sortie among those in the hangar
 	// Applies the result of a mission and moves the story on. Returns the newly unlocked airframe or -1.
 	int complete(MissionId id, int force);
 	std::string save() const;

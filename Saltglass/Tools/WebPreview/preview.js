@@ -6,7 +6,7 @@ const PAD = [27, 28, 29, 30, 31, 32, -1, -1, 34, 33, 35, 36, 37, 38, 39, 40]; //
 const FONTS = ['400 {}px B612, sans-serif', '700 {}px B612, sans-serif', '400 {}px "B612 Mono", monospace', '400 {}px Marcellus, serif', '500 {}px "Alegreya Sans", sans-serif'];
 const view = document.getElementById('view'), hud = document.getElementById('hud'), note = document.getElementById('note');
 const gl = view.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }), ink = hud.getContext('2d');
-const full = document.getElementById('full'), SAVE = 'saltglass.save';
+const full = document.getElementById('full'), tools = document.getElementById('tools'), SAVE = 'saltglass.save';
 let core, mem = {}, frame, clock = 0, scene = null, serial = -1, quality = 1, slowFrames = 0;
 
 function fresh() { // typed views are lost whenever the wasm memory grows
@@ -14,6 +14,8 @@ function fresh() { // typed views are lost whenever the wasm memory grows
 	if (mem.f32 && mem.f32.buffer === b) return mem;
 	return mem = { f32: new Float32Array(b), u32: new Uint32Array(b), u8: new Uint8Array(b) };
 }
+
+function words(p) { const b = fresh().u8; let e = p; while (b[e]) ++e; return String.fromCharCode(...b.subarray(p, e)); } // a C string
 
 // ---- GL helpers
 function program(vs, fs) {
@@ -393,7 +395,7 @@ hud.addEventListener('contextmenu', e => e.preventDefault());
 hud.addEventListener('pointerdown', e => {
 	e.preventDefault(); hud.focus();
 	if (e.pointerType === 'touch') touches.set(e.pointerId, [e.clientX / innerWidth, e.clientY / innerHeight]);
-	else { hold(MOUSE[e.button], true); mouse.x = e.clientX / innerWidth; mouse.y = e.clientY / innerHeight; }
+	else { hold(MOUSE[e.button], true); mouse.x = e.clientX / innerWidth; mouse.y = e.clientY / innerHeight; grab(); }
 	wake();
 });
 hud.addEventListener('pointermove', e => {
@@ -401,13 +403,16 @@ hud.addEventListener('pointermove', e => {
 	mouse.dx += e.movementX; mouse.dy += e.movementY;
 	if (document.pointerLockElement !== hud) { mouse.x = e.clientX / innerWidth; mouse.y = e.clientY / innerHeight; }
 });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerType === 'touch') touches.delete(e.pointerId); else hold(MOUSE[e.button], false); });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerType === 'touch') touches.delete(e.pointerId); else hold(MOUSE[e.button], false); wake(); });
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== hud && wants()) core.sg_suspend(); });
 let lockRefused = false;
-function lock() { // hide the pointer while it steers; without permission the game still follows plain movement
-	const on = document.pointerLockElement === hud;
-	if (wants() && !on && !lockRefused && hud.requestPointerLock && matchMedia('(pointer:fine)').matches && navigator.userActivation?.isActive) { try { const p = hud.requestPointerLock(); if (p && p.catch) p.catch(() => { lockRefused = true; }); } catch { lockRefused = true; } }
-	if (!wants() && on) document.exitPointerLock();
+function grab() { // hides the pointer while it steers; without permission the game still follows plain movement
+	if (!wants() || document.pointerLockElement === hud || !hud.requestPointerLock || !matchMedia('(pointer:fine)').matches) return;
+	try { hud.requestPointerLock()?.catch?.(() => { lockRefused = true; }); } catch { lockRefused = true; }
+}
+function lock() {
+	if (!lockRefused && navigator.userActivation?.isActive) grab(); // the click that started the sortie still counts
+	if (!wants() && document.pointerLockElement === hud) document.exitPointerLock();
 	hud.style.cursor = wants() ? 'none' : 'default';
 }
 function sendInput() {
@@ -451,10 +456,10 @@ function step(dt) {
 	frame = core.sg_frame(dt, hud.width / hud.height, innerHeight);
 	const u = fresh().u32, at = frame >> 2;
 	if (u[at + 42] !== serial) { serial = u[at + 42]; buildScene(); }
-	if (u[at + 43]) try { const p = core.sg_save_buffer(), s = fresh().u8; let e = p; while (s[e]) ++e; localStorage.setItem(SAVE, String.fromCharCode(...s.subarray(p, e))); } catch { /* private window: progress lasts until the page closes */ }
+	if (u[at + 43]) try { localStorage.setItem(SAVE, words(core.sg_save_buffer())); } catch { /* private window: progress lasts until the page closes */ }
 	if (u[at + 40]) draw();
 	drawInk();
-	full.hidden = !(u[at + 47] === 0 || (u[at + 47] === 5 && !u[at + 44])); // title and pause only
+	tools.hidden = !(u[at + 47] === 0 || (u[at + 47] === 5 && !u[at + 44])); // title and pause only
 	lock();
 	pump();
 }
@@ -474,15 +479,18 @@ function loop(now) {
 // For automated runs: advance the game without drawing.
 function fast(dt) { sendInput(); frame = core.sg_frame(dt, hud.width / hud.height, innerHeight); }
 const SG = window.SG = { manual: false, step, fast, get core() { return core; }, get frame() { return frame; } };
-async function boot() {
+async function boot(old) {
 	if (!gl) throw new Error('This browser has no WebGL 2.');
 	const bytes = Uint8Array.from(atob(WASM), c => c.charCodeAt(0)), zero = () => 0;
 	const { instance } = await WebAssembly.instantiate(bytes, { wasi_snapshot_preview1: { fd_close: zero, fd_seek: zero, fd_write: zero } });
 	core = instance.exports;
 	core._initialize();
 	keyCount = core.sg_key_count();
-	try { const s = localStorage.getItem(SAVE) || '', p = core.sg_save_buffer(), b = fresh().u8; for (let i = 0; i < s.length && i < 500; ++i) b[p + i] = s.charCodeAt(i); } catch { /* no storage */ }
+	let saved = old.save || '';
+	try { saved = saved || localStorage.getItem(SAVE) || ''; } catch { /* no storage */ }
+	new TextEncoder().encodeInto(saved.slice(0, 500), fresh().u8.subarray(core.sg_save_buffer()));
 	core.sg_start();
+	if (old.flight?.[0] >= 0) { core.sg_launch(...old.flight); core.sg_suspend(); }
 	await Promise.all(FONTS.map(f => document.fonts.load(f.replace('{}', 32), 'Salt').catch(() => {})));
 	setup();
 	openAudio();
@@ -491,5 +499,8 @@ async function boot() {
 	clock = performance.now();
 	requestAnimationFrame(loop);
 }
-boot().catch(e => { note.textContent = 'The game could not start here. ' + e.message.split('\n')[0]; console.error(e); });
+// When the page is updated under a player, the campaign and the sortie carry on from the last checkpoint.
+const hot = window.claude?.hot, start = old => boot(old || {}).catch(e => { note.textContent = 'The game could not start here. ' + e.message.split('\n')[0]; console.error(e); });
+hot?.snapshot(() => { if (!SG.ready) return {}; const at = core.sg_flight() >> 2; return { save: words(core.sg_save()), flight: [...fresh().u32.subarray(at, at + 3)].map(v => v | 0) }; });
+if (hot?.ready) hot.ready(start); else start(hot?.data);
 full.addEventListener('click', () => { const d = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else d.requestFullscreen?.().catch(() => {}); hud.focus(); });

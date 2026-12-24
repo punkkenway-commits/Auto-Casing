@@ -63,7 +63,7 @@ const MissionInfo& missionInfo(MissionId id) {
 			"Protect the Perennial\nDefeat Collector Nine", "Your decision will be remembered", 1, {0.63f, 0.50f}, 3, 360.0f, 7500},
 		{"NIGHT AUDIT", "The Countinghouse", "01:10",
 			"Every debt in four hundred ports is kept in three towers on the water. Roake knows the night codes. Go in dark, put out the searchlights before anyone looks up, and burn the books.",
-			"Put out the searchlights\nDestroy the three vaults\nGet clear", "Nine million accounts closed", 2, {0.76f, 0.70f}, 2, 380.0f, 7500},
+			"Put out the searchlights\nDestroy the three vaults\nGet clear", "Nine million accounts closed", 3, {0.76f, 0.70f}, 2, 380.0f, 7500},
 		{"HARD CURRENCY", "Grey Water", "06:05",
 			"The storm crossing will take more fuel than the Perennial can carry. The Authority's Third Fleet has a tanker in the middle of it. Sink the escorts. Do not scratch the tanker.",
 			"Sink the four Bailiff corvettes\nSink both Writ cruisers\nKeep the tanker afloat", "Fuel for the crossing", 2, {0.76f, 0.34f}, 1, 420.0f, 9000},
@@ -72,7 +72,7 @@ const MissionInfo& missionInfo(MissionId id) {
 			"Hold off the pursuit\nBreak the Ledger's four engines\nDestroy the vault core", "The way to the eye", 0, {0.87f, 0.52f}, 3, 460.0f, 13000},
 		{"THE EYE", "Centre of the Shamal", "05:55",
 			"Ten miles of morning with a wall around it. The gap is due east and closing. Four governors ring the eye, braking the wind so that it can be sold. What happens next is not an order.",
-			"Reach the end of the storm", "", 4, {0.95f, 0.50f}, 4, 420.0f, 9000},
+			"Reach the end of the storm", "", 1, {0.95f, 0.50f}, 4, 420.0f, 9000},
 	};
 	static_assert(sizeof(table) / sizeof(table[0]) == static_cast<size_t>(kMissionCount), "one row per mission");
 	return table[static_cast<size_t>(id)];

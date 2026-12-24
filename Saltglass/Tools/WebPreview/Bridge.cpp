@@ -86,6 +86,10 @@ void put(float* d, const Color& c) { d[0] = c.r; d[1] = c.g; d[2] = c.b; }
 SG_EXPORT(sg_inputs) float* sg_inputs() { return inputs; }
 SG_EXPORT(sg_key_count) int sg_key_count() { return static_cast<int>(kKeyCount); }
 SG_EXPORT(sg_save_buffer) char* sg_save_buffer() { return saveBuffer; }
+SG_EXPORT(sg_save) const char* sg_save() {
+	std::strncpy(saveBuffer, game->save().c_str(), sizeof saveBuffer - 1);
+	return saveBuffer;
+}
 
 SG_EXPORT(sg_start) void sg_start() {
 	saveBuffer[sizeof saveBuffer - 1] = 0;
@@ -109,11 +113,7 @@ SG_EXPORT(sg_frame) const FrameOut* sg_frame(float dt, float aspect, float heigh
 	out.uiWidth = g.ui.width; out.uiHeight = g.ui.height;
 	out.showWorld = g.showWorld; out.outdoors = g.outdoors; out.sceneSerial = g.sceneSerial; out.saveWanted = g.saveWanted;
 	out.wantsMouse = g.wantsMouse(); out.nose = g.rig.mode == ViewMode::Nose; out.screen = static_cast<uint32_t>(g.screen);
-	if (g.saveWanted) {
-		const std::string s = g.save();
-		std::strncpy(saveBuffer, s.c_str(), sizeof saveBuffer - 1);
-		g.saveWanted = false;
-	}
+	if (g.saveWanted) { sg_save(); g.saveWanted = false; }
 	instanceData.clear();
 	if (g.showWorld)
 		for (const Instance& i : g.instances) {
@@ -167,8 +167,18 @@ SG_EXPORT(sg_audio) float* sg_audio(int frames) {
 	return audioBuffer;
 }
 
+// The sortie in progress: mission, aircraft and checkpoint, or -1. Lets a reloaded page carry on.
+SG_EXPORT(sg_flight) const int* sg_flight() {
+	static int out[3];
+	const bool on = game->screen == Screen::Flying && game->mission;
+	out[0] = on ? static_cast<int>(game->mission->id) : -1;
+	out[1] = game->camp.frame;
+	out[2] = on ? game->mission->checkpoint : 0;
+	return out;
+}
+SG_EXPORT(sg_launch) void sg_launch(int mission, int frame, int stage) { game->launch(static_cast<MissionId>(mission), frame, stage); }
+
 // ---- Shortcuts for automated screenshots
-SG_EXPORT(sg_test_launch) void sg_test_launch(int mission, int frame, int stage) { game->launch(static_cast<MissionId>(mission), frame, stage); }
 SG_EXPORT(sg_test_auto) void sg_test_auto(int on) { game->autoFly = on != 0; game->world.playerImmortal = on == 2; }
 SG_EXPORT(sg_test_go) void sg_test_go(int screen) { game->go(static_cast<Screen>(screen)); }
 SG_EXPORT(sg_test_unlock) void sg_test_unlock(int next) {

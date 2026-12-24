@@ -1,0 +1,932 @@
+// Checks the whole game without an engine or a window. run.py builds this file and runs every job.
+//
+//   saltglass_tests list            names of all jobs, one per line
+//   saltglass_tests <job> ...       runs them; the exit code is 0 when everything held
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <map>
+
+#include "../../Source/Saltglass/Core/SgGame.h"
+#include "Bot.h"
+
+using namespace sg;
+
+namespace {
+
+int failures = 0;
+std::string context; // what was going on, for failure messages
+
+void fail(int line, const std::string& what) {
+	if (++failures <= 12) std::printf("  FAILED line %d%s%s: %s\n", line, context.empty() ? "" : ", ", context.c_str(), what.c_str());
+}
+#define CHECK(ok) do { if (!(ok)) fail(__LINE__, #ok); } while (false)
+#define CHECK_NEAR(a, b, tolerance) do { const double va = static_cast<double>(a), vb = static_cast<double>(b); if (!(std::fabs(va - vb) <= static_cast<double>(tolerance))) fail(__LINE__, std::string(#a " is ") + std::to_string(va) + ", expected " + std::to_string(vb)); } while (false)
+
+constexpr float kStep = 1.0f / 60.0f;
+
+bool finite(const Vec3& v) { return std::isfinite(v.x + v.y + v.z); }
+
+bool sound(const World& w) {
+	for (const Unit& u : w.units)
+		if (!finite(u.pos) || !finite(u.vel) || !std::isfinite(u.rot.x + u.rot.y + u.rot.z + u.rot.w + u.hp)) return false;
+	for (const Missile& m : w.missiles)
+		if (!finite(m.pos) || !finite(m.dir)) return false;
+	return true;
+}
+
+// ---- Foundations ---------------------------------------------------------------------------------
+
+void maths() {
+	// The axes are Unreal's: x forward, y right, z up.
+	const Vec3 up = bodyRotation(0.1f, 0.0f, 0.0f).forward(), right = bodyRotation(0.0f, 0.1f, 0.0f).right(), nose = bodyRotation(0.0f, 0.0f, 0.1f).forward();
+	CHECK(up.z > 0.0f);     // nose up
+	CHECK(right.z < 0.0f);  // right wing down
+	CHECK(nose.y > 0.0f);   // nose right
+	Rng rng(7);
+	for (int i = 0; i < 2000; ++i) {
+		const Vec3 a = normalize(rng.inSphere()), b = normalize(rng.inSphere()), v = rng.inSphere() * 50.0f;
+		const Quat q = normalize(axisAngle(a, rng.range(-kPi, kPi)) * axisAngle(b, rng.range(-kPi, kPi)));
+		CHECK_NEAR(distance(q.unrotate(q.rotate(v)), v), 0.0f, 1e-3f);
+		CHECK_NEAR(length(q.rotate(v)), length(v), 1e-3f);
+		CHECK_NEAR(distance(fromBasis(q.forward(), q.right(), q.up()).rotate(v), q.rotate(v)), 0.0f, 2e-3f);
+		CHECK_NEAR(distance(lookRotation(a).forward(), a), 0.0f, 1e-4f);
+		CHECK(angleBetween(rotateTowards(a, b, 0.2f), b) <= std::max(angleBetween(a, b) - 0.19f, 0.01f));
+		CHECK_NEAR(angleBetween(slerp(Quat(), q, 0.5f).rotate(a), q.rotate(a)), angleBetween(a, slerp(Quat(), q, 0.5f).rotate(a)), 2e-3f);
+		const float w = wrapPi(rng.range(-60.0f, 60.0f));
+		CHECK(w >= -kPi - 1e-4f && w <= kPi + 1e-4f);
+	}
+	Rng r1(99), r2(99);
+	for (int i = 0; i < 100; ++i) CHECK(r1.next() == r2.next());
+	CHECK_NEAR(segmentDistance({0.0f, 0.0f, 0.0f}, {10.0f, 0.0f, 0.0f}, {5.0f, 3.0f, -4.0f}, {5.0f, 3.0f, 4.0f}), 3.0f, 1e-4f);
+}
+
+void saves() {
+	Campaign c;
+	c.next = 5; c.route = Route::Ribs; c.roake = RoakeFate::Killed; c.best[0] = 7; c.best[8] = 12; c.unlocked = 11; c.endings = 6; c.frame = 3;
+	c.difficulty = 2; c.assisted = false; c.invertPitch = true; c.mouseFlight = false; c.shake = false; c.softFlashes = true; c.music = 0; c.effects = 10;
+	Campaign d;
+	CHECK(d.load(c.save()));
+	CHECK(d.save() == c.save());
+	CHECK(!Campaign().load(""));
+	CHECK(!Campaign().load("SALTGLASS1"));
+	CHECK(!Campaign().load("something else"));
+	// Damaged or hostile text must never leave a value out of range.
+	Rng rng(5);
+	const std::string good = c.save();
+	for (int i = 0; i < 20000; ++i) {
+		std::string s = good;
+		for (int k = rng.irange(1, 6); k > 0; --k) {
+			const size_t at = static_cast<size_t>(rng.irange(0, static_cast<int>(s.size()) - 1));
+			switch (rng.irange(0, 3)) {
+			case 0: s[at] = static_cast<char>(rng.irange(1, 255)); break;
+			case 1: s.insert(at, "99999999999999999999"); break;
+			case 2: s.insert(at, "-"); break;
+			default: s.resize(at + 1); break;
+			}
+		}
+		Campaign e;
+		e.load(s);
+		CHECK(e.next >= 0 && e.next <= kMissionCount && e.frame >= 0 && e.frame < kAirframeCount && e.hasFrame(e.frame) && e.difficulty >= 0 && e.difficulty <= 2);
+		CHECK(static_cast<int>(e.route) <= 2 && static_cast<int>(e.roake) <= 2 && e.music >= 0 && e.music <= 10 && e.effects >= 0 && e.effects <= 10);
+		for (const int b : e.best) CHECK(b >= 0 && b <= 12);
+	}
+}
+
+void story() {
+	// Every road through the campaign ends, and hands out every aircraft that the road offers.
+	unsigned ownable = 0; // sorties whose first choice of aircraft can be in the hangar by then
+	for (int route = 0; route < 2; ++route)
+		for (int fate = 1; fate <= 2; ++fate) {
+			Campaign c;
+			c.route = route ? Route::Ribs : Route::Glass;
+			std::vector<int> flown;
+			while (c.next < kMissionCount && flown.size() < 20) {
+				const MissionId id = static_cast<MissionId>(c.next);
+				CHECK(c.hasFrame(c.suggest(id)));
+				if (c.suggest(id) == missionInfo(id).suggested) ownable |= 1U << c.next;
+				if (id == MissionId::CollectorNine) c.roake = static_cast<RoakeFate>(fate);
+				flown.push_back(c.next);
+				c.complete(id, 6);
+			}
+			CHECK(flown.size() == 7);
+			CHECK(flown[2] == static_cast<int>(route ? MissionId::LowCeiling : MissionId::MirrorRoad));
+			CHECK(flown[4] == static_cast<int>(fate == 1 ? MissionId::NightAudit : MissionId::HardCurrency));
+			CHECK(c.unlocked == 31U);
+		}
+	CHECK(ownable == (1U << kMissionCount) - 1U);
+	Campaign c; // replays do not move the story
+	c.next = static_cast<int>(MissionId::Shamal);
+	c.complete(MissionId::CastOff, 9);
+	CHECK(c.next == static_cast<int>(MissionId::Shamal) && c.best[0] == 9);
+	c.complete(MissionId::CastOff, 3);
+	CHECK(c.best[0] == 9);
+	auto plain = [](const char* s) { for (; *s; ++s) if ((*s < 32 || *s > 126) && *s != '\n') return false; return true; };
+	for (int i = 0; i < kMissionCount; ++i) {
+		const MissionInfo& m = missionInfo(static_cast<MissionId>(i));
+		context = m.title;
+		CHECK(m.title[0] && m.place[0] && m.briefing[0] && m.goals[0] && plain(m.briefing) && plain(m.goals) && plain(m.reward));
+		CHECK(m.suggested >= 0 && m.suggested < kAirframeCount && m.chart.x > 0.0f && m.chart.x < 1.0f && m.chart.y > 0.0f && m.chart.y < 1.0f);
+	}
+	context.clear();
+	for (int i = 1; i <= 3; ++i) CHECK(endingInfo(static_cast<Ending>(i)).title[0] && plain(endingInfo(static_cast<Ending>(i)).text));
+	CHECK(plain(prologueText()));
+}
+
+void drawing() {
+	Rng rng(3);
+	for (int i = 0; i < 500; ++i) {
+		std::string s;
+		for (int k = rng.irange(1, 40); k > 0; --k) { for (int n = rng.irange(1, 11); n > 0; --n) s += static_cast<char>(rng.irange('a', 'z')); if (k > 1) s += ' '; }
+		const float width = rng.range(150.0f, 900.0f), size = rng.range(14.0f, 40.0f);
+		std::string joined;
+		for (const std::string& ln : DrawList::wrap(s, Font::Body, size, width)) {
+			CHECK(ln.find(' ') == std::string::npos || DrawList::textWidth(ln, Font::Body, size) <= width + 0.5f);
+			joined += (joined.empty() ? "" : " ") + ln;
+		}
+		CHECK(joined == s);
+	}
+}
+
+// ---- World ---------------------------------------------------------------------------------------
+
+int against(const MeshData& m, int* total) { // triangles that face away from their own normals
+	int bad = 0;
+	for (size_t i = 0; i + 2 < m.indices.size(); i += 3) {
+		const MeshVertex &a = m.verts[m.indices[i]], &b = m.verts[m.indices[i + 1]], &c = m.verts[m.indices[i + 2]];
+		const Vec3 g = cross(c.p - a.p, b.p - a.p);
+		if (length(g) < 1e-6f) continue;
+		++*total;
+		bad += dot(g, a.n + b.n + c.n) <= 0.0f;
+	}
+	return bad;
+}
+
+void checkMesh(const MeshData& m, bool ground = false) {
+	CHECK(m.indices.size() % 3 == 0);
+	for (const uint32_t i : m.indices) CHECK(i < m.verts.size());
+	for (const MeshVertex& v : m.verts) {
+		CHECK(finite(v.p));
+		CHECK_NEAR(length(v.n), 1.0f, 0.01f);
+		CHECK(v.c.r >= 0.0f && v.c.g >= 0.0f && v.c.b >= 0.0f && v.c.r + v.c.g + v.c.b < 30.0f && v.rough > 0.0f && v.rough <= 1.0f && v.metal >= 0.0f && v.metal <= 1.0f);
+	}
+	if (ground) { // every triangle faces up, apart from the upright skirts around a tile
+		for (size_t i = 0; i + 2 < m.indices.size(); i += 3) {
+			const Vec3 a = m.verts[m.indices[i]].p, g = cross(m.verts[m.indices[i + 2]].p - a, m.verts[m.indices[i + 1]].p - a);
+			CHECK(g.z > -0.01f * length(g));
+		}
+		return;
+	}
+	int total = 0;
+	const int bad = against(m, &total);
+	CHECK(bad * 50 <= total);
+}
+
+void models() {
+	for (int i = 1; i < static_cast<int>(ModelId::Count); ++i) {
+		const ModelId id = static_cast<ModelId>(i);
+		context = modelName(id);
+		CHECK(!modelMesh(id).empty());
+		checkMesh(modelMesh(id));
+		CHECK(modelInfo(id).radius > 0.0f);
+	}
+	for (int i = 0; i < kAirframeCount; ++i) {
+		context = airframe(i).name;
+		const ModelInfo& m = modelInfo(airframe(i).model);
+		CHECK(!m.nozzles.empty() && !m.wingtips.empty() && !m.rails.empty());
+	}
+	context.clear();
+}
+
+void landscape(MissionId id) {
+	Game* g = new Game();
+	g->start("");
+	g->launch(id, 0);
+	const Scenery& s = g->world.scenery;
+	const Terrain& t = s.terrain;
+	double area = 0.0;
+	MeshData m;
+	for (const TileDesc& d : t.tiles()) {
+		area += static_cast<double>(d.size) * static_cast<double>(d.size);
+		t.buildTile(d, m);
+		checkMesh(m, true);
+		// The drawn ground and the ground that aircraft hit are the same; only the far tiles outside the arena lie a little lower.
+		const float sunk = d.size > 2.0f * Terrain::kExtent - 1.0f ? 25.0f : 0.0f;
+		for (size_t k = 0; k < m.verts.size(); k += 37) {
+			const MeshVertex& v = m.verts[k];
+			const bool skirt = v.p.x < d.x + 1.0f || v.p.y < d.y + 1.0f || v.p.x > d.x + d.size - 1.0f || v.p.y > d.y + d.size - 1.0f;
+			if (!skirt) CHECK_NEAR(v.p.z, t.height(v.p.x, v.p.y) - sunk, 0.05f);
+		}
+	}
+	const double all = 4.0 * static_cast<double>(Terrain::kExtent) * static_cast<double>(Terrain::kExtent);
+	CHECK_NEAR(area / all, 9.0, 1e-6); // the arena and eight far tiles around it, no gaps and no overlaps
+	if (t.hasWater()) { t.buildWater(m); checkMesh(m); }
+	for (const StaticChunk& c : s.chunks) checkMesh(c.mesh);
+	delete g;
+}
+
+// ---- Flight and weapons --------------------------------------------------------------------------
+
+World* sky(int frame, int level, Biome biome = Biome::OpenSea) {
+	World* w = new World();
+	w->reset(77);
+	TerrainDesc d;
+	d.biome = biome;
+	d.seed = 5;
+	w->scenery.reset(d);
+	w->level = level;
+	w->spawnPlayer(frame, {0.0f, 0.0f, 2000.0f}, 0.0f);
+	return w;
+}
+
+void flight() {
+	for (int f = 0; f < kAirframeCount; ++f)
+		for (int assisted = 0; assisted < 2; ++assisted) {
+			context = std::string(airframe(f).name) + (assisted ? " assisted" : " direct");
+			const AirframeSpec& spec = airframe(f);
+			auto fly = [&](const PilotInput& in, float seconds, const std::function<void(const World&)>& each) {
+				World* w = sky(f, 1);
+				w->kit.assisted = assisted != 0;
+				for (float t = 0.0f; t < seconds; t += kStep) { w->step(kStep, in); each(*w); }
+				return w;
+			};
+			PilotInput in;
+			World* w = fly(in, 10.0f, [](const World&) {}); // hands off: stays level
+			CHECK_NEAR(w->player().pos.z, 2000.0f, 60.0f);
+			CHECK_NEAR(w->player().speed, spec.cruise, spec.cruise * 0.12f);
+			delete w;
+			in.accelerate = 1.0f;
+			w = fly(in, 25.0f, [&](const World& x) { CHECK(x.player().speed <= spec.top * 1.25f); });
+			CHECK(w->player().speed > spec.top * 0.93f);
+			delete w;
+			in = PilotInput();
+			in.pitch = 1.0f;
+			w = fly(in, 1.5f, [](const World&) {});
+			CHECK(w->player().pos.z > 2020.0f && w->player().forward().z > 0.25f);
+			delete w;
+			in = PilotInput();
+			in.roll = 1.0f;
+			w = fly(in, 0.35f, [](const World&) {});
+			CHECK(w->player().rot.right().z < -0.1f);
+			delete w;
+			// Any mixture of controls keeps the numbers sane.
+			Rng rng(static_cast<uint32_t>(f * 2 + assisted));
+			w = sky(f, 1);
+			w->kit.assisted = assisted != 0;
+			w->playerImmortal = true;
+			for (int i = 0; i < 60 * 60 && w->player().alive; ++i) {
+				if (i % 20 == 0) { in.pitch = rng.bipolar(); in.roll = rng.bipolar(); in.yaw = rng.bipolar(); in.accelerate = rng.unit(); in.brake = rng.unit(); in.gun = rng.chance(0.3f); in.dart = rng.chance(0.3f); in.special = rng.chance(0.3f); in.flare = rng.chance(0.1f); in.nextTarget = rng.chance(0.2f); }
+				w->step(rng.range(0.001f, 0.1f), in);
+				if (!sound(*w)) { CHECK(sound(*w)); break; }
+				CHECK_NEAR(length(w->player().forward()), 1.0f, 1e-3f);
+			}
+			delete w;
+		}
+	// The gentlest level pulls out of dives by itself when flight is assisted.
+	context = "dive";
+	for (int f = 0; f < kAirframeCount; ++f) {
+		World* w = sky(f, 0, Biome::Archipelago);
+		w->kit.assisted = true;
+		w->player().rot = bodyRotation(-1.0f, 0.0f, 0.0f);
+		for (int i = 0; i < 60 * 25; ++i) w->step(kStep, PilotInput());
+		CHECK(w->player().alive);
+		delete w;
+	}
+	context.clear();
+}
+
+void weapons() {
+	for (int f = 0; f < kAirframeCount; ++f) {
+		context = airframe(f).name;
+		{ // the gun
+			World* w = sky(f, 1);
+			Unit& u = w->spawn(TypeId::Tithe, {600.0f, 0.0f, 2000.0f}, 0.0f);
+			u.mode = AiMode::Drift;
+			const int id = u.id;
+			PilotInput in;
+			in.gun = true;
+			for (int i = 0; i < 60 * 12 && w->live(id); ++i) {
+				Unit& p = w->player();
+				if (const Unit* t = w->live(id)) p.rot = lookRotation(t->aim() - p.pos); // a perfect aim
+				w->step(kStep, in);
+			}
+			CHECK(!w->live(id) && w->kit.shots > 0 && w->kit.hits > 0 && w->kit.kills == 1);
+			delete w;
+		}
+		{ // darts: locks on, homes in, reloads, runs out
+			World* w = sky(f, 1);
+			Unit& u = w->spawn(TypeId::Tithe, {1500.0f, 200.0f, 2100.0f}, 0.0f);
+			const int id = u.id, before = w->kit.darts;
+			PilotInput in;
+			for (int i = 0; i < 60 * 25 && w->live(id); ++i) {
+				in.dart = w->kit.dart.locked() && (i % 40) < 5;
+				Unit& p = w->player();
+				if (const Unit* t = w->live(id)) p.rot = lookRotation(t->aim() - p.pos);
+				w->step(kStep, in);
+			}
+			CHECK(!w->live(id) && w->kit.darts < before);
+			delete w;
+		}
+		{ // the special weapon does harm to what it is meant for
+			World* w = sky(f, 1);
+			const bool ground = airframe(f).special == Special::Hammer;
+			std::vector<int> ids;
+			for (int k = 0; k < 4; ++k) ids.push_back((ground ? w->place(TypeId::Corvette, 1500.0f + 500.0f * static_cast<float>(k), 0.0f, 0.0f) : w->spawn(TypeId::Lien, {1100.0f, -180.0f + 120.0f * static_cast<float>(k), 2000.0f}, 0.0f)).id);
+			if (ground) w->player().pos.z = 700.0f;
+			for (const int id : ids) w->get(id)->gunSafe = true;
+			const int before = w->kit.special;
+			float hurt = 0.0f;
+			PilotInput in;
+			for (int i = 0; i < 60 * 14; ++i) {
+				in.special = i > 90 && (i % 80) < 70;
+				w->step(kStep, in);
+				w->playerImmortal = true;
+			}
+			for (const int id : ids) hurt += 1.0f - (w->live(id) ? w->get(id)->health() : 0.0f);
+			CHECK(w->kit.special < before && w->kit.special >= 0);
+			CHECK(hurt > 0.5f);
+			delete w;
+		}
+	}
+	context = "flares";
+	int hitsWith = 0, hitsWithout = 0;
+	for (int k = 0; k < 40; ++k)
+		for (int use = 0; use < 2; ++use) {
+			World* w = sky(0, 1);
+			w->rng = Rng(static_cast<uint32_t>(k + 1));
+			Unit& u = w->spawn(TypeId::Lien, {-1300.0f, static_cast<float>(k * 20 - 400), 2000.0f}, 0.0f);
+			u.gunSafe = true;
+			w->launch(Ordnance::Writ, u, u.pos + Vec3(30.0f, 0.0f, 0.0f), {1.0f, 0.0f, 0.0f}, w->playerId);
+			PilotInput in;
+			for (int i = 0; i < 60 * 8; ++i) {
+				in.flare = use && w->kit.incomingDist < 700.0f;
+				w->step(kStep, in);
+			}
+			(use ? hitsWith : hitsWithout) += w->kit.damageTaken > 0.0f;
+			delete w;
+		}
+	CHECK(hitsWithout > 10 && hitsWith * 3 < hitsWithout);
+	context.clear();
+}
+
+void repeats() { // the same inputs give the same flight, so a reported problem can be replayed
+	std::string first;
+	for (int run = 0; run < 2; ++run) {
+		Campaign c;
+		bot::Plan plan;
+		plan.maxRetries = 1;
+		const bot::Report r = bot::play(MissionId::Shamal, c, 1, plan);
+		char s[160];
+		std::snprintf(s, sizeof s, "%d %d %.6f %.6f %.6f", r.won, r.kills, static_cast<double>(r.time), static_cast<double>(r.damage), static_cast<double>(r.linerHealth));
+		if (run == 0) first = s;
+		else CHECK(first == s);
+	}
+}
+
+// ---- Sound ---------------------------------------------------------------------------------------
+
+struct Heard { double power = 0.0, peak = 0.0; bool finite = true; };
+Heard listen(Audio& a, const SoundState& s, float seconds, int rate) {
+	Heard h;
+	std::vector<float> buffer(1024);
+	size_t n = 0;
+	for (int i = 0; i < static_cast<int>(seconds * static_cast<float>(rate) / 512.0f); ++i) {
+		a.setState(s);
+		a.render(buffer.data(), 512);
+		for (const float v : buffer) {
+			h.finite = h.finite && std::isfinite(v);
+			h.power += static_cast<double>(v) * static_cast<double>(v);
+			h.peak = std::max(h.peak, std::fabs(static_cast<double>(v)));
+			++n;
+		}
+	}
+	h.power = std::sqrt(h.power / static_cast<double>(std::max<size_t>(n, 1)));
+	return h;
+}
+
+void audio(int rate) {
+	Audio* a = new Audio();
+	float early[64] = {1.0f};
+	a->render(early, 32); // before the bank is ready: silence, not noise
+	CHECK(early[0] == 0.0f);
+	a->prepare(rate);
+	SoundState quiet;
+	quiet.music = 0.0f;
+	quiet.effects = 1.0f;
+	for (int i = 0; i < static_cast<int>(Sfx::Count); ++i) {
+		context = "effect " + std::to_string(i);
+		listen(*a, quiet, 2.5f, rate); // let the last one ring out
+		a->play(static_cast<Sfx>(i));
+		const Heard h = listen(*a, quiet, 1.0f, rate);
+		CHECK(h.finite && h.peak <= 1.0 && h.power > 0.0005);
+	}
+	SoundState s;
+	s.music = 1.0f;
+	s.effects = 0.0f;
+	for (int track = 0; track < 5; ++track) {
+		context = "track " + std::to_string(track);
+		s.track = track;
+		s.tension = 0.2f;
+		const Heard calm = listen(*a, s, 9.0f, rate);
+		s.tension = 1.0f;
+		const Heard tense = listen(*a, s, 9.0f, rate);
+		CHECK(calm.finite && tense.finite && calm.peak <= 1.0 && tense.peak <= 1.0 && calm.power > 0.002 && tense.power > 0.004);
+	}
+	context = "everything at once";
+	s.effects = 1.0f;
+	s.engine = s.boost = s.speed = s.strain = s.rain = s.storm = s.missile = s.lock = 1.0f;
+	s.gun = s.stall = s.pullUp = true;
+	s.voice = 3;
+	for (int k = 0; k < 40; ++k) {
+		for (int i = 0; i < static_cast<int>(Sfx::Count); ++i) a->play(static_cast<Sfx>(i), 1.0f, (i % 3) - 1.0f);
+		const Heard h = listen(*a, s, 0.1f, rate);
+		CHECK(h.finite && h.peak <= 1.0);
+	}
+	context = "volume at zero";
+	SoundState off;
+	off.music = off.effects = 0.0f;
+	listen(*a, off, 4.0f, rate);
+	CHECK(listen(*a, off, 1.0f, rate).peak < 0.002);
+	context.clear();
+	delete a;
+}
+
+// ---- Sorties -------------------------------------------------------------------------------------
+
+struct Branch {
+	const char* name;
+	MissionId id;
+	RoakeFate fate;
+	bool spare, governors;
+	Ending ending;
+	Route road = Route::Glass; // decides which aircraft the player owns by then
+};
+const Branch branches[] = {
+	{"cast-off", MissionId::CastOff, RoakeFate::Unknown, true, false, Ending::None},
+	{"exact-change", MissionId::ExactChange, RoakeFate::Unknown, true, false, Ending::None},
+	{"mirror-road", MissionId::MirrorRoad, RoakeFate::Unknown, true, false, Ending::None},
+	{"low-ceiling", MissionId::LowCeiling, RoakeFate::Unknown, true, false, Ending::None, Route::Ribs},
+	{"collector-nine-spare", MissionId::CollectorNine, RoakeFate::Unknown, true, false, Ending::None},
+	{"collector-nine-shoot", MissionId::CollectorNine, RoakeFate::Unknown, false, false, Ending::None},
+	{"night-audit-glass", MissionId::NightAudit, RoakeFate::Spared, true, false, Ending::None},
+	{"night-audit-ribs", MissionId::NightAudit, RoakeFate::Spared, true, false, Ending::None, Route::Ribs},
+	{"hard-currency-glass", MissionId::HardCurrency, RoakeFate::Killed, true, false, Ending::None},
+	{"hard-currency-ribs", MissionId::HardCurrency, RoakeFate::Killed, true, false, Ending::None, Route::Ribs},
+	{"shamal-spared", MissionId::Shamal, RoakeFate::Spared, true, false, Ending::None},
+	{"shamal-killed", MissionId::Shamal, RoakeFate::Killed, true, false, Ending::None},
+	{"the-eye-far-shore", MissionId::TheEye, RoakeFate::Killed, true, false, Ending::FarShore},
+	{"the-eye-open-sky", MissionId::TheEye, RoakeFate::Killed, true, true, Ending::OpenSky},
+	{"the-eye-first-rain", MissionId::TheEye, RoakeFate::Spared, true, true, Ending::FirstRain},
+	{"the-eye-together", MissionId::TheEye, RoakeFate::Spared, true, false, Ending::FarShore},
+};
+
+void sortie(const Branch& b, int level) {
+	Campaign c;
+	c.difficulty = level;
+	c.route = b.road;
+	while (c.next != static_cast<int>(b.id) && c.next < kMissionCount) { c.roake = b.fate; c.complete(static_cast<MissionId>(c.next), 6); }
+	CHECK(c.next == static_cast<int>(b.id));
+	c.roake = b.fate;
+	bot::Plan plan;
+	plan.spareRoake = b.spare;
+	plan.breakGovernors = b.governors;
+	plan.maxRetries = 14; // the bot is a mediocre pilot; checkpoints are part of what this checks
+	const bot::Report r = bot::play(b.id, c, c.suggest(b.id), plan);
+	CHECK(r.won);
+	CHECK(r.finite);
+	CHECK(r.ending == b.ending || (b.fate == RoakeFate::Spared && b.id == MissionId::TheEye && r.ending == Ending::FirstRain)); // Roake may finish the job alone
+	CHECK(r.force >= 1 && r.force <= 12);
+	CHECK(r.maxUnits < 200 && r.maxMissiles < 200 && r.maxBullets < 600);
+	if (b.id == MissionId::CollectorNine) CHECK(c.roake == (b.spare ? RoakeFate::Spared : RoakeFate::Killed));
+	std::printf("  %-20s %-6s %-8s %2d attempts %4.0f s force %2d %s\n", b.name, difficulty(level).name, airframe(c.suggest(b.id)).name, r.retries + 1, static_cast<double>(r.time), r.force, r.won ? "" : r.lastLoss.c_str());
+}
+
+// Every sortie starts from every checkpoint, and once more from there after a failure.
+void restarts(MissionId id) {
+	Campaign played;
+	played.roake = RoakeFate::Spared;
+	const std::vector<int> stages = bot::play(id, played, missionInfo(id).suggested, bot::Plan()).checkpoints;
+	for (int fate = 1; fate <= 2; ++fate)
+		for (const int stage : stages) {
+			context = std::string(missionInfo(id).title) + " stage " + std::to_string(stage);
+			World* w = new World();
+			Radio radio;
+			Campaign c;
+			c.roake = static_cast<RoakeFate>(fate);
+			std::unique_ptr<Mission> m = Mission::create(id);
+			m->begin(id, *w, radio, c, missionInfo(id).suggested, stage, true);
+			for (int attempt = 0; attempt < 3; ++attempt) {
+				CHECK(!m->goals.empty());
+				CHECK(w->hasPlayer() && w->player().alive);
+				Autopilot pilot;
+				pilot.holdFire = true;
+				for (int i = 0; i < 60 * 12; ++i) {
+					w->step(kStep, pilot.fly(*w, kStep));
+					m->update(kStep);
+					if (i == 60 * 3) CHECK(w->player().alive); // nobody starts inside a mountain or a missile
+				}
+				CHECK(sound(*w));
+				CHECK(m->stage >= (attempt < 2 ? stage : 0)); // the last attempt starts from the beginning
+				w->events.clear();
+				w->destroy(w->player(), -1);
+				for (int i = 0; i < 60 * 5; ++i) { m->update(kStep); w->step(kStep, PilotInput()); }
+				CHECK(m->result == Mission::Result::Lost && !m->lostReason.empty());
+				m = m->retry(attempt == 1);
+			}
+			delete w;
+		}
+	context.clear();
+}
+
+// ---- The whole game, through its controls ----------------------------------------------------------
+
+const char* screenName(Screen s) {
+	static const char* names[] = {"title", "prologue", "chart", "briefing", "hangar", "flying", "debrief", "ending", "credits"};
+	return names[static_cast<size_t>(s)];
+}
+
+struct Shape { const char* name; float aspect, height; };
+const Shape shapes[] = {{"wide", 16.0f / 9.0f, 1080.0f}, {"square", 4.0f / 3.0f, 768.0f}, {"ultrawide", 21.0f / 9.0f, 1440.0f}, {"phone", 19.5f / 9.0f, 390.0f}};
+
+// Someone in front of the game who can only press things and read the screen.
+class Person {
+public:
+	Game* g = new Game();
+	Device how;
+	Shape shape;
+
+	Person(Device d, const Shape& s) : how(d), shape(s) { g->displayHeight = s.height; g->start(""); }
+	~Person() { delete g; }
+	Person(const Person&) = delete;
+	Person& operator=(const Person&) = delete;
+
+	void tick(const RawInput& r, float dt = kStep) {
+		g->update(dt, r, shape.aspect);
+		where();
+		for (const Vec2& p : g->ui.points)
+			if (!std::isfinite(p.x + p.y)) { CHECK(!"a shape without a place on screen"); return; }
+		for (const FxVertex& v : g->fx.verts)
+			if (!std::isfinite(v.p.x + v.p.y + v.p.z + v.c.r + v.c.g + v.c.b + v.c.a)) { CHECK(!"an effect without a place"); return; }
+		for (const Instance& i : g->instances)
+			if (!finite(i.pos) || !std::isfinite(i.rot.w)) { CHECK(!"a model without a place"); return; }
+		CHECK(g->ui.cmds.size() < 6000);
+		CHECK(finite(g->view.pos) && g->view.fov > 0.1f && g->view.fov < 2.6f);
+	}
+	void wait(float seconds) { for (float t = 0.0f; t < seconds; t += kStep) tick(idle()); }
+	void press(Key k) {
+		RawInput r = idle();
+		r.down[static_cast<size_t>(k)] = true;
+		tick(r); tick(r); tick(idle());
+	}
+	void point(const Vec2& at) { // click or tap, in canvas units
+		const Vec2 p(at.x / g->ui.width, at.y / g->ui.height);
+		RawInput r = idle();
+		if (how == Device::Touch) {
+			r.touches.push_back({1, p});
+			tick(r); tick(r);
+			tick(idle());
+		} else {
+			hand = p;
+			r.pointer = p;
+			r.mouseDX = 9.0f;
+			tick(r);
+			r.mouseDX = 0.0f;
+			r.down[static_cast<size_t>(Key::MouseLeft)] = true;
+			tick(r); tick(r);
+			tick(idle());
+		}
+	}
+	const DrawCmd* find(const std::string& text) const {
+		for (const DrawCmd& c : g->ui.cmds)
+			if (c.type == static_cast<uint32_t>(DrawType::Text) && g->ui.textPool.compare(c.first, c.count, text) == 0 && c.count == text.size()) return &c;
+		return nullptr;
+	}
+	bool sees(const std::string& text) const { return find(text) != nullptr; }
+	bool marked(const std::string& text) const { const DrawCmd* c = find(text); return c && c->r > 0.8f && c->g < 0.7f && c->b < 0.3f; } // saffron
+	// Picks a menu entry or a button by the words on it.
+	void choose(const std::string& text, Key shortcut = Key::Count) {
+		const DrawCmd* c = find(text);
+		if (!c) { CHECK(!"the words are on the screen"); std::printf("    looked for \"%s\"\n", text.c_str()); return; }
+		if (pointing()) { const float left = (c->style >> 8 & 255U) == 0U ? 12.0f : 0.0f; point({c->x + left, c->y}); return; }
+		if (shortcut != Key::Count) { press(pad() ? (shortcut == Key::Enter ? Key::PadA : Key::PadB) : shortcut); return; }
+		for (int i = 0; i < 12 && !marked(text); ++i) press(pad() ? Key::PadDown : Key::Down);
+		CHECK(marked(text));
+		press(pad() ? Key::PadA : Key::Enter);
+	}
+	void arrive(Screen s, float patience = 3.0f) {
+		for (float t = 0.0f; t < patience && g->screen != s; t += kStep) tick(idle());
+		if (g->screen != s) { CHECK(!"the next screen opened"); std::printf("    wanted %s, still on %s\n", screenName(s), screenName(g->screen)); }
+		wait(0.6f);
+	}
+	// Words stay on the canvas and do not run into each other.
+	void readable() {
+		struct Box { float x0, y0, x1, y1; std::string s; };
+		std::vector<Box> boxes;
+		where();
+		for (const DrawCmd& c : g->ui.cmds) {
+			if (c.type != static_cast<uint32_t>(DrawType::Text) || c.a < 0.12f || c.count == 0) continue;
+			const std::string s = g->ui.textPool.substr(c.first, c.count);
+			const float w = DrawList::textWidth(s, static_cast<Font>(c.style & 255U), c.size), align = static_cast<float>(c.style >> 8 & 255U) * 0.5f;
+			const Box b = {c.x - w * align, c.y - c.size * 0.36f, c.x + w * (1.0f - align), c.y + c.size * 0.36f, s};
+			if (b.x0 < 2.0f || b.y0 < 2.0f || b.x1 > g->ui.width - 2.0f || b.y1 > g->ui.height - 2.0f) { CHECK(!"text inside the screen"); std::printf("    \"%s\" at %.0f..%.0f, %.0f..%.0f of %.0f x %.0f\n", s.c_str(), static_cast<double>(b.x0), static_cast<double>(b.x1), static_cast<double>(b.y0), static_cast<double>(b.y1), static_cast<double>(g->ui.width), static_cast<double>(g->ui.height)); }
+			for (const Box& o : boxes)
+				if (o.s != s && b.x0 < o.x1 - 2.0f && b.x1 > o.x0 + 2.0f && b.y0 < o.y1 - 2.0f && b.y1 > o.y0 + 2.0f) { CHECK(!"texts keep apart"); std::printf("    \"%s\" and \"%s\"\n", o.s.c_str(), s.c_str()); }
+			boxes.push_back(b);
+		}
+		CHECK(!boxes.empty());
+	}
+	bool pad() const { return how == Device::Gamepad; }
+	bool pointing() const { return how == Device::Touch || mouse; }
+	bool mouse = false; // menus with the mouse instead of the keys
+
+	RawInput idle() const {
+		RawInput r;
+		r.pointer = hand;
+		return r;
+	}
+
+private:
+	Vec2 hand{0.98f, 0.98f};
+	void where() { context = std::string(shape.name) + " " + screenName(g->screen) + " panel " + std::to_string(static_cast<int>(g->panel)); }
+};
+
+void walk(Device how, bool mouse, const Shape& shape) {
+	Person p(how, shape);
+	p.mouse = mouse;
+	Game& g = *p.g;
+	const Key go = Key::Enter, back = Key::Escape;
+	p.wait(6.0f);
+	CHECK(g.screen == Screen::Title);
+	p.readable();
+	if (p.pointing()) p.point({g.ui.width * 0.5f, g.ui.height * 0.5f});
+	else p.press(p.pad() ? Key::PadMenu : Key::Space);
+	p.wait(0.4f);
+	CHECK(g.panel == Panel::Main);
+	p.readable();
+	p.choose("CONTROLS");
+	p.wait(0.4f);
+	CHECK(g.panel == Panel::Keys);
+	p.readable();
+	if (p.pointing()) p.point({g.ui.width * 0.5f, g.ui.height * 0.5f});
+	else p.press(p.pad() ? Key::PadB : back);
+	p.wait(0.4f);
+	p.choose("BEGIN");
+	p.wait(0.4f);
+	CHECK(g.panel == Panel::Level);
+	p.readable();
+	p.choose("GALE");
+	p.arrive(Screen::Prologue);
+	CHECK(g.camp.difficulty == 1);
+	p.wait(1.0f);
+	if (!p.pointing()) p.press(p.pad() ? Key::PadA : go); // shows the rest of the page at once
+	else p.wait(45.0f);
+	p.readable();
+	p.choose("TO THE CHART", go);
+	p.arrive(Screen::Chart);
+	p.readable();
+	p.choose("BRIEFING", go);
+	p.arrive(Screen::Briefing);
+	p.wait(14.0f); // the text writes itself
+	p.readable();
+	p.choose("HANGAR", go);
+	p.arrive(Screen::Hangar);
+	p.wait(1.0f);
+	p.readable();
+	// An aircraft that is not there yet cannot be flown.
+	if (p.pointing()) p.choose(">");
+	else p.press(p.pad() ? Key::PadRight : Key::Right);
+	p.wait(1.0f);
+	CHECK(p.sees("LOCKED") && !p.sees("LAUNCH"));
+	p.readable();
+	if (p.pointing()) p.choose("<");
+	else { p.press(p.pad() ? Key::PadA : go); p.wait(1.0f); CHECK(g.screen == Screen::Hangar); p.press(p.pad() ? Key::PadLeft : Key::Left); }
+	p.wait(1.0f);
+	p.choose("LAUNCH", go);
+	p.arrive(Screen::Flying);
+	CHECK(g.mission && g.mission->id == MissionId::CastOff);
+
+	// Steer to the right with whatever is at hand.
+	auto steer = [&](float seconds) {
+		for (float t = 0.0f; t < seconds; t += kStep) {
+			RawInput r = p.idle();
+			if (how == Device::Touch) { r.touches.push_back({7, {0.2f, 0.7f}}); if (t > 0.05f) r.touches[0].at.x = 0.26f; }
+			else if (p.pad()) r.padLX = 0.9f;
+			else if (mouse) r.mouseDX = t < 0.4f ? 12.0f : 0.0f;
+			else r.down[static_cast<size_t>(Key::Right)] = true;
+			p.tick(r);
+		}
+	};
+	const Vec3 before = g.world.player().forward();
+	steer(1.6f);
+	const Vec3 after = g.world.player().forward();
+	CHECK(cross(before, after).z > 0.05f);
+	CHECK(g.controls.device == how);
+
+	// Pause, options, controls, and back into the air.
+	auto pause = [&] {
+		if (how == Device::Touch) { p.tick(p.idle()); CHECK(!g.controls.buttons.empty()); p.point(g.controls.buttons[8].at); }
+		else p.press(p.pad() ? Key::PadMenu : back);
+		p.wait(0.4f);
+		CHECK(g.panel == Panel::Pause);
+	};
+	pause();
+	p.readable();
+	const Vec3 still = g.world.player().pos;
+	p.wait(1.0f);
+	CHECK_NEAR(distance(still, g.world.player().pos), 0.0f, 1e-6f);
+	p.choose("OPTIONS");
+	p.wait(0.4f);
+	CHECK(g.panel == Panel::Options);
+	const std::string options = g.camp.save();
+	static const char* names[] = {"WIND", "FLIGHT", "MOUSE STEERS", "INVERT PITCH", "CAMERA SHAKE", "SOFT FLASHES", "MUSIC", "EFFECTS"};
+	for (const char* n : names) {
+		const std::string was = g.camp.save();
+		if (p.pointing()) { const DrawCmd* c = p.find(n); if (c) p.point({c->x + 600.0f, c->y}); }
+		else {
+			for (int i = 0; i < 10 && !p.marked(n); ++i) p.press(p.pad() ? Key::PadDown : Key::Down);
+			p.press(p.pad() ? Key::PadRight : Key::Right);
+		}
+		p.readable();
+		CHECK(g.camp.save() != was);
+		if (p.pointing()) { const DrawCmd* c = p.find(n); if (c) p.point({c->x + 350.0f, c->y}); }
+		else p.press(p.pad() ? Key::PadLeft : Key::Left);
+		CHECK(g.camp.save() == was);
+	}
+	CHECK(g.camp.save() == options);
+	p.choose("DONE");
+	p.wait(0.4f);
+	CHECK(g.panel == Panel::Pause);
+	p.choose("CONTROLS");
+	p.wait(0.4f);
+	p.readable();
+	if (p.pointing()) p.point({g.ui.width * 0.5f, g.ui.height * 0.5f});
+	else p.press(p.pad() ? Key::PadB : back);
+	p.wait(0.3f);
+	p.choose("RESUME");
+	p.wait(0.5f);
+	CHECK(g.panel == Panel::None && g.screen == Screen::Flying);
+
+	// Hit the open sea, try again.
+	g.world.player().pos = {-5700.0f, -4300.0f, 900.0f};
+	g.world.player().rot = bodyRotation(-1.3f, 0.0f, 0.0f);
+	g.world.kit.assisted = false;
+	for (int i = 0; i < 60 * 40 && g.panel != Panel::Failed; ++i) p.tick(p.idle());
+	p.wait(0.5f);
+	CHECK(g.panel == Panel::Failed);
+	p.readable();
+	p.choose("TRY AGAIN");
+	p.wait(0.5f);
+	CHECK(g.panel == Panel::None && g.world.player().alive && g.mission->retries == 1);
+
+	// The rest of the sortie flies itself; every view, and all that a sortie puts on screen.
+	g.autoFly = true;
+	for (int i = 0; i < 60 * 500 && g.screen == Screen::Flying; ++i) {
+		g.world.playerImmortal = true;
+		if (i % 600 == 300) { if (how == Device::Touch) { p.tick(p.idle()); p.point(g.controls.buttons[9].at); } else p.press(p.pad() ? Key::PadView : Key::C); }
+		p.tick(p.idle());
+		if (g.panel == Panel::Failed) p.choose("TRY AGAIN");
+	}
+	CHECK(g.screen == Screen::Debrief);
+	CHECK(g.saveWanted && g.camp.flown(MissionId::CastOff) && g.camp.next == 1 && g.camp.hasFrame(1));
+	p.wait(4.0f);
+	p.readable();
+	p.choose("CONTINUE", go);
+	p.arrive(Screen::Chart);
+	p.readable();
+	p.choose("BRIEFING", go);
+	p.arrive(Screen::Briefing);
+	if (p.pointing()) p.choose("CHART");
+	else p.press(p.pad() ? Key::PadB : back);
+	p.arrive(Screen::Chart);
+	if (how == Device::Touch) p.choose("TITLE");
+	else p.press(p.pad() ? Key::PadB : back); // with a mouse the key still works
+	p.arrive(Screen::Title, 6.0f);
+	if (p.pointing()) p.point({g.ui.width * 0.5f, g.ui.height * 0.5f});
+	else p.press(p.pad() ? Key::PadMenu : Key::Space);
+	p.wait(0.4f);
+	p.readable();
+	p.choose("NEW VOYAGE");
+	p.wait(0.4f);
+	p.readable();
+	p.choose("KEEP FLYING");
+	p.wait(0.4f);
+	p.choose("CREDITS");
+	p.arrive(Screen::Credits);
+	p.wait(20.0f);
+	p.readable();
+	context.clear();
+}
+
+// Every briefing, aircraft, chart and ending fits every screen shape.
+void pages(const Shape& shape) {
+	Person p(Device::Keyboard, shape);
+	Game& g = *p.g;
+	g.camp.unlocked = 31;
+	auto open = [&](Screen s) { g.go(s); p.arrive(s, 6.0f); };
+	for (int i = 0; i < kMissionCount; ++i) {
+		g.camp.next = i;
+		g.picked = static_cast<MissionId>(i);
+		open(Screen::Chart);
+		p.readable();
+		open(Screen::Briefing);
+		p.press(Key::Enter);
+		p.wait(0.2f);
+		p.readable();
+		g.camp.best[i] = i + 3;
+	}
+	open(Screen::Hangar);
+	for (int i = 0; i < kAirframeCount; ++i) { p.wait(1.2f); p.readable(); p.press(Key::Right); }
+	for (int e = 1; e <= 3; ++e) {
+		g.launch(MissionId::TheEye, 1, 1);
+		p.wait(0.5f);
+		g.mission->ending = static_cast<Ending>(e);
+		g.mission->result = Mission::Result::Won;
+		p.arrive(Screen::Debrief);
+		p.wait(4.0f);
+		p.readable();
+		p.press(Key::Enter);
+		p.arrive(Screen::Ending);
+		p.wait(1.0f); // an ending cannot be skipped by accident
+		p.press(Key::Enter);
+		p.wait(0.3f);
+		p.readable();
+		p.wait(1.0f);
+		p.press(Key::Enter);
+		p.arrive(Screen::Credits);
+		CHECK((g.camp.endings >> e & 1U) == 1U);
+		p.wait(20.0f);
+		p.readable();
+	}
+	CHECK(p.sees("Endings found: 3 of 3"));
+	context.clear();
+}
+
+// Instruments, radio and effects over a whole sortie on a small screen; and the title left alone.
+void display(MissionId id) {
+	Person p(Device::Keyboard, shapes[static_cast<size_t>(id) % 4]);
+	Game& g = *p.g;
+	g.camp.roake = static_cast<int>(id) % 2 ? RoakeFate::Spared : RoakeFate::Killed;
+	size_t longest = 0;
+	Campaign played = g.camp;
+	for (const int stage : bot::play(id, played, missionInfo(id).suggested, bot::Plan()).checkpoints) {
+		g.launch(id, missionInfo(id).suggested, stage);
+		g.autoFly = true;
+		for (int i = 0; i < 60 * 45 && g.screen == Screen::Flying; ++i) {
+			g.world.playerImmortal = true;
+			p.tick(p.idle());
+			if (g.radio.speaking()) longest = std::max(longest, DrawList::wrap(g.radio.line().text, Font::Body, 25.0f, clampf(g.ui.width * 0.5f - 250.0f, 470.0f, 730.0f) - 92.0f).size());
+			if (g.panel == Panel::Failed) p.press(Key::Enter);
+		}
+		CHECK(g.fx.verts.size() / 4 < 7000); // Unreal shows at most seven thousand
+	}
+	CHECK(longest >= 1 && longest <= 7);
+	context.clear();
+}
+void titleAlone() {
+	Person p(Device::Keyboard, shapes[0]);
+	p.wait(60.0f * 6.0f);
+	CHECK(p.g->screen == Screen::Title && p.g->world.units.size() < 200);
+	context.clear();
+}
+
+// ---- Jobs ----------------------------------------------------------------------------------------
+
+struct Job { std::string name; std::function<void()> run; };
+
+std::vector<Job> jobs() {
+	std::vector<Job> j = {{"maths", maths}, {"saves", saves}, {"story", story}, {"drawing", drawing}, {"models", models}, {"flight", flight}, {"weapons", weapons}, {"repeats", repeats}, {"title", titleAlone}};
+	for (const int rate : {44100, 48000}) j.push_back({"audio-" + std::to_string(rate), [rate] { audio(rate); }});
+	for (int i = 0; i < kMissionCount; ++i) {
+		const MissionId id = static_cast<MissionId>(i);
+		j.push_back({"landscape-" + std::to_string(i + 1), [id] { landscape(id); }});
+		j.push_back({"restarts-" + std::to_string(i + 1), [id] { restarts(id); }});
+		j.push_back({"display-" + std::to_string(i + 1), [id] { display(id); }});
+	}
+	for (const Branch& b : branches)
+		for (int level = 0; level < 3; ++level) j.push_back({std::string("sortie-") + b.name + "-" + std::to_string(level), [&b, level] { sortie(b, level); }});
+	for (const Shape& s : shapes) {
+		j.push_back({std::string("pages-") + s.name, [&s] { pages(s); }});
+		j.push_back({std::string("keys-") + s.name, [&s] { walk(Device::Keyboard, false, s); }});
+		j.push_back({std::string("mouse-") + s.name, [&s] { walk(Device::Keyboard, true, s); }});
+		j.push_back({std::string("gamepad-") + s.name, [&s] { walk(Device::Gamepad, false, s); }});
+		j.push_back({std::string("touch-") + s.name, [&s] { walk(Device::Touch, false, s); }});
+	}
+	return j;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+	const std::vector<Job> all = jobs();
+	if (argc < 2 || std::strcmp(argv[1], "list") == 0) {
+		for (const Job& j : all) std::printf("%s\n", j.name.c_str());
+		return 0;
+	}
+	for (int i = 1; i < argc; ++i) {
+		bool known = false;
+		for (const Job& j : all)
+			if (j.name == argv[i]) { known = true; context.clear(); j.run(); }
+		if (!known) { std::printf("  no job is called %s\n", argv[i]); ++failures; }
+	}
+	return failures ? 1 : 0;
+}

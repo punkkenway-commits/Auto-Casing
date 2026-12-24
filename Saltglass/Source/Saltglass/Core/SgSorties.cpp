@@ -742,7 +742,8 @@ class NightAudit final : public Mission {
 			for (const Vec2& q : v) vaults.push_back(w->spawn(TypeId::VaultTower, {q.x, q.y, z}, 0.3f).id);
 			for (const Vec2& q : {Vec2(40.0f, -5620.0f), Vec2(170.0f, -5760.0f), Vec2(20.0f, -5810.0f), Vec2(-170.0f, -3330.0f)}) w->spawn(TypeId::FuelTank, {q.x, q.y, z}, 0.0f);
 			for (const Vec2& q : {Vec2(200.0f, -3040.0f), Vec2(-190.0f, -3060.0f), Vec2(1690.0f, -4520.0f), Vec2(1330.0f, -4300.0f), Vec2(-1640.0f, -4700.0f), Vec2(-90.0f, -5560.0f)}) defences.push_back(w->spawn(TypeId::Flak, {q.x, q.y, z}, -kPi * 0.5f).id);
-			for (const Vec2& q : {Vec2(150.0f, -3380.0f), Vec2(1500.0f, -4580.0f)}) defences.push_back(w->spawn(TypeId::Sam, {q.x, q.y, z}, -kPi * 0.5f).id);
+			defences.push_back(w->spawn(TypeId::Sam, {150.0f, -3380.0f, z}, -kPi * 0.5f).id);
+			w->get(defences.back())->missileTime = 11.0f; // the crew was asleep
 			for (const int k : defences) { w->get(k)->gunSafe = s == 0; w->get(k)->targetable = s != 0; }
 			for (const int k : vaults) w->get(k)->targetable = s != 0;
 		}

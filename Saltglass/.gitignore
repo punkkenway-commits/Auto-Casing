@@ -15,6 +15,7 @@ Build/
 
 # Local tools
 Tools/**/out/
+Tools/Tests/build/
 Tools/WebPreview/dist/obj/
 Tools/WebPreview/dist/*.wasm
 __pycache__/

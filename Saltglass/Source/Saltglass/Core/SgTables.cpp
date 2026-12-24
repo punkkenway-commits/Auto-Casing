@@ -30,7 +30,7 @@ const UnitType& unitType(TypeId t) {
 		{"Freight car", M::TrainCar, C::Ground, 200.0f, 250, {0.0f, 0.0f, 10.0f}, 18.0f, 10.0f, false, 34.0f, 40.0f, 0.1f, 0.0f, 0.0f, 0.0f, 0.0f, false},
 		{"Siege gun", M::SiegeCar, C::Ground, 360.0f, 900, {0.0f, 0.0f, 14.0f}, 24.0f, 12.0f, false, 34.0f, 40.0f, 0.1f, 9500.0f, 150.0f, 0.0f, 0.0f, false},
 		{"Bailiff", M::Corvette, C::Ship, 300.0f, 700, {0.0f, 0.0f, 8.0f}, 34.0f, 11.0f, false, 11.0f, 14.0f, 0.05f, 2700.0f, 4.5f, 0.0f, 0.0f, true},
-		{"Writ", M::Cruiser, C::Ship, 680.0f, 1800, {0.0f, 0.0f, 14.0f}, 78.0f, 18.0f, false, 9.0f, 11.0f, 0.03f, 3000.0f, 5.0f, 4200.0f, 9.5f, true},
+		{"Writ", M::Cruiser, C::Ship, 680.0f, 1800, {0.0f, 0.0f, 14.0f}, 78.0f, 18.0f, false, 9.0f, 11.0f, 0.03f, 3000.0f, 5.0f, 4200.0f, 13.0f, true},
 		{"Tanker", M::Tanker, C::Ship, 520.0f, 400, {0.0f, 0.0f, 12.0f}, 85.0f, 18.0f, false, 8.0f, 9.0f, 0.03f, 0.0f, 0.0f, 0.0f, 0.0f, false},
 		{"Clamp tower", M::ClampTower, C::Structure, 240.0f, 450, {0.0f, 0.0f, 110.0f}, 85.0f, 19.0f, true, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false},
 		{"Jammer", M::JammerMast, C::Structure, 170.0f, 450, {0.0f, 0.0f, 58.0f}, 44.0f, 14.0f, true, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false},

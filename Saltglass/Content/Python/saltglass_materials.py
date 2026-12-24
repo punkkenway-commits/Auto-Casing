@@ -139,7 +139,7 @@ float Lanes = clamp(0.5 + (G.x + E.y) * 1.6, 0.0, 1.0); // streaks of wind
 float Crest = smoothstep(0.80 - 0.20 * Storm, 1.0, Texture2DSample(Noise, NoiseSampler, P / 53.0 + A * 0.3).r) * smoothstep(0.35, 0.8, Lanes + 0.4 * Storm) * (1.0 - Wide);
 float Foam = saturate(Crest * (0.45 + 0.6 * Storm));
 OutNormal = normalize(float3((A * 0.46 * exp(-Dist / 520.0) + B * 0.42 * exp(-Dist / 1500.0) + C * 0.20 * exp(-Dist / 2600.0)) * Chop, 1.0));
-OutRough = lerp(lerp(0.14, 0.32, Wide), 0.8, Foam);
+OutRough = lerp(lerp(0.22, 0.44, Wide), 0.8, Foam);
 return lerp(Water * 0.55 * (0.75 + 0.55 * Lanes), float3(0.62, 0.66, 0.66), Foam);
 '''
 

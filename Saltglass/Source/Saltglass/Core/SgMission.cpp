@@ -13,6 +13,13 @@ void Campaign::newGame() {
 	roake = RoakeFate::Unknown;
 }
 
+int Campaign::suggest(MissionId id) const {
+	const int first = missionInfo(id).suggested;
+	if (hasFrame(first)) return first;
+	if (id == MissionId::HardCurrency && hasFrame(3)) return 3; // ships: the long reach helps when there are no bombs
+	return hasFrame(1) ? 1 : 0;
+}
+
 int Campaign::complete(MissionId id, int force) {
 	int& b = best[static_cast<size_t>(id)];
 	b = std::max(b, force);
