@@ -102,9 +102,9 @@ void Controls::update(const RawInput& raw, const Campaign& options, const Vec2& 
 
 		if (device == Device::Touch) {
 			const float w = canvas.x, h = canvas.y;
-			buttons = {{"GUN", {w - 170.0f, h - 190.0f}, 86.0f, false}, {"DART", {w - 372.0f, h - 150.0f}, 72.0f, false}, {"SPECIAL", {w - 336.0f, h - 326.0f}, 60.0f, false},
-				{"FLARE", {w - 160.0f, h - 372.0f}, 50.0f, false}, {"TARGET", {w - 530.0f, h - 230.0f}, 52.0f, false}, {"LOOK", {w - 520.0f, h - 92.0f}, 46.0f, false},
-				{"FAST", {w - 92.0f, h - 500.0f}, 54.0f, false}, {"SLOW", {w - 226.0f, h - 510.0f}, 54.0f, false}, {"PAUSE", {w * 0.5f + 90.0f, 52.0f}, 34.0f, false}, {"VIEW", {w * 0.5f - 90.0f, 52.0f}, 34.0f, false}};
+			buttons = {{"GUN", {w - 130.0f, h - 130.0f}, 84.0f, false}, {"DART", {w - 316.0f, h - 104.0f}, 68.0f, false}, {"SPECIAL", {w - 270.0f, h - 262.0f}, 58.0f, false},
+				{"FLARE", {w - 118.0f, h - 300.0f}, 48.0f, false}, {"TARGET", {w - 462.0f, h - 92.0f}, 50.0f, false}, {"LOOK", {w - 424.0f, h - 214.0f}, 44.0f, false},
+				{"FAST", {w - 78.0f, h - 424.0f}, 48.0f, false}, {"SLOW", {w - 196.0f, h - 404.0f}, 48.0f, false}, {"PAUSE", {66.0f, 236.0f}, 36.0f, false}, {"VIEW", {158.0f, 236.0f}, 36.0f, false}};
 			bool steerAlive = false;
 			for (const TouchPoint& t : raw.touches) {
 				const Vec2 at(t.at.x * w, t.at.y * h);

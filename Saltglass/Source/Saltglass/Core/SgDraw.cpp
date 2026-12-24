@@ -60,6 +60,16 @@ void DrawList::poly(const std::vector<Vec2>& convex, const Color& c) {
 
 void DrawList::rect(float x, float y, float w, float h, const Color& c) { poly({{x, y}, {x + w, y}, {x + w, y + h}, {x, y + h}}, c); }
 
+void DrawList::fade(float x, float y, float w, float h, const Color& c, FadeTo to) {
+	if (c.a * globalAlpha < 0.004f) return;
+	DrawCmd& cmd = push(DrawType::Fade, c, 0.0f);
+	cmd.first = static_cast<uint32_t>(points.size());
+	cmd.count = 2;
+	cmd.style = static_cast<uint32_t>(to);
+	points.push_back({x, y});
+	points.push_back({x + w, y + h});
+}
+
 void DrawList::rectLines(float x, float y, float w, float h, const Color& c, float thick) {
 	polyline({{x, y}, {x + w, y}, {x + w, y + h}, {x, y + h}}, c, thick, true);
 }
@@ -82,12 +92,12 @@ void DrawList::band(const Vec2& ctr, float r0, float r1, float a0, float a1, con
 	}
 }
 
-void DrawList::text(float x, float y, const std::string& s, Font font, float size, const Color& c, Align align) {
+void DrawList::text(float x, float y, const std::string& s, Font font, float size, const Color& c, Align align, Halo halo) {
 	if (s.empty() || c.a * globalAlpha < 0.004f) return;
 	DrawCmd& cmd = push(DrawType::Text, c, size);
 	cmd.first = static_cast<uint32_t>(textPool.size());
 	cmd.count = static_cast<uint32_t>(s.size());
-	cmd.style = static_cast<uint32_t>(font) | (static_cast<uint32_t>(align) << 8);
+	cmd.style = static_cast<uint32_t>(font) | (static_cast<uint32_t>(align) << 8) | (static_cast<uint32_t>(halo) << 16);
 	cmd.x = x;
 	cmd.y = y;
 	textPool += s;

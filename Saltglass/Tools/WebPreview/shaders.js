@@ -53,21 +53,32 @@ void main() {
 	float metal = vMat.x, rough = max(vMat.y, 0.06), glow = vMat.z * 8.0, dist = length(rel);
 	int kind = int(vMat.w * 255.0 + 0.5);
 	vec3 emit = base * glow * vGlow.x;
-	vec3 world = rel + uEye;
+	vec3 world = rel + uEye; float brine = 0.0;
 	if (kind == 3 || kind == 4) {
-		vec4 a = texture(uNoise, world.xy / 61.0), b = texture(uNoise, world.xy / 730.0), c = texture(uNoise, world.xy / 11.0);
+		float cliff = kind == 3 ? smoothstep(0.82, 0.60, n.z) : 0.0, run = (world.x - world.y) * 0.7;
+		vec2 wall = vec2(run, world.z);
+		vec4 a = mix(texture(uNoise, world.xy / 61.0), texture(uNoise, wall / 61.0), cliff), b = texture(uNoise, world.xy / 730.0), c = mix(texture(uNoise, world.xy / 11.0), texture(uNoise, wall / 11.0), cliff);
 		float k = 1.0 - smoothstep(300.0, 5000.0, dist);
 		if (kind == 3) {
-			float cliff = smoothstep(0.78, 0.55, n.z), strata = texture(uNoise, vec2(world.z / 70.0, (world.x + world.y) / 900.0)).g;
-			base *= mix(1.0, 0.62 + 0.76 * a.r, 0.65 * k) * (0.74 + 0.52 * b.g) * mix(1.0, 0.70 + 0.6 * c.b, 0.5 * (1.0 - smoothstep(60.0, 700.0, dist)));
-			base *= mix(1.0, 0.66 + 0.68 * strata, cliff);
-			n = normalize(n + vec3(a.r - texture(uNoise, world.xy / 61.0 + vec2(0.006, 0.0)).r, a.r - texture(uNoise, world.xy / 61.0 + vec2(0.0, 0.006)).r, 0.0) * 4.0 * k);
+			// Bedding planes bend gently; warm rock shows them, snow and grass hardly.
+			float warm = clamp((base.r - base.b) * 4.0, 0.12, 1.0);
+			float bed = world.z + (texture(uNoise, world.xy / 3100.0).g - 0.5) * 160.0 + (b.r - 0.5) * 22.0;
+			float strata = texture(uNoise, vec2(0.31, bed / 420.0)).r * 0.6 + texture(uNoise, vec2(0.77 + run / 90000.0, bed / 130.0)).r * 0.4;
+			float gully = texture(uNoise, vec2(run / 260.0, world.z / 2600.0)).g;
+			base *= mix(1.0, 0.70 + 0.60 * a.r, 0.65 * k) * (0.74 + 0.52 * b.g) * mix(1.0, 0.78 + 0.44 * c.r, 1.0 - smoothstep(60.0, 700.0, dist));
+			base *= mix(1.0, (0.72 + 0.56 * strata) * (0.88 + 0.24 * gully), cliff * warm);
+			// Bumps follow the surface: along the ground, or along and up a wall.
+			vec2 da = vec2(0.006, 0.0);
+			float bx = a.r - mix(texture(uNoise, world.xy / 61.0 + da).r, texture(uNoise, wall / 61.0 + da).r, cliff), by = a.r - mix(texture(uNoise, world.xy / 61.0 + da.yx).r, texture(uNoise, wall / 61.0 + da.yx).r, cliff);
+			vec3 along = normalize(mix(vec3(1.0, 0.0, 0.0), vec3(0.7, -0.7, 0.0), cliff)), across = mix(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0), cliff);
+			n = normalize(n + (along * bx + across * by) * 3.6 * k);
 		} else {
-			float cells = abs(a.b - 0.5) * 2.0, ridge = 1.0 - smoothstep(0.0, 0.10, cells);
-			base *= 0.90 + 0.20 * b.g;
-			base = mix(base, base * 1.18, ridge * k);
-			rough = mix(0.10 + 0.25 * b.r, 0.6, ridge * k);
-			n = normalize(n + vec3(a.r - 0.5, c.r - 0.5, 0.0) * 0.012 * k);
+			float cells = abs(texture(uNoise, world.xy / 240.0).b - 0.5) * 2.0, ridge = 1.0 - smoothstep(0.02, 0.11, cells);
+			float big = texture(uNoise, world.yx / 5300.0).g, wet = smoothstep(0.38, 0.60, big + (b.r - 0.5) * 0.35) * (1.0 - 0.8 * ridge * k);
+			base *= (0.50 + 0.16 * b.g) * (1.0 + 0.35 * ridge * k) * mix(1.0, 0.36, wet);
+			rough = mix(0.62, 0.10, wet);
+			brine = wet;
+			n = normalize(n + vec3(a.r - 0.5, c.r - 0.5, 0.0) * 0.010 * k * (1.0 - 0.7 * wet));
 		}
 	} else if (kind == 1) {
 		vec3 q = abs(fract(vLocal * vec3(0.62, 0.9, 0.9)) - 0.5), w = fwidth(vLocal) * 1.2 + 0.012;
@@ -87,7 +98,7 @@ void main() {
 			emit += vec3(1.0, 0.66, 0.30) * win * on * (0.05 + 1.5 * uNight);
 		}
 	}
-	vec3 L = uSunDir, H = normalize(L + V), F0 = mix(vec3(0.04), base, metal), R = reflect(-V, n);
+	vec3 L = uSunDir, H = normalize(L + V), F0 = mix(vec3(0.04 + 0.34 * brine), base, metal), R = reflect(-V, n);
 	float nl = max(dot(n, L), 0.0), nv = max(dot(n, V), 0.02), nh = max(dot(n, H), 0.0), a2 = pow(rough, 4.0);
 	float lit = nl > 0.0 ? shade(rel, n) : 0.0;
 	lit *= 1.0 - 0.72 * smoothstep(0.55, 1.0, uCover) * uOutdoors * (uEye.z < uBase ? 1.0 : 0.0); // under an overcast sky
@@ -119,19 +130,27 @@ void main() {
 
 const WATER_FS = COMMON + `
 in vec3 vRel, vLocal, vN, vLN; in vec4 vCol, vMat; in vec2 vGlow; out vec4 o;
+// Slopes of one wave layer. Each layer is turned by a different angle, so the tiles never line up.
+vec2 wave(vec2 p, float size, float turn, vec2 drift) { float c = cos(turn), s = sin(turn); mat2 m = mat2(c, s, -s, c); return m * (texture(uNoise, m * p / size + drift * uTime / size).rg - 0.5); }
 void main() {
-	vec3 rel = vRel, V = -normalize(rel); vec2 p = rel.xy + uEye.xy; float dist = length(rel), t = uTime;
-	vec2 a = texture(uNoise, p / 47.0 + vec2(t * 0.020, t * 0.013)).rg - 0.5, b = texture(uNoise, p / 173.0 - vec2(t * 0.007, t * 0.010)).rg - 0.5, c = texture(uNoise, p / 940.0 + t * 0.002).gb - 0.5;
-	float calm = 1.0 / (1.0 + dist / 5200.0), chop = 0.55 + 1.3 * uStorm;
-	vec3 n = normalize(vec3((a * 0.42 + b * 0.55) * chop * calm + c * 0.10, 1.0));
-	vec3 R = reflect(-V, n); R.z = abs(R.z);
-	float F = 0.02 + 0.98 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
-	vec3 deep = uWater * (0.7 + 0.8 * (c.x + 0.5)) * (0.35 + 0.9 * uSunPower);
-	vec3 col = mix(deep, sky(R), clamp(F * 0.92, 0.0, 1.0));
-	float s = max(dot(R, uSunDir), 0.0);
-	col += uSun * uSunPower * (pow(s, 900.0) * 14.0 + pow(s, 90.0) * 0.55) * (1.0 - 0.85 * smoothstep(0.7, 1.0, uCover));
-	float crest = smoothstep(0.80, 0.98, texture(uNoise, p / 38.0 + a * 0.2 + t * 0.012).r + 0.22 * uStorm) * calm;
-	col += vec3(0.75, 0.80, 0.80) * crest * (0.25 + 0.55 * uStorm) * (0.25 + uSunPower * 0.6);
+	vec3 rel = vRel, V = -normalize(rel); vec2 p = rel.xy + uEye.xy; float dist = length(rel);
+	float k0 = exp(-dist / 520.0), k1 = 1.0 / (1.0 + dist / 1900.0), k2 = exp(-dist / 2600.0), chop = 0.55 + 1.2 * uStorm;
+	// Pairs of unequal sizes: their sum repeats only after many kilometres.
+	vec2 a = (wave(p, 37.0, 0.4, vec2(1.0, 0.7)) + wave(p, 58.7, 2.2, vec2(-0.6, 1.1))) * 0.7, b = (wave(p, 131.0, 1.7, vec2(-1.7, 1.2)) + wave(p, 211.3, 3.6, vec2(1.3, 1.9))) * 0.7, c = wave(p, 577.0, 2.9, vec2(2.0, -1.0)), g = wave(p, 6100.0, 5.1, vec2(3.0, 2.0)), e = wave(p, 9700.0, 0.9, vec2(-2.0, 3.0));
+	vec3 n = normalize(vec3((a * 0.46 * k0 + b * 0.42 * exp(-dist / 1500.0) + c * 0.20 * k2) * chop, 1.0));
+	vec3 R = reflect(-V, n); R.z = abs(R.z) + 0.004;
+	float F = 0.02 + 0.98 * pow(1.0 - max(dot(n, V), 0.0), 5.0), patch_ = clamp(0.5 + (g.x + e.y) * 1.6, 0.0, 1.0); // wind lanes
+	float day = 0.12 + 0.88 * min(uSunPower, 1.0);
+	vec3 deep = uWater * (0.75 + 0.55 * patch_) * (0.35 + 0.9 * uSunPower);
+	vec3 col = mix(deep, sky(normalize(R)), clamp(F * mix(0.72, 0.95, patch_), 0.0, 1.0));
+	float s = max(dot(normalize(R), uSunDir), 0.0), wide = 1.0 - k1;
+	col += uSun * uSunPower * (pow(s, mix(700.0, 160.0, wide)) * mix(9.0, 1.6, wide) + pow(s, 40.0) * 0.22) * (0.6 + 0.8 * patch_) * (1.0 - 0.85 * smoothstep(0.7, 1.0, uCover));
+	float crest = smoothstep(0.80 - 0.20 * uStorm, 1.0, texture(uNoise, p / 53.0 + a * 0.3).r) * smoothstep(0.35, 0.8, patch_ + 0.4 * uStorm) * k1;
+	col += (uHorizon * 0.5 + uSun * uSunPower * 0.5) * crest * (0.45 + 0.6 * uStorm) * day;
+	for (int i = 0; i < 4; ++i) { // fires and searchlights shine on the water
+		vec3 q = uLightA[i].xyz - rel; float r2 = dot(q, q);
+		col += uLightB[i].rgb * uLightB[i].w * pow(max(dot(normalize(R), normalize(q)), 0.0), 24.0) / (1.0 + 6.0 * r2 / (uLightA[i].w * uLightA[i].w)) * 0.6;
+	}
 	o = vec4(haze(col, rel), 1.0);
 }`;
 
@@ -169,7 +188,7 @@ void main() {
 }`;
 const DECK_FS = COMMON + `
 in vec3 vRel; in float vH; out vec4 o; uniform float uSwell, uBelow; uniform sampler2D uDepth; uniform vec2 uPixel;
-float height(vec2 w) { return texture(uNoise, w / 9100.0 + uTime * 0.0004).g * 0.65 + texture(uNoise, w / 2600.0).r * 0.35 + (texture(uNoise, w / 640.0).r - 0.5) * 0.16; }
+float height(vec2 w) { float b = 1.0 - abs(texture(uNoise, w.yx / 1330.0).g * 2.0 - 1.0); return texture(uNoise, w / 9100.0 + uTime * 0.0004).g * 0.65 + texture(uNoise, w / 2600.0).r * 0.35 + (b * b - 0.4) * 0.13 + (texture(uNoise, w / 470.0).r - 0.5) * 0.09; }
 void main() {
 	vec2 w = vRel.xy + uEye.xy; float dist = length(vRel), e = 60.0 + dist * 0.01;
 	float h = height(w), dx = height(w + vec2(e, 0.0)) - h, dy = height(w + vec2(0.0, e)) - h;
@@ -179,8 +198,8 @@ void main() {
 		float k = smoothstep(0.30, 0.75, h);
 		c = mix(uZenith * 0.75, uHorizon * 0.95, k) * (0.65 + 0.45 * uSunPower) + uSun * uSunPower * 0.08 + vec3(0.6, 0.7, 0.95) * uFlash * (0.4 + 0.9 * texture(uNoise, w / 5200.0 + 0.3).b);
 	} else {
-		float l = clamp(dot(n, uSunDir) * 0.75 + 0.35, 0.0, 1.0);
-		c = mix(uZenith, uHorizon, 0.5) * (0.42 + 0.35 * h) + uSun * uSunPower * (l * 0.85 + 0.08);
+		float l = clamp(dot(n, uSunDir) * 0.95 + 0.22, 0.0, 1.0), open_ = smoothstep(0.18, 0.72, h); // hollows stay blue
+		c = mix(uZenith, uHorizon, 0.40 + 0.3 * open_) * (0.40 + 0.30 * open_) + uSun * uSunPower * l * mix(0.44, 0.76, open_);
 	}
 	float z = texelFetch(uDepth, ivec2(gl_FragCoord.xy), 0).r * 2.0 - 1.0;
 	float scene = uProj.w / (z - uProj.z), here = dot(vRel, uFwd);
@@ -226,7 +245,7 @@ const BLUR_FS = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uSrc; uniform vec2 uStep; uniform float uFirst;
 void main() {
 	vec3 c = vec3(0.0);
-	if (uFirst > 0.5) { for (int i = 0; i < 4; ++i) { vec3 s = texture(uSrc, vUv + uStep * vec2(i % 2 == 0 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0)).rgb; s = min(s, vec3(24.0)); float l = max(s.r, max(s.g, s.b)); c += s * smoothstep(0.75, 1.9, l) * 0.25; } }
+	if (uFirst > 0.5) { for (int i = 0; i < 4; ++i) { vec3 s = texture(uSrc, vUv + uStep * vec2(i % 2 == 0 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0)).rgb; s = min(s, vec3(24.0)); float l = max(s.r, max(s.g, s.b)); c += s * smoothstep(1.2, 3.2, l) * 0.25; } }
 	else { float w[4] = float[4](0.30, 0.225, 0.095, 0.03); c = texture(uSrc, vUv).rgb * w[0]; for (int i = 1; i < 4; ++i) c += (texture(uSrc, vUv + uStep * float(i) * 1.4).rgb + texture(uSrc, vUv - uStep * float(i) * 1.4).rgb) * w[i]; }
 	o = vec4(c, 1.0);
 }`;
@@ -236,7 +255,9 @@ vec3 film(vec3 x) { x *= 0.72; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43
 void main() {
 	vec2 uv = vUv; uv.x += sin(uv.y * 190.0 + uTime * 5.0) * sin(uv.y * 71.0 - uTime * 3.1) * 0.0009 * uHeat * smoothstep(0.62, 0.40, abs(uv.y - 0.42) * 2.0);
 	vec3 c = texture(uSrc, uv).rgb + texture(uB0, uv).rgb * 0.16 + texture(uB1, uv).rgb * 0.20 + texture(uB2, uv).rgb * 0.24;
-	c = film(c * uExposure);
+	c *= uExposure;
+	float peak = max(max(c.r, c.g), max(c.b, 0.0001));
+	c = mix(film(c), c / peak * film(vec3(peak)), 0.38);
 	c = mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 1.10);
 	vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * 0.52;
 	c = pow(c, vec3(1.0 / 2.2)) + (fract(sin(dot(gl_FragCoord.xy + uTime, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.012;

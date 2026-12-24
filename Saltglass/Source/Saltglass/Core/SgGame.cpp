@@ -179,7 +179,9 @@ void Game::update(float dt, const RawInput& raw, float aspect) {
 	panelTime += dt;
 	aspect = clampf(aspect, 0.4f, 4.0f);
 	ui.clear();
-	ui.width = std::max(1620.0f, 1080.0f * aspect);
+	const bool instruments = screen == Screen::Flying && panel == Panel::None;
+	const float tall = instruments ? clampf(displayHeight * 1.5f, 720.0f, 1080.0f) : 1080.0f;
+	ui.width = std::max(instruments ? 1500.0f * std::max(tall / 1000.0f, 0.86f) : 1620.0f, tall * aspect);
 	ui.height = ui.width / aspect;
 
 	const bool flying = screen == Screen::Flying && panel == Panel::None && !busy();

@@ -231,9 +231,9 @@ void Effects::step(float dt, const World& w, const CameraView& cam) {
 			// Lantern pilots carry lamps on their wingtips; collectors carry red ones. Hard turns draw them out.
 			const std::vector<Vec3>& tips = modelInfo(u.id == w.playerId ? w.spec().model : u.def().model).wingtips;
 			const float pull = u.id == w.playerId ? saturate((u.load - 2.2f) / 3.5f) : saturate(length(u.turnVel) * 1.7f);
-			const float strength = 0.18f + 0.82f * pull;
-			const Color c = u.team == Team::Lantern ? bright(kFriend, 1.7f, 0.65f) : bright(kEnemy, 1.8f, 0.65f);
-			for (size_t i = 0; i < tips.size() && i < 2; ++i) feed(trail(static_cast<uint32_t>(u.id) * 8U + static_cast<uint32_t>(i), c, 0.62f, 0.17f, 0.10f, 1.0f, 7.0f), u.pos + u.rot.rotate(tips[i]), strength);
+			const float strength = 0.10f + 0.90f * pull;
+			const Color c = u.team == Team::Lantern ? bright(kFriend, 1.2f, 0.42f) : bright(kEnemy, 1.6f, 0.55f);
+			for (size_t i = 0; i < tips.size() && i < 2; ++i) feed(trail(static_cast<uint32_t>(u.id) * 8U + static_cast<uint32_t>(i), c, 0.70f, 0.07f, 0.20f, 1.0f, 7.0f), u.pos + u.rot.rotate(tips[i]), strength);
 			if (pull > 0.55f && u.id == w.playerId && puffTime) // vapour over the wing
 				for (int i = 0; i < 2; ++i) {
 					const Vec3 at = u.pos + u.rot.rotate(Vec3(-1.0f, rng.bipolar() * 3.4f, 0.7f));
@@ -311,6 +311,42 @@ void Effects::line(const CameraView& cam, const Vec3& a, const Vec3& b, float wi
 	const Vec3 mid = (a + b) * 0.5f, half = (b - a) * 0.5f;
 	const Vec3 side = normalize(cross(half, mid - cam.pos), cam.rot.up());
 	quad(cam, mid, half, side * width, c, static_cast<float>(shape), additive);
+}
+
+// One continuous strip: neighbours share their edges, so no seams show however wide the trail grows.
+void Effects::ribbon(const CameraView& cam, const Trail& t) {
+	const size_t n = t.pts.size();
+	Vec3 left, right;
+	Color tint;
+	float depth = 0.0f;
+	for (size_t i = 0; i < n; ++i) {
+		const TrailPoint& q = t.pts[i];
+		const Vec3 rel = q.p - cam.pos, along = t.pts[std::min(i + 1, n - 1)].p - t.pts[i > 0 ? i - 1 : 0].p;
+		const float dist = length(rel), k = saturate(q.age / t.life), z = dot(rel, cam.rot.forward());
+		const Vec3 side = normalize(cross(along, rel), cam.rot.up()) * std::max(lerpf(t.w0, t.w1, std::sqrt(k)), dist * 0.0007f);
+		Color c = t.c;
+		c.a *= (1.0f - k) * q.strength * smoothstep(4.0f, 30.0f, dist); // thins out past the lens
+		const Vec3 l = rel - side, r = rel + side;
+		if (i > 0 && std::max(z, depth) > 0.0f && std::max(c.a, tint.a) > 0.003f) {
+			order.push_back({(z + depth) * 0.5f, static_cast<uint32_t>(raw.size() / 4)});
+			const Vec3 corner[4] = {left, l, r, right};
+			const float v[4] = {-1.0f, -1.0f, 1.0f, 1.0f};
+			for (int e = 0; e < 4; ++e) {
+				FxVertex x;
+				x.p = corner[e];
+				x.u = e == 1 || e == 2 ? 1.0f : -1.0f;
+				x.v = v[e];
+				x.c = e == 1 || e == 2 ? c : tint;
+				x.shape = static_cast<float>(Sprite::Ribbon);
+				x.add = t.add;
+				raw.push_back(x);
+			}
+		}
+		left = l;
+		right = r;
+		tint = c;
+		depth = z;
+	}
 }
 
 void Effects::buildClouds(const World& w, const CameraView& cam) {
@@ -422,19 +458,14 @@ void Effects::build(const World& w, const CameraView& cam) {
 		const float cs = std::cos(p.rot), sn = std::sin(p.rot);
 		quad(cam, p.pos, (right * cs + up * sn) * size, (up * cs - right * sn) * size, c, static_cast<float>(p.shape) + p.seed, p.add);
 	}
-	for (const Trail& t : trails)
-		for (size_t i = 0; i + 1 < t.pts.size(); ++i) {
-			const TrailPoint &a = t.pts[i], &b = t.pts[i + 1];
-			if (distance(a.p, b.p) < 0.05f) continue;
-			const float k = saturate((a.age + b.age) * 0.5f / t.life);
-			const float dist = distance(b.p, cam.pos);
-			const float width = std::max(lerpf(t.w0, t.w1, std::sqrt(k)), dist * 0.0007f);
-			Color c = t.c;
-			c.a *= (1.0f - k) * std::min(a.strength, b.strength);
-			// Overlap neighbours slightly so that the ribbon has no seams.
-			const Vec3 ext = (b.p - a.p) * 0.03f;
-			line(cam, a.p - ext, b.p + ext, width, c, Sprite::Ribbon, t.add);
-		}
+	for (const Trail& t : trails) ribbon(cam, t);
+	for (const Unit& u : w.units) { // a glint of exhaust makes distant aircraft easier to find
+		if (!u.alive || !u.flying() || u.id == w.playerId) continue;
+		const float d = distance(u.pos, cam.pos), k = smoothstep(350.0f, 1200.0f, d) * (1.0f - smoothstep(9000.0f, 14000.0f, d));
+		if (k <= 0.0f) continue;
+		const float s = clampf(d * 0.0016f, 0.6f, 12.0f);
+		quad(cam, u.pos - u.forward() * (u.def().radius * 0.7f), right * s, up * s, bright(u.team == Team::Lantern ? kFriend : kEnemy, 1.5f, 0.85f * k), static_cast<float>(Sprite::Dot), 1.0f);
+	}
 	for (const Bullet& b : w.bullets) {
 		const float d = distance(b.pos, cam.pos);
 		if (d > 6000.0f) continue;
@@ -445,8 +476,9 @@ void Effects::build(const World& w, const CameraView& cam) {
 		const Color c = m.team == Team::Lantern ? kHot : kEnemy;
 		if (m.kind == Ordnance::Shell) line(cam, m.pos - m.dir * 26.0f, m.pos, std::max(0.6f, d * 0.0013f), bright(kEnemy, 4.0f, 1.0f), Sprite::Streak, 1.0f);
 		else if (m.kind != Ordnance::Hammer) {
-			const float s = std::max(2.6f, d * 0.0042f);
-			quad(cam, m.pos - m.dir * 2.0f, right * s, up * s, bright(c, 6.0f, 1.0f), static_cast<float>(Sprite::Dot), 1.0f);
+			const float s = std::max(1.5f, d * 0.0030f);
+			line(cam, m.pos - m.dir * (7.0f + d * 0.012f), m.pos - m.dir, std::max(0.22f, d * 0.0011f), bright(c, 5.0f, 1.0f), Sprite::Streak, 1.0f);
+			quad(cam, m.pos - m.dir * 1.6f, right * s, up * s, bright(c, 1.7f, 0.8f), static_cast<float>(Sprite::Dot), 1.0f);
 		}
 	}
 	for (const Bolt& b : bolts) {

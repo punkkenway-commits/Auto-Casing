@@ -569,7 +569,7 @@ struct Audio::Engine {
 			voiceA.run(src, f1, rate, 0.18f);
 			voiceB.run(src, f2, rate, 0.16f);
 			voiceOut.run(softClip((voiceA.band + voiceB.band * 0.8f) * 1.6f), 1700.0f, rate, 0.9f);
-			out += voiceOut.band * voiceEnv * 0.085f + (st.voice > 0 ? n * 0.0035f : 0.0f);
+			out += voiceOut.band * voiceEnv * 0.17f + (st.voice > 0 ? n * 0.0035f : 0.0f);
 		}
 		return out;
 	}

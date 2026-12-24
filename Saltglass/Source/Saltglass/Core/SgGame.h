@@ -47,6 +47,7 @@ public:
 	uint32_t sceneSerial = 0;      // changes whenever terrain and scenery must be rebuilt
 	bool saveWanted = false;       // progress to store; the front end clears it
 	bool canQuit = false, quitWanted = false;
+	float displayHeight = 1080.0f; // height of the window in points, set by the front end; small screens get larger instruments
 	bool wantsMouse() const { return screen == Screen::Flying && panel == Panel::None && camp.mouseFlight; }
 
 	// ---- State, public for tests

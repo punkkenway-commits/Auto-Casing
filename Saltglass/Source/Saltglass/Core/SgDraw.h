@@ -11,14 +11,17 @@ namespace sg {
 
 enum class Font : uint8_t { Data = 0, DataBold = 1, Mono = 2, Title = 3, Body = 4 };
 enum class Align : uint8_t { Left = 0, Center = 1, Right = 2 };
-enum class DrawType : uint8_t { Lines = 0, Triangles = 1, Text = 2 };
+enum class DrawType : uint8_t { Lines = 0, Triangles = 1, Text = 2, Fade = 3 };
+// Which way a fade runs out: towards one side, or from the middle outwards.
+enum class FadeTo : uint8_t { Right = 0, Left = 1, Down = 2, Up = 3, Edge = 4 };
+enum class Halo : uint8_t { None = 0, Dark = 1, Light = 2 }; // a soft outline that keeps text readable on any sky
 
 // Plain data so other front ends can read it straight from memory.
 struct DrawCmd {
 	uint32_t type = 0;       // DrawType
 	uint32_t first = 0;      // first point, or byte offset into the text pool
 	uint32_t count = 0;      // number of points, or byte length of the text
-	uint32_t style = 0;      // text: font | align << 8
+	uint32_t style = 0;      // text: font | align << 8 | halo << 16; fade: FadeTo
 	float size = 1.0f;       // line thickness or font size
 	float x = 0.0f, y = 0.0f; // text anchor: vertical centre of the line
 	float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
@@ -43,11 +46,13 @@ public:
 	void tri(const Vec2& a, const Vec2& b, const Vec2& d, const Color& c);
 	void poly(const std::vector<Vec2>& convex, const Color& c);
 	void rect(float x, float y, float w, float h, const Color& c);
+	// A rectangle (or the ellipse inside it) whose colour melts away; two points hold its corners.
+	void fade(float x, float y, float w, float h, const Color& c, FadeTo to);
 	void rectLines(float x, float y, float w, float h, const Color& c, float thick = 1.5f);
 	void disc(const Vec2& ctr, float radius, const Color& c, int segments = 24);
 	// Filled ring segment between two radii.
 	void band(const Vec2& ctr, float r0, float r1, float a0, float a1, const Color& c);
-	void text(float x, float y, const std::string& s, Font font, float size, const Color& c, Align align = Align::Left);
+	void text(float x, float y, const std::string& s, Font font, float size, const Color& c, Align align = Align::Left, Halo halo = Halo::None);
 	// Word-wrapped paragraph. Returns the height used.
 	float paragraph(float x, float y, float maxWidth, const std::string& s, Font font, float size, const Color& c, float lineStep = 1.45f, int maxChars = -1);
 

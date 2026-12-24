@@ -33,17 +33,19 @@ struct MeshOut {
 uint32_t address(const void* p) { return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(p)); }
 uint8_t unorm(float v) { return static_cast<uint8_t>(saturate(v) * 255.0f + 0.5f); }
 
-const MeshOut* give(const MeshData& m, const Vec3& origin) {
+// `inWorld` meshes carry world positions; they are made relative to their origin to keep precision.
+const MeshOut* give(const MeshData& m, const Vec3& origin, bool inWorld = false) {
 	packed.resize(m.verts.size());
 	float r = 0.0f;
 	for (size_t i = 0; i < m.verts.size(); ++i) {
 		const MeshVertex& v = m.verts[i];
+		const Vec3 p = inWorld ? v.p - origin : v.p;
 		PackedVertex& o = packed[i];
-		o.p[0] = v.p.x; o.p[1] = v.p.y; o.p[2] = v.p.z;
+		o.p[0] = p.x; o.p[1] = p.y; o.p[2] = p.z;
 		o.n[0] = static_cast<int8_t>(v.n.x * 127.0f); o.n[1] = static_cast<int8_t>(v.n.y * 127.0f); o.n[2] = static_cast<int8_t>(v.n.z * 127.0f); o.n[3] = 0;
 		o.c[0] = unorm(std::sqrt(std::max(v.c.r, 0.0f))); o.c[1] = unorm(std::sqrt(std::max(v.c.g, 0.0f))); o.c[2] = unorm(std::sqrt(std::max(v.c.b, 0.0f))); o.c[3] = unorm(v.c.a);
 		o.m[0] = unorm(v.metal); o.m[1] = unorm(v.rough); o.m[2] = unorm(v.emissive / 8.0f); o.m[3] = static_cast<uint8_t>(v.detail);
-		r = std::max(r, lengthSq(v.p));
+		r = std::max(r, lengthSq(p));
 	}
 	meshOut = {address(packed.data()), static_cast<uint32_t>(packed.size()), address(m.indices.data()), static_cast<uint32_t>(m.indices.size()), origin.x, origin.y, origin.z, std::sqrt(r)};
 	return &meshOut;
@@ -91,8 +93,9 @@ SG_EXPORT(sg_start) void sg_start() {
 	game->start(saveBuffer);
 }
 
-SG_EXPORT(sg_frame) const FrameOut* sg_frame(float dt, float aspect) {
+SG_EXPORT(sg_frame) const FrameOut* sg_frame(float dt, float aspect, float height) {
 	Game& g = *game;
+	g.displayHeight = height;
 	g.update(dt, readInput(), aspect);
 	const Environment& e = g.light;
 	put(out.eye, g.view.pos);
@@ -143,7 +146,7 @@ SG_EXPORT(sg_tile) const MeshOut* sg_tile(int i) {
 	const TileDesc& t = game->world.scenery.terrain.tiles()[static_cast<size_t>(i)];
 	scratch.clear();
 	game->world.scenery.terrain.buildTile(t, scratch);
-	return give(scratch, Vec3(t.x, t.y, 0.0f));
+	return give(scratch, Vec3(t.x + t.size * 0.5f, t.y + t.size * 0.5f, 0.0f), true);
 }
 SG_EXPORT(sg_chunk_count) int sg_chunk_count() { return static_cast<int>(game->world.scenery.chunks.size()); }
 SG_EXPORT(sg_chunk) const MeshOut* sg_chunk(int i) {

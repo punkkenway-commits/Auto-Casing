@@ -85,7 +85,7 @@ const Difficulty& difficulty(int level) {
 	static const Difficulty table[3] = {
 		{"BREEZE", 0.35f, 0.55f, 0.72f, 0.7f, 1, 1, 1, true},
 		{"GALE", 0.68f, 1.0f, 1.0f, 1.0f, 2, 2, 1, false},
-		{"STORM", 0.95f, 1.3f, 1.15f, 1.35f, 3, 3, 2, false},
+		{"STORM", 0.80f, 1.15f, 1.10f, 1.2f, 3, 2, 1, false},
 	};
 	return table[std::max(0, std::min(level, 2))];
 }

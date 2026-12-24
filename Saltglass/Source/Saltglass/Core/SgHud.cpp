@@ -66,7 +66,7 @@ struct Hud {
 			const bool major = std::fabs(std::fmod(v + 0.5f, labelEvery)) < 1.0f;
 			const Vec2 dir = dirFromAngle(a);
 			d.line(c + dir * radius, c + dir * (radius + (major ? 13.0f : 7.0f)), ivory.alpha(0.75f * edge), 1.5f);
-			if (major && std::fabs(a - mid) > 0.13f) label(d, c.x + dir.x * (radius + 34.0f), c.y + dir.y * (radius + 26.0f), num(v), Font::Data, 15.0f, ivory.alpha(0.6f * edge), Align::Center);
+			if (major && std::fabs(a - mid) > 0.27f) label(d, c.x + dir.x * (radius + 34.0f), c.y + dir.y * (radius + 26.0f), num(v), Font::Data, 16.0f, ivory.alpha(0.85f * edge), Align::Center);
 		}
 		if (mark > 0.0f) { // a limit on the scale, such as a radar ceiling
 			const float a = clampf(mid + dirSign * (mark - value) / step * perStep, mid - half, mid + half);
@@ -76,7 +76,7 @@ struct Hud {
 		d.rect(x - 52.0f, c.y - 19.0f, 104.0f, 38.0f, night.alpha(0.55f));
 		d.line({x - 52.0f, c.y + 19.0f}, {x + 52.0f, c.y + 19.0f}, saffron.alpha(0.9f), 2.0f);
 		label(d, x, c.y, num(value), Font::DataBold, 27.0f, ivory, Align::Center);
-		label(d, x, c.y + 34.0f, unit, Font::Data, 13.0f, ivory.alpha(0.6f), Align::Center);
+		label(d, x, c.y + 34.0f, unit, Font::Data, 15.0f, ivory.alpha(0.9f), Align::Center);
 	}
 
 	void dial() const {
@@ -294,9 +294,9 @@ struct Hud {
 		if (w.kit.inWind) label(d, c.x, c.y - 262.0f, "ON THE WIND", Font::DataBold, 17.0f, teal.alpha(0.9f), Align::Center);
 	}
 
-	void radar() const {
-		const Vec2 o(168.0f, d.height - 168.0f);
-		const float r = 122.0f, range = 7000.0f;
+	void radar(bool touch) const {
+		const Vec2 o(touch ? 124.0f : 168.0f, d.height - (touch ? 124.0f : 168.0f));
+		const float r = touch ? 92.0f : 122.0f, range = 7000.0f;
 		d.disc(o, r, night.alpha(0.52f), 48);
 		d.circle(o, r, ivory.alpha(0.75f), 2.0f);
 		d.circle(o, r + 7.0f, ivory.alpha(0.25f), 1.2f);
@@ -356,19 +356,56 @@ struct Hud {
 		d.poly({{o.x, o.y - 9.0f}, {o.x + 6.0f, o.y + 7.0f}, {o.x, o.y + 3.0f}, {o.x - 6.0f, o.y + 7.0f}}, ivory);
 	}
 
+	struct Arms { bool dart, special; float dartReady, specialReady; };
+	Arms arms() const { // what would fire now, and how far along the reloads are
+		const PlayerKit& k = w.kit;
+		const Special s = w.spec().special;
+		bool special = k.specialReload <= 0.0f && k.special > 0;
+		if (s == Special::Volley || s == Special::Lance) {
+			bool any = false;
+			for (const LockSlot& l : k.volley) any = any || l.locked();
+			special = special && any;
+		}
+		const float reload = s == Special::Lance ? 4.6f : (s == Special::Hammer ? 0.9f : (s == Special::Arc ? 3.6f : 5.2f));
+		return {k.dart.locked(), special, saturate(1.0f - std::min(k.rail[0], k.rail[1]) / 2.7f), saturate(1.0f - k.specialReload / reload)};
+	}
+
+	// On a touch screen the counters sit on the buttons themselves.
+	void touchPads(const Controls& controls) const {
+		if (controls.touchSteering) {
+			d.circle(controls.touchOrigin, 120.0f, ivory.alpha(0.35f), 2.0f);
+			d.disc(controls.touchOrigin + controls.touchStick * 120.0f, 44.0f, ivory.alpha(0.35f), 28);
+		} else {
+			d.circle({340.0f, d.height - 280.0f}, 110.0f, ivory.alpha(0.22f), 2.0f);
+			label(d, 340.0f, d.height - 280.0f, "STEER", Font::Data, 20.0f, ivory.alpha(0.55f), Align::Center);
+		}
+		const Arms now = arms();
+		const int left[4] = {1, w.kit.darts, w.kit.special, w.kit.flares};
+		for (size_t i = 0; i < controls.buttons.size(); ++i) {
+			const TouchButton& b = controls.buttons[i];
+			const bool counted = i >= 1 && i <= 3, armed = (i == 1 && now.dart) || (i == 2 && now.special);
+			d.disc(b.at, b.radius, (b.held ? saffron : night).alpha(b.held ? 0.55f : 0.36f), 32);
+			d.circle(b.at, b.radius, (armed ? saffron : ivory).alpha(armed ? 1.0f : 0.5f), armed ? 4.0f : 2.0f);
+			if (i == 1 || i == 2) d.band(b.at, b.radius - 9.0f, b.radius - 4.0f, -kPi * 0.5f, -kPi * 0.5f + kTau * std::max(i == 1 ? now.dartReady : now.specialReady, 0.01f), (armed ? saffron : ivory).alpha(0.8f));
+			label(d, b.at.x, b.at.y - (counted ? 13.0f : 0.0f), b.label, Font::DataBold, b.radius > 60.0f ? 22.0f : (b.radius > 40.0f ? 17.0f : 14.0f), ivory.alpha(0.95f), Align::Center);
+			if (counted) label(d, b.at.x, b.at.y + 15.0f, num(static_cast<float>(left[i])), Font::DataBold, 24.0f, left[i] > 0 ? ivory : vermilion, Align::Center);
+		}
+	}
+
 	void weapons(bool touch) const {
 		const AirframeSpec& a = w.spec();
 		const PlayerKit& k = w.kit;
-		const float right = d.width - 60.0f, base = touch ? d.height - 640.0f : d.height - 66.0f;
+		const float right = d.width - 60.0f, base = d.height - 66.0f;
 		// Hull: a brass quadrant that empties as the aircraft is hit.
-		const Vec2 o(right - 58.0f, base - 58.0f);
+		const Vec2 o = touch ? Vec2(292.0f, d.height - 82.0f) : Vec2(right - 58.0f, base - 58.0f);
 		const float hull = p.health();
 		const Color hc = hull > 0.5f ? ivory : (hull > 0.25f ? saffron : vermilion);
 		d.disc(o, 62.0f, night.alpha(0.5f), 36);
 		d.band(o, 50.0f, 58.0f, -kPi * 0.5f, kPi * 1.5f, night.alpha(0.6f));
 		d.band(o, 50.0f, 58.0f, -kPi * 0.5f, -kPi * 0.5f + kTau * hull, hc.alpha(hull < 0.25f ? 0.6f + 0.4f * std::sin(st.time * 9.0f) : 0.95f));
 		label(d, o.x, o.y - 5.0f, num(hull * 100.0f), Font::DataBold, 30.0f, hc, Align::Center);
-		label(d, o.x, o.y + 21.0f, "HULL", Font::Data, 13.0f, ivory.alpha(0.6f), Align::Center);
+		label(d, o.x, o.y + 21.0f, "HULL", Font::Data, 14.0f, ivory.alpha(0.8f), Align::Center);
+		if (touch) return;
 		const float x = right - 140.0f;
 		auto row = [&](float y, const char* name, int count, float ready, bool armed) {
 			d.rect(x - 226.0f, y - 19.0f, 226.0f, 38.0f, night.alpha(0.5f));
@@ -376,15 +413,9 @@ struct Hud {
 			label(d, x - 214.0f, y - 1.0f, name, Font::Data, 18.0f, (count > 0 ? ivory : dim).alpha(0.9f));
 			label(d, x - 12.0f, y - 1.0f, num(static_cast<float>(count)), Font::DataBold, 25.0f, count > 0 ? (armed ? saffron : ivory) : vermilion, Align::Right);
 		};
-		bool special = k.specialReload <= 0.0f && k.special > 0;
-		if (a.special == Special::Volley || a.special == Special::Lance) {
-			bool any = false;
-			for (const LockSlot& s : k.volley) any = any || s.locked();
-			special = special && any;
-		}
-		const float reload = a.special == Special::Lance ? 4.6f : (a.special == Special::Hammer ? 0.9f : (a.special == Special::Arc ? 3.6f : 5.2f));
-		row(base - 98.0f, "DARTS", k.darts, 1.0f - std::min(k.rail[0], k.rail[1]) / 2.7f, k.dart.locked());
-		row(base - 54.0f, specialName(a.special), k.special, 1.0f - k.specialReload / reload, special);
+		const Arms now = arms();
+		row(base - 98.0f, "DARTS", k.darts, now.dartReady, now.dart);
+		row(base - 54.0f, specialName(a.special), k.special, now.specialReady, now.special);
 		for (int i = 0; i < 2; ++i) { // the two rails
 			const Vec2 q(x - 250.0f - 16.0f * static_cast<float>(i), base - 98.0f);
 			const bool ready = k.rail[i] <= 0.0f && k.darts > 0;
@@ -415,7 +446,7 @@ struct Hud {
 		const int t = static_cast<int>(m->missionTime);
 		char b[48];
 		std::snprintf(b, sizeof b, "%d:%02d   %d", t / 60, t % 60, w.kit.score);
-		label(d, x, y + 5.0f, b, Font::Mono, 16.0f, ivory.alpha(0.55f), Align::Right);
+		label(d, x, y + 5.0f, b, Font::Mono, 16.0f, ivory.alpha(0.8f), Align::Right);
 	}
 
 	void hurt() const {
@@ -440,9 +471,8 @@ struct Hud {
 } // namespace
 
 void label(DrawList& d, float x, float y, const std::string& s, Font font, float size, const Color& c, Align align) {
-	const float o = std::max(1.2f, size * 0.07f);
-	d.text(x + o, y + o, s, font, size, night.alpha(0.6f * c.a), align);
-	d.text(x, y, s, font, size, c, align);
+	if (size > 60.0f) d.text(x + size * 0.05f, y + size * 0.05f, s, font, size, night.alpha(0.5f * c.a), align);
+	d.text(x, y, s, font, size, c, align, size > 60.0f ? Halo::None : Halo::Dark);
 }
 
 void emblem(DrawList& d, const Vec2& at, float r, Speaker who, const Color& c, float time) {
@@ -520,18 +550,19 @@ void drawRadio(DrawList& d, const Radio& radio, float x, float y, float time) {
 	const float before = d.globalAlpha;
 	d.globalAlpha *= a;
 	const Color col = hexColor(who.color);
-	const std::vector<std::string> lines = DrawList::wrap(ln.text, Font::Body, 23.0f, 640.0f);
+	const float wide = clampf(d.width * 0.5f - 250.0f, 470.0f, 730.0f); // stays clear of the heading rose
+	const std::vector<std::string> lines = DrawList::wrap(ln.text, Font::Body, 25.0f, wide - 92.0f);
 	const float h = 52.0f + 31.0f * static_cast<float>(lines.size());
 	x -= (1.0f - in) * 24.0f;
-	d.rect(x + 40.0f, y, 730.0f, h, night.alpha(0.58f));
-	d.rect(x + 40.0f, y, 730.0f, 2.0f, col.alpha(0.8f));
+	d.rect(x + 40.0f, y, wide, h, night.alpha(0.58f));
+	d.rect(x + 40.0f, y, wide, 2.0f, col.alpha(0.8f));
 	emblem(d, {x + 40.0f, y + 46.0f}, 40.0f, ln.who, col, time);
 	d.text(x + 102.0f, y + 24.0f, who.name, Font::DataBold, 18.0f, col);
-	d.text(x + 114.0f + DrawList::textWidth(who.name, Font::DataBold, 18.0f), y + 25.0f, who.role, Font::Data, 14.0f, ivory.alpha(0.5f));
+	d.text(x + 114.0f + DrawList::textWidth(who.name, Font::DataBold, 18.0f), y + 25.0f, who.role, Font::Data, 15.0f, ivory.alpha(0.65f));
 	int left = static_cast<int>(radio.age() * 62.0f);
 	for (size_t i = 0; i < lines.size(); ++i) {
 		if (left <= 0) break;
-		d.text(x + 102.0f, y + 55.0f + 31.0f * static_cast<float>(i), static_cast<int>(lines[i].size()) <= left ? lines[i] : lines[i].substr(0, static_cast<size_t>(left)), Font::Body, 23.0f, ivory);
+		d.text(x + 102.0f, y + 55.0f + 31.0f * static_cast<float>(i), static_cast<int>(lines[i].size()) <= left ? lines[i] : lines[i].substr(0, static_cast<size_t>(left)), Font::Body, 25.0f, ivory);
 		left -= static_cast<int>(lines[i].size());
 	}
 	d.globalAlpha = before;
@@ -557,7 +588,7 @@ void drawHud(DrawList& d, const World& w, const Mission* m, const Radio& radio, 
 		h.dial();
 		h.gunsight();
 		h.warnings();
-		h.radar();
+		h.radar(controls.device == Device::Touch);
 		h.weapons(controls.device == Device::Touch);
 	}
 	h.tasks();
@@ -573,7 +604,7 @@ void drawHud(DrawList& d, const World& w, const Mission* m, const Radio& radio, 
 	}
 	if (m && m->bannerTime > 0.0f) {
 		const float a = saturate(m->bannerTime * 1.6f);
-		label(d, c.x, c.y - 344.0f, m->banner, Font::Title, 36.0f, saffron.alpha(a), Align::Center);
+		label(d, c.x, std::max(c.y - 344.0f, 34.0f), m->banner, Font::Title, 36.0f, saffron.alpha(a), Align::Center);
 	}
 	if (m && m->hint != HintId::None && p.alive) {
 		static const char* what[] = {"", "Steer", "Go faster / slower", "Next target", "Fire a dart when the lock closes", "Fire the guns", "Fire the special weapon", "Drop flares when a missile closes in", "Turn hard"};
@@ -591,20 +622,7 @@ void drawHud(DrawList& d, const World& w, const Mission* m, const Radio& radio, 
 		label(d, c.x, d.height * 0.72f, info.title, Font::Title, 74.0f, ivory.alpha(a), Align::Center);
 		label(d, c.x, d.height * 0.72f + 58.0f, std::string(info.place) + "   " + info.when, Font::Data, 24.0f, saffron.alpha(a), Align::Center);
 	}
-	if (controls.device == Device::Touch && p.alive) {
-		if (controls.touchSteering) {
-			d.circle(controls.touchOrigin, 120.0f, ivory.alpha(0.35f), 2.0f);
-			d.disc(controls.touchOrigin + controls.touchStick * 120.0f, 44.0f, ivory.alpha(0.35f), 28);
-		} else {
-			d.circle({230.0f, d.height - 420.0f}, 120.0f, ivory.alpha(0.18f), 2.0f);
-			label(d, 230.0f, d.height - 420.0f, "STEER", Font::Data, 18.0f, ivory.alpha(0.35f), Align::Center);
-		}
-		for (const TouchButton& b : controls.buttons) {
-			d.disc(b.at, b.radius, (b.held ? saffron : night).alpha(b.held ? 0.55f : 0.32f), 32);
-			d.circle(b.at, b.radius, ivory.alpha(0.55f), 2.0f);
-			d.text(b.at.x, b.at.y, b.label, Font::DataBold, b.radius > 60.0f ? 22.0f : 15.0f, ivory.alpha(0.9f), Align::Center);
-		}
-	}
+	if (controls.device == Device::Touch && p.alive) h.touchPads(controls);
 }
 
 } // namespace sg

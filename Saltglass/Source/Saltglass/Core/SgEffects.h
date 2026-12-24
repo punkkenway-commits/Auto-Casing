@@ -84,6 +84,7 @@ private:
 
 	void quad(const CameraView& cam, const Vec3& centre, const Vec3& sideU, const Vec3& sideV, const Color& c, float shape, float additive);
 	void line(const CameraView& cam, const Vec3& a, const Vec3& b, float width, const Color& c, Sprite shape, float additive);
+	void ribbon(const CameraView& cam, const Trail& t);
 	void buildClouds(const World& w, const CameraView& cam);
 	void buildWeather(const World& w, const CameraView& cam);
 	void buildWind(const World& w, const CameraView& cam);

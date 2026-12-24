@@ -104,7 +104,8 @@ Game::Pick Game::list(const std::vector<Item>& items, float x, float y, float w,
 
 bool Game::button(const std::string& text, float x, float y, float w, float h, const Color& ink, const Color& mark, bool primary) {
 	const MenuInput& in = controls.menu;
-	const bool over = in.pointer.x >= x && in.pointer.x <= x + w && in.pointer.y >= y && in.pointer.y <= y + h && controls.device != Device::Gamepad;
+	const float slack = controls.device == Device::Touch ? 22.0f : 0.0f; // fingers are wider than arrows
+	const bool over = in.pointer.x >= x - slack && in.pointer.x <= x + w + slack && in.pointer.y >= y - slack && in.pointer.y <= y + h + slack && controls.device != Device::Gamepad;
 	const float pulse = primary ? 0.88f + 0.12f * std::sin(uiTime * 3.4f) : 1.0f;
 	if (primary) ui.rect(x, y, w, h, mark.alpha(pulse));
 	else ui.rect(x, y, w, h, ink.alpha(over ? 0.16f : 0.05f));
@@ -164,7 +165,7 @@ void Game::drawTitle() {
 	const float w = ui.width, h = ui.height, x = w * 0.075f;
 	const float in = smooth01(screenTime * 0.7f - 0.2f);
 	// Shade the side that carries the text.
-	for (int i = 0; i < 14; ++i) ui.rect(0.0f, 0.0f, w * (0.62f - 0.04f * static_cast<float>(i)), h, Color(0.004f, 0.012f, 0.016f, 0.055f));
+	ui.fade(0.0f, 0.0f, w * 0.72f, h, Color(0.004f, 0.012f, 0.016f, 0.62f), FadeTo::Right);
 	const float ty = panel == Panel::None ? h * 0.42f : h * 0.24f;
 	const std::string name = "SALTGLASS";
 	label(ui, x, ty, name, Font::Title, 148.0f, ivory.alpha(in));
@@ -455,7 +456,7 @@ void Game::drawChart() {
 				ui.poly({p + d * 30.0f, p + d * 46.0f + sd * 7.0f, p + d * 46.0f - sd * 7.0f}, red);
 			}
 		const bool above = i == 3 || i == 1 || i == 6;
-		ui.text(p.x, p.y + (above ? -48.0f : 52.0f), missionInfo(id).title, Font::DataBold, 21.0f, on ? red : pen, Align::Center);
+		ui.text(p.x, p.y + (above ? -48.0f : 52.0f), missionInfo(id).title, Font::DataBold, 21.0f, on ? red : pen, Align::Center, Halo::Light);
 	}
 
 	// The selected sortie, along the bottom
@@ -721,7 +722,7 @@ void Game::drawHangar() {
 	const float w = ui.width, h = ui.height, x = 110.0f;
 	const AirframeSpec& a = airframe(hangarAt);
 	const bool owned = camp.hasFrame(hangarAt);
-	for (int i = 0; i < 12; ++i) ui.rect(0.0f, 0.0f, w * (0.55f - 0.04f * static_cast<float>(i)), h, Color(0.003f, 0.008f, 0.011f, 0.065f));
+	ui.fade(0.0f, 0.0f, w * 0.58f, h, Color(0.003f, 0.008f, 0.011f, 0.80f), FadeTo::Right);
 	label(ui, x, 118.0f, owned ? a.name : "LOCKED", Font::Title, 104.0f, owned ? ivory : dim);
 	label(ui, x + 4.0f, 192.0f, a.role, Font::Data, 27.0f, saffron);
 	ui.paragraph(x, 236.0f, 560.0f, owned ? a.blurb : "The Perennial does not have one yet.", Font::Body, 26.0f, ivory.alpha(0.88f), 1.42f);

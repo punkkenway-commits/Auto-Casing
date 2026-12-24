@@ -6,7 +6,7 @@ const PAD = [27, 28, 29, 30, 31, 32, -1, -1, 34, 33, 35, 36, 37, 38, 39, 40]; //
 const FONTS = ['400 {}px B612, sans-serif', '700 {}px B612, sans-serif', '400 {}px "B612 Mono", monospace', '400 {}px Marcellus, serif', '500 {}px "Alegreya Sans", sans-serif'];
 const view = document.getElementById('view'), hud = document.getElementById('hud'), note = document.getElementById('note');
 const gl = view.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }), ink = hud.getContext('2d');
-const SAVE = 'saltglass.save';
+const full = document.getElementById('full'), SAVE = 'saltglass.save';
 let core, mem = {}, frame, clock = 0, scene = null, serial = -1, quality = 1, slowFrames = 0;
 
 function fresh() { // typed views are lost whenever the wasm memory grows
@@ -341,12 +341,30 @@ function drawInk() {
 		if (type === 2) {
 			const style = m.u32[c + 3];
 			ink.font = FONTS[style & 255].replace('{}', size.toFixed(1));
-			ink.textAlign = ['left', 'center', 'right'][style >> 8];
+			ink.textAlign = ['left', 'center', 'right'][style >> 8 & 255];
+			const words = String.fromCharCode(...m.u8.subarray(text + first, text + first + count)), halo = style >> 16;
+			if (halo) {
+				ink.strokeStyle = `rgba(${halo === 1 ? '11,24,30' : '236,224,200'},${((halo === 1 ? 0.5 * P[c + 10] : 0.8) * P[c + 10]).toFixed(3)})`;
+				ink.lineWidth = Math.max(2.4, size * 0.15);
+				ink.strokeText(words, P[c + 5], P[c + 6]);
+			}
 			ink.fillStyle = css;
-			ink.fillText(String.fromCharCode(...m.u8.subarray(text + first, text + first + count)), P[c + 5], P[c + 6]);
+			ink.fillText(words, P[c + 5], P[c + 6]);
 			continue;
 		}
 		let q = pts + first * 2;
+		if (type === 3) { // a rectangle or an ellipse that melts away
+			const x0 = P[q], y0 = P[q + 1], x1 = P[q + 2], y1 = P[q + 3], to = m.u32[c + 3], w = x1 - x0, h = y1 - y0;
+			ink.save();
+			let g;
+			if (to === 4) { ink.translate((x0 + x1) / 2, (y0 + y1) / 2); ink.scale(1, h / w); g = ink.createRadialGradient(0, 0, 0, 0, 0, w / 2); }
+			else g = ink.createLinearGradient(...[[x0, 0, x1, 0], [x1, 0, x0, 0], [0, y0, 0, y1], [0, y1, 0, y0]][to]);
+			for (let s = 0; s <= 8; ++s) { const t = s / 8; g.addColorStop(t, css.replace(/[\d.]+\)$/, (P[c + 10] * (1 - t * t * (3 - 2 * t))).toFixed(4) + ')')); }
+			ink.fillStyle = g;
+			if (to === 4) ink.fillRect(-w / 2, -w / 2, w, w); else ink.fillRect(x0, y0, w, h);
+			ink.restore();
+			continue;
+		}
 		ink.beginPath();
 		if (type === 0) {
 			ink.moveTo(P[q], P[q + 1]);
@@ -430,12 +448,13 @@ function pump() {
 function step(dt) {
 	sendInput();
 	resize();
-	frame = core.sg_frame(dt, hud.width / hud.height);
+	frame = core.sg_frame(dt, hud.width / hud.height, innerHeight);
 	const u = fresh().u32, at = frame >> 2;
 	if (u[at + 42] !== serial) { serial = u[at + 42]; buildScene(); }
 	if (u[at + 43]) try { const p = core.sg_save_buffer(), s = fresh().u8; let e = p; while (s[e]) ++e; localStorage.setItem(SAVE, String.fromCharCode(...s.subarray(p, e))); } catch { /* private window: progress lasts until the page closes */ }
 	if (u[at + 40]) draw();
 	drawInk();
+	full.hidden = !(u[at + 47] === 0 || (u[at + 47] === 5 && !u[at + 44])); // title and pause only
 	lock();
 	pump();
 }
@@ -453,7 +472,7 @@ function loop(now) {
 	requestAnimationFrame(loop);
 }
 // For automated runs: advance the game without drawing.
-function fast(dt) { sendInput(); frame = core.sg_frame(dt, hud.width / hud.height); }
+function fast(dt) { sendInput(); frame = core.sg_frame(dt, hud.width / hud.height, innerHeight); }
 const SG = window.SG = { manual: false, step, fast, get core() { return core; }, get frame() { return frame; } };
 async function boot() {
 	if (!gl) throw new Error('This browser has no WebGL 2.');
@@ -473,4 +492,4 @@ async function boot() {
 	requestAnimationFrame(loop);
 }
 boot().catch(e => { note.textContent = 'The game could not start here. ' + e.message.split('\n')[0]; console.error(e); });
-document.getElementById('full').addEventListener('click', () => { const d = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else d.requestFullscreen?.().catch(() => {}); hud.focus(); });
+full.addEventListener('click', () => { const d = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else d.requestFullscreen?.().catch(() => {}); hud.focus(); });
