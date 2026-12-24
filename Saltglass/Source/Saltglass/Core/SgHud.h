@@ -14,7 +14,7 @@ extern const Color ivory, saffron, teal, vermilion, night, dim;
 // Text with a soft dark edge so that it reads against any sky.
 void label(DrawList& d, float x, float y, const std::string& s, Font font, float size, const Color& c, Align align = Align::Left);
 // A small emblem for each voice on the radio.
-void emblem(DrawList& d, const Vec2& at, float r, Speaker who, const Color& c, float time);
+void emblem(DrawList& d, const Vec2& at, float r, Speaker who, const Color& c, float now);
 
 struct HudState {
 	float time = 0.0f;
@@ -31,6 +31,6 @@ struct HudState {
 };
 
 void drawHud(DrawList& d, const World& w, const Mission* m, const Radio& radio, const CameraView& cam, const Controls& controls, const Campaign& options, const HudState& state);
-void drawRadio(DrawList& d, const Radio& radio, float x, float y, float time);
+void drawRadio(DrawList& d, const Radio& radio, float x, float y, float now);
 
 } // namespace sg

@@ -42,7 +42,7 @@ void CameraRig::keepAboveGround(const World& w) {
 	if (view.pos.z < g) view.pos.z = g;
 }
 
-void CameraRig::follow(const World& w, float dt, int lookTarget, const Vec2& free) {
+void CameraRig::follow(const World& w, float dt, int lookTarget, const Vec2& glance) {
 	if (!w.hasPlayer()) return;
 	const Unit& p = w.player();
 	const AirframeSpec& a = w.spec();
@@ -56,13 +56,13 @@ void CameraRig::follow(const World& w, float dt, int lookTarget, const Vec2& fre
 	look = damp(look, looking ? 1.0f : 0.0f, 7.0f, dt);
 
 	Quat base = lag;
-	if (std::fabs(free.x) + std::fabs(free.y) > 0.02f) base = normalize(base * yawRotation(free.x * 2.6f) * bodyRotation(free.y * 1.0f, 0.0f, 0.0f));
+	if (std::fabs(glance.x) + std::fabs(glance.y) > 0.02f) base = normalize(base * yawRotation(glance.x * 2.6f) * bodyRotation(glance.y * 1.0f, 0.0f, 0.0f));
 	if (looking) lookRot = lookRotation(normalize(target->aim() - p.pos, base.forward()), lerp(kUp, base.up(), 0.35f));
 	const Quat aimRot = look > 0.001f ? slerp(base, lookRot, smooth01(look)) : base;
 
 	if (mode == ViewMode::Nose) {
 		view.pos = p.pos + p.rot.rotate(modelInfo(airframe(w.kit.frame).model).eye);
-		view.rot = look > 0.001f || std::fabs(free.x) + std::fabs(free.y) > 0.02f ? aimRot : p.rot;
+		view.rot = look > 0.001f || std::fabs(glance.x) + std::fabs(glance.y) > 0.02f ? aimRot : p.rot;
 		view.fov = lerpf(1.02f, 1.18f, zoom);
 	} else {
 		const float dist = size * (mode == ViewMode::Far ? 3.6f : 2.15f) + zoom * size * 0.35f - (p.highG ? size * 0.25f : 0.0f);

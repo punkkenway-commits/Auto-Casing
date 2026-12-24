@@ -32,8 +32,8 @@ public:
 	void snap(const World& w);                     // jump straight behind the player
 	void swingIn(float seconds) { intro = introLength = seconds; }
 	void shake(float amount) { trauma = std::min(1.0f, trauma + amount); }
-	// lookTarget: unit to keep in view, or -1. free: extra look-around angles (yaw right, pitch up).
-	void follow(const World& w, float dt, int lookTarget, const Vec2& free);
+	// lookTarget: unit to keep in view, or -1. glance: extra look-around angles (yaw right, pitch up).
+	void follow(const World& w, float dt, int lookTarget, const Vec2& glance);
 	// Slow orbit around a point, for wrecks and finished sorties.
 	void orbit(const Vec3& centre, float radius, float height, float dt, float speed = 0.12f);
 	// Title screen: a sequence of outside views of the player's aircraft.

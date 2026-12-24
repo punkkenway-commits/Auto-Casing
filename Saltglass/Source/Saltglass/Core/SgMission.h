@@ -58,12 +58,12 @@ class Mission {
 public:
 	enum class Result : uint8_t { Running, Won, Lost };
 
-	static std::unique_ptr<Mission> create(MissionId id);
+	static std::unique_ptr<Mission> create(MissionId which);
 	virtual ~Mission() = default;
 
 	// Starts the sortie at a stage. The landscape is only built when asked for.
 	// Call once per object: scripts keep unit ids, so every new attempt needs a new object (see retry).
-	void begin(MissionId id, World& world, Radio& radio, Campaign& campaign, int frame, int stageIndex, bool rebuildScene);
+	void begin(MissionId mid, World& world, Radio& r, Campaign& c, int frame, int stageIndex, bool rebuildScene);
 	void update(float dt);
 	// A new attempt from the last checkpoint, or from the start, in the same landscape.
 	std::unique_ptr<Mission> retry(bool fromStart = false) const;

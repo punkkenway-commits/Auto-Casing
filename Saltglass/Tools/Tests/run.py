@@ -45,7 +45,7 @@ def main():
         objects = list(pool.map(build, [*sorted(CORE.glob("*.cpp")), HERE / "Tests.cpp"]))
     if None in objects:
         sys.exit("The build failed.")
-    program = out / ("tests-sanitized" if a.sanitize else "tests")
+    program = out / (("tests-sanitized" if a.sanitize else "tests") + (".exe" if os.name == "nt" else ""))
     subprocess.run([cxx, *flags, *objects, "-o", str(program)], check=True)
     print(f"built in {time.time() - start:.1f} s")
 

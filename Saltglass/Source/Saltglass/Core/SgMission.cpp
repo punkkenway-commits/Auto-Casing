@@ -97,10 +97,10 @@ bool Campaign::load(const std::string& text) {
 
 int rateSortie(const Mission& m, const World& w) {
 	const MissionInfo& info = missionInfo(m.id);
-	const float time = clampf(info.parTime / std::max(m.missionTime, 1.0f), 0.0f, 1.0f);
+	const float pace = clampf(info.parTime / std::max(m.missionTime, 1.0f), 0.0f, 1.0f);
 	const float hull = 1.0f - saturate(w.kit.damageTaken / (w.player().maxHp * 1.8f));
 	const float score = saturate(static_cast<float>(w.kit.score) / static_cast<float>(info.parScore));
-	const float q = 0.30f * time + 0.32f * hull + 0.38f * score + (w.level == 2 ? 0.08f : 0.0f) - 0.06f * static_cast<float>(m.retries);
+	const float q = 0.30f * pace + 0.32f * hull + 0.38f * score + (w.level == 2 ? 0.08f : 0.0f) - 0.06f * static_cast<float>(m.retries);
 	return static_cast<int>(clampf(1.0f + std::round(11.0f * q), 1.0f, 12.0f));
 }
 

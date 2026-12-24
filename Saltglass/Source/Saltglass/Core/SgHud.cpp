@@ -273,16 +273,16 @@ struct Hud {
 		}
 		float y = c.y + 128.0f;
 		const bool blink = std::fmod(st.time, 0.36f) < 0.22f;
-		auto alarm = [&](const std::string& s) {
+		auto alert = [&](const std::string& s) {
 			const float half = DrawList::textWidth(s, Font::DataBold, 22.0f) * 0.5f + 18.0f;
 			d.rect(c.x - half, y - 17.0f, half * 2.0f, 34.0f, vermilion.alpha(blink ? 0.85f : 0.35f));
 			d.text(c.x, y, s, Font::DataBold, 22.0f, blink ? night : ivory, Align::Center);
 			y += 42.0f;
 		};
-		if (w.kit.pullUp) alarm("PULL UP");
-		if (n > 0) alarm(n > 1 ? "MISSILES  " + km(w.kit.incomingDist) : "MISSILE  " + km(w.kit.incomingDist));
-		if (p.stalled) alarm("STALL");
-		if (m && m->outside > 0.2f) alarm("TURN BACK  " + num(std::max(0.0f, 16.0f - m->outside)));
+		if (w.kit.pullUp) alert("PULL UP");
+		if (n > 0) alert(n > 1 ? "MISSILES  " + km(w.kit.incomingDist) : "MISSILE  " + km(w.kit.incomingDist));
+		if (p.stalled) alert("STALL");
+		if (m && m->outside > 0.2f) alert("TURN BACK  " + num(std::max(0.0f, 16.0f - m->outside)));
 		if (m && m->exposure > 0.05f) {
 			label(d, c.x, y - 4.0f, "SEEN BY RADAR", Font::DataBold, 18.0f, vermilion, Align::Center);
 			d.rect(c.x - 90.0f, y + 12.0f, 180.0f, 6.0f, night.alpha(0.6f));
@@ -475,7 +475,7 @@ void label(DrawList& d, float x, float y, const std::string& s, Font font, float
 	d.text(x, y, s, font, size, c, align, size > 60.0f ? Halo::None : Halo::Dark);
 }
 
-void emblem(DrawList& d, const Vec2& at, float r, Speaker who, const Color& c, float time) {
+void emblem(DrawList& d, const Vec2& at, float r, Speaker who, const Color& c, float now) {
 	d.disc(at, r, night.alpha(0.85f), 32);
 	d.circle(at, r, c, 2.4f);
 	d.circle(at, r + 5.0f, c.alpha(0.3f), 1.2f);
@@ -485,7 +485,7 @@ void emblem(DrawList& d, const Vec2& at, float r, Speaker who, const Color& c, f
 	case Speaker::Almanac: { // a turning spiral of wind
 		std::vector<Vec2> s;
 		for (int i = 0; i <= 40; ++i) {
-			const float t = static_cast<float>(i) / 40.0f, a = t * 11.0f + time * 0.6f;
+			const float t = static_cast<float>(i) / 40.0f, a = t * 11.0f + now * 0.6f;
 			s.push_back(pt(std::cos(a) * 26.0f * t, std::sin(a) * 26.0f * t));
 		}
 		d.polyline(s, c, 2.6f);
@@ -542,7 +542,7 @@ void emblem(DrawList& d, const Vec2& at, float r, Speaker who, const Color& c, f
 	}
 }
 
-void drawRadio(DrawList& d, const Radio& radio, float x, float y, float time) {
+void drawRadio(DrawList& d, const Radio& radio, float x, float y, float now) {
 	if (!radio.speaking()) return;
 	const RadioLine& ln = radio.line();
 	const SpeakerInfo& who = speaker(ln.who);
@@ -556,7 +556,7 @@ void drawRadio(DrawList& d, const Radio& radio, float x, float y, float time) {
 	x -= (1.0f - in) * 24.0f;
 	d.rect(x + 40.0f, y, wide, h, night.alpha(0.58f));
 	d.rect(x + 40.0f, y, wide, 2.0f, col.alpha(0.8f));
-	emblem(d, {x + 40.0f, y + 46.0f}, 40.0f, ln.who, col, time);
+	emblem(d, {x + 40.0f, y + 46.0f}, 40.0f, ln.who, col, now);
 	d.text(x + 102.0f, y + 24.0f, who.name, Font::DataBold, 18.0f, col);
 	d.text(x + 114.0f + DrawList::textWidth(who.name, Font::DataBold, 18.0f), y + 25.0f, who.role, Font::Data, 15.0f, ivory.alpha(0.65f));
 	int left = static_cast<int>(radio.age() * 62.0f);

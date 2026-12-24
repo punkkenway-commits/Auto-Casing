@@ -1252,8 +1252,8 @@ class TheEye final : public Mission {
 
 } // namespace
 
-std::unique_ptr<Mission> Mission::create(MissionId id) {
-	switch (id) {
+std::unique_ptr<Mission> Mission::create(MissionId which) {
+	switch (which) {
 	case MissionId::CastOff: return std::unique_ptr<Mission>(new CastOff());
 	case MissionId::ExactChange: return std::unique_ptr<Mission>(new ExactChange());
 	case MissionId::MirrorRoad: return std::unique_ptr<Mission>(new MirrorRoad());

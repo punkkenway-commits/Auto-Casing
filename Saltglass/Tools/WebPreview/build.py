@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Builds the browser preview into one self-contained page.
 
-    pip install ziglang
-    python Tools/WebPreview/build.py            # writes Tools/WebPreview/dist/saltglass.html
+    python3 -m pip install ziglang
+    python3 Tools/WebPreview/build.py           # writes Tools/WebPreview/dist/saltglass.html
 
 The page needs nothing else: the game core is compiled to WebAssembly and embedded with its fonts.
 """
@@ -40,10 +40,10 @@ def main():
     faces = "\n".join(
         f'@font-face {{ font-family: "{family}"; font-weight: {weight}; src: url(data:font/ttf;base64,{b64((ROOT / "Content" / "Fonts" / f"{name}.ttf").read_bytes())}); }}'
         for family, weight, name in FONTS)
-    script = f'const WASM = "{b64(wasm.read_bytes())}";\n' + (HERE / "shaders.js").read_text() + (HERE / "preview.js").read_text()
-    page = (HERE / "shell.html").read_text().replace("/*FONTS*/", faces).replace("/*SCRIPT*/", script)
+    script = f'const WASM = "{b64(wasm.read_bytes())}";\n' + (HERE / "shaders.js").read_text("utf-8") + (HERE / "preview.js").read_text("utf-8")
+    page = (HERE / "shell.html").read_text("utf-8").replace("/*FONTS*/", faces).replace("/*SCRIPT*/", script)
     target = OUT / "saltglass.html"
-    target.write_text(page)
+    target.write_text(page, "utf-8", newline="\n")
     print(f"{target}  {target.stat().st_size // 1024} KB")
 
 
