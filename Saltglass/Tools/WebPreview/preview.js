@@ -388,7 +388,7 @@ function drawInk() {
 }
 
 // ---- Input
-const held = new Uint8Array(64), tapped = new Uint8Array(64), touches = new Map(), mouse = { dx: 0, dy: 0, x: 0.5, y: 0.5 };
+const held = new Uint8Array(64), tapped = new Uint8Array(64), touches = new Map(), mouse = { dx: 0, dy: 0, x: 0.5, y: 0.5, used: false };
 let keyCount = 41;
 const wants = () => frame && fresh().u32[(frame >> 2) + 44];
 function hold(k, on) { if (k === undefined || k < 0) return; held[k] = on ? 1 : 0; if (on) tapped[k] = 1; }
@@ -400,11 +400,12 @@ hud.addEventListener('contextmenu', e => e.preventDefault());
 hud.addEventListener('pointerdown', e => {
 	e.preventDefault(); hud.focus();
 	if (e.pointerType === 'touch') touches.set(e.pointerId, [e.clientX / innerWidth, e.clientY / innerHeight]);
-	else { hold(MOUSE[e.button], true); mouse.x = e.clientX / innerWidth; mouse.y = e.clientY / innerHeight; grab(); }
+	else { hold(MOUSE[e.button], true); mouse.used = true; mouse.x = e.clientX / innerWidth; mouse.y = e.clientY / innerHeight; grab(); }
 	wake();
 });
 hud.addEventListener('pointermove', e => {
 	if (e.pointerType === 'touch') { if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX / innerWidth, e.clientY / innerHeight]); return; }
+	mouse.used = true;
 	if (Math.abs(e.movementX) < 250 && Math.abs(e.movementY) < 250) { mouse.dx += e.movementX; mouse.dy += e.movementY; } // browsers now and then report a wild jump
 	if (document.pointerLockElement !== hud) { mouse.x = e.clientX / innerWidth; mouse.y = e.clientY / innerHeight; }
 });
@@ -412,7 +413,7 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== hud && wants()) core.sg_suspend(); });
 let steering = false;
 function grab() { // hides the pointer while it steers; without permission the game still follows plain movement
-	if (!wants() || document.pointerLockElement === hud || !hud.requestPointerLock || !matchMedia('(pointer:fine)').matches) return;
+	if (!wants() || !mouse.used || document.pointerLockElement === hud || !hud.requestPointerLock) return;
 	try { hud.requestPointerLock()?.catch?.(() => {}); } catch { /* not allowed here */ }
 }
 function lock() {
