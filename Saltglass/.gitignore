@@ -1,0 +1,18 @@
+# Unreal Engine
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+.vs/
+.vscode/
+.idea/
+*.sln
+*.slnx
+*.xcodeproj
+*.xcworkspace
+*.code-workspace
+
+# Local tools
+Tools/**/out/
+__pycache__/
