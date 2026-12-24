@@ -1,0 +1,175 @@
+// Exposes the engine-free core to JavaScript. Everything crosses as plain numbers in shared memory.
+#include <cstdint>
+#include <cstring>
+
+#include "../../Source/Saltglass/Core/SgGame.h"
+
+#define SG_EXPORT(name) extern "C" __attribute__((export_name(#name))) 
+
+using namespace sg;
+
+namespace {
+
+Game* game = nullptr;
+char saveBuffer[512];
+float inputs[128]; // keys, then 10 axes, then touches (see readInput)
+float audioBuffer[2 * 4096];
+std::vector<float> instanceData;
+
+struct PackedVertex {
+	float p[3];
+	int8_t n[4];
+	uint8_t c[4]; // square root of the linear colour
+	uint8_t m[4]; // metal, rough, emissive / 8, detail
+};
+std::vector<PackedVertex> packed;
+MeshData scratch;
+
+struct MeshOut {
+	uint32_t verts, vertCount, indices, indexCount;
+	float x, y, z, radius;
+} meshOut;
+
+uint32_t address(const void* p) { return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(p)); }
+uint8_t unorm(float v) { return static_cast<uint8_t>(saturate(v) * 255.0f + 0.5f); }
+
+const MeshOut* give(const MeshData& m, const Vec3& origin) {
+	packed.resize(m.verts.size());
+	float r = 0.0f;
+	for (size_t i = 0; i < m.verts.size(); ++i) {
+		const MeshVertex& v = m.verts[i];
+		PackedVertex& o = packed[i];
+		o.p[0] = v.p.x; o.p[1] = v.p.y; o.p[2] = v.p.z;
+		o.n[0] = static_cast<int8_t>(v.n.x * 127.0f); o.n[1] = static_cast<int8_t>(v.n.y * 127.0f); o.n[2] = static_cast<int8_t>(v.n.z * 127.0f); o.n[3] = 0;
+		o.c[0] = unorm(std::sqrt(std::max(v.c.r, 0.0f))); o.c[1] = unorm(std::sqrt(std::max(v.c.g, 0.0f))); o.c[2] = unorm(std::sqrt(std::max(v.c.b, 0.0f))); o.c[3] = unorm(v.c.a);
+		o.m[0] = unorm(v.metal); o.m[1] = unorm(v.rough); o.m[2] = unorm(v.emissive / 8.0f); o.m[3] = static_cast<uint8_t>(v.detail);
+		r = std::max(r, lengthSq(v.p));
+	}
+	meshOut = {address(packed.data()), static_cast<uint32_t>(packed.size()), address(m.indices.data()), static_cast<uint32_t>(m.indices.size()), origin.x, origin.y, origin.z, std::sqrt(r)};
+	return &meshOut;
+}
+
+struct FrameOut {
+	// 0: camera
+	float eye[3], rot[4], fov;
+	// 8: light
+	float sunDir[3], sunPower, sun[3], haze, zenith[3], cloudCover, horizon[3], cloudBase, fog[3], cloudTop, water[3], night;
+	// 32
+	float rain, storm, heat, exposure, skyFlash, time, uiWidth, uiHeight;
+	// 40: flags
+	uint32_t showWorld, outdoors, sceneSerial, saveWanted, wantsMouse, nose, lightCount, screen;
+	// 48: buffers
+	uint32_t instances, instanceCount, fxVerts, fxQuads, cmds, cmdCount, points, text;
+	// 56: four lights, position relative to the camera, radius, colour, power
+	float lights[4][8];
+} out;
+
+RawInput readInput() {
+	RawInput r;
+	for (size_t i = 0; i < kKeyCount; ++i) r.down[i] = inputs[i] > 0.5f;
+	const float* a = inputs + kKeyCount;
+	r.padLX = a[0]; r.padLY = a[1]; r.padRX = a[2]; r.padRY = a[3]; r.padLT = a[4]; r.padRT = a[5];
+	r.mouseDX = a[6]; r.mouseDY = a[7];
+	r.pointer = Vec2(a[8], a[9]);
+	const int n = static_cast<int>(a[10]);
+	for (int i = 0; i < n && i < 10; ++i) r.touches.push_back({static_cast<int>(a[11 + i * 3]), Vec2(a[12 + i * 3], a[13 + i * 3])});
+	return r;
+}
+
+void put(float* d, const Vec3& v) { d[0] = v.x; d[1] = v.y; d[2] = v.z; }
+void put(float* d, const Color& c) { d[0] = c.r; d[1] = c.g; d[2] = c.b; }
+
+} // namespace
+
+SG_EXPORT(sg_inputs) float* sg_inputs() { return inputs; }
+SG_EXPORT(sg_key_count) int sg_key_count() { return static_cast<int>(kKeyCount); }
+SG_EXPORT(sg_save_buffer) char* sg_save_buffer() { return saveBuffer; }
+
+SG_EXPORT(sg_start) void sg_start() {
+	saveBuffer[sizeof saveBuffer - 1] = 0;
+	game = new Game();
+	game->start(saveBuffer);
+}
+
+SG_EXPORT(sg_frame) const FrameOut* sg_frame(float dt, float aspect) {
+	Game& g = *game;
+	g.update(dt, readInput(), aspect);
+	const Environment& e = g.light;
+	put(out.eye, g.view.pos);
+	out.rot[0] = g.view.rot.x; out.rot[1] = g.view.rot.y; out.rot[2] = g.view.rot.z; out.rot[3] = g.view.rot.w;
+	out.fov = g.view.fov;
+	put(out.sunDir, e.sunDir); out.sunPower = e.sunPower; put(out.sun, e.sun); out.haze = e.haze;
+	put(out.zenith, e.zenith); out.cloudCover = e.cloudCover; put(out.horizon, e.horizon); out.cloudBase = e.cloudBase;
+	put(out.fog, e.fog); out.cloudTop = e.cloudTop; put(out.water, e.water); out.night = e.night;
+	out.rain = e.rain; out.storm = e.storm; out.heat = e.heat; out.exposure = e.exposure; out.skyFlash = g.fx.skyFlash;
+	out.time += dt;
+	out.uiWidth = g.ui.width; out.uiHeight = g.ui.height;
+	out.showWorld = g.showWorld; out.outdoors = g.outdoors; out.sceneSerial = g.sceneSerial; out.saveWanted = g.saveWanted;
+	out.wantsMouse = g.wantsMouse(); out.nose = g.rig.mode == ViewMode::Nose; out.screen = static_cast<uint32_t>(g.screen);
+	if (g.saveWanted) {
+		const std::string s = g.save();
+		std::strncpy(saveBuffer, s.c_str(), sizeof saveBuffer - 1);
+		g.saveWanted = false;
+	}
+	instanceData.clear();
+	if (g.showWorld)
+		for (const Instance& i : g.instances) {
+			const Vec3 p = i.pos - g.view.pos;
+			const float f[14] = {static_cast<float>(i.model), p.x, p.y, p.z, i.rot.x, i.rot.y, i.rot.z, i.rot.w, i.scale.x, i.scale.y, i.scale.z, i.glow, i.flash, 0.0f};
+			instanceData.insert(instanceData.end(), f, f + 14);
+		}
+	out.instances = address(instanceData.data()); out.instanceCount = static_cast<uint32_t>(instanceData.size() / 14);
+	out.fxVerts = address(g.fx.verts.data()); out.fxQuads = g.showWorld ? static_cast<uint32_t>(g.fx.verts.size() / 4) : 0;
+	out.cmds = address(g.ui.cmds.data()); out.cmdCount = static_cast<uint32_t>(g.ui.cmds.size());
+	out.points = address(g.ui.points.data()); out.text = address(g.ui.textPool.data());
+	out.lightCount = static_cast<uint32_t>(std::min<size_t>(g.fx.lights.size(), 4));
+	for (uint32_t i = 0; i < 4; ++i) {
+		float* l = out.lights[i];
+		if (i >= out.lightCount) { std::memset(l, 0, sizeof out.lights[i]); l[3] = 1.0f; continue; }
+		const FxLight& f = g.fx.lights[i];
+		put(l, f.pos - g.view.pos); l[3] = f.radius; put(l + 4, f.c); l[7] = f.power;
+	}
+	return &out;
+}
+
+SG_EXPORT(sg_suspend) void sg_suspend() { game->suspend(); }
+
+// ---- Geometry
+SG_EXPORT(sg_model_count) int sg_model_count() { return static_cast<int>(ModelId::Count); }
+SG_EXPORT(sg_flame) int sg_flame() { return static_cast<int>(ModelId::Flame); }
+SG_EXPORT(sg_model) const MeshOut* sg_model(int i) { return give(modelMesh(static_cast<ModelId>(i)), Vec3()); }
+SG_EXPORT(sg_tile_count) int sg_tile_count() { return static_cast<int>(game->world.scenery.terrain.tiles().size()); }
+SG_EXPORT(sg_tile) const MeshOut* sg_tile(int i) {
+	const TileDesc& t = game->world.scenery.terrain.tiles()[static_cast<size_t>(i)];
+	scratch.clear();
+	game->world.scenery.terrain.buildTile(t, scratch);
+	return give(scratch, Vec3(t.x, t.y, 0.0f));
+}
+SG_EXPORT(sg_chunk_count) int sg_chunk_count() { return static_cast<int>(game->world.scenery.chunks.size()); }
+SG_EXPORT(sg_chunk) const MeshOut* sg_chunk(int i) {
+	const StaticChunk& c = game->world.scenery.chunks[static_cast<size_t>(i)];
+	return give(c.mesh, c.origin);
+}
+SG_EXPORT(sg_water) const MeshOut* sg_water() {
+	scratch.clear();
+	if (game->world.scenery.terrain.hasWater()) game->world.scenery.terrain.buildWater(scratch);
+	return give(scratch, Vec3());
+}
+SG_EXPORT(sg_biome) int sg_biome() { return static_cast<int>(game->world.scenery.terrain.desc().biome); }
+
+// ---- Sound
+SG_EXPORT(sg_audio_prepare) void sg_audio_prepare(int rate) { game->audio.prepare(rate); }
+SG_EXPORT(sg_audio) float* sg_audio(int frames) {
+	game->audio.render(audioBuffer, std::min(frames, 4096));
+	return audioBuffer;
+}
+
+// ---- Shortcuts for automated screenshots
+SG_EXPORT(sg_test_launch) void sg_test_launch(int mission, int frame, int stage) { game->launch(static_cast<MissionId>(mission), frame, stage); }
+SG_EXPORT(sg_test_auto) void sg_test_auto(int on) { game->autoFly = on != 0; game->world.playerImmortal = on == 2; }
+SG_EXPORT(sg_test_go) void sg_test_go(int screen) { game->go(static_cast<Screen>(screen)); }
+SG_EXPORT(sg_test_unlock) void sg_test_unlock(int next) {
+	game->camp.unlocked = 31;
+	for (int i = 0; i < next; ++i) game->camp.best[i] = 4 + (i * 5) % 9;
+	game->camp.next = next;
+}

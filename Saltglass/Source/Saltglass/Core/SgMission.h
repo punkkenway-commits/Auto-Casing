@@ -24,7 +24,7 @@ struct Campaign {
 	int frame = 0;                       // last airframe used
 	// Options
 	int difficulty = 1;
-	bool assisted = true, invertPitch = false, mouseFlight = true, shake = true;
+	bool assisted = true, invertPitch = false, mouseFlight = true, shake = true, softFlashes = false;
 	int music = 7, effects = 8;          // 0..10
 
 	void newGame();

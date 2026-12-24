@@ -1,0 +1,135 @@
+// The whole game behind one call. A front end feeds it raw input and a time step, then draws what it
+// asks for: instances of models, one effects buffer, a 2D draw list and a description of the light.
+#pragma once
+
+#include <memory>
+
+#include "SgAudio.h"
+#include "SgAutopilot.h"
+#include "SgEffects.h"
+#include "SgHud.h"
+
+namespace sg {
+
+enum class Screen : uint8_t { Title, Prologue, Chart, Briefing, Hangar, Flying, Debrief, Ending, Credits };
+enum class Panel : uint8_t { None, Main, Level, Restart, Pause, Failed, Options, Keys };
+
+// One copy of a model in the world.
+struct Instance {
+	ModelId model = ModelId::None;
+	Vec3 pos;
+	Quat rot;
+	Vec3 scale{1.0f, 1.0f, 1.0f};
+	float glow = 1.0f;  // multiplies emissive paint
+	float flash = 0.0f; // 0..1, struck a moment ago
+};
+
+class Game {
+public:
+	Game();
+
+	// ---- Called by the front end
+	void start(const std::string& savedText);
+	void update(float dt, const RawInput& raw, float aspect);
+	void suspend() { if (screen == Screen::Flying && panel == Panel::None) openPanel(Panel::Pause); } // window lost focus
+	std::string save() const { return camp.save(); }
+
+	// ---- Read by the front end
+	Audio audio;
+	World world;
+	Effects fx;
+	DrawList ui;
+	std::vector<Instance> instances;
+	Environment light;             // sky, sun and fog for this frame
+	CameraView view;
+	bool showWorld = true;         // false: the UI covers the whole screen
+	bool outdoors = true;          // false: indoors, without sky or terrain
+	uint32_t sceneSerial = 0;      // changes whenever terrain and scenery must be rebuilt
+	bool saveWanted = false;       // progress to store; the front end clears it
+	bool canQuit = false, quitWanted = false;
+	bool wantsMouse() const { return screen == Screen::Flying && panel == Panel::None && camp.mouseFlight; }
+
+	// ---- State, public for tests
+	Campaign camp;
+	Radio radio;
+	Controls controls;
+	CameraRig rig;
+	HudState hud;
+	std::unique_ptr<Mission> mission;
+	Screen screen = Screen::Title;
+	Panel panel = Panel::None;
+	MissionId picked = MissionId::CastOff;
+	bool autoFly = false;          // tests: the autopilot has the stick
+	Autopilot pilot;
+
+	void go(Screen s);             // fade out, switch, fade in
+	void launch(MissionId id, int frame, int stage = 0); // immediately, without menus
+	bool canPick(MissionId id) const;
+
+private:
+	// Transitions
+	Screen nextScreen = Screen::Title;
+	float fade = 1.0f, screenTime = 0.0f, uiTime = 0.0f;
+	int switching = 0;             // counts down frames once the picture is black
+	bool leaving = false, builds = false;
+
+	// Menus
+	Panel panelBack = Panel::None;
+	int cursor = 0, chartAt = 0, hangarAt = 0;
+	float panelTime = 0.0f, spin = 0.0f;
+	bool typedOut = false;
+
+	// Flight
+	float slow = 0.0f, tension = 0.0f;
+	uint32_t radioSerial = 0;
+	int goalsDone = 0;
+	size_t goalsSeen = 0;
+
+	// Result of the last sortie
+	struct Result { int force = 0, kills = 0, score = 0, retries = 0, gained = -1, best = 0; float time = 0.0f, hull = 0.0f; Ending ending = Ending::None; } result;
+
+	// Demo flight behind the title
+	bool demo = false;
+	float demoWave = 0.0f;
+
+	std::vector<std::vector<Vec2>> windLines;
+
+	// SgGame.cpp
+	void enterScreen(Screen s);
+	void startDemo();
+	void startMission(MissionId id, int frame, int stage);
+	void openPanel(Panel p);
+	void advance(float dt, const PilotInput& in);
+	void react(const SimEvent& e);
+	void finishSortie();
+	void gather();
+	void gatherHangar(float dt);
+	void sound();
+	void heard(Sfx s, const Vec3& at, float gain, float range, float pitch = 1.0f, bool late = false);
+
+	// SgMenus.cpp
+	struct Item { std::string text, value; bool enabled = true; };
+	struct Pick { int chosen = -1, nudge = 0; };
+	Pick list(const std::vector<Item>& items, float x, float y, float w, float step, float size, const Color& ink, const Color& mark);
+	bool button(const std::string& text, float x, float y, float w, float h, const Color& ink, const Color& mark, bool primary);
+	bool confirmed() const { return controls.menu.confirm && !busy(); }
+	bool backed() const { return controls.menu.back && !busy(); }
+	bool busy() const { return leaving || switching > 0; }
+	void prompts(const std::string& ok, const std::string& back, const Color& c);
+	void parchment();
+	void drawScreen(float dt);
+	void drawTitle();
+	void drawPrologue();
+	void drawChart();
+	void drawBriefing();
+	void sketch(MissionId id, float x, float y, float w, float h);
+	void drawHangar();
+	void drawDebrief();
+	void drawEnding();
+	void drawCredits();
+	void drawPanel();
+	void drawOptions(float x, float y);
+	void drawKeys(float x, float y);
+};
+
+} // namespace sg

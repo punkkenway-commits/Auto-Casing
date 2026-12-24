@@ -658,18 +658,18 @@ void World::fightPlayer(Unit& u, const PilotInput& in, float dt) {
 			break;
 		case Special::Arc: {
 			struct Hit { float d; int id; };
-			std::vector<Hit> near;
+			std::vector<Hit> inReach;
 			for (const Unit& o : units)
 				if (o.alive && o.targetable && o.team == Team::Authority && (!o.manualOnly || o.id == kit.target)) {
 					const Vec3 to = o.aim() - u.pos;
 					const float d = std::max(0.0f, length(to) - o.def().radius - o.def().halfLen * 0.5f);
-					if (d < specialRange() && angleBetween(f, to) < 0.62f) near.push_back({d, o.id});
+					if (d < specialRange() && angleBetween(f, to) < 0.62f) inReach.push_back({d, o.id});
 				}
-			std::sort(near.begin(), near.end(), [](const Hit& x, const Hit& y) { return x.d < y.d; });
+			std::sort(inReach.begin(), inReach.end(), [](const Hit& x, const Hit& y) { return x.d < y.d; });
 			const Vec3 nose = u.pos + f * info.gun.x;
-			if (near.empty()) emit(Ev::Arc, nose, -1, u.id, 0.0f, nose + f * 700.0f + rng.inSphere() * 160.0f);
-			for (size_t i = 0; i < near.size() && i < static_cast<size_t>(a.specialTargets); ++i) {
-				Unit* o = live(near[i].id);
+			if (inReach.empty()) emit(Ev::Arc, nose, -1, u.id, 0.0f, nose + f * 700.0f + rng.inSphere() * 160.0f);
+			for (size_t i = 0; i < inReach.size() && i < static_cast<size_t>(a.specialTargets); ++i) {
+				Unit* o = live(inReach[i].id);
 				if (!o) continue;
 				emit(Ev::Arc, nose, o->id, u.id, 1.0f, o->aim());
 				damage(*o, 74.0f, u.id);

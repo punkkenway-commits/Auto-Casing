@@ -25,7 +25,9 @@ int Campaign::complete(MissionId id, int force) {
 	case MissionId::TheEye: give(4); give(2); give(3); break;
 	default: break;
 	}
-	if (next != static_cast<int>(id)) return gained; // replaying an old sortie does not move the story
+	// Meeting Roake again can end differently, and that decides where the story goes next.
+	const bool afterRoake = next == static_cast<int>(MissionId::NightAudit) || next == static_cast<int>(MissionId::HardCurrency);
+	if (next != static_cast<int>(id) && !(id == MissionId::CollectorNine && afterRoake)) return gained; // replaying an old sortie does not move the story
 	switch (id) {
 	case MissionId::CastOff: next = static_cast<int>(MissionId::ExactChange); break;
 	case MissionId::ExactChange: next = static_cast<int>(route == Route::Ribs ? MissionId::LowCeiling : MissionId::MirrorRoad); break;
@@ -47,7 +49,7 @@ std::string Campaign::save() const {
 	put(next); put(static_cast<int>(route)); put(static_cast<int>(roake));
 	for (const int b : best) put(b);
 	put(static_cast<long>(unlocked)); put(static_cast<long>(endings)); put(frame); put(difficulty);
-	put(assisted); put(invertPitch); put(mouseFlight); put(shake); put(music); put(effects);
+	put(assisted); put(invertPitch); put(mouseFlight); put(shake); put(music); put(effects); put(softFlashes);
 	return s;
 }
 
@@ -62,7 +64,7 @@ bool Campaign::load(const std::string& text) {
 		v.push_back(n);
 		p = end;
 	}
-	if (v.size() != static_cast<size_t>(3 + kMissionCount + 10)) return false;
+	if (v.size() != static_cast<size_t>(3 + kMissionCount + 11)) return false;
 	auto in = [](long n, long lo, long hi) { return static_cast<int>(n < lo ? lo : (n > hi ? hi : n)); };
 	size_t i = 0;
 	next = in(v[i++], 0, kMissionCount);
@@ -79,6 +81,7 @@ bool Campaign::load(const std::string& text) {
 	shake = v[i++] != 0;
 	music = in(v[i++], 0, 10);
 	effects = in(v[i++], 0, 10);
+	softFlashes = v[i++] != 0;
 	if (!hasFrame(frame)) frame = 0;
 	return true;
 }

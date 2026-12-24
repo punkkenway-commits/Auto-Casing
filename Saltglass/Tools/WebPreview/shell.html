@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Saltglass</title>
+<meta name="claude:search" content="Saltglass, an original arcade jet-combat game that runs in the browser. Nine sorties with two forks and three endings, five aircraft, a hangar, a wind chart and an adaptive score. Fly with mouse and keyboard, a gamepad or touch. Browser build of an Unreal Engine 5 project. Also: flight action game, dogfighting game, air combat.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+/*FONTS*/
+html, body { margin: 0; height: 100%; background: #060b0e; overflow: hidden; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#hud { touch-action: none; outline: none; user-select: none; -webkit-user-select: none; }
+#note { position: fixed; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center; color: #f3e9d6; font: 22px/1.4 "Alegreya Sans", sans-serif; }
+#full { position: fixed; right: 14px; top: 14px; width: 44px; height: 44px; border: 0; border-radius: 6px; background: #0b161c66; color: #f3e9d6; cursor: pointer; opacity: .55; }
+#full:hover, #full:focus-visible { opacity: 1; outline: 2px solid #ffb84d; }
+:fullscreen #full { display: none; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="hud" tabindex="0" role="img" aria-label="Saltglass, a flight game"></canvas>
+<button id="full" type="button" aria-label="Full screen"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button>
+<p id="note">Loading Saltglass</p>
+<script>
+/*SCRIPT*/
+</script>
+</body>
+</html>
