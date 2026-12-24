@@ -1,0 +1,703 @@
+#include "Unreal/SgDirector.h"
+
+#include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Core/SgGame.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "Framework/Application/NavigationConfig.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "MaterialDomain.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "ProceduralMeshComponent.h"
+#include "Unreal/SgConvert.h"
+#include "Unreal/SgMeshSection.h"
+#include "Unreal/SgPlayerController.h"
+#include "Unreal/SgSaveGame.h"
+#include "Unreal/SgSynthComponent.h"
+#include "Unreal/SSgHud.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogSaltglass, Log, All);
+
+namespace
+{
+	const TCHAR* const SaveSlot = TEXT("Saltglass");
+
+	// A white wall facing the sun at power 1 reflects a brightness of 2.57, as in the browser preview.
+	// Unreal divides by pi when light leaves a matt surface.
+	constexpr float SunLux = 2.57f * UE_PI;
+
+	constexpr double DomeSize = 4.0e7;        // half an edge of the box that carries the sky
+	constexpr float FogEnds = 3.0e7f;         // nearer than the sky, farther than any land
+	constexpr float FogForHaze = 20.8f;       // density at which fog hides 63 % at a distance of one metre
+
+	const FName GlowName(TEXT("Glow"));
+	const FName FlashName(TEXT("Flash"));
+	const FName NightName(TEXT("Night"));
+
+	bool Differs(const FLinearColor& A, const FLinearColor& B)
+	{
+		return !A.Equals(B, 0.002f);
+	}
+}
+
+ASgDirector::ASgDirector()
+{
+	PrimaryActorTick.bCanEverTick = true;
+
+	USceneComponent* Stage = CreateDefaultSubobject<USceneComponent>(TEXT("Stage"));
+	Stage->SetMobility(EComponentMobility::Movable);
+	SetRootComponent(Stage);
+
+	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
+	Camera->SetupAttachment(Stage);
+	Camera->bConstrainAspectRatio = false;
+	FPostProcessSettings& Look = Camera->PostProcessSettings;
+	Look.bOverride_AutoExposureMethod = true;
+	Look.AutoExposureMethod = AEM_Manual;
+	Look.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
+	Look.AutoExposureApplyPhysicalCameraExposure = false;
+	Look.bOverride_AutoExposureBias = true;
+	Look.AutoExposureBias = 0.0f;
+	Look.bOverride_BloomIntensity = true;
+	Look.BloomIntensity = 0.55f;
+	Look.bOverride_VignetteIntensity = true;
+	Look.VignetteIntensity = 0.35f;
+	Look.bOverride_LensFlareIntensity = true;
+	Look.LensFlareIntensity = 0.0f;
+	Look.bOverride_MotionBlurAmount = true;
+	Look.MotionBlurAmount = 0.0f;
+	Look.bOverride_ColorSaturation = true;
+	Look.ColorSaturation = FVector4(1.08, 1.08, 1.08, 1.0);
+
+	Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
+	Sun->SetupAttachment(Stage);
+	Sun->SetMobility(EComponentMobility::Movable);
+	Sun->DynamicShadowDistanceMovableLight = 400000.0f;
+	Sun->DynamicShadowCascades = 4;
+	Sun->CascadeDistributionExponent = 4.0f;
+	Sun->bAtmosphereSunLight = true; // the fog glows in the direction of this light
+
+	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight"));
+	SkyLight->SetupAttachment(Stage);
+	SkyLight->SetMobility(EComponentMobility::Movable);
+	SkyLight->bRealTimeCapture = true;
+	SkyLight->bLowerHemisphereIsBlack = true; // that is, one plain colour, set in ApplyLight
+
+	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Fog"));
+	Fog->SetupAttachment(Stage);
+	Fog->FogHeightFalloff = 0.001f; // half as dense ten kilometres up
+	Fog->FogCutoffDistance = FogEnds;
+	Fog->DirectionalInscatteringExponent = 5.0f;
+	Fog->DirectionalInscatteringStartDistance = 0.0f;
+
+	Dome = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Dome"));
+	Dome->SetupAttachment(Stage);
+	Prepare(*Dome, false);
+
+	CloudDeck = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("CloudDeck"));
+	CloudDeck->SetupAttachment(Stage);
+	Prepare(*CloudDeck, false);
+
+	Sea = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Sea"));
+	Sea->SetupAttachment(Stage);
+	Prepare(*Sea, false);
+
+	Sparks = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Sparks"));
+	Sparks->SetupAttachment(Stage);
+	Prepare(*Sparks, false);
+	Sparks->TranslucencySortPriority = 10; // over the cloud deck
+
+	Voice = CreateDefaultSubobject<USgSynthComponent>(TEXT("Voice"));
+	Voice->SetupAttachment(Stage);
+
+	for (int32 Index = 0; Index < LampCount; ++Index)
+	{
+		UPointLightComponent* Lamp = CreateDefaultSubobject<UPointLightComponent>(*FString::Printf(TEXT("Lamp%d"), Index));
+		Lamp->SetupAttachment(Stage);
+		Lamp->SetMobility(EComponentMobility::Movable);
+		Lamp->IntensityUnits = ELightUnits::Candelas;
+		Lamp->Intensity = 0.0f;
+		Lamp->SetCastShadows(false);
+		Lamps.Add(Lamp);
+	}
+}
+
+void ASgDirector::Prepare(UProceduralMeshComponent& Mesh, bool bCastShadow) const
+{
+	Mesh.SetMobility(EComponentMobility::Movable);
+	Mesh.SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Mesh.SetGenerateOverlapEvents(false);
+	Mesh.SetCanEverAffectNavigation(false);
+	Mesh.SetCastShadow(bCastShadow);
+	Mesh.SetReceivesDecals(false);
+}
+
+void ASgDirector::BeginPlay()
+{
+	Super::BeginPlay();
+
+	LoadPaint();
+	BuildDome();
+	BuildCloudDeck();
+
+	Game = MakeShared<sg::Game>();
+	Game->canQuit = true;
+	std::string Progress;
+	if (UGameplayStatics::DoesSaveGameExist(SaveSlot, 0))
+	{
+		if (const USgSaveGame* Saved = Cast<USgSaveGame>(UGameplayStatics::LoadGameFromSlot(SaveSlot, 0)))
+		{
+			Progress = TCHAR_TO_UTF8(*Saved->Progress);
+		}
+	}
+	Game->start(Progress);
+	Voice->Listen(Game);
+
+	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
+	{
+		SAssignNew(Hud, SSgHud, Game).Visibility(EVisibility::HitTestInvisible);
+		Viewport->AddViewportWidgetContent(Hud.ToSharedRef(), 10);
+	}
+
+	// Tab, the arrow keys and the sticks belong to the game and must not move the focus between widgets.
+	const TSharedRef<FNavigationConfig> NoNavigation = MakeShared<FNavigationConfig>();
+	NoNavigation->bTabNavigation = false;
+	NoNavigation->bKeyNavigation = false;
+	NoNavigation->bAnalogNavigation = false;
+	FSlateApplication::Get().SetNavigationConfig(NoNavigation);
+}
+
+void ASgDirector::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
+	{
+		Viewport->bDisableWorldRendering = false;
+		if (Hud.IsValid())
+		{
+			Viewport->RemoveViewportWidgetContent(Hud.ToSharedRef());
+		}
+	}
+	Hud.Reset();
+	Voice->Stop();
+	if (FSlateApplication::IsInitialized())
+	{
+		FSlateApplication::Get().SetNavigationConfig(MakeShared<FNavigationConfig>());
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
+void ASgDirector::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	ASgPlayerController* Player = Cast<ASgPlayerController>(GetWorld()->GetFirstPlayerController());
+	if (!Game.IsValid() || !Viewport || !Player)
+	{
+		return;
+	}
+	if (Player->GetViewTarget() != this)
+	{
+		Player->SetViewTarget(this);
+		AddTickPrerequisiteActor(Player); // keys first, then the game
+	}
+
+	FVector2D ViewSize(1920.0, 1080.0);
+	Viewport->GetViewportSize(ViewSize);
+	if (ViewSize.X < 2.0 || ViewSize.Y < 2.0)
+	{
+		return; // minimised
+	}
+	const float Aspect = static_cast<float>(ViewSize.X / ViewSize.Y);
+
+	sg::RawInput Raw;
+	Player->ReadInput(Raw, ViewSize);
+#if PLATFORM_ANDROID || PLATFORM_IOS
+	Game->displayHeight = 400.0f; // a phone held sideways needs larger instruments, however many pixels it has
+#else
+	Game->displayHeight = static_cast<float>(ViewSize.Y);
+#endif
+	Game->update(DeltaSeconds, Raw, Aspect);
+	if (!FSlateApplication::Get().IsActive())
+	{
+		Game->suspend();
+	}
+	Player->SetFlying(Game->screen == sg::Screen::Flying && Game->panel == sg::Panel::None);
+
+	Viewport->bDisableWorldRendering = !Game->showWorld;
+	bool bCut = false;
+	if (SceneSerial != Game->sceneSerial)
+	{
+		SceneSerial = Game->sceneSerial;
+		BuildLand();
+		bCut = true;
+	}
+	ShowLand(Game->outdoors);
+	ApplyLight();
+	ApplyCamera(*Player, Aspect, bCut);
+	ApplyCopies();
+	ApplySparks();
+	ApplyLamps();
+
+	if (Game->saveWanted)
+	{
+		Game->saveWanted = false;
+		KeepProgress();
+	}
+	if (Game->quitWanted)
+	{
+		Game->quitWanted = false;
+		UKismetSystemLibrary::QuitGame(this, Player, EQuitPreference::Quit, false);
+	}
+}
+
+// ---- Materials ------------------------------------------------------------------------------------
+
+void ASgDirector::LoadPaint()
+{
+	const auto Find = [](const TCHAR* Name)
+	{
+		return LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Materials/%s.%s"), Name, Name));
+	};
+	SurfaceBase = Find(TEXT("M_SgSurface"));
+	FlameBase = Find(TEXT("M_SgFlame"));
+	if (!SurfaceBase)
+	{
+		const FString Advice = TEXT("SALTGLASS: the materials are missing. In the editor choose Tools > Execute Python Script and run Content/Python/saltglass_materials.py, then play again.");
+		UE_LOG(LogSaltglass, Warning, TEXT("%s"), *Advice);
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(-1, 60.0f, FColor::Orange, Advice);
+		}
+		SurfaceBase = UMaterial::GetDefaultMaterial(MD_Surface);
+	}
+	LandPaint = UMaterialInstanceDynamic::Create(SurfaceBase, this);
+	SkyPaint = MakePaint(TEXT("M_SgSky"), Dome);
+	CloudPaint = MakePaint(TEXT("M_SgClouds"), CloudDeck);
+	SeaPaint = MakePaint(TEXT("M_SgWater"), Sea);
+	SparkPaint = MakePaint(TEXT("M_SgEffects"), Sparks);
+}
+
+UMaterialInstanceDynamic* ASgDirector::MakePaint(const TCHAR* Name, UProceduralMeshComponent* Mesh)
+{
+	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Materials/%s.%s"), Name, Name));
+	if (!Base)
+	{
+		// Without its material the sky or an effect would only hide the rest.
+		Mesh->SetHiddenInGame(true);
+		Base = UMaterial::GetDefaultMaterial(MD_Surface);
+	}
+	return UMaterialInstanceDynamic::Create(Base, this);
+}
+
+// ---- Geometry that stays --------------------------------------------------------------------------
+
+void ASgDirector::BuildDome()
+{
+	// The sky is painted by direction, so a box around the camera is as good as a sphere.
+	TArray<FVector> Positions;
+	TArray<FVector> Normals;
+	for (int32 Corner = 0; Corner < 8; ++Corner)
+	{
+		const FVector Side((Corner & 1) ? 1.0 : -1.0, (Corner & 2) ? 1.0 : -1.0, (Corner & 4) ? 1.0 : -1.0);
+		Positions.Add(Side * DomeSize);
+		Normals.Add(-Side.GetSafeNormal());
+	}
+	const TArray<int32> Triangles =
+	{
+		0, 1, 3, 0, 3, 2,
+		4, 6, 7, 4, 7, 5,
+		0, 4, 5, 0, 5, 1,
+		2, 3, 7, 2, 7, 6,
+		0, 2, 6, 0, 6, 4,
+		1, 5, 7, 1, 7, 3
+	};
+	const TArray<FVector2D> NoUVs;
+	Dome->CreateMeshSection_LinearColor(0, Positions, Triangles, Normals, NoUVs, NoUVs, NoUVs, NoUVs, TArray<FLinearColor>(), TArray<FProcMeshTangent>(), false, false);
+	Dome->SetMaterial(0, SkyPaint);
+}
+
+void ASgDirector::BuildCloudDeck()
+{
+	// Rings that widen towards the horizon. The material lifts them into waves.
+	constexpr int32 Rings = 90;
+	constexpr int32 Sides = 128;
+	TArray<FVector> Positions;
+	TArray<FVector> Normals;
+	TArray<int32> Triangles;
+	for (int32 Ring = 0; Ring <= Rings; ++Ring)
+	{
+		const double T = static_cast<double>(Ring) / Rings;
+		const double Radius = (30.0 + 1700.0 * T + 88000.0 * T * T * T * T) * SgConvert::UnitsPerMetre;
+		for (int32 Side = 0; Side <= Sides; ++Side)
+		{
+			const double Angle = 2.0 * UE_DOUBLE_PI * Side / Sides;
+			Positions.Add(FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, 0.0));
+			Normals.Add(FVector::UpVector);
+		}
+	}
+	for (int32 Ring = 0; Ring < Rings; ++Ring)
+	{
+		for (int32 Side = 0; Side < Sides; ++Side)
+		{
+			const int32 A = Ring * (Sides + 1) + Side;
+			const int32 B = A + Sides + 1;
+			Triangles.Append({ A, B, A + 1, A + 1, B, B + 1 });
+		}
+	}
+	const TArray<FVector2D> NoUVs;
+	CloudDeck->CreateMeshSection_LinearColor(0, Positions, Triangles, Normals, NoUVs, NoUVs, NoUVs, NoUVs, TArray<FLinearColor>(), TArray<FProcMeshTangent>(), false, false);
+	CloudDeck->SetMaterial(0, CloudPaint);
+	CloudDeck->SetVisibility(false);
+}
+
+UProceduralMeshComponent& ASgDirector::NextLandPiece()
+{
+	if (LandPieces == Land.Num())
+	{
+		UProceduralMeshComponent* Piece = NewObject<UProceduralMeshComponent>(this);
+		Piece->SetupAttachment(GetRootComponent());
+		Prepare(*Piece, true);
+		Piece->RegisterComponent();
+		Land.Add(Piece);
+	}
+	return *Land[LandPieces++];
+}
+
+void ASgDirector::BuildLand()
+{
+	const sg::Scenery& Scenery = Game->world.scenery;
+	sg::MeshData Scratch;
+	LandPieces = 0;
+	for (const sg::TileDesc& Tile : Scenery.terrain.tiles())
+	{
+		Scratch.clear();
+		Scenery.terrain.buildTile(Tile, Scratch);
+		const sg::Vec3 Origin(Tile.x + Tile.size * 0.5f, Tile.y + Tile.size * 0.5f, 0.0f);
+		UProceduralMeshComponent& Piece = NextLandPiece();
+		SgMeshSection::Fill(Piece, Scratch, Origin, /*bInWorld*/ true);
+		Piece.SetWorldLocation(SgConvert::Point(Origin));
+	}
+	for (const sg::StaticChunk& Chunk : Scenery.chunks)
+	{
+		UProceduralMeshComponent& Piece = NextLandPiece();
+		SgMeshSection::Fill(Piece, Chunk.mesh, Chunk.origin, /*bInWorld*/ false);
+		Piece.SetWorldLocation(SgConvert::Point(Chunk.origin));
+	}
+	for (int32 Index = 0; Index < Land.Num(); ++Index)
+	{
+		if (Index < LandPieces)
+		{
+			Land[Index]->SetMaterial(0, LandPaint);
+		}
+		else
+		{
+			Land[Index]->ClearAllMeshSections();
+		}
+		Land[Index]->SetVisibility(Index < LandPieces);
+	}
+
+	Sea->ClearAllMeshSections();
+	bSeaInUse = Scenery.terrain.hasWater();
+	if (bSeaInUse)
+	{
+		Scratch.clear();
+		Scenery.terrain.buildWater(Scratch);
+		SgMeshSection::Fill(*Sea, Scratch, sg::Vec3(), /*bInWorld*/ true);
+		Sea->SetMaterial(0, SeaPaint);
+	}
+	Sea->SetVisibility(bSeaInUse);
+	bLandShown = true;
+
+	LandPaint->SetScalarParameterValue(NightName, Game->world.env.night);
+	for (const TPair<uint32, FSgCopy>& Pair : Copies)
+	{
+		Pair.Value.Paint->SetScalarParameterValue(NightName, Game->world.env.night);
+	}
+	for (const FSgCopy& Copy : Spare)
+	{
+		Copy.Paint->SetScalarParameterValue(NightName, Game->world.env.night);
+	}
+}
+
+void ASgDirector::ShowLand(bool bShow)
+{
+	if (bLandShown == bShow)
+	{
+		return;
+	}
+	bLandShown = bShow;
+	for (int32 Index = 0; Index < LandPieces; ++Index)
+	{
+		Land[Index]->SetVisibility(bShow);
+	}
+	Sea->SetVisibility(bShow && bSeaInUse);
+}
+
+// ---- Every frame ----------------------------------------------------------------------------------
+
+void ASgDirector::ApplyLight()
+{
+	const sg::Environment& Env = Game->light;
+	const float Flash = Game->fx.skyFlash;
+	const float Eye = Game->view.pos.z;
+	const float Overcast = Game->outdoors && Eye < Env.cloudBase ? 1.0f - 0.72f * sg::smoothstep(0.55f, 1.0f, Env.cloudCover) : 1.0f;
+
+	Sun->SetWorldRotation((-SgConvert::Direction(Env.sunDir)).Rotation());
+	Sun->SetLightColor(SgConvert::Colour(Env.sun));
+	Sun->SetIntensity(SunLux * Env.sunPower * Overcast);
+
+	SkyLight->SetIntensity(1.0f + 1.5f * Flash);
+	const FLinearColor Below = SgConvert::Colour(Env.fog, 0.32f);
+	if (Differs(SkyLight->LowerHemisphereColor, Below))
+	{
+		SkyLight->SetLowerHemisphereColor(Below);
+	}
+
+	Fog->SetFogDensity(FogForHaze / FMath::Max(Env.haze, 200.0f));
+	Fog->SetFogInscatteringColor(FMath::Lerp(SgConvert::Colour(Env.fog), SgConvert::Colour(Env.horizon), 0.13f));
+	Fog->SetDirectionalInscatteringColor(SgConvert::Colour(Env.sun, 0.18f * Env.sunPower * (1.0f - 0.8f * Env.storm)));
+
+	Camera->PostProcessSettings.AutoExposureBias = FMath::Log2(FMath::Max(Env.exposure, 0.05f));
+
+	// Whether the sun, the stars and the high clouds can be seen from here.
+	const float Clear = 1.0f - (Eye < Env.cloudTop ? sg::smoothstep(0.88f, 1.0f, Env.cloudCover) : 0.0f);
+	for (UMaterialInstanceDynamic* Paint : { SkyPaint.Get(), CloudPaint.Get(), SeaPaint.Get(), SparkPaint.Get() })
+	{
+		Paint->SetVectorParameterValue(TEXT("SunDir"), FLinearColor(Env.sunDir.x, Env.sunDir.y, Env.sunDir.z, 0.0f));
+		Paint->SetVectorParameterValue(TEXT("Sun"), SgConvert::Colour(Env.sun));
+		Paint->SetVectorParameterValue(TEXT("Zenith"), SgConvert::Colour(Env.zenith));
+		Paint->SetVectorParameterValue(TEXT("Horizon"), SgConvert::Colour(Env.horizon));
+		Paint->SetVectorParameterValue(TEXT("Fog"), SgConvert::Colour(Env.fog));
+		Paint->SetScalarParameterValue(TEXT("SunPower"), Env.sunPower);
+		Paint->SetScalarParameterValue(TEXT("Storm"), Env.storm);
+		Paint->SetScalarParameterValue(TEXT("Lightning"), Flash);
+	}
+	SkyPaint->SetScalarParameterValue(NightName, Env.night);
+	SkyPaint->SetScalarParameterValue(TEXT("Clear"), Clear);
+	SkyPaint->SetScalarParameterValue(TEXT("Outdoors"), Game->outdoors ? 1.0f : 0.0f);
+	SeaPaint->SetVectorParameterValue(TEXT("Water"), SgConvert::Colour(Env.water));
+	SparkPaint->SetScalarParameterValue(TEXT("Haze"), FMath::Max(Env.haze, 200.0f)); // these do their own fogging
+
+	// A solid layer of cloud. A thinner cover is made of single clouds, which come with the effects.
+	const bool bDeck = Game->outdoors && Env.cloudCover > 0.93f;
+	CloudDeck->SetVisibility(bDeck);
+	if (bDeck)
+	{
+		const bool bBelow = Eye < (Env.cloudBase + Env.cloudTop) * 0.5f;
+		CloudDeck->SetWorldLocation(SgConvert::Point(sg::Vec3(Game->view.pos.x, Game->view.pos.y, bBelow ? Env.cloudBase : Env.cloudTop)));
+		CloudPaint->SetScalarParameterValue(TEXT("Below"), bBelow ? 1.0f : 0.0f);
+		CloudPaint->SetScalarParameterValue(TEXT("Swell"), bBelow ? 260.0f : 520.0f);
+		CloudPaint->SetScalarParameterValue(TEXT("Cover"), Env.cloudCover);
+	}
+}
+
+void ASgDirector::ApplyCamera(ASgPlayerController& Player, float Aspect, bool bCut)
+{
+	const sg::CameraView& View = Game->view;
+	const FVector Eye = SgConvert::Point(View.pos);
+	Camera->SetWorldLocationAndRotation(Eye, SgConvert::Rotation(View.rot));
+	Camera->SetFieldOfView(FMath::RadiansToDegrees(2.0f * FMath::Atan(FMath::Tan(View.fov * 0.5f) * Aspect)));
+	Dome->SetWorldLocation(Eye);
+
+	// After a jump the last frames say nothing about this one.
+	constexpr double Jump = 15000.0;
+	if ((bCut || FVector::DistSquared(Eye, LastEye) > Jump * Jump) && Player.PlayerCameraManager)
+	{
+		Player.PlayerCameraManager->SetGameCameraCutThisFrame();
+	}
+	LastEye = Eye;
+}
+
+ASgDirector::FSgCopy& ASgDirector::FindCopy(uint32 Key, int32 Model)
+{
+	if (FSgCopy* Found = Copies.Find(Key))
+	{
+		if (Found->Model == Model)
+		{
+			return *Found;
+		}
+		Found->Mesh->SetVisibility(false);
+		Spare.Add(*Found);
+		Copies.Remove(Key);
+	}
+
+	FSgCopy Copy;
+	const int32 Free = Spare.IndexOfByPredicate([Model](const FSgCopy& Other) { return Other.Model == Model; });
+	if (Free != INDEX_NONE)
+	{
+		Copy = Spare[Free];
+		Spare.RemoveAtSwap(Free);
+	}
+	else
+	{
+		const sg::ModelId Id = static_cast<sg::ModelId>(Model);
+		const bool bFlame = Id == sg::ModelId::Flame;
+		Copy.Model = Model;
+		Copy.Mesh = NewObject<UProceduralMeshComponent>(this);
+		Copy.Mesh->SetupAttachment(GetRootComponent());
+		Prepare(*Copy.Mesh, !bFlame);
+		Copy.Mesh->RegisterComponent();
+		SgMeshSection::Fill(*Copy.Mesh, sg::modelMesh(Id), sg::Vec3(), /*bInWorld*/ false);
+		if (bFlame && !FlameBase)
+		{
+			Copy.Mesh->SetHiddenInGame(true);
+		}
+		Copy.Paint = UMaterialInstanceDynamic::Create(bFlame && FlameBase ? FlameBase : SurfaceBase, this);
+		Copy.Paint->SetScalarParameterValue(NightName, Game->world.env.night);
+		Copy.Mesh->SetMaterial(0, Copy.Paint);
+		Kept.Add(Copy.Mesh);
+		Kept.Add(Copy.Paint);
+	}
+	Copy.Mesh->SetVisibility(true);
+	return Copies.Add(Key, Copy);
+}
+
+void ASgDirector::ApplyCopies()
+{
+	++FrameSerial;
+	if (Game->showWorld)
+	{
+		for (const sg::Instance& Instance : Game->instances)
+		{
+			FSgCopy& Copy = FindCopy(Instance.key, static_cast<int32>(Instance.model));
+			Copy.SeenAt = FrameSerial;
+			Copy.Mesh->SetWorldTransform(FTransform(SgConvert::Rotation(Instance.rot), SgConvert::Point(Instance.pos), SgConvert::Direction(Instance.scale)));
+			if (Copy.Glow != Instance.glow)
+			{
+				Copy.Glow = Instance.glow;
+				Copy.Paint->SetScalarParameterValue(GlowName, Copy.Glow);
+			}
+			if (Copy.Flash != Instance.flash)
+			{
+				Copy.Flash = Instance.flash;
+				Copy.Paint->SetScalarParameterValue(FlashName, Copy.Flash);
+			}
+		}
+	}
+	for (TMap<uint32, FSgCopy>::TIterator It = Copies.CreateIterator(); It; ++It)
+	{
+		if (It.Value().SeenAt != FrameSerial)
+		{
+			It.Value().Mesh->SetVisibility(false);
+			Spare.Add(It.Value());
+			It.RemoveCurrent();
+		}
+	}
+}
+
+void ASgDirector::ApplySparks()
+{
+	// The quads arrive sorted from back to front, with positions relative to the camera.
+	const std::vector<sg::FxVertex>& Verts = Game->fx.verts;
+	const int32 Quads = Game->showWorld ? FMath::Min(static_cast<int32>(Verts.size() / 4), SparkSections * QuadsPerSection) : 0;
+	Sparks->SetWorldLocation(SgConvert::Point(Game->view.pos));
+
+	constexpr int32 Corners = QuadsPerSection * 4;
+	for (int32 Section = 0; Section < SparkSections; ++Section)
+	{
+		const int32 First = Section * QuadsPerSection;
+		const int32 Num = FMath::Clamp(Quads - First, 0, QuadsPerSection);
+		const bool bNew = Sparks->GetProcMeshSection(Section) == nullptr;
+		if (Num == 0)
+		{
+			if (!bNew && SparkQuads[Section] > 0)
+			{
+				Sparks->SetMeshSectionVisible(Section, false);
+				SparkQuads[Section] = 0;
+			}
+			continue;
+		}
+
+		// Sections keep their size; unused quads collapse to a point.
+		TArray<FVector> Positions;
+		TArray<FVector> Normals;
+		TArray<FVector2D> UV0;
+		TArray<FVector2D> UV1;
+		TArray<FVector2D> UV2;
+		TArray<FVector2D> UV3;
+		TArray<FLinearColor> Colours;
+		Positions.SetNumZeroed(Corners);
+		Normals.Init(FVector::UpVector, Corners);
+		UV0.SetNumZeroed(Corners);
+		UV1.SetNumZeroed(Corners);
+		UV2.SetNumZeroed(Corners);
+		UV3.SetNumZeroed(Corners);
+		Colours.Init(FLinearColor::White, Corners);
+		for (int32 Index = 0; Index < Num * 4; ++Index)
+		{
+			const sg::FxVertex& Vertex = Verts[static_cast<size_t>(First * 4 + Index)];
+			Positions[Index] = SgConvert::Point(Vertex.p);
+			UV0[Index] = FVector2D(Vertex.u, Vertex.v);
+			UV1[Index] = FVector2D(Vertex.c.r, Vertex.c.g);
+			UV2[Index] = FVector2D(Vertex.c.b, Vertex.c.a);
+			UV3[Index] = FVector2D(Vertex.shape, Vertex.add);
+		}
+
+		if (bNew)
+		{
+			TArray<int32> Triangles;
+			Triangles.Reserve(QuadsPerSection * 6);
+			for (int32 Quad = 0; Quad < QuadsPerSection; ++Quad)
+			{
+				const int32 A = Quad * 4;
+				Triangles.Append({ A, A + 1, A + 2, A, A + 2, A + 3 });
+			}
+			Sparks->CreateMeshSection_LinearColor(Section, Positions, Triangles, Normals, UV0, UV1, UV2, UV3, Colours, TArray<FProcMeshTangent>(), false, false);
+			Sparks->SetMaterial(Section, SparkPaint);
+		}
+		else
+		{
+			Sparks->UpdateMeshSection_LinearColor(Section, Positions, Normals, UV0, UV1, UV2, UV3, Colours, TArray<FProcMeshTangent>(), false);
+			if (SparkQuads[Section] == 0)
+			{
+				Sparks->SetMeshSectionVisible(Section, true);
+			}
+		}
+		SparkQuads[Section] = Num;
+	}
+}
+
+void ASgDirector::ApplyLamps()
+{
+	const std::vector<sg::FxLight>& Lights = Game->fx.lights;
+	for (int32 Index = 0; Index < LampCount; ++Index)
+	{
+		UPointLightComponent* Lamp = Lamps[Index];
+		if (!Game->showWorld || Index >= static_cast<int32>(Lights.size()))
+		{
+			Lamp->SetVisibility(false);
+			continue;
+		}
+		const sg::FxLight& Light = Lights[static_cast<size_t>(Index)];
+		Lamp->SetVisibility(true);
+		Lamp->SetWorldLocation(SgConvert::Point(Light.pos));
+		Lamp->SetLightColor(SgConvert::Colour(Light.c));
+		// As bright as in the preview a third of the radius away; the falloff there is a little gentler.
+		Lamp->SetIntensity(0.28f * Light.power * Light.radius * Light.radius);
+		Lamp->SetAttenuationRadius(Light.radius * 3.0f * static_cast<float>(SgConvert::UnitsPerMetre));
+	}
+}
+
+void ASgDirector::KeepProgress()
+{
+	USgSaveGame* Save = Cast<USgSaveGame>(UGameplayStatics::CreateSaveGameObject(USgSaveGame::StaticClass()));
+	if (!Save)
+	{
+		return;
+	}
+	Save->Progress = UTF8_TO_TCHAR(Game->save().c_str());
+	if (!UGameplayStatics::SaveGameToSlot(Save, SaveSlot, 0))
+	{
+		UE_LOG(LogSaltglass, Warning, TEXT("Progress could not be saved."));
+	}
+}

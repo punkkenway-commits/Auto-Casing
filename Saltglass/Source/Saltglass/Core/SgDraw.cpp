@@ -42,7 +42,9 @@ void DrawList::dashedLine(const Vec2& a, const Vec2& b, const Color& c, float th
 }
 
 void DrawList::tri(const Vec2& a, const Vec2& b, const Vec2& d, const Color& c) {
-	push(DrawType::Triangles, c, 0.0f).count = 3;
+	DrawCmd& cmd = push(DrawType::Triangles, c, 0.0f);
+	cmd.count = 3;
+	cmd.style = static_cast<uint32_t>(Outline::Fan);
 	points.push_back(a);
 	points.push_back(b);
 	points.push_back(d);
@@ -50,7 +52,9 @@ void DrawList::tri(const Vec2& a, const Vec2& b, const Vec2& d, const Color& c) 
 
 void DrawList::poly(const std::vector<Vec2>& convex, const Color& c) {
 	if (convex.size() < 3) return;
-	push(DrawType::Triangles, c, 0.0f).count = static_cast<uint32_t>((convex.size() - 2) * 3);
+	DrawCmd& cmd = push(DrawType::Triangles, c, 0.0f);
+	cmd.count = static_cast<uint32_t>((convex.size() - 2) * 3);
+	cmd.style = static_cast<uint32_t>(Outline::Fan);
 	for (size_t i = 2; i < convex.size(); ++i) {
 		points.push_back(convex[0]);
 		points.push_back(convex[i - 1]);
@@ -58,7 +62,10 @@ void DrawList::poly(const std::vector<Vec2>& convex, const Color& c) {
 	}
 }
 
-void DrawList::rect(float x, float y, float w, float h, const Color& c) { poly({{x, y}, {x + w, y}, {x + w, y + h}, {x, y + h}}, c); }
+void DrawList::rect(float x, float y, float w, float h, const Color& c) {
+	poly({{x, y}, {x + w, y}, {x + w, y + h}, {x, y + h}}, c);
+	cmds.back().style = static_cast<uint32_t>(Outline::None); // upright edges are sharp already
+}
 
 void DrawList::fade(float x, float y, float w, float h, const Color& c, FadeTo to) {
 	if (c.a * globalAlpha < 0.004f) return;
@@ -83,7 +90,9 @@ void DrawList::disc(const Vec2& ctr, float radius, const Color& c, int segments)
 
 void DrawList::band(const Vec2& ctr, float r0, float r1, float a0, float a1, const Color& c) {
 	const int n = std::max(1, static_cast<int>(std::ceil(std::fabs(a1 - a0) * (3.0f + std::sqrt(std::max(r1, 0.0f)) * 0.8f))));
-	push(DrawType::Triangles, c, 0.0f).count = static_cast<uint32_t>(n * 6);
+	DrawCmd& cmd = push(DrawType::Triangles, c, 0.0f);
+	cmd.count = static_cast<uint32_t>(n * 6);
+	cmd.style = static_cast<uint32_t>(Outline::Band);
 	for (int i = 0; i < n; ++i) {
 		const Vec2 d0 = dirFromAngle(lerpf(a0, a1, static_cast<float>(i) / static_cast<float>(n)));
 		const Vec2 d1 = dirFromAngle(lerpf(a0, a1, static_cast<float>(i + 1) / static_cast<float>(n)));

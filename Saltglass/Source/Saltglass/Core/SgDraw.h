@@ -15,13 +15,16 @@ enum class DrawType : uint8_t { Lines = 0, Triangles = 1, Text = 2, Fade = 3 };
 // Which way a fade runs out: towards one side, or from the middle outwards.
 enum class FadeTo : uint8_t { Right = 0, Left = 1, Down = 2, Up = 3, Edge = 4 };
 enum class Halo : uint8_t { None = 0, Dark = 1, Light = 2 }; // a soft outline that keeps text readable on any sky
+// How the triangles of a filled shape are ordered, for renderers that have to soften the edges themselves:
+// a fan around the first point of a convex outline, or pairs (in a, out a, out b, in a, out b, in b) along a band.
+enum class Outline : uint8_t { None = 0, Fan = 1, Band = 2 };
 
 // Plain data so other front ends can read it straight from memory.
 struct DrawCmd {
 	uint32_t type = 0;       // DrawType
 	uint32_t first = 0;      // first point, or byte offset into the text pool
 	uint32_t count = 0;      // number of points, or byte length of the text
-	uint32_t style = 0;      // text: font | align << 8 | halo << 16; fade: FadeTo
+	uint32_t style = 0;      // text: font | align << 8 | halo << 16; fade: FadeTo; triangles: Outline
 	float size = 1.0f;       // line thickness or font size
 	float x = 0.0f, y = 0.0f; // text anchor: vertical centre of the line
 	float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;

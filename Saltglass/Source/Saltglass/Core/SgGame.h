@@ -22,6 +22,7 @@ struct Instance {
 	Vec3 scale{1.0f, 1.0f, 1.0f};
 	float glow = 1.0f;  // multiplies emissive paint
 	float flash = 0.0f; // 0..1, struck a moment ago
+	uint32_t key = 0;   // stays with the same object from frame to frame, for motion vectors
 };
 
 class Game {
