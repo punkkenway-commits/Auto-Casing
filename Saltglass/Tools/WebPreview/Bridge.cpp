@@ -181,6 +181,11 @@ SG_EXPORT(sg_launch) void sg_launch(int mission, int frame, int stage) { game->l
 // ---- Shortcuts for automated screenshots
 SG_EXPORT(sg_test_auto) void sg_test_auto(int on) { game->autoFly = on != 0; game->world.playerImmortal = on == 2; }
 SG_EXPORT(sg_test_go) void sg_test_go(int screen) { game->go(static_cast<Screen>(screen)); }
+SG_EXPORT(sg_test_ending) void sg_test_ending(int ending) { // as if the last sortie had just been won
+	game->launch(MissionId::TheEye, 1, 0);
+	game->mission->ending = static_cast<Ending>(ending);
+	game->mission->result = Mission::Result::Won;
+}
 SG_EXPORT(sg_test_unlock) void sg_test_unlock(int next) {
 	game->camp.unlocked = 31;
 	for (int i = 0; i < next; ++i) game->camp.best[i] = 4 + (i * 5) % 9;

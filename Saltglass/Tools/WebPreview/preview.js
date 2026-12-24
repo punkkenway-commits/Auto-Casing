@@ -157,6 +157,11 @@ function buildScene() {
 	scene.water = upload(core.sg_water());
 }
 
+// Phones drop the graphics context of a page in the background. Everything on it can be built again.
+let lost = false;
+view.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (core && frame) core.sg_suspend(); });
+view.addEventListener('webglcontextrestored', () => { for (const k in G) delete G[k]; scene = null; serial = -1; setup(); lost = false; });
+
 // ---- Screen-sized targets
 function resize() {
 	const ratio = Math.min(devicePixelRatio || 1, 2), w = Math.max(2, Math.round(innerWidth * ratio)), h = Math.max(2, Math.round(innerHeight * ratio));
@@ -400,20 +405,22 @@ hud.addEventListener('pointerdown', e => {
 });
 hud.addEventListener('pointermove', e => {
 	if (e.pointerType === 'touch') { if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX / innerWidth, e.clientY / innerHeight]); return; }
-	mouse.dx += e.movementX; mouse.dy += e.movementY;
+	if (Math.abs(e.movementX) < 250 && Math.abs(e.movementY) < 250) { mouse.dx += e.movementX; mouse.dy += e.movementY; } // browsers now and then report a wild jump
 	if (document.pointerLockElement !== hud) { mouse.x = e.clientX / innerWidth; mouse.y = e.clientY / innerHeight; }
 });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerType === 'touch') touches.delete(e.pointerId); else hold(MOUSE[e.button], false); wake(); });
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== hud && wants()) core.sg_suspend(); });
-let lockRefused = false;
+let steering = false;
 function grab() { // hides the pointer while it steers; without permission the game still follows plain movement
 	if (!wants() || document.pointerLockElement === hud || !hud.requestPointerLock || !matchMedia('(pointer:fine)').matches) return;
-	try { hud.requestPointerLock()?.catch?.(() => { lockRefused = true; }); } catch { lockRefused = true; }
+	try { hud.requestPointerLock()?.catch?.(() => {}); } catch { /* not allowed here */ }
 }
 function lock() {
-	if (!lockRefused && navigator.userActivation?.isActive) grab(); // the click that started the sortie still counts
-	if (!wants() && document.pointerLockElement === hud) document.exitPointerLock();
-	hud.style.cursor = wants() ? 'none' : 'default';
+	const on = !!wants();
+	if (on && !steering && navigator.userActivation?.isActive) grab(); // the click that started the sortie still counts
+	if (!on && document.pointerLockElement === hud) document.exitPointerLock();
+	steering = on;
+	hud.style.cursor = on ? 'none' : 'default';
 }
 function sendInput() {
 	const a = fresh().f32, at = core.sg_inputs() >> 2;
@@ -432,13 +439,17 @@ function sendInput() {
 }
 
 // ---- Sound: short buffers scheduled back to back
-let audio = null, playhead = 0;
+let audio = null, playhead = 0, ahead = 0.1; // seconds of sound kept in stock
 function openAudio() { try { audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); core.sg_audio_prepare(audio.sampleRate); } catch { audio = null; } }
 function wake() { if (audio && audio.state !== 'running') audio.resume().catch(() => {}); }
 function pump() {
 	if (!audio || audio.state !== 'running') return;
-	if (playhead < audio.currentTime + 0.01) playhead = audio.currentTime + 0.04;
-	for (let i = 0; playhead < audio.currentTime + 0.11 && i < 12; ++i) {
+	if (playhead < audio.currentTime + 0.01) { // ran dry: a slow machine needs a larger stock
+		if (playhead > 0) ahead = Math.min(ahead + 0.08, 0.45);
+		playhead = audio.currentTime + 0.04;
+	}
+	ahead = Math.max(0.1, ahead - 0.00005);
+	for (let i = 0; playhead < audio.currentTime + ahead && i < 24; ++i) {
 		const n = 1024, at = core.sg_audio(n) >> 2, src = fresh().f32, b = audio.createBuffer(2, n, audio.sampleRate), l = b.getChannelData(0), r = b.getChannelData(1);
 		for (let k = 0; k < n; ++k) { l[k] = src[at + k * 2]; r[k] = src[at + k * 2 + 1]; }
 		const node = audio.createBufferSource();
@@ -452,12 +463,13 @@ function pump() {
 // ---- Main loop
 function step(dt) {
 	sendInput();
-	resize();
+	if (!lost) resize();
 	frame = core.sg_frame(dt, hud.width / hud.height, innerHeight);
-	const u = fresh().u32, at = frame >> 2;
-	if (u[at + 42] !== serial) { serial = u[at + 42]; buildScene(); }
+	const at = frame >> 2, wanted = fresh().u32[at + 42];
+	if (wanted !== serial && !lost) { serial = wanted; buildScene(); }
+	const u = fresh().u32; // only now: building a scene can grow the memory, which empties older views
 	if (u[at + 43]) try { localStorage.setItem(SAVE, words(core.sg_save_buffer())); } catch { /* private window: progress lasts until the page closes */ }
-	if (u[at + 40]) draw();
+	if (u[at + 40] && !lost) draw();
 	drawInk();
 	tools.hidden = !(u[at + 47] === 0 || (u[at + 47] === 5 && !u[at + 44])); // title and pause only
 	lock();

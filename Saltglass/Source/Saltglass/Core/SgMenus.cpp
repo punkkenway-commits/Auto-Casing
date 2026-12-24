@@ -264,10 +264,12 @@ void Game::drawPanel() {
 		break;
 	}
 	case Panel::Options:
+		if (!title) label(ui, x, h * 0.13f, "OPTIONS", Font::Title, 64.0f, ivory);
 		drawOptions(x, title ? h * 0.44f : h * 0.24f);
 		if (back || controls.menu.pause) { const Panel to = panelBack; openPanel(to); audio.play(Sfx::Back, 0.7f); saveWanted = true; }
 		break;
 	case Panel::Keys:
+		if (!title) label(ui, x, h * 0.11f, "CONTROLS", Font::Title, 64.0f, ivory);
 		drawKeys(x, title ? h * 0.42f : h * 0.20f);
 		if (back || controls.menu.confirm || (controls.menu.click && panelTime > 0.0f)) { const Panel to = panelBack; openPanel(to); audio.play(Sfx::Back, 0.7f); }
 		break;

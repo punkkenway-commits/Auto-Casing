@@ -106,7 +106,7 @@ class CastOff final : public Mission {
 			const int n = alive(drones);
 			setGoal(counted("Shoot down the tithe drones", 6 - n, 6));
 			if (!camp->flown(MissionId::CastOff) && checkpoint == 0) {
-				hint = stageTime < 9.0f ? HintId::Steer : (stageTime < 17.0f ? HintId::Throttle : (stageTime < 25.0f ? HintId::Target : (stageTime < 34.0f ? HintId::Dart : (stageTime < 43.0f ? HintId::Gun : HintId::None))));
+				hint = stageTime < 13.0f ? HintId::Steer : (stageTime < 21.0f ? HintId::Throttle : (stageTime < 29.0f ? HintId::Target : (stageTime < 38.0f ? HintId::Dart : (stageTime < 47.0f ? HintId::Gun : HintId::None))));
 			}
 			if (n == 0) { finishGoal(); go(1, true); }
 		} else if (stage == 1) {

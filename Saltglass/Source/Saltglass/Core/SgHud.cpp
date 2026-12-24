@@ -606,7 +606,7 @@ void drawHud(DrawList& d, const World& w, const Mission* m, const Radio& radio, 
 		const float a = saturate(m->bannerTime * 1.6f);
 		label(d, c.x, std::max(c.y - 344.0f, 34.0f), m->banner, Font::Title, 36.0f, saffron.alpha(a), Align::Center);
 	}
-	if (m && m->hint != HintId::None && p.alive) {
+	if (m && m->hint != HintId::None && p.alive && state.titleTime <= 0.0f) { // after the title card
 		static const char* what[] = {"", "Steer", "Go faster / slower", "Next target", "Fire a dart when the lock closes", "Fire the guns", "Fire the special weapon", "Drop flares when a missile closes in", "Turn hard"};
 		const std::string key = Controls::name(m->hint, controls.device), text = what[static_cast<size_t>(m->hint)];
 		const float kw = DrawList::textWidth(key, Font::DataBold, 20.0f) + 28.0f, tw = DrawList::textWidth(text, Font::Body, 22.0f) + 34.0f;
