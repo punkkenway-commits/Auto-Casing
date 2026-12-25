@@ -7,7 +7,9 @@
 #include <functional>
 #include <map>
 
+#include "../../Source/Saltglass/Core/SgClipmap.h"
 #include "../../Source/Saltglass/Core/SgGame.h"
+#include "../../Source/Saltglass/Core/SgWave.h"
 #include "Bot.h"
 
 using namespace sg;
@@ -198,28 +200,144 @@ void models() {
 	context.clear();
 }
 
+// ---- Landscapes, skies and cities -----------------------------------------------------------------
+
+void wave() {
+	std::vector<WaveTile> tiles;
+	auto add = [&tiles](int a, int b, int c, int d, int kind) {
+		WaveTile t;
+		t.side[0] = static_cast<uint8_t>(a); t.side[1] = static_cast<uint8_t>(b); t.side[2] = static_cast<uint8_t>(c); t.side[3] = static_cast<uint8_t>(d);
+		t.kind = kind;
+		WaveField::addTurns(tiles, t);
+	};
+	add(0, 0, 0, 0, 0); add(1, 0, 1, 0, 1); add(1, 1, 0, 0, 2); add(1, 1, 1, 0, 3); add(2, 0, 2, 0, 4); add(2, 0, 0, 0, 5); add(1, 2, 1, 2, 6);
+	CHECK(tiles.size() == 1 + 2 + 4 + 4 + 2 + 4 + 2);
+	int solved = 0;
+	for (uint32_t seed = 1; seed <= 30; ++seed) {
+		const int n = 34;
+		WaveField f(tiles, n, n, seed);
+		for (int k = 0; k < 60; ++k) f.leaveOut(static_cast<int>(hash32(seed * 97U + static_cast<uint32_t>(k)) % 34U), static_cast<int>(hash32(seed * 89U + static_cast<uint32_t>(k) + 7U) % 34U));
+		if (!f.solve()) continue;
+		++solved;
+		bool match = true;
+		for (int y = 0; y < n; ++y)
+			for (int x = 0; x < n; ++x) {
+				if (!f.used(x, y)) continue;
+				if (f.used(x + 1, y)) match = match && f.tile(x, y).side[0] == f.tile(x + 1, y).side[2];
+				if (f.used(x, y + 1)) match = match && f.tile(x, y).side[1] == f.tile(x, y + 1).side[3];
+			}
+		CHECK(match);
+	}
+	CHECK(solved == 30);
+	// Two roads asked to meet a field without corners cannot be solved, and it says so.
+	WaveField no({tiles[0]}, 2, 1, 1);
+	no.allow(0, 0, 0);
+	CHECK(!no.solve());
+}
+
+void air() {
+	auto blueness = [](const Color& c) { return c.b / std::max(c.r, 1e-6f); };
+	Color low, high;
+	for (const float height : {0.06f, 0.75f}) {
+		Environment e;
+		e.sunDir = normalize(Vec3(std::sqrt(1.0f - height * height), 0.0f, height));
+		e.air = 1.0f;
+		Atmosphere a;
+		a.settle(e, Color(0.3f, 0.3f, 0.3f));
+		CHECK(a.table().size() == static_cast<size_t>(Atmosphere::kWide * Atmosphere::kTall * Atmosphere::kSlices));
+		bool good = true;
+		for (const Color& c : a.table()) good = good && std::isfinite(c.r + c.g + c.b) && c.r >= 0.0f && c.g >= 0.0f && c.b >= 0.0f && c.g < 60.0f;
+		CHECK(good);
+		// Air scatters blue most: overhead it is blue, along the horizon the blue is lost again.
+		const Color top = a.look({0.0f, 0.0f, 1.0f}), side = a.look(normalize(Vec3(0.0f, 1.0f, 0.03f))), toSun = a.look(normalize(Vec3(1.0f, 0.0f, 0.05f)));
+		CHECK(blueness(top) > 2.5f && blueness(top) > blueness(side) * 1.5f);
+		(height < 0.5f ? low : high) = toSun;
+		// The harmonics agree with adding up the light by hand, and rougher mirrors see a more even sky.
+		for (const Vec3& n : {Vec3(0.0f, 0.0f, 1.0f), Vec3(1.0f, 0.0f, 0.0f), normalize(Vec3(-0.5f, 0.5f, 0.6f)), Vec3(0.0f, 0.0f, -1.0f)}) {
+			float sum = 0.0f;
+			const int dirs = 6000;
+			for (int k = 0; k < dirs; ++k) {
+				const float z = 1.0f - 2.0f * (static_cast<float>(k) + 0.5f) / static_cast<float>(dirs), t = 2.399963f * static_cast<float>(k), flat = std::sqrt(1.0f - z * z);
+				const Vec3 d(std::cos(t) * flat, std::sin(t) * flat, z);
+				sum += std::max(dot(n, d), 0.0f) * a.look(d).g * 4.0f / static_cast<float>(dirs);
+			}
+			CHECK_NEAR(a.ambient(n).g, sum, 0.12f * sum + 0.01f);
+			CHECK_NEAR(a.look(n, 1.0f).g, sum, 0.40f * sum + 0.02f);
+		}
+	}
+	CHECK(blueness(low) < 0.75f * blueness(high)); // a low sun is seen through more air, and reddens
+}
+
 void landscape(MissionId id) {
 	Game* g = new Game();
 	g->start("");
 	g->launch(id, 0);
 	const Scenery& s = g->world.scenery;
 	const Terrain& t = s.terrain;
-	double area = 0.0;
+	const float n = static_cast<float>(Clipmap::kHalf);
 	MeshData m;
-	for (const TileDesc& d : t.tiles()) {
-		area += static_cast<double>(d.size) * static_cast<double>(d.size);
-		t.buildTile(d, m);
-		checkMesh(m, true);
-		// The drawn ground and the ground that aircraft hit are the same; only the far tiles outside the arena lie a little lower.
-		const float sunk = d.size > 2.0f * Terrain::kExtent - 1.0f ? 25.0f : 0.0f;
-		for (size_t k = 0; k < m.verts.size(); k += 37) {
-			const MeshVertex& v = m.verts[k];
-			const bool skirt = v.p.x < d.x + 1.0f || v.p.y < d.y + 1.0f || v.p.x > d.x + d.size - 1.0f || v.p.y > d.y + d.size - 1.0f;
-			if (!skirt) CHECK_NEAR(v.p.z, t.height(v.p.x, v.p.y) - sunk, 0.05f);
-		}
+	Clipmap* land = new Clipmap();
+	land->follow(t, 1, {100.0f, -50.0f, 500.0f});
+	Vec3 eye(100.0f, -50.0f, 500.0f);
+	for (int step = 0; step < 40; ++step) { // a flight, with one long jump
+		eye = eye + (step == 20 ? Vec3(9000.0f, -7000.0f, 0.0f) : Vec3(61.0f, 37.0f, 0.0f));
+		land->follow(t, 1, eye);
 	}
-	const double all = 4.0 * static_cast<double>(Terrain::kExtent) * static_cast<double>(Terrain::kExtent);
-	CHECK_NEAR(area / all, 9.0, 1e-6); // the arena and eight far tiles around it, no gaps and no overlaps
+	Clipmap* fresh = new Clipmap();
+	fresh->follow(t, 1, eye);
+	for (int l = 0; l < Clipmap::kLevels; ++l) {
+		const Clipmap::Level &a = land->level(l), &b = fresh->level(l);
+		CHECK(a.cx == b.cx && a.cy == b.cy);
+		CHECK(std::fabs(a.centre().x - eye.x) <= a.cell * 1.01f && std::fabs(a.centre().y - eye.y) <= a.cell * 1.01f);
+		bool same = true, whole = true;
+		for (size_t k = 0; k < a.verts.size(); ++k) {
+			const LandVertex &p = a.verts[k], &q = b.verts[k];
+			same = same && p.p.x == q.p.x && p.p.y == q.p.y && p.p.z == q.p.z && p.n.z == q.n.z && p.mix.w[2] == q.mix.w[2];
+			float sum = 0.0f;
+			for (const float w : p.mix.w) { sum += w; whole = whole && w >= -1e-4f; }
+			whole = whole && std::fabs(sum - 1.0f) < 1e-3f && std::fabs(length(p.n) - 1.0f) < 1e-3f && p.n.z > 0.0f;
+			// Away from the rim, the drawn ground is the ground that aircraft hit.
+			if (k % 41 == 0 && std::max(std::fabs(p.p.x), std::fabs(p.p.y)) < 0.6f * n * a.cell) CHECK_NEAR(p.p.z, t.height(p.p.x + a.centre().x, p.p.y + a.centre().y), 0.05f);
+		}
+		CHECK(same);  // sliding the grids gives what working them out afresh gives
+		CHECK(whole); // weights add up, slopes are sound
+		if (l == 0) continue;
+		// No cracks: the rim of the finer level lies on the triangles of this one, and covers its hole.
+		const Clipmap::Level& in = land->level(l - 1);
+		const int ox = in.cx / 2 - a.cx, oy = in.cy / 2 - a.cy, half = Clipmap::kHalf;
+		CHECK(std::abs(ox) <= 1 && std::abs(oy) <= 1);
+		auto at = [&](const Clipmap::Level& v, int i, int j) { return v.verts[static_cast<size_t>((j + half) * Clipmap::kSide + i + half)].p.z; };
+		float gap = 0.0f;
+		for (int k = -half; k <= half; ++k)
+			for (int side = 0; side < 4; ++side) {
+				const int i = side == 0 ? -half : (side == 1 ? half : k), j = side == 2 ? -half : (side == 3 ? half : k);
+				const int i0 = (i - (i & 1)) / 2 + ox, j0 = (j - (j & 1)) / 2 + oy;
+				gap = std::max(gap, std::fabs(at(in, i, j) - 0.5f * (at(a, i0, j0) + at(a, i0 + (i & 1), j0 + (j & 1)))));
+			}
+		CHECK_NEAR(gap, 0.0f, 0.02f);
+	}
+	for (const bool finest : {true, false}) {
+		size_t total = 0;
+		for (const Clipmap::Block& b : Clipmap::blocks(finest)) total += static_cast<size_t>(b.count);
+		const size_t hole = finest ? 0 : static_cast<size_t>(4 * (Clipmap::kHalf / 2 - 1) * (Clipmap::kHalf / 2 - 1));
+		CHECK(total == Clipmap::indices(finest).size() && total == 6 * (static_cast<size_t>(4 * Clipmap::kHalf * Clipmap::kHalf) - hole));
+	}
+	delete land;
+	delete fresh;
+	if (const Relief* r = t.relief()) { // water has carved, and laid down what it took
+		float lowest = 0.0f, highest = 0.0f;
+		for (const float v : r->change) { lowest = std::min(lowest, v); highest = std::max(highest, v); }
+		CHECK(lowest < -8.0f && lowest > -320.0f && highest > 2.0f && highest < 320.0f);
+		CHECK(r->map.size() == r->change.size() * 4);
+		if (t.desc().biome == Biome::Canyon) // the river stays open
+			for (float x = -20000.0f; x < 20000.0f; x += 40.0f)
+				for (float y = -3000.0f; y < 3000.0f; y += 40.0f)
+					if (t.canyonDistance(x, y) < -150.0f && t.height(x, y) > 75.0f) { CHECK(t.height(x, y) <= 75.0f); x = 1e9f; break; }
+	}
+	const bool town = id == MissionId::CastOff || id == MissionId::MirrorRoad || id == MissionId::CollectorNine || id == MissionId::NightAudit;
+	CHECK(s.streets.empty() != town);
+	if (town) CHECK(s.boxes.size() > 150);
+	for (size_t k = 0; k < s.boxes.size(); k += 13) CHECK(s.obstacle(s.boxes[k].x, s.boxes[k].y) >= s.boxes[k].top - 0.01f);
 	if (t.hasWater()) { t.buildWater(m); checkMesh(m); }
 	for (const StaticChunk& c : s.chunks) checkMesh(c.mesh);
 	delete g;
@@ -894,7 +1012,7 @@ void titleAlone() {
 struct Job { std::string name; std::function<void()> run; };
 
 std::vector<Job> jobs() {
-	std::vector<Job> j = {{"maths", maths}, {"saves", saves}, {"story", story}, {"drawing", drawing}, {"models", models}, {"flight", flight}, {"weapons", weapons}, {"repeats", repeats}, {"title", titleAlone}};
+	std::vector<Job> j = {{"maths", maths}, {"wave", wave}, {"air", air}, {"saves", saves}, {"story", story}, {"drawing", drawing}, {"models", models}, {"flight", flight}, {"weapons", weapons}, {"repeats", repeats}, {"title", titleAlone}};
 	for (const int rate : {44100, 48000}) j.push_back({"audio-" + std::to_string(rate), [rate] { audio(rate); }});
 	for (int i = 0; i < kMissionCount; ++i) {
 		const MissionId id = static_cast<MissionId>(i);

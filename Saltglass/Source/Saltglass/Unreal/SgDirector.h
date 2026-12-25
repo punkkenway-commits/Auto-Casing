@@ -15,6 +15,7 @@ class UPointLightComponent;
 class UProceduralMeshComponent;
 class USgSynthComponent;
 class USkyLightComponent;
+class UTexture2D;
 
 namespace sg
 {
@@ -39,6 +40,7 @@ public:
 
 private:
 	static constexpr int32 LampCount = 4;
+	static constexpr int32 GroundLevels = 8; // sg::Clipmap::kLevels
 	static constexpr int32 SparkSections = 7;
 	static constexpr int32 QuadsPerSection = 1000; // seven of these hold sg::Effects::kMaxQuads
 
@@ -83,8 +85,21 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<UPointLightComponent>> Lamps;
 
+	/** The ground: nested grids around the camera, from the finest to the coarsest. */
+	UPROPERTY()
+	TArray<TObjectPtr<UProceduralMeshComponent>> Ground;
+
+	/** What stands on the ground and never moves. */
 	UPROPERTY()
 	TArray<TObjectPtr<UProceduralMeshComponent>> Land;
+
+	/** The map that running water left on the land. */
+	UPROPERTY()
+	TObjectPtr<UTexture2D> ReliefMap;
+
+	/** The colours of the sky by direction, from the core's model of the air. */
+	UPROPERTY()
+	TObjectPtr<UTexture2D> SkyMap;
 
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> SkyPaint;
@@ -100,6 +115,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> LandPaint;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> GroundPaint;
 
 	UPROPERTY()
 	TObjectPtr<UMaterialInterface> SurfaceBase;
@@ -119,12 +137,17 @@ private:
 	int32 LandPieces = 0;
 	uint32 FrameSerial = 0;
 	uint32 SceneSerial = 0;
+	uint32 GroundSerials[GroundLevels] = {};
+	uint32 SkySerial = 0;
+	FLinearColor FogAround = FLinearColor::Black;
+	FLinearColor FogToSun = FLinearColor::Black;
 	FVector LastEye = FVector::ZeroVector;
 	bool bSeaInUse = false;
 	bool bLandShown = true;
 
 	void Prepare(UProceduralMeshComponent& Mesh, bool bCastShadow) const;
 	void LoadPaint();
+	void ApplyMood(UMaterialInstanceDynamic& Paint) const;
 	UMaterialInstanceDynamic* MakePaint(const TCHAR* Name, UProceduralMeshComponent* Mesh);
 	void BuildDome();
 	void BuildCloudDeck();
@@ -133,7 +156,9 @@ private:
 	void ShowLand(bool bShow);
 	FSgCopy& FindCopy(uint32 Key, int32 Model);
 
+	void ApplySky();
 	void ApplyLight();
+	void ApplyGround();
 	void ApplyCamera(ASgPlayerController& Player, float Aspect, bool bCut);
 	void ApplyCopies();
 	void ApplySparks();

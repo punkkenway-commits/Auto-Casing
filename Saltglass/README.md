@@ -10,9 +10,24 @@ It belongs to the same genre as the console air-combat games of the 1990s, but i
 
 | Part | State |
 | --- | --- |
-| Game core (`Source/Saltglass/Core`) | 106 automated checks pass, also with memory and undefined-behaviour checking. A bot wins every sortie and every branch at all three difficulties. |
+| Game core (`Source/Saltglass/Core`) | 108 automated checks pass, also with memory and undefined-behaviour checking. A bot wins every sortie and every branch at all three difficulties. |
 | Browser build (`Tools/WebPreview`) | Played through by scripts in Chromium with keyboard, mouse, gamepad and touch input. Nobody has listened to the sound yet; it was only checked as numbers. |
 | Unreal layer (`Source/Saltglass/Unreal`, `Content/Python`) | **Not yet compiled or run in Unreal Engine.** No engine was available where it was written. The C++ was type-checked against stand-ins for the engine's headers, and the shader code compiles with Microsoft's shader compiler. Expect a short round of fixes on the first build. |
+
+## How the world is made
+
+| Technique | What it does here | Code in `Core/` | In Unreal |
+| --- | --- | --- | --- |
+| Hydraulic erosion | Rain runs over the raw landscape and cuts gullies and valleys. Aircraft collide with the eroded ground, not only see it. | `SgErosion`, `SgTerrain` | the same heights |
+| Geometry clipmaps | The ground is eight nested grids around the camera. Moving fills in only the strips that come into view. | `SgClipmap` | `ApplyGround` in `SgDirector.cpp` |
+| Texture splatting | Four materials per landscape, such as sand, plants, rock and snow. Where two meet, the one that stands higher shows. | `SgTerrain`, `SgGround` | material `M_SgGround` |
+| Rayleigh scattering | The sky is worked out from sunlight scattered in air, with haze (Mie) and ozone, then blended with each sortie's own palette. | `SgAtmosphere` | material `M_SgSky` |
+| Image-based lighting | The same sky lights everything, filtered for each roughness. | `SgAtmosphere` | the engine's sky light captures the sky |
+| Crepuscular rays | Shafts of light where clouds, towers or mountains stand before the sun. | none, it is done while drawing | the engine's light shafts on the sun |
+| Wave function collapse | Lays out the four towns: streets, rows of houses, squares and towers that fit together. | `SgWave`, `SgScenery` | the same towns |
+| Interior mapping | Behind every near window is a room with walls, furniture and a lamp, drawn without extra geometry. | none, it is done while drawing | material `M_SgSurface` |
+
+The browser's versions of the drawing steps are in `Tools/WebPreview/shaders.js`.
 
 ## Open it in Unreal
 
@@ -73,7 +88,8 @@ All rules, menus, drawing decisions and sound live in a C++17 core that knows no
 | Briefings, prologue, endings | `Core/SgStory.cpp` |
 | Flight, weapons, enemy behaviour | `Core/SgWorld.cpp` |
 | Shapes of aircraft, ships and buildings | `Core/SgModels.cpp` |
-| Landscapes | `Core/SgTerrain.cpp`, `Core/SgScenery.cpp` |
+| Landscapes and towns | `Core/SgTerrain.cpp`, `Core/SgScenery.cpp` |
+| Light, sky and weather of a sortie | `Environment` in `Core/SgSorties.cpp` |
 | Music and sound | `Core/SgAudio.cpp` |
 | Instruments and menus | `Core/SgHud.cpp`, `Core/SgMenus.cpp` |
 | Materials in Unreal | `Content/Python/saltglass_materials.py` |
@@ -83,6 +99,7 @@ All rules, menus, drawing decisions and sound live in a C++17 core that knows no
 
 ## Known limits
 
+- The first start of a landscape takes up to about a second longer than a restart, because the rain is simulated then.
 - The radio is text only; there is no voice acting.
 - Key bindings are fixed.
 - Speed on a real graphics card has not been measured, in Unreal or in the browser.

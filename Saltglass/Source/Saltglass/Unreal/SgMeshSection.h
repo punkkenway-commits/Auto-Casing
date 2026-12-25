@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Core/SgClipmap.h"
 #include "Core/SgMesh.h"
 
 class UProceduralMeshComponent;
@@ -15,9 +16,12 @@ namespace SgMeshSection
 	 *   UV1            strength of the glow, kind of surface detail (sg::Detail)
 	 * Procedural meshes keep texture coordinates in half precision, so positions do not belong there:
 	 * the materials work out where a pattern goes from the pixel itself.
-	 *
-	 * @param Origin	Where the component stands, in metres.
-	 * @param bInWorld	The vertices hold world positions rather than positions relative to Origin.
 	 */
-	void Fill(UProceduralMeshComponent& Component, const sg::MeshData& Mesh, const sg::Vec3& Origin, bool bInWorld);
+	void Fill(UProceduralMeshComponent& Component, const sg::MeshData& Mesh);
+
+	/**
+	 * Fills section 0 with one level of the ground. The vertex colour holds the weights of the four layers.
+	 * The vertices keep world positions, so the component stays at the origin and motion vectors stay right.
+	 */
+	void FillGround(UProceduralMeshComponent& Component, const sg::Clipmap::Level& Level, bool bFinest);
 }

@@ -2,35 +2,101 @@
 
 namespace sg {
 
+// Landscapes are flown again and again, so the last one that was worn down is kept.
+static bool sameLand(const TerrainDesc& a, const TerrainDesc& b) {
+	if (a.biome != b.biome || a.seed != b.seed || a.flats.size() != b.flats.size() || a.canyon.size() != b.canyon.size()) return false;
+	for (size_t i = 0; i < a.flats.size(); ++i) {
+		const FlatZone &p = a.flats[i], &q = b.flats[i];
+		if (p.c.x != q.c.x || p.c.y != q.c.y || p.radius != q.radius || p.falloff != q.falloff || p.height != q.height) return false;
+	}
+	for (size_t i = 0; i < a.canyon.size(); ++i)
+		if (a.canyon[i].x != b.canyon[i].x || a.canyon[i].y != b.canyon[i].y || a.canyon[i].z != b.canyon[i].z) return false;
+	return true;
+}
+
 void Terrain::setup(const TerrainDesc& d) {
 	td = d;
 	waterOn = d.biome != Biome::SaltFlat && d.biome != Biome::CloudPeaks;
 	waterZ = d.biome == Biome::Canyon ? 48.0f : 0.0f;
-	if (td.focus.empty()) td.focus.push_back({0.0f, 0.0f, 5000.0f});
-	tileList.clear();
-	const float root = 16000.0f, minSize = d.biome == Biome::Canyon ? 1000.0f : 2000.0f;
-	for (float y = -kExtent; y < kExtent - 1.0f; y += root)
-		for (float x = -kExtent; x < kExtent - 1.0f; x += root) split(x, y, root, minSize);
-	// Very coarse apron out to the horizon.
-	for (int j = -1; j <= 1; ++j)
-		for (int i = -1; i <= 1; ++i)
-			if (i != 0 || j != 0) tileList.push_back({-kExtent + 2.0f * kExtent * static_cast<float>(i), -kExtent + 2.0f * kExtent * static_cast<float>(j), 2.0f * kExtent});
+	struct Kept { TerrainDesc land; std::shared_ptr<const Relief> worn; uint32_t number = 0; };
+	static Kept kept;
+	if (kept.number == 0 || !sameLand(kept.land, d)) kept = {d, erode(), kept.number + 1U};
+	worn = kept.worn;
+	number = kept.number;
 }
 
-void Terrain::split(float x, float y, float size, float minSize) {
-	if (size > minSize + 1.0f)
-		for (const Vec3& f : td.focus) {
-			const float dx = std::max(std::max(x - f.x, f.x - (x + size)), 0.0f), dy = std::max(std::max(y - f.y, f.y - (y + size)), 0.0f);
-			if (std::sqrt(dx * dx + dy * dy) < f.z + (size - minSize) * 0.85f) {
-				const float h = size * 0.5f;
-				split(x, y, h, minSize);
-				split(x + h, y, h, minSize);
-				split(x, y + h, h, minSize);
-				split(x + h, y + h, h, minSize);
-				return;
-			}
+std::shared_ptr<const Relief> Terrain::erode() const {
+	struct Plan { int nx, ny; float cell, cx, cy, drops, capacity; };
+	Plan p;
+	switch (td.biome) {
+	case Biome::Coast: p = {640, 576, 52.0f, 0.0f, 9000.0f, 0.40f, 3.2f}; break;
+	case Biome::CloudPeaks: p = {640, 576, 54.0f, 4500.0f, 0.0f, 0.42f, 3.0f}; break;
+	case Biome::SaltFlat: p = {512, 512, 58.0f, 0.0f, 0.0f, 0.40f, 2.6f}; break;
+	case Biome::Canyon: p = {1152, 352, 36.0f, 0.0f, 0.0f, 0.40f, 2.2f}; break;
+	case Biome::Archipelago: p = {576, 576, 56.0f, 0.0f, 0.0f, 0.45f, 3.2f}; break;
+	default: return nullptr; // flat glass and open sea
+	}
+	auto r = std::make_shared<Relief>();
+	r->nx = p.nx;
+	r->ny = p.ny;
+	r->cell = p.cell;
+	r->x0 = p.cx - 0.5f * p.cell * static_cast<float>(p.nx);
+	r->y0 = p.cy - 0.5f * p.cell * static_cast<float>(p.ny);
+	const size_t points = static_cast<size_t>(p.nx) * static_cast<size_t>(p.ny);
+	auto placeX = [&](int i) { return r->x0 + static_cast<float>(i) * p.cell; };
+	auto placeY = [&](int j) { return r->y0 + static_cast<float>(j) * p.cell; };
+
+	std::vector<float> raw(points);
+	for (int j = 0; j < p.ny; ++j)
+		for (int i = 0; i < p.nx; ++i) raw[static_cast<size_t>(j * p.nx + i)] = rawHeight(placeX(i), placeY(j));
+	HeightGrid g;
+	g.nx = p.nx;
+	g.ny = p.ny;
+	g.cell = p.cell;
+	g.h = raw;
+	RainRules rules;
+	rules.drops = static_cast<int>(static_cast<float>(points) * p.drops);
+	rules.life = 40;
+	rules.take = 0.30f;
+	rules.capacity = p.capacity;
+	rules.seed = td.seed * 7919U + 5U;
+	if (waterOn) rules.seaLevel = waterZ;
+	rainOn(g, rules);
+
+	// Keep what the sorties rely on: the river stays open, the salt stays flat, and the marks fade out at the edge.
+	r->change.resize(points);
+	for (int j = 0; j < p.ny; ++j)
+		for (int i = 0; i < p.nx; ++i) {
+			const size_t k = static_cast<size_t>(j * p.nx + i);
+			const float x = placeX(i), y = placeY(j);
+			const float edge = static_cast<float>(std::min(std::min(i, p.nx - 1 - i), std::min(j, p.ny - 1 - j))) * p.cell;
+			float d = 320.0f * std::tanh((g.h[k] - raw[k]) / 320.0f);
+			if (td.biome == Biome::Canyon) d *= d > 0.0f ? smoothstep(40.0f, 420.0f, canyonDistance(x, y)) : smoothstep(-20.0f, 90.0f, canyonDistance(x, y));
+			if (td.biome == Biome::SaltFlat) d = smoothstep(3200.0f, 5200.0f, std::fabs(y)) * (d > 0.0f ? d : d * smoothstep(4.0f, 30.0f, raw[k]));
+			r->change[k] = d * smoothstep(p.cell * 3.0f, p.cell * 40.0f, edge);
 		}
-	tileList.push_back({x, y, size});
+
+	// The map the ground is painted by.
+	std::vector<float> top(points);
+	for (int j = 0; j < p.ny; ++j)
+		for (int i = 0; i < p.nx; ++i) {
+			const size_t k = static_cast<size_t>(j * p.nx + i);
+			top[k] = levelled(placeX(i), placeY(j), raw[k] + r->change[k]);
+		}
+	r->map.resize(points * 4);
+	auto byte = [](float v) { return static_cast<uint8_t>(saturate(v) * 255.0f + 0.5f); };
+	for (int j = 0; j < p.ny; ++j)
+		for (int i = 0; i < p.nx; ++i) {
+			auto at = [&](int u, int v) { return top[static_cast<size_t>(std::min(std::max(v, 0), p.ny - 1) * p.nx + std::min(std::max(u, 0), p.nx - 1))]; };
+			const Vec3 n = normalize(Vec3(at(i - 1, j) - at(i + 1, j), at(i, j - 1) - at(i, j + 1), 2.0f * p.cell));
+			const size_t k = static_cast<size_t>(j * p.nx + i);
+			uint8_t* m = &r->map[k * 4];
+			m[0] = byte(n.x * 0.5f + 0.5f);
+			m[1] = byte(n.y * 0.5f + 0.5f);
+			m[2] = byte(std::log(1.0f + g.flow[k]) * 0.16f);
+			m[3] = byte(0.5f + g.silt[k] / 60.0f);
+		}
+	return r;
 }
 
 float Terrain::canyonDistance(float x, float y) const {
@@ -103,8 +169,7 @@ float Terrain::rawHeight(float x, float y) const {
 	return 0.0f;
 }
 
-float Terrain::height(float x, float y) const {
-	float h = rawHeight(x, y);
+float Terrain::levelled(float x, float y, float h) const {
 	for (const FlatZone& f : td.flats) {
 		const float d = length(Vec2(x, y) - f.c);
 		if (d < f.radius + f.falloff) h = lerpf(h, f.height, smoothstep(f.radius + f.falloff, f.radius, d));
@@ -112,123 +177,137 @@ float Terrain::height(float x, float y) const {
 	return h;
 }
 
+float Terrain::height(float x, float y) const {
+	float h = rawHeight(x, y);
+	if (worn) {
+		// A smooth curve through the grid (quadratic B-spline), so that slopes have no creases.
+		const Relief& r = *worn;
+		const float u = (x - r.x0) / r.cell, v = (y - r.y0) / r.cell;
+		if (u > 1.0f && v > 1.0f && u < static_cast<float>(r.nx - 2) && v < static_cast<float>(r.ny - 2)) {
+			const int i = static_cast<int>(u + 0.5f), j = static_cast<int>(v + 0.5f);
+			const float a = u - static_cast<float>(i), b = v - static_cast<float>(j);
+			const float wx[3] = {0.5f * (0.5f - a) * (0.5f - a), 0.75f - a * a, 0.5f * (0.5f + a) * (0.5f + a)};
+			const float wy[3] = {0.5f * (0.5f - b) * (0.5f - b), 0.75f - b * b, 0.5f * (0.5f + b) * (0.5f + b)};
+			const float* p = &r.change[static_cast<size_t>((j - 1) * r.nx + i - 1)];
+			for (int k = 0; k < 3; ++k, p += r.nx) h += wy[k] * (wx[0] * p[0] + wx[1] * p[1] + wx[2] * p[2]);
+		}
+	}
+	return levelled(x, y, h);
+}
+
 Vec3 Terrain::normal(float x, float y, float e) const {
 	return normalize(Vec3(height(x - e, y) - height(x + e, y), height(x, y - e) - height(x, y + e), 2.0f * e));
 }
 
-Paint Terrain::shade(float x, float y, float h, const Vec3& n) const {
-	const uint32_t s = td.seed;
-	const float slope = 1.0f - n.z;
-	const float v = fbm2(x / 900.0f, y / 900.0f, 3, s + 40) * 0.5f + 0.5f, w = fbm2(x / 3800.0f, y / 3800.0f, 3, s + 41) * 0.5f + 0.5f;
-	Color c;
-	float rough = 0.9f;
-	Detail det = Detail::Ground;
+Color Terrain::tone() const {
+	const GroundLayer* l = layers();
 	switch (td.biome) {
-	case Biome::Coast: {
-		const Color sandC = hexColor(0xC3A877), scrub = hexColor(0x6E6B3C), olive = hexColor(0x4C5A32), rock = hexColor(0x7C6A58);
-		c = lerp(sandC, lerp(scrub, olive, smoothstep(0.35f, 0.7f, v)), smoothstep(7.0f, 34.0f, h + 14.0f * w));
-		c = lerp(c, rock, smoothstep(0.10f, 0.30f, slope));
-		c = lerp(c, hexColor(0xA39685), smoothstep(620.0f, 1000.0f, h) * 0.6f);
-		break;
+	case Biome::SaltFlat:
+	case Biome::StormGlass: return l[0].b;
+	case Biome::CloudPeaks: return lerp(l[2].a, l[3].a, 0.4f);
+	case Biome::Canyon: return l[1].a;
+	default: return lerp(l[1].a, hexColor(0x1B3A40), 0.6f); // half of it is sea
 	}
-	case Biome::CloudPeaks: {
-		const Color rock = hexColor(0x54505A), moss = hexColor(0x4A5440), snow = hexColor(0xEAF0F6);
-		c = lerp(moss, rock, smoothstep(300.0f, 900.0f, h + 300.0f * slope));
-		const float sn = smoothstep(1050.0f, 1500.0f, h + 300.0f * v) * smoothstep(0.55f, 0.28f, slope);
-		c = lerp(c, snow, sn);
-		rough = lerpf(0.9f, 0.55f, sn);
-		break;
-	}
-	case Biome::SaltFlat: {
-		const float wet = smoothstep(0.55f, 0.68f, w) * smoothstep(4.0f, 1.0f, h);
-		c = lerp(hexColor(0xE9E4DA), hexColor(0xE3CDBE), smoothstep(0.35f, 0.75f, v) * 0.7f);
-		c = lerp(c, hexColor(0x9FB0B4), wet * 0.75f);
-		rough = lerpf(0.75f, 0.05f, wet);
-		det = Detail::Salt;
-		const Color strata = lerp(hexColor(0xB06A48), hexColor(0xD8B088), smooth01(0.5f + 0.5f * std::sin(h * 0.09f + 2.0f * v)));
-		const float rockMask = smoothstep(4.0f, 16.0f, h);
-		c = lerp(c, strata, rockMask);
-		rough = lerpf(rough, 0.92f, rockMask);
-		if (rockMask > 0.5f) det = Detail::Ground;
-		break;
-	}
-	case Biome::Canyon: {
-		const float band = 0.5f + 0.5f * std::sin(h * 0.052f + 3.0f * w), band2 = 0.5f + 0.5f * std::sin(h * 0.017f + 1.0f);
-		const Color strata = lerp(lerp(hexColor(0x9C4F33), hexColor(0xC98253), smooth01(band)), hexColor(0xE2BE92), smoothstep(0.72f, 0.95f, band2) * 0.8f);
-		const Color flatTop = lerp(hexColor(0xB98A5E), hexColor(0x8E7B4F), smoothstep(0.4f, 0.7f, v));
-		c = lerp(flatTop, strata, smoothstep(0.05f, 0.20f, slope));
-		if (h < 90.0f) c = lerp(hexColor(0x7F8A52), c, smoothstep(58.0f, 90.0f, h));
-		break;
-	}
-	case Biome::Archipelago: {
-		const Color beach = hexColor(0xE4D3A6), green = hexColor(0x3F6B34), dark = hexColor(0x2B4F2E), rock = hexColor(0x6F6255);
-		c = lerp(beach, lerp(green, dark, smoothstep(0.35f, 0.7f, v)), smoothstep(6.0f, 15.0f, h + 5.0f * w));
-		c = lerp(c, rock, smoothstep(0.24f, 0.42f, slope));
-		break;
-	}
-	case Biome::OpenSea:
-		c = lerp(hexColor(0x3B3A3F), hexColor(0x6D7466), smoothstep(0.35f, 0.1f, slope) * smoothstep(20.0f, 60.0f, h));
-		break;
-	case Biome::StormGlass: {
-		const float shore = smoothstep(1.4f, 0.1f, h);
-		c = lerp(hexColor(0xCFC9C4), hexColor(0x8D8A8C), shore);
-		rough = lerpf(0.7f, 0.12f, shore);
-		det = Detail::Salt;
-		if (h > 8.0f) { c = hexColor(0x4E4A50); rough = 0.9f; det = Detail::Ground; }
-		break;
-	}
-	}
-	if (waterOn && h < waterZ + 1.5f && td.biome != Biome::StormGlass) { // wet edge and sea bed
-		const float k = smoothstep(waterZ + 1.5f, waterZ - 6.0f, h);
-		c = lerp(c, hexColor(0x35524E), 0.35f + 0.55f * k);
-		rough = 0.35f;
-	}
-	const float g = 0.86f + 0.28f * v;
-	return Paint(c * g, 0.0f, rough, 0.0f, det);
 }
 
-void Terrain::buildTile(const TileDesc& t, MeshData& out) const {
-	out.clear();
-	const int n = kCells, w = n + 3;
-	const float cell = t.size / static_cast<float>(n);
-	const bool apron = t.size > 2.0f * kExtent - 1.0f;
-	std::vector<float> hs(static_cast<size_t>(w * w));
-	for (int j = 0; j < w; ++j)
-		for (int i = 0; i < w; ++i) hs[static_cast<size_t>(j * w + i)] = height(t.x + static_cast<float>(i - 1) * cell, t.y + static_cast<float>(j - 1) * cell) - (apron ? 25.0f : 0.0f);
-	auto at = [&](int i, int j) { return hs[static_cast<size_t>((j + 1) * w + i + 1)]; };
-	out.verts.reserve(static_cast<size_t>((n + 1) * (n + 1) + 4 * (n + 1)));
-	auto addVert = [&](int i, int j, float drop) {
-		const float x = t.x + static_cast<float>(i) * cell, y = t.y + static_cast<float>(j) * cell, h = at(i, j);
-		MeshVertex v;
-		v.p = Vec3(x, y, h - drop);
-		v.n = normalize(Vec3(at(i - 1, j) - at(i + 1, j), at(i, j - 1) - at(i, j + 1), 2.0f * cell));
-		const Paint p = shade(x, y, h, v.n);
-		v.c = p.c;
-		v.rough = p.rough;
-		v.detail = static_cast<float>(p.detail);
-		out.verts.push_back(v);
-		return static_cast<uint32_t>(out.verts.size() - 1);
-	};
-	for (int j = 0; j <= n; ++j)
-		for (int i = 0; i <= n; ++i) addVert(i, j, 0.0f);
-	auto id = [&](int i, int j) { return static_cast<uint32_t>(j * (n + 1) + i); };
-	auto quadIdx = [&](uint32_t a, uint32_t b, uint32_t c, uint32_t d) { out.indices.insert(out.indices.end(), {a, b, c, a, c, d}); };
-	// Winding: counter-clockwise from above in Unreal's axes is +Y then +X.
-	for (int j = 0; j < n; ++j)
-		for (int i = 0; i < n; ++i) quadIdx(id(i, j), id(i, j + 1), id(i + 1, j + 1), id(i + 1, j));
-	// Skirts hide the cracks between levels of detail.
-	const float drop = cell * 0.7f + 4.0f;
-	for (int side = 0; side < 4; ++side) {
-		uint32_t prevTop = 0, prevLow = 0;
-		for (int k = 0; k <= n; ++k) {
-			const int i = side == 0 ? k : (side == 1 ? n : (side == 2 ? n - k : 0));
-			const int j = side == 0 ? 0 : (side == 1 ? k : (side == 2 ? n : n - k));
-			const uint32_t top = id(i, j), low = addVert(i, j, drop);
-			if (k > 0) quadIdx(prevTop, top, low, prevLow);
-			prevTop = top;
-			prevLow = low;
-		}
+bool Terrain::readMap(float x, float y, float out[4]) const {
+	if (!worn) return false;
+	const Relief& r = *worn;
+	const float gx = (x - r.x0) / r.cell, gy = (y - r.y0) / r.cell;
+	if (gx < 0.0f || gy < 0.0f || gx >= static_cast<float>(r.nx - 1) || gy >= static_cast<float>(r.ny - 1)) return false;
+	const int i = static_cast<int>(gx), j = static_cast<int>(gy);
+	const uint8_t *p = &r.map[static_cast<size_t>(j * r.nx + i) * 4], *q = p + static_cast<size_t>(r.nx) * 4;
+	const float a = gx - static_cast<float>(i), b = gy - static_cast<float>(j);
+	for (int c = 0; c < 4; ++c) out[c] = lerpf(lerpf(p[c], p[c + 4], a), lerpf(q[c], q[c + 4], a), b) / 255.0f;
+	return true;
+}
+
+Vec3 Terrain::broadNormal(float x, float y, float h) const {
+	float m[4];
+	if (readMap(x, y, m)) {
+		const float a = m[0] * 2.0f - 1.0f, b = m[1] * 2.0f - 1.0f;
+		return {a, b, std::sqrt(std::max(1.0f - a * a - b * b, 0.01f))};
 	}
+	return normalize(Vec3(h - height(x + 50.0f, y), h - height(x, y + 50.0f), 50.0f));
+}
+
+const GroundLayer* Terrain::layers() const {
+	using G = GroundStyle;
+	static const GroundLayer coast[kLayers] = {{hexColor(0xC3A877), hexColor(0xD2BC8E), 0.92f, G::Sand}, {hexColor(0x6E6B3C), hexColor(0x4C5A32), 0.92f, G::Plants}, {hexColor(0x7C6A58), hexColor(0x8F7C66), 0.88f, G::Rock}, {hexColor(0xA39685), hexColor(0xB3A48C), 0.92f, G::Sand}};
+	static const GroundLayer peaks[kLayers] = {{hexColor(0x4A5440), hexColor(0x5E6147), 0.92f, G::Plants}, {hexColor(0x6A655F), hexColor(0x7D766C), 0.92f, G::Sand}, {hexColor(0x54505A), hexColor(0x6B6363), 0.86f, G::Rock}, {hexColor(0xEAF0F6), hexColor(0xDCE6F2), 0.55f, G::Snow}};
+	static const GroundLayer salt[kLayers] = {{hexColor(0xE9E4DA), hexColor(0xE3CDBE), 0.70f, G::Salt}, {hexColor(0xD8B088), hexColor(0xC99A72), 0.92f, G::Sand}, {hexColor(0xB06A48), hexColor(0xD8B088), 0.90f, G::Rock}, {hexColor(0x9FB0B4), hexColor(0xC4C2BC), 0.10f, G::Salt}};
+	static const GroundLayer canyon[kLayers] = {{hexColor(0x7F8A52), hexColor(0x66753F), 0.92f, G::Plants}, {hexColor(0xB98A5E), hexColor(0x8E7B4F), 0.92f, G::Sand}, {hexColor(0x9C4F33), hexColor(0xC98253), 0.90f, G::Rock}, {hexColor(0xD9AE80), hexColor(0xC4905F), 0.92f, G::Sand}};
+	static const GroundLayer isles[kLayers] = {{hexColor(0xE4D3A6), hexColor(0xD8C394), 0.92f, G::Sand}, {hexColor(0x3F6B34), hexColor(0x2B4F2E), 0.92f, G::Plants}, {hexColor(0x6F6255), hexColor(0x857566), 0.88f, G::Rock}, {hexColor(0xA89A76), hexColor(0x8D8A5E), 0.92f, G::Sand}};
+	static const GroundLayer stacks[kLayers] = {{hexColor(0x3B3A3F), hexColor(0x4A474A), 0.80f, G::Sand}, {hexColor(0x6D7466), hexColor(0x5A6552), 0.92f, G::Plants}, {hexColor(0x3B3A3F), hexColor(0x57535A), 0.82f, G::Rock}, {hexColor(0xB4B1A6), hexColor(0x9A978E), 0.85f, G::Sand}};
+	static const GroundLayer glass[kLayers] = {{hexColor(0xCFC9C4), hexColor(0xBDB8B6), 0.70f, G::Salt}, {hexColor(0x77747A), hexColor(0x8D8A8C), 0.85f, G::Sand}, {hexColor(0x4E4A50), hexColor(0x625C60), 0.90f, G::Rock}, {hexColor(0x8D8A8C), hexColor(0x9A989C), 0.12f, G::Salt}};
+	switch (td.biome) {
+	case Biome::Coast: return coast;
+	case Biome::CloudPeaks: return peaks;
+	case Biome::SaltFlat: return salt;
+	case Biome::Canyon: return canyon;
+	case Biome::Archipelago: return isles;
+	case Biome::OpenSea: return stacks;
+	case Biome::StormGlass: break;
+	}
+	return glass;
+}
+
+// How much of each layer lies here: by height, slope and what the water did. Each rule lays its material
+// over what is there already.
+GroundMix Terrain::mix(float x, float y, float h, const Vec3& n) const {
+	const uint32_t s = td.seed;
+	const float slope = 1.0f - n.z;
+	const float v = fbm2(x / 900.0f, y / 900.0f, 3, s + 40) * 0.5f + 0.5f, w = fbm2(x / 3800.0f, y / 3800.0f, 2, s + 41) * 0.5f + 0.5f;
+	float wear[4];
+	const bool wet = readMap(x, y, wear);
+	const float flow = wet ? wear[2] : 0.0f, silt = wet ? saturate(wear[3] * 2.0f - 1.0f) : 0.0f;
+	GroundMix m;
+	auto lay = [&m](int layer, float amount) {
+		for (float& k : m.w) k *= 1.0f - amount;
+		m.w[layer] += amount;
+	};
+	switch (td.biome) {
+	case Biome::Coast:
+		lay(1, smoothstep(7.0f, 34.0f, h + 14.0f * w));
+		lay(3, smoothstep(0.10f, 0.45f, silt) * smoothstep(12.0f, 60.0f, h) * 0.75f);
+		lay(2, smoothstep(0.045f, 0.16f, slope + 0.05f * (v - 0.5f)));
+		lay(3, smoothstep(620.0f, 1000.0f, h) * 0.6f);
+		break;
+	case Biome::CloudPeaks: {
+		lay(1, smoothstep(0.20f, 0.60f, silt + 0.3f * (v - 0.5f)));
+		lay(2, smoothstep(500.0f, 1000.0f, h + 900.0f * slope));
+		lay(2, smoothstep(0.10f, 0.26f, slope));
+		const float line = h + 420.0f * (v - 0.5f) + 260.0f * flow; // snow lies deeper where water gathers
+		lay(3, smoothstep(1250.0f, 1650.0f, line) * smoothstep(0.42f, 0.20f, slope));
+		break;
+	}
+	case Biome::SaltFlat:
+		lay(3, smoothstep(0.55f, 0.68f, w) * smoothstep(4.0f, 1.0f, h));
+		lay(1, smoothstep(3.0f, 10.0f, h));
+		lay(2, smoothstep(6.0f, 18.0f, h) * smoothstep(0.03f, 0.10f, slope + 0.03f * (v - 0.5f)));
+		break;
+	case Biome::Canyon:
+		lay(1, smoothstep(58.0f, 90.0f, h));
+		lay(3, smoothstep(0.15f, 0.55f, silt));
+		lay(2, smoothstep(0.03f, 0.12f, slope));
+		break;
+	case Biome::Archipelago:
+		lay(1, smoothstep(6.0f, 15.0f, h + 5.0f * w));
+		lay(3, smoothstep(0.20f, 0.60f, silt) * smoothstep(8.0f, 40.0f, h) * 0.6f);
+		lay(2, smoothstep(0.13f, 0.27f, slope + 0.05f * (v - 0.5f)));
+		break;
+	case Biome::OpenSea:
+		lay(2, smoothstep(0.05f, 0.2f, slope));
+		lay(1, smoothstep(0.35f, 0.1f, slope) * smoothstep(20.0f, 60.0f, h));
+		lay(3, smoothstep(0.55f, 0.75f, v) * smoothstep(90.0f, 170.0f, h) * 0.7f);
+		break;
+	case Biome::StormGlass:
+		lay(3, smoothstep(1.4f, 0.1f, h));
+		lay(1, smoothstep(4.0f, 14.0f, h));
+		lay(2, smoothstep(8.0f, 40.0f, h) * smoothstep(0.01f, 0.06f, slope));
+		break;
+	}
+	return m;
 }
 
 void Terrain::buildWater(MeshData& out) const {

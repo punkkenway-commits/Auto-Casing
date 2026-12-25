@@ -4,8 +4,10 @@
 
 #include <memory>
 
+#include "SgAtmosphere.h"
 #include "SgAudio.h"
 #include "SgAutopilot.h"
+#include "SgClipmap.h"
 #include "SgEffects.h"
 #include "SgHud.h"
 
@@ -42,6 +44,8 @@ public:
 	DrawList ui;
 	std::vector<Instance> instances;
 	Environment light;             // sky, sun and fog for this frame
+	const Atmosphere& sky() const { return outdoors ? outside : inside; } // the colour of that sky, and light from it
+	const Clipmap& ground() { land.follow(world.scenery.terrain, world.scenery.terrain.serial(), view.pos); return land; } // the land around the camera
 	CameraView view;
 	bool showWorld = true;         // false: the UI covers the whole screen
 	bool outdoors = true;          // false: indoors, without sky or terrain
@@ -69,6 +73,8 @@ public:
 	bool canPick(MissionId id) const;
 
 private:
+	Atmosphere outside, inside;
+	Clipmap land;
 	// Transitions
 	Screen nextScreen = Screen::Title;
 	float fade = 1.0f, screenTime = 0.0f, uiTime = 0.0f;

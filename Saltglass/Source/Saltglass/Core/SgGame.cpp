@@ -20,11 +20,16 @@ Environment hangarLight() {
 	e.haze = 95.0f;
 	e.cloudCover = 0.0f;
 	e.exposure = 1.0f;
+	e.air = 0.0f;
 	return e;
 }
 } // namespace
 
-Game::Game() { ui.width = 1920.0f; }
+Game::Game() {
+	ui.width = 1920.0f;
+	Environment e = hangarLight();
+	inside.settle(e, e.fog);
+}
 
 void Game::start(const std::string& savedText) {
 	camp.load(savedText);
@@ -110,6 +115,7 @@ void Game::startDemo() {
 	world.env.cloudBase = 700.0f;
 	world.env.cloudTop = 1350.0f;
 	world.env.hour = 6.5f;
+	outside.settle(world.env, world.scenery.terrain.tone());
 	world.kit.assisted = true;
 	world.spawnPlayer(0, Vec3(-3000.0f, -600.0f, 2500.0f), 0.2f);
 	Unit& ship = world.spawn(TypeId::Perennial, Vec3(1800.0f, 700.0f, 2300.0f), 0.35f, Team::Lantern);
@@ -137,6 +143,7 @@ void Game::startMission(MissionId id, int frame, int stage) {
 	camp.frame = frame;
 	mission = Mission::create(id);
 	mission->begin(id, world, radio, camp, frame, stage, true);
+	outside.settle(world.env, world.scenery.terrain.tone());
 	++sceneSerial;
 	fx.reset();
 	hud = HudState();

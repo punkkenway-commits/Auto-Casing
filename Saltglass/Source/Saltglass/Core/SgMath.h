@@ -171,6 +171,8 @@ struct Color {
 	Color() = default;
 	Color(float ar, float ag, float ab, float aa = 1.0f) : r(ar), g(ag), b(ab), a(aa) {}
 	Color operator*(float s) const { return {r * s, g * s, b * s, a}; }
+	Color operator*(const Color& o) const { return {r * o.r, g * o.g, b * o.b, a}; }
+	Color operator+(const Color& o) const { return {r + o.r, g + o.g, b + o.b, a}; }
 	Color alpha(float na) const { return {r, g, b, na}; }
 	Color fade(float k) const { return {r, g, b, a * k}; }
 };

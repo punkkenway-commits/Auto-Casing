@@ -26,9 +26,12 @@ public:
 	Terrain terrain;
 	std::vector<StaticChunk> chunks;
 	std::vector<BoxCollider> boxes;
+	struct Street { Vec3 a, b; };
+	std::vector<Street> streets; // middle lines, for lamps and checks
 
-	void reset(const TerrainDesc& d) { terrain.setup(d); chunks.clear(); boxes.clear(); }
+	void reset(const TerrainDesc& d) { terrain.setup(d); chunks.clear(); boxes.clear(); streets.clear(); lots = Lots(); }
 
+	// Streets, rows, yards and towers, fitted together by wave function collapse.
 	void city(const Vec2& centre, float radius, float maxHeight, uint32_t seed, CityStyle style);
 	void trees(const Vec2& centre, float radius, int count, uint32_t seed, float size = 1.0f);
 	void rocks(const Vec2& centre, float radius, int count, uint32_t seed, float size, const Color& c);
@@ -44,6 +47,16 @@ public:
 	float obstacle(float x, float y) const;
 
 private:
+	// Which volumes stand over each square of ground, so that a look-up touches only a few.
+	struct Lots {
+		size_t known = 0;
+		float x0 = 0.0f, y0 = 0.0f;
+		int nx = 0, ny = 0;
+		std::vector<int> start, item;
+	};
+	mutable Lots lots;
+	void sortLots() const;
+
 	StaticChunk& chunk(const Vec3& origin) {
 		chunks.emplace_back();
 		chunks.back().origin = origin;

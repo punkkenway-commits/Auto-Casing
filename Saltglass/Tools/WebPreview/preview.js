@@ -81,6 +81,52 @@ function noiseTexture() {
 	return t;
 }
 
+// Close-up patterns of the ground, from the core.
+function groundPatterns() {
+	const N = 512, at = core.sg_ground(N), t = texture(N, N, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR, fresh().u8.subarray(at, at + N * N * 4));
+	gl.generateMipmap(gl.TEXTURE_2D);
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+	const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+	if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+	return t;
+}
+// The land is a nest of grids around the camera; the core moves them and fills in what comes into view.
+function buildLand() {
+	const weave = finest => {
+		const at = core.sg_land_weave(finest) >> 2, m = fresh(), [index, count, blocks, n] = m.u32.subarray(at, at + 4), ib = gl.createBuffer();
+		gl.bindVertexArray(null);
+		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.u32.subarray(index >> 2, (index >> 2) + count), gl.STATIC_DRAW);
+		return { ib, blocks: Array.from({ length: n }, (_, i) => Array.from(new Int32Array(m.u8.buffer, blocks + i * 24, 6))) };
+	};
+	const full = weave(1), ring = weave(0);
+	G.land = Array.from({ length: core.sg_land_levels() }, (_, l) => {
+		const level = { vao: gl.createVertexArray(), vb: gl.createBuffer(), blocks: (l ? ring : full).blocks, serial: -1 };
+		gl.bindVertexArray(level.vao);
+		gl.bindBuffer(gl.ARRAY_BUFFER, level.vb);
+		gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
+		gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 20, 12);
+		gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 20, 16);
+		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, (l ? ring : full).ib);
+		return level;
+	});
+	gl.bindVertexArray(null);
+}
+function moveLand() {
+	const at = core.sg_land() >> 2, info = fresh().f32.slice(at, at + G.land.length * 6);
+	G.land.forEach((level, l) => {
+		const [number, cell, x, y, low, high] = info.subarray(l * 6, l * 6 + 6);
+		Object.assign(level, { cell, x, y, low, high });
+		if (level.serial === number) return;
+		level.serial = number;
+		const from = core.sg_land_verts(l) >> 2, m = fresh(), [verts, count] = m.u32.subarray(from, from + 2);
+		gl.bindBuffer(gl.ARRAY_BUFFER, level.vb);
+		gl.bufferData(gl.ARRAY_BUFFER, m.u8.subarray(verts, verts + count * 20), gl.DYNAMIC_DRAW);
+	});
+}
+
 const SHADOW = 2048;
 const G = {};
 function setup() {
@@ -89,15 +135,21 @@ function setup() {
 	G.hdr = half ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
 	G.solid = program(SURFACE_VS(false), SURFACE_FS);
 	G.copies = program(SURFACE_VS(true), SURFACE_FS);
+	G.landPaint = program(LAND_VS, LAND_FS);
+	G.rays = program(FULL_VS, RAYS_FS);
 	G.flame = program(SURFACE_VS(true), FLAME_FS);
 	G.water = program(SURFACE_VS(false), WATER_FS);
-	G.sky = program(FULL_VS, SKY_FS);
+	G.dome = program(FULL_VS, SKY_FS);
 	G.deck = program(DECK_VS, DECK_FS);
 	G.fx = program(FX_VS, FX_FS);
 	G.shadow = program(SHADOW_VS, SHADOW_FS);
 	G.blur = program(FULL_VS, BLUR_FS);
 	G.final = program(FULL_VS, FINAL_FS);
 	G.noise = noiseTexture();
+	G.ground = groundPatterns();
+	G.sky = texture(64, 384, gl.RGBA16F, gl.RGBA, gl.FLOAT, gl.LINEAR);
+	G.skySerial = -1;
+	buildLand();
 	G.shadowTex = texture(SHADOW, SHADOW, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST);
 	G.shadowFbo = target(null, G.shadowTex);
 	gl.drawBuffers([gl.NONE]);
@@ -150,9 +202,16 @@ function upload(ptr) {
 	return mesh;
 }
 function buildScene() {
-	if (scene) for (const m of [...scene.tiles, ...scene.chunks, scene.water]) if (m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); }
-	scene = { tiles: [], chunks: [], water: null };
-	for (let i = 0; i < core.sg_tile_count(); ++i) scene.tiles.push(upload(core.sg_tile(i)));
+	if (scene) for (const m of [...scene.chunks, scene.water]) if (m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); }
+	scene = { chunks: [], water: null };
+	// The materials of the ground, and the map that running water left on it
+	const at = core.sg_paint() >> 2, paint = fresh().f32.slice(at, at + 40), [nx, ny] = paint.subarray(33, 35), map = core.sg_relief();
+	if (G.relief) gl.deleteTexture(G.relief);
+	G.relief = map ? texture(nx, ny, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR, fresh().u8.subarray(map, map + nx * ny * 4)) : texture(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR, new Uint8Array([128, 128, 0, 128]));
+	scene.a = Float32Array.from({ length: 16 }, (_, i) => paint[(i >> 2) * 8 + (i & 3)]);
+	scene.b = Float32Array.from({ length: 16 }, (_, i) => paint[(i >> 2) * 8 + 4 + (i & 3)]);
+	scene.shore = paint[32];
+	scene.box = map ? [paint[35], paint[36], 1 / paint[37], 1 / paint[38]] : [1e9, 1e9, 1, 1];
 	for (let i = 0; i < core.sg_chunk_count(); ++i) scene.chunks.push(upload(core.sg_chunk(i)));
 	scene.water = upload(core.sg_water());
 }
@@ -187,12 +246,16 @@ function resize() {
 	gl.bindRenderbuffer(gl.RENDERBUFFER, G.msDepth);
 	gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, vw, vh);
 	gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, G.msDepth);
+	for (const s of G.raySides || []) { gl.deleteTexture(s.tex); gl.deleteFramebuffer(s.fbo); }
+	G.rayW = Math.max(1, vw >> 2); G.rayH = Math.max(1, vh >> 2);
+	G.raySides = [0, 1].map(() => { const tex = texture(G.rayW, G.rayH, ...G.hdr, gl.LINEAR); return { tex, fbo: target(tex) }; });
 	G.bloom = [4, 12, 36].map(k => { const bw = Math.max(1, Math.round(vw / k)), bh = Math.max(1, Math.round(vh / k)); return { w: bw, h: bh, sides: [0, 1].map(() => { const tex = texture(bw, bh, ...G.hdr, gl.LINEAR); return { tex, fbo: target(tex) }; }) }; });
 }
 
 // ---- Drawing the world
 function turn(q, v) { const [x, y, z, w] = q, t = [2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])]; return [v[0] + w * t[0] + y * t[2] - z * t[1], v[1] + w * t[1] + z * t[0] - x * t[2], v[2] + w * t[2] + x * t[1] - y * t[0]]; }
 function draw() {
+	if (scene && fresh().u32[(frame >> 2) + 41]) moveLand(); // may make the memory grow, so it comes first
 	const m = fresh(), f = m.f32.subarray(frame >> 2, (frame >> 2) + 88), u = m.u32.subarray(frame >> 2, (frame >> 2) + 88);
 	const eye = f.slice(0, 3), rot = f.slice(3, 7), fov = f[7], outdoors = u[41], nose = u[45], time = f[37];
 	const fwd = turn(rot, [1, 0, 0]), right = turn(rot, [0, 1, 0]), up = turn(rot, [0, 0, 1]);
@@ -202,6 +265,13 @@ function draw() {
 	const sun = f.slice(8, 11), half = outdoors ? 46 : 27, centre = fwd.map(v => v * (nose ? 0 : (outdoors ? 24 : 21)));
 	let sx = [-sun[1], sun[0], 0]; const l = Math.hypot(...sx) || 1; sx = sx.map(v => v / l);
 	const sy = [sun[1] * sx[2] - sun[2] * sx[1], sun[2] * sx[0] - sun[0] * sx[2], sun[0] * sx[1] - sun[1] * sx[0]];
+	const lightAt = core.sg_sky() >> 2, light = fresh().f32.slice(lightAt, lightAt + 29);
+	gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, G.sky);
+	if (G.skySerial !== light[0]) {
+		G.skySerial = light[0];
+		const table = core.sg_sky_table() >> 2;
+		gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, 384, gl.RGBA, gl.FLOAT, fresh().f32.subarray(table, table + 64 * 384 * 4));
+	}
 	const use = prog => {
 		const q = prog.u;
 		gl.useProgram(prog.p);
@@ -213,7 +283,7 @@ function draw() {
 		const a = new Float32Array(16), b = new Float32Array(16);
 		for (let i = 0; i < 4; ++i) { a.set(f.subarray(56 + i * 8, 60 + i * 8), i * 4); b.set(f.subarray(60 + i * 8, 64 + i * 8), i * 4); }
 		gl.uniform4fv(q.uLightA, a); gl.uniform4fv(q.uLightB, b);
-		gl.uniform1i(q.uNoise, 0); gl.uniform1i(q.uShadow, 1); gl.uniform1i(q.uDepth, 2);
+		gl.uniform1i(q.uNoise, 0); gl.uniform1i(q.uShadow, 1); gl.uniform1i(q.uDepth, 2); gl.uniform1i(q.uSky, 3); gl.uniform3fv(q.uSH, light.subarray(2));
 		gl.uniform3fv(q.uShadowC, centre); gl.uniform3fv(q.uShadowX, sx.map(v => v / half)); gl.uniform3fv(q.uShadowY, sy.map(v => v / half)); gl.uniform4f(q.uShadowZ, sun[0], sun[1], sun[2], 1 / 160);
 		return q;
 	};
@@ -258,7 +328,7 @@ function draw() {
 			const d = x * fwd[0] + y * fwd[1] + z * fwd[2], a = Math.abs(x * right[0] + y * right[1] + z * right[2]), b = Math.abs(x * up[0] + y * up[1] + z * up[2]);
 			return d > -rad && a - Math.max(d, 0) * tanX < rad * 1.6 && b - Math.max(d, 0) * tanY < rad * 1.6;
 		};
-		for (const list of [scene.chunks, scene.tiles]) for (const c of list) {
+		for (const c of scene.chunks) {
 			if (!c) continue;
 			const x = c.x - eye[0], y = c.y - eye[1], z = c.z - eye[2];
 			if (!seen(x, y, z, c.radius)) continue;
@@ -266,16 +336,43 @@ function draw() {
 			gl.bindVertexArray(c.vao);
 			gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_INT, 0);
 		}
-		if (scene.water) {
+		if (scene.water) { // before the land, so that nothing is painted on the sea bed
 			const w = use(G.water);
 			gl.uniform3f(w.uOffset, -eye[0], -eye[1], -eye[2]);
 			gl.bindVertexArray(scene.water.vao);
 			gl.drawElements(gl.TRIANGLES, scene.water.count, gl.UNSIGNED_INT, 0);
 		}
+		// A block is out of view when all its corners are beyond one side of the picture.
+		const g = use(G.landPaint), hidden = (x0, y0, x1, y1, low, high) => {
+			let out = 31;
+			for (let i = 0; i < 8; ++i) {
+				const x = i & 1 ? x1 : x0, y = i & 2 ? y1 : y0, z = i & 4 ? high : low, d = x * fwd[0] + y * fwd[1] + z * fwd[2], a = x * right[0] + y * right[1] + z * right[2], b = x * up[0] + y * up[1] + z * up[2];
+				out &= (d < 0 ? 1 : 0) | (a > d * tanX ? 2 : 0) | (-a > d * tanX ? 4 : 0) | (b > d * tanY ? 8 : 0) | (-b > d * tanY ? 16 : 0);
+			}
+			return out !== 0;
+		};
+		gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, G.ground); gl.uniform1i(g.uGround, 4);
+		gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, G.relief); gl.uniform1i(g.uRelief, 5);
+		gl.uniform4fv(g.uReliefBox, scene.box); gl.uniform4fv(g.uLayerA, scene.a); gl.uniform4fv(g.uLayerB, scene.b); gl.uniform1f(g.uShore, scene.shore);
+		gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(0.5, 2); // roads lie on the ground, not in it
+		for (const l of G.land) {
+			if (l.high < scene.shore - 1) continue; // all of it under water
+			const x = l.x - eye[0], y = l.y - eye[1], z = -eye[2];
+			gl.uniform3f(g.uOffset, x, y, z);
+			gl.bindVertexArray(l.vao);
+			for (let i = 0; i < l.blocks.length; ++i) { // neighbours in the buffer are drawn in one go
+				const gone = b => hidden(x + b[2] * l.cell, y + b[3] * l.cell, x + b[4] * l.cell, y + b[5] * l.cell, z + l.low, z + l.high);
+				if (gone(l.blocks[i])) continue;
+				const [first] = l.blocks[i]; let n = l.blocks[i][1];
+				while (i + 1 < l.blocks.length && !gone(l.blocks[i + 1])) n += l.blocks[++i][1];
+				gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, first * 4);
+			}
+		}
+		gl.disable(gl.POLYGON_OFFSET_FILL);
 	}
 	gl.depthFunc(gl.LEQUAL);
 	gl.disable(gl.CULL_FACE);
-	use(G.sky);
+	use(G.dome);
 	gl.bindVertexArray(G.empty);
 	gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -314,6 +411,19 @@ function draw() {
 	gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, G.fbo);
 	gl.blitFramebuffer(0, 0, view.width, view.height, 0, 0, view.width, view.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
 	gl.bindVertexArray(G.empty);
+	const ahead = fwd[0] * sun[0] + fwd[1] * sun[1] + fwd[2] * sun[2], sx2 = 0.5 + 0.5 * xs * (right[0] * sun[0] + right[1] * sun[1] + right[2] * sun[2]) / Math.max(ahead, 0.01), sy2 = 0.5 + 0.5 * ys * (up[0] * sun[0] + up[1] * sun[1] + up[2] * sun[2]) / Math.max(ahead, 0.01);
+	const off = Math.hypot(Math.max(0, -sx2, sx2 - 1), Math.max(0, -sy2, sy2 - 1)); // how far the sun is outside the picture
+	const veil = cover > 0.93 && eye[2] < top ? 0 : 1, shafts = outdoors && ahead > 0.05 ? veil * (1 - f[33]) * Math.max(0, 1 - off / 0.45) * Math.min(1, ahead * 3) * 0.9 : 0;
+	if (shafts > 0) {
+		const [a, b] = G.raySides, r = G.rays.u;
+		gl.useProgram(G.rays.p);
+		gl.viewport(0, 0, G.rayW, G.rayH);
+		gl.uniform1i(r.uSrc, 0); gl.uniform1i(r.uDepth, 2); gl.uniform2f(r.uSun2, sx2, sy2); gl.uniform1f(r.uAspect, view.width / view.height); gl.uniform1f(r.uLevel, Math.max(f[12], f[13], f[14]) * f[11] * 0.95);
+		gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, G.depth);
+		gl.activeTexture(gl.TEXTURE0);
+		[[G.color, a], [a.tex, b], [b.tex, a]].forEach(([from, to], i) => { gl.bindFramebuffer(gl.FRAMEBUFFER, to.fbo); gl.bindTexture(gl.TEXTURE_2D, from); gl.uniform1f(r.uStage, i); gl.drawArrays(gl.TRIANGLES, 0, 3); });
+		gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null);
+	}
 	gl.activeTexture(gl.TEXTURE0);
 	gl.useProgram(G.blur.p);
 	gl.uniform1i(G.blur.u.uSrc, 0);
@@ -328,6 +438,7 @@ function draw() {
 	gl.viewport(0, 0, view.width, view.height);
 	gl.useProgram(G.final.p);
 	[G.color, ...G.bloom.map(b => b.sides[0].tex)].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(G.final.u[['uSrc', 'uB0', 'uB1', 'uB2'][i]], i); });
+	gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, G.raySides[0].tex); gl.uniform1i(G.final.u.uRays, 4); gl.uniform1f(G.final.u.uShafts, shafts);
 	gl.uniform1f(G.final.u.uExposure, f[35]); gl.uniform1f(G.final.u.uTime, time % 100); gl.uniform1f(G.final.u.uHeat, f[34]);
 	gl.drawArrays(gl.TRIANGLES, 0, 3);
 	for (let i = 1; i < 4; ++i) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, null); }

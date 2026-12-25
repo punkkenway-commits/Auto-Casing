@@ -7,13 +7,21 @@ uniform float uSunPower, uHaze, uNight, uTime, uFlash, uStorm, uCover, uTop, uBa
 uniform vec4 uLightA[4], uLightB[4]; // position and radius, colour and power
 uniform sampler2D uNoise;
 vec4 project(vec3 r) { return vec4(dot(r, uRight) * uProj.x, dot(r, uUp) * uProj.y, dot(r, uFwd) * uProj.z + uProj.w, dot(r, uFwd)); }
-vec3 sky(vec3 d) {
-	float h = max(d.z, 0.0);
-	vec3 c = mix(uHorizon, uZenith, 1.0 - exp(-h * 3.6));
-	c = mix(uFog, c, smoothstep(-0.03, 0.12, d.z));
-	float s = max(dot(d, uSunDir), 0.0);
-	c += uSun * uSunPower * (pow(s, 5.0) * 0.16 + pow(s, 48.0) * 0.30) * (1.0 - 0.8 * uStorm);
-	return c + vec3(0.55, 0.65, 0.85) * uFlash * (0.35 + 0.65 * h);
+uniform sampler2D uSky; uniform vec3 uSH[9];
+// The table of the sky (SgAtmosphere.h): real scattering of sunlight in air, once per roughness.
+vec3 skyAt(vec3 d, float slice) {
+	float f = length(d.xy) * max(length(uSunDir.xy), 1e-4), c = f > 1e-5 ? clamp(dot(d.xy, uSunDir.xy) / f, -1.0, 1.0) : 0.0;
+	float v = clamp(0.5 + 0.5 * sign(d.z) * sqrt(abs(d.z)), 0.5 / 64.0, 63.5 / 64.0);
+	return textureLod(uSky, vec2(sqrt(0.5 - 0.5 * c), (slice + v) / 6.0), 0.0).rgb;
+}
+vec3 sky(vec3 d) { return skyAt(d, 0.0) + vec3(0.55, 0.65, 0.85) * uFlash * (0.35 + 0.65 * max(d.z, 0.0)); }
+// Image-based lighting: the sky mirrored by a surface of some roughness, and gathered by a matt one.
+vec3 mirrored(vec3 d, float rough) {
+	float s = clamp(rough, 0.0, 1.0) * 5.0, k = min(floor(s), 4.0);
+	return mix(skyAt(d, k), skyAt(d, k + 1.0), s - k) + vec3(0.30, 0.36, 0.48) * uFlash;
+}
+vec3 ambient(vec3 n) {
+	return max(uSH[0] + uSH[1] * n.y + uSH[2] * n.z + uSH[3] * n.x + uSH[4] * (n.x * n.y) + uSH[5] * (n.y * n.z) + uSH[6] * (3.0 * n.z * n.z - 1.0) + uSH[7] * (n.x * n.z) + uSH[8] * (n.x * n.x - n.y * n.y), vec3(0.0)) + vec3(0.35, 0.42, 0.55) * uFlash;
 }
 vec3 haze(vec3 c, vec3 rel) {
 	float d = length(rel), f = 1.0 - exp(-d / uHaze);
@@ -27,15 +35,15 @@ const SURFACE_VS = instanced => COMMON + `
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec4 aCol; layout(location=3) in vec4 aMat;
 ${instanced ? `layout(location=4) in vec3 iPos; layout(location=5) in vec4 iRot; layout(location=6) in vec3 iScale; layout(location=7) in vec2 iGlow;
 vec3 turn(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }` : 'uniform vec3 uOffset;'}
-out vec3 vRel, vLocal, vN, vLN; out vec4 vCol, vMat; out vec2 vGlow;
+out vec3 vRel, vLocal, vN, vLN; out vec4 vCol, vMat; out vec2 vGlow; flat out vec3 vEyeL; // the eye, as the model sees it
 void main() {
-	${instanced ? 'vRel = iPos + turn(iRot, aPos * iScale); vN = turn(iRot, aNrm); vGlow = iGlow;' : 'vRel = aPos + uOffset; vN = aNrm; vGlow = vec2(1.0, 0.0);'}
+	${instanced ? 'vRel = iPos + turn(iRot, aPos * iScale); vN = turn(iRot, aNrm); vGlow = iGlow; vEyeL = turn(vec4(-iRot.xyz, iRot.w), -iPos) / iScale;' : 'vRel = aPos + uOffset; vN = aNrm; vGlow = vec2(1.0, 0.0); vEyeL = -uOffset;'}
 	vLocal = aPos; vLN = aNrm; vCol = aCol; vMat = aMat;
 	gl_Position = project(vRel);
 }`;
 
-const SURFACE_FS = COMMON + `
-in vec3 vRel, vLocal, vN, vLN; in vec4 vCol, vMat; in vec2 vGlow; out vec4 o;
+// Sunlight, shadows, the sky as a light source, and nearby fires.
+const LIGHT = `
 uniform sampler2D uShadow; uniform vec3 uShadowC, uShadowX, uShadowY; uniform vec4 uShadowZ; // centre and axes of the sun's view, half depth
 float shade(vec3 rel, vec3 n) {
 	vec3 q = rel + n * 0.12 - uShadowC;
@@ -48,76 +56,153 @@ float shade(vec3 rel, vec3 n) {
 	}
 	return mix(1.0, lit / 9.0, 1.0 - smoothstep(0.80, 0.97, max(abs(s.x), abs(s.y))));
 }
+vec3 light(vec3 base, float metal, float rough, float shine, vec3 n, vec3 rel) {
+	vec3 V = -normalize(rel), L = uSunDir, H = normalize(L + V), F0 = mix(vec3(shine), base, metal), R = reflect(-V, n);
+	float nl = max(dot(n, L), 0.0), nv = max(dot(n, V), 0.02), nh = max(dot(n, H), 0.0), a2 = pow(rough, 4.0);
+	float lit = nl > 0.0 ? shade(rel, n) : 0.0;
+	lit *= 1.0 - 0.72 * smoothstep(0.55, 1.0, uCover) * uOutdoors * (uEye.z < uBase ? 1.0 : 0.0); // under an overcast sky
+	vec3 sun = uSun * uSunPower * 2.7 * lit;
+	float d = a2 / (3.1416 * pow(nh * nh * (a2 - 1.0) + 1.0, 2.0)), g = 0.25 / mix(nl * nv, 1.0, 0.35 + 0.65 * rough);
+	vec3 F = F0 + (1.0 - F0) * pow(1.0 - max(dot(H, V), 0.0), 5.0);
+	// Split sum: the filtered sky, times how much of it the surface returns (a fit by B. Karis).
+	vec4 r = rough * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
+	float a = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y;
+	vec3 back = F0 * (-1.04 * a + r.z) + (1.04 * a + r.w);
+	vec3 c = base * (1.0 - metal) * (sun * nl * (1.0 - F) * 0.95 + ambient(n) * (1.0 - back)) + sun * nl * min(d * g, 60.0) * F + mirrored(R, rough) * back;
+	for (int i = 0; i < 4; ++i) {
+		vec3 q = uLightA[i].xyz - rel;
+		float r2 = dot(q, q), fall = 1.0 / (1.0 + 9.0 * r2 / (uLightA[i].w * uLightA[i].w));
+		c += (base + metal * 0.2) * uLightB[i].rgb * uLightB[i].w * fall * (0.3 + 0.7 * max(dot(n, normalize(q)), 0.0)) * 1.6;
+	}
+	return c;
+}`;
+
+const SURFACE_FS = COMMON + LIGHT + `
+in vec3 vRel, vLocal, vN, vLN; in vec4 vCol, vMat; in vec2 vGlow; flat in vec3 vEyeL; out vec4 o;
+// Interior mapping: behind each pane lies a room that is not there. The line of sight is followed to the
+// wall, floor or ceiling that it meets first. p: place on the pane, d: direction (right, up, inwards).
+vec3 room(vec2 p, vec3 d, vec2 cell, float on) {
+	vec3 size = vec3(3.4, 3.8, 4.6), t = (vec3(d.x > 0.0 ? size.x : 0.0, d.y > 0.0 ? size.y : 0.0, size.z) - vec3(p, 0.0)) / d;
+	float s = hash(cell + 17.0), k = min(t.x, min(t.y, t.z));
+	vec3 q = vec3(p, 0.0) + d * k, paint = mix(mix(vec3(0.62, 0.54, 0.42), vec3(0.40, 0.50, 0.52), hash(cell + 3.0)), vec3(0.66, 0.42, 0.32), step(0.8, s));
+	vec3 c = k == t.z ? paint * (0.92 - 0.55 * step(abs(q.x - 0.8 - 1.6 * s), 0.45) * step(q.y, 2.2)) : (k == t.x ? paint * 0.72 : (d.y > 0.0 ? vec3(0.80) : vec3(0.24, 0.16, 0.10)));
+	// Something stands in the room: a shelf, a table, a screen.
+	float z = 1.2 + 2.4 * hash(cell + 9.0), h = z / d.z; vec3 f = vec3(p, 0.0) + d * h;
+	if (h < k && f.y < 0.5 + 1.5 * hash(cell + 5.0) && abs(f.x - 0.6 - 2.2 * hash(cell + 7.0)) < 0.55) { c = paint * vec3(0.30, 0.26, 0.24); q = f; }
+	vec3 lampAt = q - vec3(size.x * 0.5, size.y - 0.3, size.z * 0.5);
+	vec3 glow = mix(vec3(1.0, 0.66, 0.30), vec3(0.75, 0.88, 1.0), step(0.78, hash(cell + 21.0)));
+	float blind = step(size.y * (0.78 - 0.45 * hash(cell + 13.0) * step(0.55, hash(cell + 11.0))), p.y); // some blinds are half down
+	vec3 day = (uHorizon * 0.10 + uSun * uSunPower * 0.05) * exp(-q.z * 0.45);
+	c = c * (glow * on * (0.10 + 2.3 * uNight) * 1.5 / (1.0 + 0.55 * dot(lampAt, lampAt)) + day);
+	return mix(c, vec3(0.70, 0.64, 0.52) * (day * 1.4 + glow * on * (0.02 + 0.45 * uNight)), blind);
+}
 void main() {
-	vec3 base = vCol.rgb * vCol.rgb, n = normalize(vN), rel = vRel, V = -normalize(rel);
+	vec3 base = vCol.rgb * vCol.rgb, n = normalize(vN), rel = vRel;
 	float metal = vMat.x, rough = max(vMat.y, 0.06), glow = vMat.z * 8.0, dist = length(rel);
 	int kind = int(vMat.w * 255.0 + 0.5);
 	vec3 emit = base * glow * vGlow.x;
-	vec3 world = rel + uEye; float brine = 0.0;
-	if (kind == 3 || kind == 4) {
-		float cliff = kind == 3 ? smoothstep(0.82, 0.60, n.z) : 0.0, run = (world.x - world.y) * 0.7;
-		vec2 wall = vec2(run, world.z);
-		vec4 a = mix(texture(uNoise, world.xy / 61.0), texture(uNoise, wall / 61.0), cliff), b = texture(uNoise, world.xy / 730.0), c = mix(texture(uNoise, world.xy / 11.0), texture(uNoise, wall / 11.0), cliff);
-		float k = 1.0 - smoothstep(300.0, 5000.0, dist);
-		if (kind == 3) {
-			// Bedding planes bend gently; warm rock shows them, snow and grass hardly.
-			float warm = clamp((base.r - base.b) * 4.0, 0.12, 1.0);
-			float bed = world.z + (texture(uNoise, world.xy / 3100.0).g - 0.5) * 160.0 + (b.r - 0.5) * 22.0;
-			float strata = texture(uNoise, vec2(0.31, bed / 420.0)).r * 0.6 + texture(uNoise, vec2(0.77 + run / 90000.0, bed / 130.0)).r * 0.4;
-			float gully = texture(uNoise, vec2(run / 260.0, world.z / 2600.0)).g;
-			base *= mix(1.0, 0.70 + 0.60 * a.r, 0.65 * k) * (0.74 + 0.52 * b.g) * mix(1.0, 0.78 + 0.44 * c.r, 1.0 - smoothstep(60.0, 700.0, dist));
-			base *= mix(1.0, (0.72 + 0.56 * strata) * (0.88 + 0.24 * gully), cliff * warm);
-			// Bumps follow the surface: along the ground, or along and up a wall.
-			vec2 da = vec2(0.006, 0.0);
-			float bx = a.r - mix(texture(uNoise, world.xy / 61.0 + da).r, texture(uNoise, wall / 61.0 + da).r, cliff), by = a.r - mix(texture(uNoise, world.xy / 61.0 + da.yx).r, texture(uNoise, wall / 61.0 + da.yx).r, cliff);
-			vec3 along = normalize(mix(vec3(1.0, 0.0, 0.0), vec3(0.7, -0.7, 0.0), cliff)), across = mix(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0), cliff);
-			n = normalize(n + (along * bx + across * by) * 3.6 * k);
-		} else {
-			float cells = abs(texture(uNoise, world.xy / 240.0).b - 0.5) * 2.0, ridge = 1.0 - smoothstep(0.02, 0.11, cells);
-			float big = texture(uNoise, world.yx / 5300.0).g, wet = smoothstep(0.38, 0.60, big + (b.r - 0.5) * 0.35) * (1.0 - 0.8 * ridge * k);
-			base *= (0.50 + 0.16 * b.g) * (1.0 + 0.35 * ridge * k) * mix(1.0, 0.36, wet);
-			rough = mix(0.62, 0.10, wet);
-			brine = wet;
-			n = normalize(n + vec3(a.r - 0.5, c.r - 0.5, 0.0) * 0.010 * k * (1.0 - 0.7 * wet));
-		}
-	} else if (kind == 1) {
+	if (kind == 1) {
 		vec3 q = abs(fract(vLocal * vec3(0.62, 0.9, 0.9)) - 0.5), w = fwidth(vLocal) * 1.2 + 0.012;
 		float seam = min(smoothstep(0.0, w.x, 0.5 - q.x), 1.0);
 		float near_ = 1.0 - smoothstep(20.0, 130.0, dist / max(1.0, uProj.y * 0.6));
 		base *= mix(1.0, 0.72 + 0.28 * seam, near_ * 0.8) * (0.93 + 0.14 * texture(uNoise, vLocal.xy * 0.13 + vLocal.z * 0.1).g);
 		rough = clamp(rough + (texture(uNoise, vLocal.xz * 0.21).r - 0.5) * 0.18, 0.08, 1.0);
 	} else if (kind == 2) {
-		vec2 u = abs(vLN.x) > abs(vLN.y) ? vLocal.yz : vLocal.xz;
+		bool across = abs(vLN.x) > abs(vLN.y);
+		vec2 u = across ? vLocal.yz : vLocal.xz;
 		if (abs(vLN.z) < 0.5) {
-			vec2 cell = u / vec2(3.4, 3.8), f = fract(cell);
-			float win = step(0.22, f.x) * step(f.x, 0.80) * step(0.28, f.y) * step(f.y, 0.78), on = step(0.52, hash(floor(cell) + floor(vCol.rg * 90.0)));
+			vec2 at = u / vec2(3.4, 3.8), cell = floor(at), f = fract(at);
+			float win = step(0.22, f.x) * step(f.x, 0.80) * step(0.28, f.y) * step(f.y, 0.78), on = step(0.52, hash(cell + floor(vCol.rg * 90.0)));
 			float far_ = smoothstep(900.0, 3500.0, dist);
-			win = mix(win, 0.30, far_); on = mix(on, 0.45, far_);
+			vec3 flat_ = vec3(1.0, 0.66, 0.30) * mix(on, 0.45, far_) * (0.05 + 1.5 * uNight), inside_ = flat_;
+			if (win > 0.5 && dist < 1500.0) {
+				vec3 d = normalize(vLocal - vEyeL), in_ = -normalize(vec3(vLN.xy, 0.0));
+				vec3 way = vec3(across ? d.y : d.x, d.z, max(dot(d, in_), 0.02));
+				inside_ = mix(room(f * vec2(3.4, 3.8), way + vec3(1e-4), cell + floor(vCol.rg * 90.0), on), flat_, smoothstep(500.0, 1500.0, dist));
+			}
+			win = mix(win, 0.30, far_);
 			base = mix(base, vec3(0.03, 0.05, 0.06), win * 0.8);
 			rough = mix(rough, 0.12, win);
-			emit += vec3(1.0, 0.66, 0.30) * win * on * (0.05 + 1.5 * uNight);
+			emit += inside_ * win;
 		}
 	}
-	vec3 L = uSunDir, H = normalize(L + V), F0 = mix(vec3(0.04 + 0.34 * brine), base, metal), R = reflect(-V, n);
-	float nl = max(dot(n, L), 0.0), nv = max(dot(n, V), 0.02), nh = max(dot(n, H), 0.0), a2 = pow(rough, 4.0);
-	float lit = nl > 0.0 ? shade(rel, n) : 0.0;
-	lit *= 1.0 - 0.72 * smoothstep(0.55, 1.0, uCover) * uOutdoors * (uEye.z < uBase ? 1.0 : 0.0); // under an overcast sky
-	vec3 sun = uSun * uSunPower * 2.7 * lit;
-	float d = a2 / (3.1416 * pow(nh * nh * (a2 - 1.0) + 1.0, 2.0)), g = 0.25 / mix(nl * nv, 1.0, 0.35 + 0.65 * rough);
-	vec3 F = F0 + (1.0 - F0) * pow(1.0 - max(dot(H, V), 0.0), 5.0), Fa = F0 + (max(vec3(1.0 - rough), F0) - F0) * pow(1.0 - nv, 5.0);
-	vec3 up = mix(uZenith, uHorizon, 0.45), down = uFog * 0.32;
-	vec3 amb = mix(down, up, n.z * 0.5 + 0.5) * 1.05 + vec3(0.35, 0.42, 0.55) * uFlash;
-	vec3 env = R.z > 0.0 ? sky(R) : mix(uFog * 0.5, sky(vec3(R.xy, 0.0)), exp(R.z * 6.0));
-	env = mix(env, amb, rough * rough);
-	vec3 c = base * (1.0 - metal) * (sun * nl * (1.0 - F) * 0.95 + amb) + sun * nl * min(d * g, 60.0) * F + env * Fa;
-	for (int i = 0; i < 4; ++i) {
-		vec3 q = uLightA[i].xyz - rel;
-		float r2 = dot(q, q), fall = 1.0 / (1.0 + 9.0 * r2 / (uLightA[i].w * uLightA[i].w));
-		c += (base + metal * 0.2) * uLightB[i].rgb * uLightB[i].w * fall * (0.3 + 0.7 * max(dot(n, normalize(q)), 0.0)) * 1.6;
-	}
-	c += emit;
+	vec3 c = light(base, metal, rough, 0.04, n, rel) + emit;
 	c = mix(c, vec3(2.4, 1.5, 0.8), vGlow.y * 0.65);
 	o = vec4(haze(c, rel), 1.0);
+}`;
+
+// The ground: nested grids that follow the camera (SgClipmap.h), painted by mixing four materials.
+const LAND_VS = COMMON + `
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec4 aMix; uniform vec3 uOffset;
+out vec3 vRel, vN; out vec4 vMix;
+void main() { vRel = aPos + uOffset; vN = aNrm; vMix = aMix; gl_Position = project(vRel); }`;
+const LAND_FS = COMMON + LIGHT + `
+in vec3 vRel, vN; in vec4 vMix; out vec4 o;
+uniform sampler2D uGround, uRelief; uniform vec4 uReliefBox; uniform vec4 uLayerA[4], uLayerB[4]; uniform float uShore; // colour and roughness; second colour and style
+vec4 pattern(vec2 flat_, vec2 wall, float cliff, float size) { return mix(texture(uGround, flat_ / size), texture(uGround, wall * vec2(0.55, 1.0) / size), cliff); } // walls show their bedding
+void main() {
+	vec3 rel = vRel, n = normalize(vN), world = rel + uEye;
+	float dist = length(rel), cliff = smoothstep(0.80, 0.62, n.z), run = (world.x - world.y) * 0.7;
+	vec2 wall = vec2(run, world.z);
+	// What running water left behind: finer slopes than the far grids have, gullies, and fans of soil.
+	vec2 uv = (world.xy - uReliefBox.xy) * uReliefBox.zw, rim = min(uv, 1.0 - uv);
+	float worn = smoothstep(0.0, 0.03, min(rim.x, rim.y)), flow = 0.0;
+	if (worn > 0.0) {
+		vec4 m = texture(uRelief, uv);
+		vec2 s = m.xy * 2.0 - 1.0;
+		n = normalize(mix(n, vec3(s, sqrt(max(1.0 - dot(s, s), 0.02))), worn * smoothstep(2500.0, 7000.0, dist)));
+		flow = smoothstep(0.35, 0.85, m.z) * worn;
+	}
+	vec4 near_ = pattern(world.xy, wall, cliff, 17.0), mid = pattern(world.xy, wall, cliff, 83.0), far_ = pattern(world.yx, wall, cliff, 410.0);
+	vec4 a = texture(uNoise, world.xy / 61.0), b = texture(uNoise, world.xy / 730.0), big = texture(uNoise, world.yx / 5300.0);
+	float k0 = 1.0 - smoothstep(60.0, 500.0, dist), k1 = 1.0 - smoothstep(400.0, 3500.0, dist);
+	vec4 grain = 0.5 + (near_ - 0.5) * 0.45 * k0 + (mid - 0.5) * vec4(0.45, 0.7, 0.8, 0.8) * k1 + (far_ - 0.5) * vec4(0.25, 0.4, 0.5, 0.4);
+
+	// Splatting: where two materials meet, the one that stands higher here shows.
+	float tall[4], best = 0.0; vec4 pick[4];
+	for (int i = 0; i < 4; ++i) {
+		float style = uLayerB[i].w;
+		pick[i] = style < 0.5 ? vec4(1.0, 0.0, 0.0, 0.0) : style < 1.5 ? vec4(0.0, 1.0, 0.0, 0.0) : style < 2.5 ? vec4(0.0, 0.0, 1.0, 0.0) : style < 3.5 ? vec4(0.5, 0.0, 0.0, 0.0) : vec4(0.0, 0.0, 0.0, 1.0);
+		tall[i] = vMix[i] > 0.01 ? vMix[i] + (dot(pick[i], grain) - 0.5) * 0.55 * min(vMix[i] * 6.0, 1.0) : 0.0;
+		best = max(best, tall[i]);
+	}
+	vec3 base = vec3(0.0); float rough = 0.0, all = 0.0, rock = 0.0, salt = 0.0; vec4 used = vec4(0.0);
+	for (int i = 0; i < 4; ++i) {
+		float w = max(tall[i] - best + 0.24, 0.0) * step(0.01, vMix[i]), style = uLayerB[i].w;
+		if (w <= 0.0) continue;
+		float g = style > 2.5 && style < 3.5 ? 0.5 + (grain.r - 0.5) * 0.25 : dot(pick[i], grain);
+		vec3 c = mix(uLayerA[i].rgb, uLayerB[i].rgb, clamp(b.r * 0.7 + big.g * 0.6 - 0.15, 0.0, 1.0)) * (style > 3.5 ? 1.0 : 0.45 + 1.1 * g);
+		base += c * w; rough += uLayerA[i].w * w; all += w; used += pick[i] * w;
+		if (style > 1.5 && style < 2.5) rock += w;
+		if (style > 3.5) salt += w;
+	}
+	base /= all; rough /= all; used /= all; rock /= all; salt /= all;
+	base *= 0.80 + 0.40 * b.g;
+
+	// Bedding planes bend gently; warm rock shows them most.
+	if (rock > 0.01) {
+		float warm = clamp((base.r - base.b) * 4.0, 0.15, 1.0), bed = world.z + (texture(uNoise, world.xy / 3100.0).g - 0.5) * 160.0 + (b.r - 0.5) * 22.0;
+		float strata = texture(uNoise, vec2(0.31, bed / 420.0)).r * 0.6 + texture(uNoise, vec2(0.77 + run / 90000.0, bed / 130.0)).r * 0.4;
+		base *= mix(1.0, 0.66 + 0.68 * strata, rock * warm * smoothstep(0.985, 0.90, n.z));
+	}
+	base *= 1.0 - 0.28 * flow * (1.0 - salt); // damp beds of streams
+	// Bumps follow the surface: along the ground, or along and up a wall.
+	vec2 e = vec2(1.0 / 170.0, 0.0);
+	float gx = dot(used, pattern(world.xy + vec2(1.2, 0.0), wall + vec2(1.2, 0.0), cliff, 83.0) - mid), gy = dot(used, pattern(world.xy + vec2(0.0, 1.2), wall + vec2(0.0, 1.2), cliff, 83.0) - mid);
+	vec3 along = normalize(mix(vec3(1.0, 0.0, 0.0), vec3(0.7, -0.7, 0.0), cliff)), over = mix(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0), cliff);
+	n = normalize(n - (along * gx + over * gy) * (1.9 - 1.1 * used.r - 1.6 * salt) * k1);
+
+	float shine = 0.04;
+	if (salt > 0.01) { // salt pans: plates with ridges, and brine that mirrors the sky
+		float ridge = smoothstep(0.55, 0.75, mid.a), wet = smoothstep(0.38, 0.60, big.g + (b.r - 0.5) * 0.35) * (1.0 - 0.8 * ridge * k1);
+		base *= mix(1.0, (0.52 + 0.16 * b.g) * (1.0 + 0.35 * ridge * k1) * mix(1.0, 0.36, wet), salt);
+		rough = mix(rough, mix(0.62, 0.10, wet), salt);
+		shine += 0.34 * wet * salt;
+	}
+	float edge = smoothstep(uShore + 1.8, uShore - 1.0, world.z); // wet sand, then the bed of the sea
+	base = mix(base, vec3(0.035, 0.085, 0.076), edge * (0.35 + 0.55 * smoothstep(uShore, uShore - 6.0, world.z)));
+	rough = mix(rough, 0.35, edge);
+	o = vec4(haze(light(base, 0.0, max(rough, 0.06), shine, n, rel), rel), 1.0);
 }`;
 
 const FLAME_FS = COMMON + `
@@ -249,12 +334,30 @@ void main() {
 	else { float w[4] = float[4](0.30, 0.225, 0.095, 0.03); c = texture(uSrc, vUv).rgb * w[0]; for (int i = 1; i < 4; ++i) c += (texture(uSrc, vUv + uStep * float(i) * 1.4).rgb + texture(uSrc, vUv - uStep * float(i) * 1.4).rgb) * w[i]; }
 	o = vec4(c, 1.0);
 }`;
+// Crepuscular rays: bright sky near the sun, smeared away from the sun. Clouds, land and aircraft in
+// front of it leave gaps, which become shafts.
+const RAYS_FS = `#version 300 es
+precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uSrc, uDepth; uniform vec2 uSun2; uniform float uAspect, uLevel, uStage;
+void main() {
+	vec2 to = uSun2 - vUv;
+	if (uStage < 0.5) { // what the light comes from
+		vec3 c = min(texture(uSrc, vUv).rgb, vec3(uLevel * 4.0));
+		float open_ = step(0.999999, texture(uDepth, vUv).r), l = max(c.r, max(c.g, c.b)), r = length(to * vec2(uAspect, 1.0));
+		o = vec4(c * open_ * smoothstep(uLevel * 0.45, uLevel * 1.15, l) * exp(-r * r * 3.0), 1.0);
+		return;
+	}
+	float n = uStage < 1.5 ? 36.0 : 10.0, reach = uStage < 1.5 ? 0.92 : 0.92 / 36.0, start = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453), w = 1.0, sum = 0.0;
+	vec3 c = vec3(0.0);
+	for (float i = 0.0; i < n; ++i) { c += texture(uSrc, vUv + to * reach * (i + start) / n).rgb * w; sum += w; w *= uStage < 1.5 ? 0.965 : 1.0; }
+	o = vec4(c / sum, 1.0);
+}`;
 const FINAL_FS = `#version 300 es
-precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uSrc, uB0, uB1, uB2; uniform float uExposure, uTime, uHeat;
+precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uSrc, uB0, uB1, uB2, uRays; uniform float uExposure, uTime, uHeat, uShafts;
 vec3 film(vec3 x) { x *= 0.72; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 void main() {
 	vec2 uv = vUv; uv.x += sin(uv.y * 190.0 + uTime * 5.0) * sin(uv.y * 71.0 - uTime * 3.1) * 0.0009 * uHeat * smoothstep(0.62, 0.40, abs(uv.y - 0.42) * 2.0);
 	vec3 c = texture(uSrc, uv).rgb + texture(uB0, uv).rgb * 0.16 + texture(uB1, uv).rgb * 0.20 + texture(uB2, uv).rgb * 0.24;
+	if (uShafts > 0.0) c += texture(uRays, uv).rgb * uShafts;
 	c *= uExposure;
 	float peak = max(max(c.r, c.g), max(c.b, 0.0001));
 	c = mix(film(c), c / peak * film(vec3(peak)), 0.38);

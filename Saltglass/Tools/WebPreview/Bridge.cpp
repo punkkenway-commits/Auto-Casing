@@ -3,6 +3,7 @@
 #include <cstring>
 
 #include "../../Source/Saltglass/Core/SgGame.h"
+#include "../../Source/Saltglass/Core/SgGround.h"
 
 #define SG_EXPORT(name) extern "C" __attribute__((export_name(#name))) 
 
@@ -66,6 +67,10 @@ struct FrameOut {
 	float lights[4][8];
 } out;
 
+bool lookOn = false; // screenshots: a camera of their own
+Vec3 lookFrom;
+float lookYaw = 0.0f, lookPitch = 0.0f;
+
 RawInput readInput() {
 	RawInput r;
 	for (size_t i = 0; i < kKeyCount; ++i) r.down[i] = inputs[i] > 0.5f;
@@ -101,6 +106,7 @@ SG_EXPORT(sg_frame) const FrameOut* sg_frame(float dt, float aspect, float heigh
 	Game& g = *game;
 	g.displayHeight = height;
 	g.update(dt, readInput(), aspect);
+	if (lookOn) { g.view.pos = lookFrom; g.view.rot = bodyRotation(lookPitch, 0.0f, lookYaw); }
 	const Environment& e = g.light;
 	put(out.eye, g.view.pos);
 	out.rot[0] = g.view.rot.x; out.rot[1] = g.view.rot.y; out.rot[2] = g.view.rot.z; out.rot[3] = g.view.rot.w;
@@ -141,13 +147,79 @@ SG_EXPORT(sg_suspend) void sg_suspend() { game->suspend(); }
 SG_EXPORT(sg_model_count) int sg_model_count() { return static_cast<int>(ModelId::Count); }
 SG_EXPORT(sg_flame) int sg_flame() { return static_cast<int>(ModelId::Flame); }
 SG_EXPORT(sg_model) const MeshOut* sg_model(int i) { return give(modelMesh(static_cast<ModelId>(i)), Vec3()); }
-SG_EXPORT(sg_tile_count) int sg_tile_count() { return static_cast<int>(game->world.scenery.terrain.tiles().size()); }
-SG_EXPORT(sg_tile) const MeshOut* sg_tile(int i) {
-	const TileDesc& t = game->world.scenery.terrain.tiles()[static_cast<size_t>(i)];
-	scratch.clear();
-	game->world.scenery.terrain.buildTile(t, scratch);
-	return give(scratch, Vec3(t.x + t.size * 0.5f, t.y + t.size * 0.5f, 0.0f), true);
+// The land: nested grids around the camera. sg_land moves them and says which have changed.
+SG_EXPORT(sg_land) const float* sg_land() {
+	static float info[Clipmap::kLevels * 6];
+	const Clipmap& land = game->ground();
+	for (int l = 0; l < Clipmap::kLevels; ++l) {
+		const Clipmap::Level& v = land.level(l);
+		float* f = info + l * 6;
+		f[0] = static_cast<float>(v.serial); f[1] = v.cell; f[2] = v.centre().x; f[3] = v.centre().y; f[4] = v.low; f[5] = v.high;
+	}
+	return info;
 }
+SG_EXPORT(sg_land_levels) int sg_land_levels() { return Clipmap::kLevels; }
+struct PackedLand {
+	float p[3];
+	int8_t n[4];
+	uint8_t mix[4];
+};
+SG_EXPORT(sg_land_verts) const uint32_t* sg_land_verts(int l) {
+	static std::vector<PackedLand> verts;
+	static uint32_t info[2];
+	const std::vector<LandVertex>& from = game->ground().level(l).verts;
+	verts.resize(from.size());
+	for (size_t i = 0; i < from.size(); ++i) {
+		const LandVertex& v = from[i];
+		PackedLand& o = verts[i];
+		put(o.p, v.p);
+		o.n[0] = static_cast<int8_t>(v.n.x * 127.0f); o.n[1] = static_cast<int8_t>(v.n.y * 127.0f); o.n[2] = static_cast<int8_t>(v.n.z * 127.0f); o.n[3] = 0;
+		for (int k = 0; k < kLayers; ++k) o.mix[k] = unorm(v.mix.w[k]);
+	}
+	info[0] = address(verts.data()); info[1] = static_cast<uint32_t>(verts.size());
+	return info;
+}
+// Indices and blocks (first, count, and corners in cells), for the finest level or for the rings around it.
+SG_EXPORT(sg_land_weave) const uint32_t* sg_land_weave(int finest) {
+	static uint32_t info[4];
+	const std::vector<uint32_t>& index = Clipmap::indices(finest != 0);
+	const std::vector<Clipmap::Block>& blocks = Clipmap::blocks(finest != 0);
+	static_assert(sizeof(Clipmap::Block) == 24, "read as six integers");
+	info[0] = address(index.data()); info[1] = static_cast<uint32_t>(index.size()); info[2] = address(blocks.data()); info[3] = static_cast<uint32_t>(blocks.size());
+	return info;
+}
+// What the land is painted with: four layers of eight numbers, the water line, and the map that erosion left.
+SG_EXPORT(sg_paint) const float* sg_paint() {
+	static float info[8 * kLayers + 8];
+	const Terrain& t = game->world.scenery.terrain;
+	const GroundLayer* layers = t.layers();
+	for (int k = 0; k < kLayers; ++k) {
+		float* f = info + k * 8;
+		put(f, layers[k].a); f[3] = layers[k].rough; put(f + 4, layers[k].b); f[7] = static_cast<float>(layers[k].style);
+	}
+	float* f = info + 8 * kLayers;
+	const Relief* r = t.relief();
+	f[0] = t.hasWater() ? t.waterLevel() : -1e6f;
+	f[1] = r ? static_cast<float>(r->nx) : 0.0f; f[2] = r ? static_cast<float>(r->ny) : 0.0f;
+	f[3] = r ? r->x0 - 0.5f * r->cell : 0.0f; f[4] = r ? r->y0 - 0.5f * r->cell : 0.0f; f[5] = r ? r->sizeX() : 1.0f; f[6] = r ? r->sizeY() : 1.0f;
+	f[7] = 0.0f;
+	return info;
+}
+SG_EXPORT(sg_relief) const uint8_t* sg_relief() { const Relief* r = game->world.scenery.terrain.relief(); return r ? r->map.data() : nullptr; }
+SG_EXPORT(sg_ground) const uint8_t* sg_ground(int size) {
+	static std::vector<uint8_t> pixels;
+	pixels = groundTexture(size);
+	return pixels.data();
+}
+// The sky: a serial number, where the table is, and light by direction as nine colours.
+SG_EXPORT(sg_sky) const float* sg_sky() {
+	static float info[2 + 27];
+	const Atmosphere& a = game->sky();
+	info[0] = static_cast<float>(a.serial() * 2U + (game->outdoors ? 1U : 0U));
+	for (int k = 0; k < 9; ++k) put(info + 2 + k * 3, a.harmonics()[k]);
+	return info;
+}
+SG_EXPORT(sg_sky_table) const float* sg_sky_table() { return &game->sky().table()[0].r; }
 SG_EXPORT(sg_chunk_count) int sg_chunk_count() { return static_cast<int>(game->world.scenery.chunks.size()); }
 SG_EXPORT(sg_chunk) const MeshOut* sg_chunk(int i) {
 	const StaticChunk& c = game->world.scenery.chunks[static_cast<size_t>(i)];
@@ -190,4 +262,10 @@ SG_EXPORT(sg_test_unlock) void sg_test_unlock(int next) {
 	game->camp.unlocked = 31;
 	for (int i = 0; i < next; ++i) game->camp.best[i] = 4 + (i * 5) % 9;
 	game->camp.next = next;
+}
+SG_EXPORT(sg_test_look) void sg_test_look(float x, float y, float z, float yaw, float pitch) {
+	lookOn = true;
+	lookFrom = Vec3(x, y, z);
+	lookYaw = yaw;
+	lookPitch = pitch;
 }

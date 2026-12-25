@@ -10,7 +10,7 @@
 namespace sg {
 
 // Surface detail the material layer adds on top of the vertex colour.
-enum class Detail : uint8_t { None = 0, Panels = 1, Windows = 2, Ground = 3, Salt = 4, Glass = 5 };
+enum class Detail : uint8_t { None = 0, Panels = 1, Windows = 2, Glass = 5 };
 
 struct MeshVertex {
 	Vec3 p;

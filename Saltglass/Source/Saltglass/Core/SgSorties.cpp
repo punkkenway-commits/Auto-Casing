@@ -20,7 +20,6 @@ class CastOff final : public Mission {
 		d.biome = Biome::Coast;
 		d.seed = 11;
 		d.flats = {{{0.0f, 1500.0f}, 2300.0f, 900.0f, 9.0f}};
-		d.focus = {{0.0f, 0.0f, 4500.0f}};
 		Scenery& s = w->scenery;
 		s.reset(d);
 		s.city({0.0f, 1650.0f}, 2200.0f, 120.0f, 5, CityStyle::Harbour);
@@ -49,6 +48,7 @@ class CastOff final : public Mission {
 		e.night = 0.55f;
 		e.cloudCover = 0.45f;
 		e.hour = 5.7f;
+		e.air = 0.6f;
 	}
 	void arrive(int s) override {
 		startPlayer(s == 0 ? Vec3(-6200.0f, -4600.0f, 950.0f) : (s == 1 ? Vec3(-3600.0f, -3600.0f, 800.0f) : Vec3(-1500.0f, -4200.0f, 900.0f)), s == 0 ? 0.62f : (s == 1 ? 0.7f : 0.9f));
@@ -159,7 +159,6 @@ class ExactChange final : public Mission {
 		d.biome = Biome::CloudPeaks;
 		d.seed = 23;
 		d.flats = {{{kSpireX, 0.0f}, 240.0f, 800.0f, 1750.0f}, {{6100.0f, -3300.0f}, 130.0f, 520.0f, 1560.0f}, {{8300.0f, 3700.0f}, 130.0f, 520.0f, 1640.0f}, {{12600.0f, -1700.0f}, 130.0f, 520.0f, 1600.0f}};
-		d.focus = {{8500.0f, 0.0f, 5200.0f}, {0.0f, 0.0f, 1500.0f}};
 		Scenery& s = w->scenery;
 		s.reset(d);
 		s.model(ModelId::TollSpire, {kSpireX, 0.0f, 1745.0f}, 0.3f);
@@ -274,7 +273,6 @@ class MirrorRoad final : public Mission {
 		TerrainDesc d;
 		d.biome = Biome::SaltFlat;
 		d.seed = 31;
-		d.focus = {{0.0f, -1500.0f, 5000.0f}};
 		Scenery& s = w->scenery;
 		s.reset(d);
 		s.rail({-36000.0f, 0.0f}, {36000.0f, 0.0f});
@@ -402,8 +400,6 @@ class LowCeiling final : public Mission {
 		d.canyon = {{-22000.0f, -3000.0f, 340.0f}, {-14500.0f, -1300.0f, 300.0f}, {-10800.0f, 900.0f, 300.0f}, {-7400.0f, -700.0f, 320.0f}, {-4200.0f, 700.0f, 290.0f}, {-1000.0f, -900.0f, 300.0f},
 			{2300.0f, 500.0f, 330.0f}, {5300.0f, -1200.0f, 290.0f}, {8700.0f, 300.0f, 300.0f}, {12000.0f, -800.0f, 350.0f}, {22000.0f, 200.0f, 380.0f}};
 		d.flats = {{{-7400.0f, -700.0f}, 90.0f, 140.0f, 62.0f}, {{2300.0f, 500.0f}, 90.0f, 140.0f, 62.0f}, {{12000.0f, -800.0f}, 90.0f, 140.0f, 62.0f}};
-		for (const Vec3& c : d.canyon)
-			if (std::fabs(c.x) < 20000.0f) d.focus.push_back({c.x, c.y, 900.0f});
 		Scenery& s = w->scenery;
 		s.reset(d);
 		s.bridge({-2600.0f, -900.0f, 470.0f}, {-2600.0f, 750.0f, 470.0f}, 16.0f);
@@ -421,6 +417,7 @@ class LowCeiling final : public Mission {
 		e.haze = 20000.0f;
 		e.cloudCover = 0.35f;
 		e.hour = 18.8f;
+		e.air = 0.6f;
 	}
 	Vec3 canyonPoint(size_t i, float z) const { const Vec3& c = w->scenery.terrain.desc().canyon[i]; return {c.x, c.y, z}; }
 	void arrive(int s) override {
@@ -700,7 +697,6 @@ class NightAudit final : public Mission {
 		d.biome = Biome::Coast;
 		d.seed = 61;
 		d.flats = {{{0.0f, 2600.0f}, 2200.0f, 900.0f, 10.0f}};
-		d.focus = {{0.0f, -2500.0f, 5000.0f}};
 		Scenery& s = w->scenery;
 		s.reset(d);
 		s.city({0.0f, 2700.0f}, 2100.0f, 190.0f, 71, CityStyle::Authority);
@@ -726,6 +722,7 @@ class NightAudit final : public Mission {
 		e.cloudCover = 0.3f;
 		e.exposure = 1.5f;
 		e.hour = 1.2f;
+		e.air = 0.5f;
 	}
 	void arrive(int s) override {
 		startPlayer(s == 0 ? Vec3(-8600.0f, -8200.0f, 620.0f) : Vec3(-4500.0f, -6500.0f, 700.0f), s == 0 ? 0.45f : 0.5f);
@@ -848,6 +845,7 @@ class HardCurrency final : public Mission {
 		e.cloudTop = 2300.0f;
 		e.rain = 0.6f;
 		e.hour = 6.1f;
+		e.air = 0.35f;
 		w->windRoads.push_back({{{-8000.0f, 2500.0f, 900.0f}, {-3500.0f, 3400.0f, 1000.0f}, {1500.0f, 3300.0f, 1000.0f}, {5500.0f, 2600.0f, 900.0f}}, 170.0f});
 	}
 	void sail(Unit& u, float dx) {
@@ -951,6 +949,7 @@ class ShamalNight final : public Mission {
 		e.storm = 1.0f;
 		e.exposure = 1.45f;
 		e.hour = 23.7f;
+		e.air = 0.1f;
 	}
 	void spawnLedger(int s) {
 		Unit& l = w->spawn(TypeId::Ledger, {5200.0f, 3600.0f, 1450.0f}, kPi * 1.1f);
@@ -1071,7 +1070,6 @@ class TheEye final : public Mission {
 		d.seed = 79;
 		for (float x : {-4300.0f, 4300.0f})
 			for (float y : {-4300.0f, 4300.0f}) d.flats.push_back({{x, y}, 130.0f, 320.0f, 5.0f});
-		d.focus = {{0.0f, 0.0f, 6000.0f}};
 		w->scenery.reset(d);
 		for (int i = 0; i < 6; ++i) w->scenery.wreck({-7000.0f + 2700.0f * static_cast<float>(i), 1500.0f * (i % 2 ? 1.2f : -1.0f)}, 1.1f * static_cast<float>(i), 0.3f, 7.0f, 1.0f, static_cast<uint32_t>(i) + 60U);
 	}
@@ -1090,6 +1088,7 @@ class TheEye final : public Mission {
 		e.cloudTop = 6500.0f;
 		e.storm = 0.12f;
 		e.hour = 5.9f;
+		e.air = 0.6f;
 		w->windRoads.push_back({{{-6000.0f, 2600.0f, 1100.0f}, {-1500.0f, 5600.0f, 1300.0f}, {3500.0f, 5900.0f, 1300.0f}, {7000.0f, 2500.0f, 1100.0f}}, 180.0f});
 		w->windRoads.push_back({{{7000.0f, -2500.0f, 1100.0f}, {3500.0f, -5900.0f, 1300.0f}, {-1500.0f, -5600.0f, 1300.0f}, {-6000.0f, -2600.0f, 1100.0f}}, 180.0f});
 	}

@@ -9,6 +9,7 @@
 #include "Core/SgGame.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "Framework/Application/NavigationConfig.h"
 #include "Framework/Application/SlateApplication.h"
@@ -17,7 +18,9 @@
 #include "MaterialDomain.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Math/Float16Color.h"
 #include "ProceduralMeshComponent.h"
+#include "TextureResource.h"
 #include "Unreal/SgConvert.h"
 #include "Unreal/SgMeshSection.h"
 #include "Unreal/SgPlayerController.h"
@@ -43,9 +46,26 @@ namespace
 	const FName FlashName(TEXT("Flash"));
 	const FName NightName(TEXT("Night"));
 
-	bool Differs(const FLinearColor& A, const FLinearColor& B)
+	static_assert(sg::Clipmap::kLevels == 8, "ASgDirector::GroundLevels says the same");
+
+	/** A texture of plain numbers, smooth and without repeats. */
+	UTexture2D* MakeTexture(int32 Width, int32 Height, EPixelFormat Format, const void* Pixels, SIZE_T Bytes)
 	{
-		return !A.Equals(B, 0.002f);
+		UTexture2D* Texture = UTexture2D::CreateTransient(Width, Height, Format);
+		if (!Texture)
+		{
+			return nullptr;
+		}
+		Texture->SRGB = false;
+		Texture->Filter = TF_Bilinear;
+		Texture->AddressX = TA_Clamp;
+		Texture->AddressY = TA_Clamp;
+		Texture->NeverStream = true;
+		FTexture2DMipMap& Mip = Texture->GetPlatformData()->Mips[0];
+		FMemory::Memcpy(Mip.BulkData.Lock(LOCK_READ_WRITE), Pixels, Bytes);
+		Mip.BulkData.Unlock();
+		Texture->UpdateResource();
+		return Texture;
 	}
 }
 
@@ -85,6 +105,12 @@ ASgDirector::ASgDirector()
 	Sun->DynamicShadowCascades = 4;
 	Sun->CascadeDistributionExponent = 4.0f;
 	Sun->bAtmosphereSunLight = true; // the fog glows in the direction of this light
+	// Shafts of light: bright sky smeared away from the sun, and gaps in the haze behind what stands in front of it.
+	Sun->bEnableLightShaftBloom = true;
+	Sun->BloomScale = 0.0f;
+	Sun->bEnableLightShaftOcclusion = true;
+	Sun->OcclusionMaskDarkness = 0.55f;
+	Sun->OcclusionDepthRange = 6.0e6f; // everything but the sky casts them
 
 	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight"));
 	SkyLight->SetupAttachment(Stage);
@@ -98,6 +124,14 @@ ASgDirector::ASgDirector()
 	Fog->FogCutoffDistance = FogEnds;
 	Fog->DirectionalInscatteringExponent = 5.0f;
 	Fog->DirectionalInscatteringStartDistance = 0.0f;
+
+	for (int32 Level = 0; Level < GroundLevels; ++Level)
+	{
+		UProceduralMeshComponent* Grid = CreateDefaultSubobject<UProceduralMeshComponent>(*FString::Printf(TEXT("Ground%d"), Level));
+		Grid->SetupAttachment(Stage);
+		Prepare(*Grid, true);
+		Ground.Add(Grid);
+	}
 
 	Dome = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Dome"));
 	Dome->SetupAttachment(Stage);
@@ -242,6 +276,11 @@ void ASgDirector::Tick(float DeltaSeconds)
 		bCut = true;
 	}
 	ShowLand(Game->outdoors);
+	if (Game->outdoors && Game->showWorld)
+	{
+		ApplyGround();
+	}
+	ApplySky();
 	ApplyLight();
 	ApplyCamera(*Player, Aspect, bCut);
 	ApplyCopies();
@@ -281,10 +320,24 @@ void ASgDirector::LoadPaint()
 		SurfaceBase = UMaterial::GetDefaultMaterial(MD_Surface);
 	}
 	LandPaint = UMaterialInstanceDynamic::Create(SurfaceBase, this);
+	UMaterialInterface* const GroundBase = Find(TEXT("M_SgGround"));
+	GroundPaint = UMaterialInstanceDynamic::Create(GroundBase ? GroundBase : SurfaceBase.Get(), this);
+	for (UProceduralMeshComponent* Grid : Ground)
+	{
+		Grid->SetMaterial(0, GroundPaint);
+	}
 	SkyPaint = MakePaint(TEXT("M_SgSky"), Dome);
 	CloudPaint = MakePaint(TEXT("M_SgClouds"), CloudDeck);
 	SeaPaint = MakePaint(TEXT("M_SgWater"), Sea);
 	SparkPaint = MakePaint(TEXT("M_SgEffects"), Sparks);
+}
+
+void ASgDirector::ApplyMood(UMaterialInstanceDynamic& Paint) const
+{
+	const sg::Environment& Env = Game->world.env;
+	Paint.SetScalarParameterValue(NightName, Env.night);
+	// What daylight brings into a room
+	Paint.SetVectorParameterValue(TEXT("Daylight"), SgConvert::Colour(Env.horizon, 0.10f) + SgConvert::Colour(Env.sun, 0.05f * Env.sunPower));
 }
 
 UMaterialInstanceDynamic* ASgDirector::MakePaint(const TCHAR* Name, UProceduralMeshComponent* Mesh)
@@ -376,21 +429,11 @@ UProceduralMeshComponent& ASgDirector::NextLandPiece()
 void ASgDirector::BuildLand()
 {
 	const sg::Scenery& Scenery = Game->world.scenery;
-	sg::MeshData Scratch;
 	LandPieces = 0;
-	for (const sg::TileDesc& Tile : Scenery.terrain.tiles())
-	{
-		Scratch.clear();
-		Scenery.terrain.buildTile(Tile, Scratch);
-		const sg::Vec3 Origin(Tile.x + Tile.size * 0.5f, Tile.y + Tile.size * 0.5f, 0.0f);
-		UProceduralMeshComponent& Piece = NextLandPiece();
-		SgMeshSection::Fill(Piece, Scratch, Origin, /*bInWorld*/ true);
-		Piece.SetWorldLocation(SgConvert::Point(Origin));
-	}
 	for (const sg::StaticChunk& Chunk : Scenery.chunks)
 	{
 		UProceduralMeshComponent& Piece = NextLandPiece();
-		SgMeshSection::Fill(Piece, Chunk.mesh, Chunk.origin, /*bInWorld*/ false);
+		SgMeshSection::Fill(Piece, Chunk.mesh);
 		Piece.SetWorldLocation(SgConvert::Point(Chunk.origin));
 	}
 	for (int32 Index = 0; Index < Land.Num(); ++Index)
@@ -410,22 +453,48 @@ void ASgDirector::BuildLand()
 	bSeaInUse = Scenery.terrain.hasWater();
 	if (bSeaInUse)
 	{
-		Scratch.clear();
-		Scenery.terrain.buildWater(Scratch);
-		SgMeshSection::Fill(*Sea, Scratch, sg::Vec3(), /*bInWorld*/ true);
+		sg::MeshData Surface;
+		Scenery.terrain.buildWater(Surface);
+		SgMeshSection::Fill(*Sea, Surface);
 		Sea->SetMaterial(0, SeaPaint);
 	}
-	Sea->SetVisibility(bSeaInUse);
-	bLandShown = true;
+	bLandShown = false; // ShowLand follows
+	ShowLand(true);
 
-	LandPaint->SetScalarParameterValue(NightName, Game->world.env.night);
+	// What the ground is made of: four materials, and the map that running water left.
+	const sg::GroundLayer* Layers = Scenery.terrain.layers();
+	for (int32 Index = 0; Index < sg::kLayers; ++Index)
+	{
+		FLinearColor First = SgConvert::Colour(Layers[Index].a);
+		FLinearColor Second = SgConvert::Colour(Layers[Index].b);
+		First.A = Layers[Index].rough;
+		Second.A = static_cast<float>(Layers[Index].style);
+		GroundPaint->SetVectorParameterValue(*FString::Printf(TEXT("LayerA%d"), Index), First);
+		GroundPaint->SetVectorParameterValue(*FString::Printf(TEXT("LayerB%d"), Index), Second);
+	}
+	GroundPaint->SetScalarParameterValue(TEXT("Shore"), Scenery.terrain.hasWater() ? Scenery.terrain.waterLevel() : -1.0e6f);
+	if (const sg::Relief* Relief = Scenery.terrain.relief())
+	{
+		ReliefMap = MakeTexture(Relief->nx, Relief->ny, PF_R8G8B8A8, Relief->map.data(), Relief->map.size());
+		const float Edge = 0.5f * Relief->cell; // texels stand on the points of the grid
+		GroundPaint->SetVectorParameterValue(TEXT("ReliefBox"), FLinearColor(Relief->x0 - Edge, Relief->y0 - Edge, 1.0f / Relief->sizeX(), 1.0f / Relief->sizeY()));
+	}
+	else
+	{
+		constexpr uint8 Flat[4] = { 128, 128, 0, 128 };
+		ReliefMap = MakeTexture(1, 1, PF_R8G8B8A8, Flat, sizeof(Flat));
+		GroundPaint->SetVectorParameterValue(TEXT("ReliefBox"), FLinearColor(1.0e9f, 1.0e9f, 1.0f, 1.0f));
+	}
+	GroundPaint->SetTextureParameterValue(TEXT("Relief"), ReliefMap);
+
+	ApplyMood(*LandPaint);
 	for (const TPair<uint32, FSgCopy>& Pair : Copies)
 	{
-		Pair.Value.Paint->SetScalarParameterValue(NightName, Game->world.env.night);
+		ApplyMood(*Pair.Value.Paint);
 	}
 	for (const FSgCopy& Copy : Spare)
 	{
-		Copy.Paint->SetScalarParameterValue(NightName, Game->world.env.night);
+		ApplyMood(*Copy.Paint);
 	}
 }
 
@@ -440,10 +509,62 @@ void ASgDirector::ShowLand(bool bShow)
 	{
 		Land[Index]->SetVisibility(bShow);
 	}
+	for (UProceduralMeshComponent* Grid : Ground)
+	{
+		Grid->SetVisibility(bShow);
+	}
 	Sea->SetVisibility(bShow && bSeaInUse);
 }
 
 // ---- Every frame ----------------------------------------------------------------------------------
+
+void ASgDirector::ApplyGround()
+{
+	// The core moves the grids with the camera and says which ones have changed.
+	const sg::Clipmap& Nest = Game->ground();
+	for (int32 Index = 0; Index < GroundLevels; ++Index)
+	{
+		const sg::Clipmap::Level& Level = Nest.level(Index);
+		if (GroundSerials[Index] != Level.serial)
+		{
+			GroundSerials[Index] = Level.serial;
+			SgMeshSection::FillGround(*Ground[Index], Level, Index == 0);
+			Ground[Index]->SetMaterial(0, GroundPaint);
+		}
+	}
+}
+
+void ASgDirector::ApplySky()
+{
+	const sg::Atmosphere& Air = Game->sky();
+	const uint32 Serial = Air.serial() * 2 + (Game->outdoors ? 3 : 2); // never zero
+	if (SkySerial == Serial)
+	{
+		return;
+	}
+	SkySerial = Serial;
+
+	// The table goes to the sky dome; the sky light captures the dome, filters it for every roughness and
+	// lights the world with it.
+	TArray<FFloat16Color> Pixels;
+	Pixels.Reserve(static_cast<int32>(Air.table().size()));
+	for (const sg::Color& Texel : Air.table())
+	{
+		Pixels.Add(FFloat16Color(SgConvert::Colour(Texel)));
+	}
+	SkyMap = MakeTexture(sg::Atmosphere::kWide, sg::Atmosphere::kTall * sg::Atmosphere::kSlices, PF_FloatRGBA, Pixels.GetData(), Pixels.Num() * sizeof(FFloat16Color));
+	SkyPaint->SetTextureParameterValue(TEXT("SkyMap"), SkyMap);
+	SkyLight->SetLowerHemisphereColor(SgConvert::Colour(Air.below()));
+
+	// Haze takes the colour of the sky just above the horizon, beside the sun and towards it.
+	const sg::Environment& Env = Game->light;
+	const sg::Vec3 ToSun = sg::normalize(sg::Vec3(Env.sunDir.x, Env.sunDir.y, 0.004f));
+	const FLinearColor Beside = SgConvert::Colour(Air.look(sg::normalize(sg::Vec3(-Env.sunDir.y, Env.sunDir.x, 0.004f))));
+	const FLinearColor Towards = SgConvert::Colour(Air.look(ToSun));
+	FogAround = Game->outdoors ? Beside : SgConvert::Colour(Env.fog);
+	FogToSun = Game->outdoors ? FLinearColor(FMath::Max(Towards.R - Beside.R, 0.0f), FMath::Max(Towards.G - Beside.G, 0.0f), FMath::Max(Towards.B - Beside.B, 0.0f)) : FLinearColor::Black;
+	Sun->SetBloomThreshold(0.8f * Env.sunPower * FMath::Max3(Env.horizon.r, Env.horizon.g, Env.horizon.b));
+}
 
 void ASgDirector::ApplyLight()
 {
@@ -457,15 +578,10 @@ void ASgDirector::ApplyLight()
 	Sun->SetIntensity(SunLux * Env.sunPower * Overcast);
 
 	SkyLight->SetIntensity(1.0f + 1.5f * Flash);
-	const FLinearColor Below = SgConvert::Colour(Env.fog, 0.32f);
-	if (Differs(SkyLight->LowerHemisphereColor, Below))
-	{
-		SkyLight->SetLowerHemisphereColor(Below);
-	}
 
 	Fog->SetFogDensity(FogForHaze / FMath::Max(Env.haze, 200.0f));
-	Fog->SetFogInscatteringColor(FMath::Lerp(SgConvert::Colour(Env.fog), SgConvert::Colour(Env.horizon), 0.13f));
-	Fog->SetDirectionalInscatteringColor(SgConvert::Colour(Env.sun, 0.18f * Env.sunPower * (1.0f - 0.8f * Env.storm)));
+	Fog->SetFogInscatteringColor(FogAround);
+	Fog->SetDirectionalInscatteringColor(FogToSun);
 
 	Camera->PostProcessSettings.AutoExposureBias = FMath::Log2(FMath::Max(Env.exposure, 0.05f));
 
@@ -482,6 +598,7 @@ void ASgDirector::ApplyLight()
 		Paint->SetScalarParameterValue(TEXT("Storm"), Env.storm);
 		Paint->SetScalarParameterValue(TEXT("Lightning"), Flash);
 	}
+	Sun->SetBloomScale(Game->outdoors ? 0.22f * Clear * (1.0f - Env.storm) : 0.0f);
 	SkyPaint->SetScalarParameterValue(NightName, Env.night);
 	SkyPaint->SetScalarParameterValue(TEXT("Clear"), Clear);
 	SkyPaint->SetScalarParameterValue(TEXT("Outdoors"), Game->outdoors ? 1.0f : 0.0f);
@@ -547,13 +664,13 @@ ASgDirector::FSgCopy& ASgDirector::FindCopy(uint32 Key, int32 Model)
 		Copy.Mesh->SetupAttachment(GetRootComponent());
 		Prepare(*Copy.Mesh, !bFlame);
 		Copy.Mesh->RegisterComponent();
-		SgMeshSection::Fill(*Copy.Mesh, sg::modelMesh(Id), sg::Vec3(), /*bInWorld*/ false);
+		SgMeshSection::Fill(*Copy.Mesh, sg::modelMesh(Id));
 		if (bFlame && !FlameBase)
 		{
 			Copy.Mesh->SetHiddenInGame(true);
 		}
 		Copy.Paint = UMaterialInstanceDynamic::Create(bFlame && FlameBase ? FlameBase : SurfaceBase, this);
-		Copy.Paint->SetScalarParameterValue(NightName, Game->world.env.night);
+		ApplyMood(*Copy.Paint);
 		Copy.Mesh->SetMaterial(0, Copy.Paint);
 		Kept.Add(Copy.Mesh);
 		Kept.Add(Copy.Paint);

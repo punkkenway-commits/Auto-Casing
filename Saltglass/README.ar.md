@@ -12,9 +12,24 @@
 
 | الجزء | الحالة |
 | --- | --- |
-| نواة اللعبة <code dir="ltr">Source/Saltglass/Core</code> | نجح 106 فحوص آلية، ونجحت أيضاً مع فحص أخطاء الذاكرة. لاعب آلي يفوز بكل طلعة وبكل فرع من القصة على مستويات الصعوبة الثلاثة. |
+| نواة اللعبة <code dir="ltr">Source/Saltglass/Core</code> | نجحت 108 فحوص آلية، ونجحت أيضاً مع فحص أخطاء الذاكرة. لاعب آلي يفوز بكل طلعة وبكل فرع من القصة على مستويات الصعوبة الثلاثة. |
 | نسخة المتصفح <code dir="ltr">Tools/WebPreview</code> | لُعبت آلياً في Chromium بلوحة المفاتيح والماوس ويد التحكم واللمس. الصوت فُحص كأرقام فقط ولم يستمع إليه أحد بعد. |
 | طبقة Unreal <code dir="ltr">Source/Saltglass/Unreal</code> و<code dir="ltr">Content/Python</code> | **لم تُبنَ ولم تُشغَّل داخل Unreal Engine بعد**، لأن المحرك لم يكن متوفراً في المكان الذي كُتبت فيه. تم التحقق من كود C++ مقابل ملفات بديلة عن ملفات المحرك، وكود الـ shaders يُترجم بنجاح بمترجم Microsoft. توقّع بعض التصحيحات البسيطة عند أول بناء. |
+
+## كيف يُصنع العالم
+
+| التقنية | ماذا تفعل هنا | الكود في <code dir="ltr">Core/</code> | في Unreal |
+| --- | --- | --- | --- |
+| Hydraulic Erosion | المطر يجري على الأرض ويحفر فيها الأخاديد والوديان. الطائرة تصطدم بالأرض المحفورة نفسها، فهي ليست شكلاً فقط. | <code dir="ltr">SgErosion</code> و<code dir="ltr">SgTerrain</code> | نفس الارتفاعات |
+| Geometry Clipmaps | الأرض ثماني شبكات متداخلة حول الكاميرا، وعند الحركة تُحسب الأشرطة الجديدة فقط. | <code dir="ltr">SgClipmap</code> | <code dir="ltr">ApplyGround</code> في <code dir="ltr">SgDirector.cpp</code> |
+| Texture Splatting | أربع مواد لكل أرض، مثل الرمل والنبات والصخر والثلج. عند التقاء مادتين تظهر الأعلى منهما. | <code dir="ltr">SgTerrain</code> و<code dir="ltr">SgGround</code> | المادة <code dir="ltr">M_SgGround</code> |
+| Rayleigh Scattering | لون السماء محسوب من تشتت ضوء الشمس في الهواء، مع الغبار (Mie) والأوزون، ثم يُمزج مع ألوان كل طلعة. | <code dir="ltr">SgAtmosphere</code> | المادة <code dir="ltr">M_SgSky</code> |
+| Image Based Lighting | نفس السماء تضيء كل شيء، حسب خشونة كل سطح. | <code dir="ltr">SgAtmosphere</code> | الـ Sky Light في المحرك يلتقط السماء |
+| Crepuscular Rays | أشعة ضوء تظهر عندما تقف الغيوم أو الأبراج أو الجبال أمام الشمس. | لا يوجد، تتم أثناء الرسم | الـ Light Shafts في المحرك |
+| Wave Function Collapse | يخطط المدن الأربع: شوارع وصفوف بيوت وساحات وأبراج تتركب مع بعضها. | <code dir="ltr">SgWave</code> و<code dir="ltr">SgScenery</code> | نفس المدن |
+| Interior Mapping | خلف كل نافذة قريبة غرفة فيها جدران وأثاث ومصباح، بدون مجسمات إضافية. | لا يوجد، تتم أثناء الرسم | المادة <code dir="ltr">M_SgSurface</code> |
+
+خطوات الرسم الخاصة بالمتصفح موجودة في <code dir="ltr">Tools/WebPreview/shaders.js</code>.
 
 ## فتح المشروع في Unreal
 
@@ -82,7 +97,7 @@ python3 Tools/Tests/run.py --sanitize
 | نصوص المهمات والمقدمة والنهايات | <code dir="ltr">Core/SgStory.cpp</code> |
 | الطيران والأسلحة وسلوك الأعداء | <code dir="ltr">Core/SgWorld.cpp</code> |
 | أشكال الطائرات والسفن والمباني | <code dir="ltr">Core/SgModels.cpp</code> |
-| الأراضي | <code dir="ltr">Core/SgTerrain.cpp</code> و<code dir="ltr">Core/SgScenery.cpp</code> |
+| الأراضي والمدن | <code dir="ltr">Core/SgTerrain.cpp</code> و<code dir="ltr">Core/SgScenery.cpp</code> |
 | الموسيقى والأصوات | <code dir="ltr">Core/SgAudio.cpp</code> |
 | العدادات والقوائم | <code dir="ltr">Core/SgHud.cpp</code> و<code dir="ltr">Core/SgMenus.cpp</code> |
 | المواد في Unreal | <code dir="ltr">Content/Python/saltglass_materials.py</code> |
@@ -92,6 +107,7 @@ python3 Tools/Tests/run.py --sanitize
 
 ## حدود معروفة
 
+- أول تشغيل لكل أرض يتأخر حتى ثانية تقريباً أكثر من إعادة التشغيل، لأن المطر يُحاكى في تلك اللحظة.
 - الراديو نص فقط، بدون أصوات ممثلين.
 - أزرار التحكم ثابتة ولا يمكن تغييرها من داخل اللعبة.
 - لم تُقَس السرعة على كرت شاشة حقيقي، لا في Unreal ولا في المتصفح.

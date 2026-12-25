@@ -161,6 +161,7 @@ struct Environment {
 	float rain = 0.0f, storm = 0.0f, heat = 0.0f;
 	float exposure = 1.0f;
 	float hour = 12.0f;
+	float air = 0.75f;          // how far the colours follow real air rather than the palette above
 };
 
 struct Difficulty {

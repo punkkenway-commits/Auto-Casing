@@ -20,71 +20,72 @@ STAMP = 'SaltglassStamp'
 
 # ---- Shader code ------------------------------------------------------------------------------------
 
-# The colour of the sky by direction. Fog and reflections use the same light, so the horizon has no seam.
+# The colour of the sky by direction, from the table that the core works out for air (Core/SgAtmosphere.h).
 SKY_CODE = '''
 struct FSgSky
 {
-	float3 SunDir, Sun, Zenith, Horizon, Fog;
-	float SunPower, Storm, Lightning;
-	float3 Look(float3 D)
+	float3 SunDir;
+	float Lightning;
+	float3 Look(Texture2D Tex, SamplerState TexSampler, float3 D)
 	{
-		float H = max(D.z, 0.0);
-		float3 C = lerp(Horizon, Zenith, 1.0 - exp(-H * 3.6));
-		C = lerp(Fog, C, smoothstep(-0.03, 0.12, D.z));
-		float S = max(dot(D, SunDir), 0.0);
-		C += Sun * SunPower * (pow(S, 5.0) * 0.16 + pow(S, 48.0) * 0.30) * (1.0 - 0.8 * Storm);
-		return C + float3(0.55, 0.65, 0.85) * Lightning * (0.35 + 0.65 * H);
+		float F = length(D.xy) * max(length(SunDir.xy), 0.0001), C = F > 0.00001 ? clamp(dot(D.xy, SunDir.xy) / F, -1.0, 1.0) : 0.0;
+		float V = clamp(0.5 + 0.5 * sign(D.z) * sqrt(abs(D.z)), 0.5 / 64.0, 63.5 / 64.0);
+		return Texture2DSampleLevel(Tex, TexSampler, float2(sqrt(0.5 - 0.5 * C), V / 6.0), 0.0).rgb + float3(0.55, 0.65, 0.85) * Lightning * (0.35 + 0.65 * max(D.z, 0.0));
 	}
 };
 FSgSky Sky;
-Sky.SunDir = SunDir; Sky.Sun = Sun; Sky.Zenith = Zenith; Sky.Horizon = Horizon; Sky.Fog = Fog;
-Sky.SunPower = SunPower; Sky.Storm = Storm; Sky.Lightning = Lightning;
+Sky.SunDir = SunDir; Sky.Lightning = Lightning;
 '''
 
-# Everything solid: ground, salt, plated metal and walls with windows, told apart by Kind.y.
+# Everything solid but the ground: plated metal, and walls with windows, told apart by Kind.y.
 SURFACE_CODE = '''
-float3 P = World * 0.01, L = Local * 0.01, Base = Paint * Paint, N = normalize(WorldNormal);
-float Dist = length(World - Eye) * 0.01, Metal = Coat.x, Rough = max(Coat.y, 0.06), Brine = 0.0;
+struct FSgRooms
+{
+	float Hash(float2 P)
+	{
+		return frac(sin(dot(P, float2(12.9898, 78.233))) * 43758.5453);
+	}
+	// Interior mapping: behind each pane lies a room that is not there. The line of sight is followed to the
+	// wall, floor or ceiling that it meets first. P: place on the pane, D: direction (right, up, inwards).
+	float3 Look(float2 P, float3 D, float2 Cell, float On, float Night, float3 Daylight)
+	{
+		float3 Size = float3(3.4, 3.8, 4.6), T = (float3(D.x > 0.0 ? Size.x : 0.0, D.y > 0.0 ? Size.y : 0.0, Size.z) - float3(P, 0.0)) / D;
+		float S = Hash(Cell + 17.0), K = min(T.x, min(T.y, T.z));
+		float3 Q = float3(P, 0.0) + D * K, Walls = lerp(lerp(float3(0.62, 0.54, 0.42), float3(0.40, 0.50, 0.52), Hash(Cell + 3.0)), float3(0.66, 0.42, 0.32), step(0.8, S)), C;
+		if (K == T.z)
+		{
+			C = Walls * (0.92 - 0.55 * step(abs(Q.x - 0.8 - 1.6 * S), 0.45) * step(Q.y, 2.2)); // with a door
+		}
+		else if (K == T.x)
+		{
+			C = Walls * 0.72;
+		}
+		else
+		{
+			C = D.y > 0.0 ? float3(0.80, 0.80, 0.80) : float3(0.24, 0.16, 0.10);
+		}
+		// Something stands in the room: a shelf, a table, a screen.
+		float H = (1.2 + 2.4 * Hash(Cell + 9.0)) / D.z;
+		float3 At = float3(P, 0.0) + D * H;
+		if (H < K && At.y < 0.5 + 1.5 * Hash(Cell + 5.0) && abs(At.x - 0.6 - 2.2 * Hash(Cell + 7.0)) < 0.55)
+		{
+			C = Walls * float3(0.30, 0.26, 0.24);
+			Q = At;
+		}
+		float3 ToLamp = Q - float3(Size.x * 0.5, Size.y - 0.3, Size.z * 0.5);
+		float3 Lamp = lerp(float3(1.0, 0.66, 0.30), float3(0.75, 0.88, 1.0), step(0.78, Hash(Cell + 21.0))) * On, Day = Daylight * exp(-Q.z * 0.45);
+		C *= Lamp * (0.10 + 2.3 * Night) * 1.5 / (1.0 + 0.55 * dot(ToLamp, ToLamp)) + Day;
+		float Blind = step(Size.y * (0.78 - 0.45 * Hash(Cell + 13.0) * step(0.55, Hash(Cell + 11.0))), P.y); // some blinds are half down
+		return lerp(C, float3(0.70, 0.64, 0.52) * (Day * 1.4 + Lamp * (0.02 + 0.45 * Night)), Blind);
+	}
+};
+FSgRooms Rooms;
+float3 L = Local * 0.01, Base = Paint * Paint;
+float Dist = length(World - Eye) * 0.01, Rough = max(Coat.y, 0.06);
 float3 Shine = Base * Kind.x * Glow;
 int Detail = (int)(Kind.y + 0.5);
 
-if (Detail == 3 || Detail == 4) // ground, salt
-{
-	float Cliff = Detail == 3 ? smoothstep(0.82, 0.60, N.z) : 0.0;
-	float Run = (P.x - P.y) * 0.7;
-	float2 Wall = float2(Run, P.z);
-	float4 A = lerp(Texture2DSample(Noise, NoiseSampler, P.xy / 61.0), Texture2DSample(Noise, NoiseSampler, Wall / 61.0), Cliff);
-	float4 B = Texture2DSample(Noise, NoiseSampler, P.xy / 730.0);
-	float4 C = lerp(Texture2DSample(Noise, NoiseSampler, P.xy / 11.0), Texture2DSample(Noise, NoiseSampler, Wall / 11.0), Cliff);
-	float K = 1.0 - smoothstep(300.0, 5000.0, Dist);
-	if (Detail == 3)
-	{
-		// Bedding planes bend gently; warm rock shows them, snow and grass hardly.
-		float Warm = clamp((Base.r - Base.b) * 4.0, 0.12, 1.0);
-		float Bed = P.z + (Texture2DSample(Noise, NoiseSampler, P.xy / 3100.0).g - 0.5) * 160.0 + (B.r - 0.5) * 22.0;
-		float Strata = Texture2DSample(Noise, NoiseSampler, float2(0.31, Bed / 420.0)).r * 0.6 + Texture2DSample(Noise, NoiseSampler, float2(0.77 + Run / 90000.0, Bed / 130.0)).r * 0.4;
-		float Gully = Texture2DSample(Noise, NoiseSampler, float2(Run / 260.0, P.z / 2600.0)).g;
-		Base *= lerp(1.0, 0.70 + 0.60 * A.r, 0.65 * K) * (0.74 + 0.52 * B.g) * lerp(1.0, 0.78 + 0.44 * C.r, 1.0 - smoothstep(60.0, 700.0, Dist));
-		Base *= lerp(1.0, (0.72 + 0.56 * Strata) * (0.88 + 0.24 * Gully), Cliff * Warm);
-		// Bumps follow the surface: along the ground, or along and up a wall.
-		float2 Step = float2(0.006, 0.0);
-		float BumpX = A.r - lerp(Texture2DSample(Noise, NoiseSampler, P.xy / 61.0 + Step).r, Texture2DSample(Noise, NoiseSampler, Wall / 61.0 + Step).r, Cliff);
-		float BumpY = A.r - lerp(Texture2DSample(Noise, NoiseSampler, P.xy / 61.0 + Step.yx).r, Texture2DSample(Noise, NoiseSampler, Wall / 61.0 + Step.yx).r, Cliff);
-		float3 Along = normalize(lerp(float3(1.0, 0.0, 0.0), float3(0.7, -0.7, 0.0), Cliff)), Across = lerp(float3(0.0, 1.0, 0.0), float3(0.0, 0.0, 1.0), Cliff);
-		N = normalize(N + (Along * BumpX + Across * BumpY) * 3.6 * K);
-	}
-	else
-	{
-		// Dry crust in cells with raised edges; brine stands in the low places.
-		float Cells = abs(Texture2DSample(Noise, NoiseSampler, P.xy / 240.0).b - 0.5) * 2.0, Ridge = 1.0 - smoothstep(0.02, 0.11, Cells);
-		float Big = Texture2DSample(Noise, NoiseSampler, P.yx / 5300.0).g;
-		Brine = smoothstep(0.38, 0.60, Big + (B.r - 0.5) * 0.35) * (1.0 - 0.8 * Ridge * K);
-		Base *= (0.50 + 0.16 * B.g) * (1.0 + 0.35 * Ridge * K) * lerp(1.0, 0.36, Brine);
-		Rough = lerp(0.62, 0.10, Brine);
-		N = normalize(N + float3(A.r - 0.5, C.r - 0.5, 0.0) * 0.010 * K * (1.0 - 0.7 * Brine));
-	}
-}
-else if (Detail == 1) // plated metal
+if (Detail == 1) // plated metal
 {
 	float3 Q = abs(frac(L * float3(0.62, 0.9, 0.9)) - 0.5), W = fwidth(L) * 1.2 + 0.012;
 	float Seam = smoothstep(0.0, W.x, 0.5 - Q.x), Clear = 1.0 - smoothstep(20.0, 130.0, Dist);
@@ -93,25 +94,112 @@ else if (Detail == 1) // plated metal
 }
 else if (Detail == 2 && abs(LocalNormal.z) < 0.5) // walls with windows
 {
-	float2 U = (abs(LocalNormal.x) > abs(LocalNormal.y) ? L.yz : L.xz) / float2(3.4, 3.8), F = frac(U);
-	float2 Room = floor(U) + floor(Paint.rg * 90.0);
+	bool Across = abs(LocalNormal.x) > abs(LocalNormal.y);
+	float2 U = (Across ? L.yz : L.xz) / float2(3.4, 3.8), F = frac(U);
+	float2 Cell = floor(U) + floor(Paint.rg * 90.0);
 	float Pane = step(0.22, F.x) * step(F.x, 0.80) * step(0.28, F.y) * step(F.y, 0.78);
-	float Lit = step(0.52, frac(sin(dot(Room, float2(12.9898, 78.233))) * 43758.5453));
-	float Away = smoothstep(900.0, 3500.0, Dist);
+	float Lit = step(0.52, Rooms.Hash(Cell)), Away = smoothstep(900.0, 3500.0, Dist);
+	float3 Inside = float3(1.0, 0.66, 0.30) * lerp(Lit, 0.45, Away) * (0.05 + 1.5 * Night);
+	if (Pane > 0.5 && Dist < 1500.0)
+	{
+		float3 D = normalize(L - LocalEye * 0.01);
+		float3 Way = float3(Across ? D.y : D.x, D.z, max(-dot(D, normalize(float3(LocalNormal.xy, 0.0))), 0.02)) + 0.0001;
+		Inside = lerp(Rooms.Look(F * float2(3.4, 3.8), Way, Cell, Lit, Night, Daylight), Inside, smoothstep(500.0, 1500.0, Dist));
+	}
 	Pane = lerp(Pane, 0.30, Away);
-	Lit = lerp(Lit, 0.45, Away);
 	Base = lerp(Base, float3(0.03, 0.05, 0.06), Pane * 0.8);
 	Rough = lerp(Rough, 0.12, Pane);
-	Shine += float3(1.0, 0.66, 0.30) * Pane * Lit * (0.05 + 1.5 * Night);
+	Shine += Inside * Pane;
 }
 
-// Standing brine mirrors far more light than a dielectric may, so part of it counts as metal of the same colour.
-float Mirror = 0.7 * Brine;
-OutMetal = max(Metal, Mirror);
+OutMetal = Coat.x;
 OutRough = Rough;
-OutNormal = N;
 OutShine = lerp(Shine, float3(2.4, 1.5, 0.8), Flash * 0.65); // struck a moment ago
-return saturate(Base / (1.0 - Mirror)) * (1.0 - 0.65 * Flash);
+return saturate(Base) * (1.0 - 0.65 * Flash);
+'''
+
+# Texture splatting: four materials, mixed by weights in the vertices. Each has two colours, a roughness
+# and a style (sg::GroundStyle: sand, plants, rock, snow, salt), and its own close-up pattern in Patterns.
+GROUND_CODE = '''
+struct FSgGround
+{
+	float4 Pattern(Texture2D Tex, SamplerState TexSampler, float2 Flat, float2 Wall, float Cliff, float Size)
+	{
+		return lerp(Texture2DSample(Tex, TexSampler, Flat / Size), Texture2DSample(Tex, TexSampler, Wall * float2(0.55, 1.0) / Size), Cliff); // walls show their bedding
+	}
+};
+FSgGround Ground;
+float3 P = World * 0.01, N = normalize(WorldNormal);
+float Dist = length(World - Eye) * 0.01, Cliff = smoothstep(0.80, 0.62, N.z), Run = (P.x - P.y) * 0.7;
+float2 Wall = float2(Run, P.z);
+float4 Weight = float4(Weights, Weight3);
+float4 First[4], Second[4];
+First[0] = float4(LayerA0, LayerA0W); First[1] = float4(LayerA1, LayerA1W); First[2] = float4(LayerA2, LayerA2W); First[3] = float4(LayerA3, LayerA3W);
+Second[0] = float4(LayerB0, LayerB0W); Second[1] = float4(LayerB1, LayerB1W); Second[2] = float4(LayerB2, LayerB2W); Second[3] = float4(LayerB3, LayerB3W);
+
+// What running water left behind: finer slopes than the far grids have, and gullies.
+float2 Spot = (P.xy - ReliefBox.xy) * float2(ReliefBox.z, ReliefBoxW), Rim = min(Spot, 1.0 - Spot);
+float Worn = smoothstep(0.0, 0.03, min(Rim.x, Rim.y));
+float4 Marks = Texture2DSample(Relief, ReliefSampler, Spot);
+float2 Slope = Marks.xy * 2.0 - 1.0;
+N = normalize(lerp(N, float3(Slope, sqrt(max(1.0 - dot(Slope, Slope), 0.02))), Worn * smoothstep(2500.0, 7000.0, Dist)));
+float Flow = smoothstep(0.35, 0.85, Marks.z) * Worn;
+
+float4 Near = Ground.Pattern(Patterns, PatternsSampler, P.xy, Wall, Cliff, 17.0), Mid = Ground.Pattern(Patterns, PatternsSampler, P.xy, Wall, Cliff, 83.0), Far = Ground.Pattern(Patterns, PatternsSampler, P.yx, Wall, Cliff, 410.0);
+float4 B = Texture2DSample(Noise, NoiseSampler, P.xy / 730.0), Big = Texture2DSample(Noise, NoiseSampler, P.yx / 5300.0);
+float K0 = 1.0 - smoothstep(60.0, 500.0, Dist), K1 = 1.0 - smoothstep(400.0, 3500.0, Dist);
+float4 Grain = 0.5 + (Near - 0.5) * 0.45 * K0 + (Mid - 0.5) * float4(0.45, 0.7, 0.8, 0.8) * K1 + (Far - 0.5) * float4(0.25, 0.4, 0.5, 0.4);
+
+// Where two materials meet, the one that stands higher here shows.
+float4 Tall = 0.0, Used = 0.0, Pick[4];
+for (int I = 0; I < 4; ++I)
+{
+	float Style = Second[I].w;
+	Pick[I] = Style < 0.5 ? float4(1.0, 0.0, 0.0, 0.0) : (Style < 1.5 ? float4(0.0, 1.0, 0.0, 0.0) : (Style < 2.5 ? float4(0.0, 0.0, 1.0, 0.0) : (Style < 3.5 ? float4(0.5, 0.0, 0.0, 0.0) : float4(0.0, 0.0, 0.0, 1.0))));
+	Tall[I] = Weight[I] > 0.01 ? Weight[I] + (dot(Pick[I], Grain) - 0.5) * 0.55 * min(Weight[I] * 6.0, 1.0) : 0.0;
+}
+float Best = max(max(Tall.x, Tall.y), max(Tall.z, Tall.w)), Rough = 0.0, All = 0.0, Rock = 0.0, Salt = 0.0;
+float3 Base = 0.0;
+for (int J = 0; J < 4; ++J)
+{
+	float W = Weight[J] > 0.01 ? max(Tall[J] - Best + 0.24, 0.0) : 0.0, Style = Second[J].w;
+	float G = Style > 2.5 && Style < 3.5 ? 0.5 + (Grain.r - 0.5) * 0.25 : dot(Pick[J], Grain);
+	Base += W * lerp(First[J].rgb, Second[J].rgb, saturate(B.r * 0.7 + Big.g * 0.6 - 0.15)) * (Style > 3.5 ? 1.0 : 0.45 + 1.1 * G);
+	Rough += W * First[J].w;
+	Used += W * Pick[J];
+	All += W;
+	Rock += Style > 1.5 && Style < 2.5 ? W : 0.0;
+	Salt += Style > 3.5 ? W : 0.0;
+}
+All = max(All, 0.0001);
+Base /= All; Rough /= All; Used /= All; Rock /= All; Salt /= All;
+Base *= 0.80 + 0.40 * B.g;
+
+// Bedding planes bend gently; warm rock shows them most.
+float Warm = clamp((Base.r - Base.b) * 4.0, 0.15, 1.0), Bed = P.z + (Texture2DSample(Noise, NoiseSampler, P.xy / 3100.0).g - 0.5) * 160.0 + (B.r - 0.5) * 22.0;
+float Strata = Texture2DSample(Noise, NoiseSampler, float2(0.31, Bed / 420.0)).r * 0.6 + Texture2DSample(Noise, NoiseSampler, float2(0.77 + Run / 90000.0, Bed / 130.0)).r * 0.4;
+Base *= lerp(1.0, 0.66 + 0.68 * Strata, Rock * Warm * smoothstep(0.985, 0.90, N.z));
+Base *= 1.0 - 0.28 * Flow * (1.0 - Salt); // damp beds of streams
+
+// Bumps follow the surface: along the ground, or along and up a wall.
+float2 AlongX = float2(1.2, 0.0), AlongY = float2(0.0, 1.2);
+float BumpX = dot(Used, Ground.Pattern(Patterns, PatternsSampler, P.xy + AlongX, Wall + AlongX, Cliff, 83.0) - Mid), BumpY = dot(Used, Ground.Pattern(Patterns, PatternsSampler, P.xy + AlongY, Wall + AlongY, Cliff, 83.0) - Mid);
+float3 Sideways = normalize(lerp(float3(1.0, 0.0, 0.0), float3(0.7, -0.7, 0.0), Cliff)), Upwards = lerp(float3(0.0, 1.0, 0.0), float3(0.0, 0.0, 1.0), Cliff);
+N = normalize(N - (Sideways * BumpX + Upwards * BumpY) * (1.9 - 1.1 * Used.r - 1.6 * Salt) * K1);
+
+// Salt pans: plates with raised edges, and brine that mirrors the sky.
+float Ridge = smoothstep(0.55, 0.75, Mid.a), Brine = smoothstep(0.38, 0.60, Big.g + (B.r - 0.5) * 0.35) * (1.0 - 0.8 * Ridge * K1);
+Base *= lerp(1.0, (0.52 + 0.16 * B.g) * (1.0 + 0.35 * Ridge * K1) * lerp(1.0, 0.36, Brine), Salt);
+Rough = lerp(Rough, lerp(0.62, 0.10, Brine), Salt);
+float Wet = smoothstep(Shore + 1.8, Shore - 1.0, P.z); // wet sand, then the bed of the sea
+Base = lerp(Base, float3(0.035, 0.085, 0.076), Wet * (0.35 + 0.55 * smoothstep(Shore, Shore - 6.0, P.z)));
+
+// Standing brine mirrors far more light than a dielectric may, so part of it counts as metal of the same colour.
+float Mirror = 0.7 * Brine * Salt;
+OutMetal = Mirror;
+OutRough = max(lerp(Rough, 0.35, Wet), 0.06);
+OutNormal = N;
+return saturate(Base / (1.0 - Mirror));
 '''
 
 WATER_CODE = '''
@@ -144,7 +232,7 @@ return lerp(Water * 0.55 * (0.75 + 0.55 * Lanes), float3(0.62, 0.66, 0.66), Foam
 '''
 
 SKY_DOME_CODE = SKY_CODE + '''
-float3 D = -normalize(ToEye), C = Sky.Look(D);
+float3 D = -normalize(ToEye), C = Sky.Look(SkyMap, SkyMapSampler, D);
 if (Outdoors < 0.5)
 {
 	return Fog;
@@ -265,7 +353,7 @@ return Paint * Paint * Kind.x * Cover * Glow * Rim * (0.75 + 0.5 * N);
 class Builder:
 	"""One material: fetches each input once, then wires Custom nodes to the outputs."""
 
-	def __init__(self, name, texture, **settings):
+	def __init__(self, name, textures, **settings):
 		path = '{}/{}'.format(FOLDER, name)
 		assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
 		if assets.does_asset_exist(path):
@@ -279,7 +367,7 @@ class Builder:
 		for key, value in settings.items():
 			self.material.set_editor_property(key, value)
 		self.name = name
-		self.texture = texture
+		self.textures = textures
 		self.fetched = {}
 
 	def node(self, kind, column, **properties):
@@ -304,17 +392,22 @@ class Builder:
 		return self.fetched[name]
 
 	def make(self, name):
-		scalar = {'Glow': 1.0, 'Flash': 0.0, 'Night': 0.0, 'Storm': 0.0, 'Lightning': 0.0, 'SunPower': 1.0, 'Clear': 1.0, 'Outdoors': 1.0, 'Swell': 520.0, 'Below': 0.0, 'Cover': 1.0, 'Haze': 30000.0}
-		vector = {'SunDir': (0.5, 0.3, 0.8), 'Sun': (1.0, 0.9, 0.75), 'Zenith': (0.1, 0.25, 0.5), 'Horizon': (0.6, 0.7, 0.8), 'Fog': (0.6, 0.65, 0.7), 'Water': (0.02, 0.09, 0.11)}
+		scalar = {'Glow': 1.0, 'Flash': 0.0, 'Night': 0.0, 'Storm': 0.0, 'Lightning': 0.0, 'SunPower': 1.0, 'Clear': 1.0, 'Outdoors': 1.0, 'Swell': 520.0, 'Below': 0.0, 'Cover': 1.0, 'Haze': 30000.0, 'Shore': -1000000.0}
+		vector = {'SunDir': (0.5, 0.3, 0.8), 'Sun': (1.0, 0.9, 0.75), 'Zenith': (0.1, 0.25, 0.5), 'Horizon': (0.6, 0.7, 0.8), 'Fog': (0.6, 0.65, 0.7), 'Water': (0.02, 0.09, 0.11), 'Daylight': (0.1, 0.1, 0.1), 'ReliefBox': (1.0e9, 1.0e9, 1.0, 1.0)}
+		for k in range(4):
+			vector['LayerA%d' % k] = (0.5, 0.42, 0.3, 0.9)  # with the roughness
+			vector['LayerB%d' % k] = (0.4, 0.34, 0.25, 0.0)  # with the style
 		uv = {'Coat': 0, 'Kind': 1, 'At': 0, 'RedGreen': 1, 'BlueCover': 2, 'Shape': 3}
 		if name in scalar:
 			return self.node(unreal.MaterialExpressionScalarParameter, 0, parameter_name=name, default_value=scalar[name]), ''
 		if name in vector:
-			return self.node(unreal.MaterialExpressionVectorParameter, 0, parameter_name=name, default_value=unreal.LinearColor(*vector[name], 0.0)), ''
+			return self.node(unreal.MaterialExpressionVectorParameter, 0, parameter_name=name, default_value=unreal.LinearColor(*(vector[name] + (0.0,))[:4])), ''
+		if name.endswith('W') and name[:-1] in vector:  # the fourth number
+			return self.fetch(name[:-1])[0], 'A'
 		if name in uv:
 			return self.node(unreal.MaterialExpressionTextureCoordinate, 0, coordinate_index=uv[name]), ''
-		if name == 'Noise':
-			return self.node(unreal.MaterialExpressionTextureObjectParameter, 0, parameter_name=name, texture=self.texture, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR), ''
+		if name in self.textures:
+			return self.node(unreal.MaterialExpressionTextureObjectParameter, 0, parameter_name=name, texture=self.textures[name], sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR), ''
 		if name == 'Paint':
 			return self.node(unreal.MaterialExpressionVertexColor, 0), ''
 		if name == 'Coverage':
@@ -342,6 +435,10 @@ class Builder:
 		if name == 'Local':
 			node = self.node(unreal.MaterialExpressionTransformPosition, 1, transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
 			self.wire(self.fetch('Position'), node)
+			return node, ''
+		if name == 'LocalEye':  # the camera, as the model sees it
+			node = self.node(unreal.MaterialExpressionTransformPosition, 1, transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
+			self.wire(self.fetch('CameraPosition'), node)
 			return node, ''
 		if name == 'LocalNormal':
 			node = self.node(unreal.MaterialExpressionTransform, 1, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_LOCAL)
@@ -379,16 +476,17 @@ class Builder:
 			raise RuntimeError('could not save ' + self.name)
 
 
-def import_noise():
-	source = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), 'Art', 'Noise.png')
+def import_picture(name):
+	"""Art/<name>.png as the texture T_Sg<name>."""
+	source = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), 'Art', name + '.png')
 	if not os.path.isfile(source):
 		raise RuntimeError('missing ' + source)
 	task = unreal.AssetImportTask()
-	for key, value in dict(filename=source, destination_path=FOLDER, destination_name='T_SgNoise', automated=True, replace_existing=True, save=False).items():
+	for key, value in dict(filename=source, destination_path=FOLDER, destination_name='T_Sg' + name, automated=True, replace_existing=True, save=False).items():
 		task.set_editor_property(key, value)
 	unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
 	assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
-	texture = assets.load_asset(FOLDER + '/T_SgNoise')
+	texture = assets.load_asset(FOLDER + '/T_Sg' + name)
 	if not texture:
 		raise RuntimeError('could not import ' + source)
 	texture.set_editor_property('srgb', False)  # plain numbers, not colours
@@ -396,8 +494,6 @@ def import_noise():
 	assets.save_loaded_asset(texture, False)
 	return texture
 
-
-SKY_INPUTS = ['SunDir', 'Sun', 'Zenith', 'Horizon', 'Fog', 'SunPower', 'Storm', 'Lightning']
 
 
 def stamp():
@@ -411,20 +507,29 @@ def build():
 	one, three = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3
 	to = unreal.MaterialProperty
 	unlit, lit = unreal.MaterialShadingModel.MSM_UNLIT, unreal.MaterialShadingModel.MSM_DEFAULT_LIT
-	with unreal.ScopedSlowTask(7, 'Building the materials of SALTGLASS') as work:
+	with unreal.ScopedSlowTask(8, 'Building the materials of SALTGLASS') as work:
 		work.make_dialog()
 
 		work.enter_progress_frame(1)
-		noise = import_noise()
+		noise, patterns = import_picture('Noise'), import_picture('Ground')
+		plain = {'Noise': noise}
+		# The game puts its own pictures in place of the last two (SgDirector.cpp).
+		sky, ground = dict(plain, SkyMap=noise), dict(plain, Patterns=patterns, Relief=noise)
 
 		work.enter_progress_frame(1)
-		m = Builder('M_SgSurface', noise, shading_model=lit, tangent_space_normal=False)
-		m.code('Ground, metal and walls', SURFACE_CODE, ['World', 'Eye', 'Local', 'WorldNormal', 'LocalNormal', 'Paint', 'Coat', 'Kind', 'Glow', 'Flash', 'Night', 'Noise'],
-			(to.MP_BASE_COLOR, three), [('OutMetal', to.MP_METALLIC, one), ('OutRough', to.MP_ROUGHNESS, one), ('OutNormal', to.MP_NORMAL, three), ('OutShine', to.MP_EMISSIVE_COLOR, three)])
+		m = Builder('M_SgSurface', plain, shading_model=lit)
+		m.code('Metal and walls', SURFACE_CODE, ['World', 'Eye', 'Local', 'LocalEye', 'LocalNormal', 'Paint', 'Coat', 'Kind', 'Glow', 'Flash', 'Night', 'Daylight', 'Noise'],
+			(to.MP_BASE_COLOR, three), [('OutMetal', to.MP_METALLIC, one), ('OutRough', to.MP_ROUGHNESS, one), ('OutShine', to.MP_EMISSIVE_COLOR, three)])
 		m.finish(mark)
 
 		work.enter_progress_frame(1)
-		m = Builder('M_SgWater', noise, shading_model=lit, tangent_space_normal=False)
+		m = Builder('M_SgGround', ground, shading_model=lit, tangent_space_normal=False)
+		m.code('Ground', GROUND_CODE, ['World', 'Eye', 'WorldNormal', ('Weights', 'Paint'), ('Weight3', 'Coverage'), 'ReliefBox', 'ReliefBoxW', 'Shore', 'Patterns', 'Relief', 'Noise'] + ['Layer%s%d%s' % (s, k, w) for s in 'AB' for k in range(4) for w in ('', 'W')],
+			(to.MP_BASE_COLOR, three), [('OutMetal', to.MP_METALLIC, one), ('OutRough', to.MP_ROUGHNESS, one), ('OutNormal', to.MP_NORMAL, three)])
+		m.finish(mark)
+
+		work.enter_progress_frame(1)
+		m = Builder('M_SgWater', plain, shading_model=lit, tangent_space_normal=False)
 		m.code('Sea', WATER_CODE, ['World', 'Eye', 'Seconds', 'Storm', 'Water', 'Noise'],
 			(to.MP_BASE_COLOR, three), [('OutRough', to.MP_ROUGHNESS, one), ('OutNormal', to.MP_NORMAL, three)])
 		quarter = m.node(unreal.MaterialExpressionConstant, 3, r=0.25)  # water reflects 2 %, half of what plastic does
@@ -433,25 +538,25 @@ def build():
 		m.finish(mark)
 
 		work.enter_progress_frame(1)
-		m = Builder('M_SgSky', noise, shading_model=unlit, two_sided=True, is_sky=True)
-		m.code('Sky', SKY_DOME_CODE, SKY_INPUTS + ['ToEye', 'Seconds', 'Night', 'Clear', 'Outdoors', 'Noise'], (to.MP_EMISSIVE_COLOR, three))
+		m = Builder('M_SgSky', sky, shading_model=unlit, two_sided=True, is_sky=True)
+		m.code('Sky', SKY_DOME_CODE, ['SunDir', 'Sun', 'Horizon', 'Fog', 'SunPower', 'Storm', 'Lightning', 'SkyMap', 'ToEye', 'Seconds', 'Night', 'Clear', 'Outdoors', 'Noise'], (to.MP_EMISSIVE_COLOR, three))
 		m.finish(mark)
 
 		work.enter_progress_frame(1)
-		m = Builder('M_SgClouds', noise, shading_model=unlit, two_sided=True, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, compute_fog_per_pixel=True)
+		m = Builder('M_SgClouds', plain, shading_model=unlit, two_sided=True, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, compute_fog_per_pixel=True)
 		m.code('Cloud deck', CLOUD_CODE, ['World', 'Eye', 'Seconds', 'SunDir', 'Sun', 'Zenith', 'Horizon', 'SunPower', 'Lightning', 'Below', 'Swell', 'Cover', 'Behind', 'Here', 'Noise'],
 			(to.MP_EMISSIVE_COLOR, three), [('OutOpacity', to.MP_OPACITY, one)])
 		m.code('Waves of the deck', CLOUD_LIFT_CODE, [('World', 'FlatWorld'), 'Seconds', 'Swell', 'Noise'], (to.MP_WORLD_POSITION_OFFSET, three))
 		m.finish(mark)
 
 		work.enter_progress_frame(1)
-		m = Builder('M_SgEffects', noise, shading_model=unlit, two_sided=True, blend_mode=unreal.BlendMode.BLEND_ALPHA_COMPOSITE, use_translucency_vertex_fog=False, enable_responsive_aa=True)
+		m = Builder('M_SgEffects', plain, shading_model=unlit, two_sided=True, blend_mode=unreal.BlendMode.BLEND_ALPHA_COMPOSITE, use_translucency_vertex_fog=False, enable_responsive_aa=True)
 		m.code('Sprites', EFFECT_CODE, ['World', 'Eye', 'At', 'RedGreen', 'BlueCover', 'Shape', 'Fog', 'Haze', 'Behind', 'Here', 'Noise'],
 			(to.MP_EMISSIVE_COLOR, three), [('OutOpacity', to.MP_OPACITY, one)])
 		m.finish(mark)
 
 		work.enter_progress_frame(1)
-		m = Builder('M_SgFlame', noise, shading_model=unlit, two_sided=True, blend_mode=unreal.BlendMode.BLEND_ADDITIVE)
+		m = Builder('M_SgFlame', plain, shading_model=unlit, two_sided=True, blend_mode=unreal.BlendMode.BLEND_ADDITIVE)
 		m.code('Exhaust', FLAME_CODE, ['Local', 'WorldNormal', 'ToEye', 'Paint', ('Cover', 'Coverage'), 'Kind', 'Glow', 'Seconds', 'Noise'], (to.MP_EMISSIVE_COLOR, three))
 		m.finish(mark)
 	unreal.log('SALTGLASS: the materials are ready.')
@@ -460,7 +565,7 @@ def build():
 def outdated():
 	assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
 	mark = stamp()
-	for name in ('M_SgSurface', 'M_SgWater', 'M_SgSky', 'M_SgClouds', 'M_SgEffects', 'M_SgFlame'):
+	for name in ('M_SgSurface', 'M_SgGround', 'M_SgWater', 'M_SgSky', 'M_SgClouds', 'M_SgEffects', 'M_SgFlame'):
 		path = '{}/{}'.format(FOLDER, name)
 		if not assets.does_asset_exist(path) or assets.get_metadata_tag(assets.load_asset(path), STAMP) != mark:
 			return True
