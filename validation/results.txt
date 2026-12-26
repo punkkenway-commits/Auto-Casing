@@ -276,3 +276,22 @@ errors 0
 old reading: casing word equal 44 %, within one step 92 % | formation word equal 50 %, within one step 80 %
 new reading: casing word equal 85 %, within one step 100 % | formation word equal 76 %, within one step 100 %
 one well left out of the tuning at a time: casing 68 / 100 % | formation 63 / 95 %
+
+=== what carries from file to file, units, casing, zones, DLIS (load_state_check.js, FORGE 78B-32 repeat pass) ===
+ok    DLIS: the CBL frame is chosen and the VDL of another frame joined by depth  {"cbl":"CBL","n":600,"z":1000,"w":600,"ns":256,"v":200}
+ok    DLIS: a single waveform of 1,000 samples is kept  {"cbl":"CBL","n":600,"z":1000,"w":600,"ns":1000,"v":200}
+ok    DLIS: packed arrays are left out, the VDL beside them is used  {"cbl":"CBL","n":600,"z":1000,"w":600,"ns":256,"v":200}
+ok    a new casing recalculates the 100 % amplitude  7 in 62.03 / 4.61 mV (data) → 5.5 in 17 lb/ft 62.03 / 0.84 mV (data)
+ok    light casing is not given a high 100 % amplitude  A_100% / A_free = 1.4 %
+ok    typed references stay when only the weight changes  70 / 9 mV (manual)
+ok    a 9 m weak zone in a 2,500 m log stays in the report  [1900.1,1909.1,"P"]
+ok    neighbouring zones never share a grade  4 zones
+ok    waveform file of the same well keeps the typed calibration  70 / 9 mV (manual), 2000 waveforms
+ok    attenuation in dB/m grades as in dB/ft  largest Bond Index difference 0.0000
+ok    DLIS and LAS of the same log give the same curves  442 / 442 levels, largest difference 0.00000; waveform on 441 levels from the DLIS, 0 from the LAS
+ok    a refused file leaves the typed calibration alone  70 / 9 mV (manual)
+ok    typed calibration is used for its well  70 / 9 mV (manual)
+ok    typed calibration does not reach the next well  next well 51.01 / 3.79 mV (data), opened alone 51.01 / 3.79 mV (data)
+ok    comparison takes LAS and CSV and leaves the open well as it was  c.csv: read, b.las: read
+console errors 0 []
+all as expected

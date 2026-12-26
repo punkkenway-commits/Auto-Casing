@@ -279,6 +279,32 @@ On the operator files the free-pipe rule as published moved two results the wron
 
 With the adjustment, the light-lead case the edit was made for still picks the short free-pipe section, on synthetic logs with and without the casing size. FORGE, the synthetic well, the LAS dialect suite, the two report wells and the SCMT print comparison give the same results as before the merge.
 
+## Second set of edits, merged here
+
+A further edited copy of the page was compared with this one on the 22 test runs and on `load_state_check.js`. What it fixed is merged, two changes were left out, and three of the fixes were adjusted.
+
+Merged:
+
+- **Calibration typed for one well was used for the next.** Values applied in *Properties → Calibration* stayed in force when another file was opened. They now end with their well.
+- **DLIS with several frames.** The reader took the frame with the most samples, often an acquisition frame with no CBL, and refused the file. It now takes the frame that holds the CBL and joins a VDL recorded in another frame by depth. On the FORGE 78B-32 repeat pass the DLIS and the LAS give identical curves on all 442 levels, and the DLIS also brings the waveform.
+- **Attenuation in dB/m** (tool average and sectors) was read as dB/ft, which graded most of a partially bonded log as excellent.
+- **A new casing size or weight** recalculates the references.
+- **Flexural attenuation** as the only curve is scaled from the log's own 8th and 95th percentiles instead of the sonic-pad limits. That ranks intervals within one log; it is not an absolute grade.
+- Neighbouring report zones with the same grade are joined; the comparison well can be a DLIS, CSV, Excel or WITSML file.
+
+Left out:
+
+- **A minimum zone that grows with the log, up to 12 m.** On two operator logs it turned intervals of 8 to 9 m graded poor or patchy into part of a medium or good zone. The service-company reports used here word zones of 4 m and 10 m. The minimum stays 8 m and can be changed in the Criteria panel.
+- **A 36 dB/m cap on the full-bond attenuation.** It only acts on walls under 0.41 in and raises A_100%: 5.5 in 17 lb/ft goes from 1.0 to 2.9 mV, so 5 mV would read Bond Index 0.83 in place of 0.62. An SPE short-course chart (FMC Technologies, 2013) shows about 1 mV at full bond for 4.5, 5.5 and 7 in casing.
+
+Adjusted:
+
+- A waveform file of the same well, or a file that is refused, no longer clears the typed calibration.
+- References the user typed stay when only the casing is changed; *Reset* returns to automatic values.
+- A single DLIS waveform of 600 to 1,100 samples is kept when the frame has no shorter one.
+
+Bond Index, calibration, top of cement, classes, VDL reading and cross-check findings are the same as before on all 22 runs. The only change in the report zones is three pairs of equal neighbours joined on two logs.
+
 ## Reproduce
 
 ```bash
@@ -297,6 +323,7 @@ node validation/vdl_check.js f16b_ibc_cbl.las
 node validation/demo_check.js
 node validation/features_check.js f16b_ibc_cbl.las
 node validation/las_formats_check.js
+node validation/load_state_check.js [log.dlis log.las]
 node validation/inspect_file.js <any log file> [bin m]
 ```
 
