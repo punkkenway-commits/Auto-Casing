@@ -24,6 +24,7 @@ struct Instance {
 	Vec3 scale{1.0f, 1.0f, 1.0f};
 	float glow = 1.0f;  // multiplies emissive paint
 	float flash = 0.0f; // 0..1, struck a moment ago
+	bool inside = false; // the cockpit around the camera: drawn last, on top of the world
 	uint32_t key = 0;   // stays with the same object from frame to frame, for motion vectors
 };
 
@@ -111,6 +112,8 @@ private:
 	void react(const SimEvent& e);
 	void finishSortie();
 	void gather();
+	void addAircraft(const Instance& whole, const Vec3& stick, bool wheels, bool distant);
+	ModelId missileModel(const Missile& m) const;
 	void gatherHangar(float dt);
 	void sound();
 	void heard(Sfx s, const Vec3& at, float gain, float range, float pitch = 1.0f, bool late = false);

@@ -111,11 +111,50 @@ else if (Detail == 2 && abs(LocalNormal.z) < 0.5) // walls with windows
 	Rough = lerp(Rough, 0.12, Pane);
 	Shine += Inside * Pane;
 }
+else if (Detail == 3) // painted aircraft skin
+{
+	// Panels follow the frames: seams across the body, others along it, moved from strip to strip.
+	float3 Wide3 = max(fwidth(L), 0.0001), A = abs(LocalNormal);
+	bool OnSide = A.y > max(A.x, A.z);
+	float2 U = OnSide ? L.xz : L.xy, Wide = OnSide ? Wide3.xz : Wide3.xy;
+	float Across = U.y / 0.80 + 0.30 * sin(U.y * 2.3), Strip = floor(Across), Len = 1.3 + 2.2 * Rooms.Hash(float2(Strip, 8.0));
+	float Along = (U.x + 3.0 * Rooms.Hash(float2(Strip, 3.0))) / Len;
+	Along += 0.13 * sin(Along * 5.1);
+	float2 Cell = floor(float2(Along, Across)), F = frac(float2(Along, Across));
+	float2 Gap = min(F, 1.0 - F) * float2(Len, 0.80), Edge = 1.0 - smoothstep(0.004, 0.010 + Wide * 1.1, Gap);
+	Edge *= saturate(0.012 / Wide); // seams fade before they get thinner than a pixel
+	float Seam = max(Edge.x, Edge.y), Close = 1.0 - smoothstep(0.004, 0.012, max(Wide.x, Wide.y));
+	if (Close > 0.0) // fasteners beside the seams
+	{
+		float2 Row = abs(Gap - 0.035), Dot = abs(frac(U.yx / 0.055) - 0.5) * 0.055;
+		Seam = max(Seam, Close * 0.55 * max(step(length(float2(Row.x, Dot.x)), 0.006), step(length(float2(Row.y, Dot.y)), 0.006)));
+	}
+	float Tone = Rooms.Hash(Cell + 31.0), Dirt = Texture2DSample(Noise, NoiseSampler, float2(L.x * 0.05, U.y * 0.9)).r, Spot = Texture2DSample(Noise, NoiseSampler, U * 0.35).g;
+	Base *= (1.0 - 0.34 * Seam) * (0.975 + 0.05 * Tone) * (0.90 + 0.20 * Dirt);
+	Base = lerp(Base, Base * float3(0.80, 0.78, 0.74), smoothstep(0.55, 0.9, Spot) * 0.5); // grime
+	Base = lerp(Base, dot(Base, 0.33) * 1.25, smoothstep(0.62, 0.30, Spot) * 0.10); // bleached by the sun
+	Rough = clamp(Rough + (Spot - 0.5) * 0.22 + (Tone - 0.5) * 0.08 + Seam * 0.2, 0.12, 1.0);
+}
+else if (Detail == 4) // metal that has been hot: straw, violet and blue bands
+{
+	float Heat = Texture2DSample(Noise, NoiseSampler, float2(L.x * 0.32, atan2(L.z, L.y) * 0.6)).r * 0.7 + 0.35 * frac(L.x * 0.37);
+	float3 Tint = lerp(float3(1.0, 0.86, 0.62), lerp(float3(0.78, 0.62, 0.80), float3(0.58, 0.72, 0.95), smoothstep(0.55, 0.8, Heat)), smoothstep(0.35, 0.6, Heat));
+	Base *= lerp(1.0, Tint, 0.55) * (0.85 + 0.3 * Texture2DSample(Noise, NoiseSampler, L.xy * float2(0.5, 3.0)).g);
+	Rough = clamp(Rough + (Heat - 0.5) * 0.25, 0.12, 1.0);
+}
 
 OutMetal = Coat.x;
 OutRough = Rough;
 OutShine = lerp(Shine, float3(2.4, 1.5, 0.8), Flash * 0.65); // struck a moment ago
 return saturate(Base) * (1.0 - 0.65 * Flash);
+'''
+
+# Canopies and head-up displays: a little tint, and more to see in them the flatter one looks.
+GLASS_CODE = '''
+float Edge = pow(1.0 - saturate(abs(dot(normalize(WorldNormal), ToEye))), 4.0);
+OutRough = 0.04;
+OutOpacity = 0.16 + 0.50 * Edge;
+return Paint * Paint * 0.35;
 '''
 
 # Texture splatting: four materials, mixed by weights in the vertices. Each has two colours, a roughness
@@ -507,7 +546,7 @@ def build():
 	one, three = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3
 	to = unreal.MaterialProperty
 	unlit, lit = unreal.MaterialShadingModel.MSM_UNLIT, unreal.MaterialShadingModel.MSM_DEFAULT_LIT
-	with unreal.ScopedSlowTask(8, 'Building the materials of SALTGLASS') as work:
+	with unreal.ScopedSlowTask(9, 'Building the materials of SALTGLASS') as work:
 		work.make_dialog()
 
 		work.enter_progress_frame(1)
@@ -520,6 +559,12 @@ def build():
 		m = Builder('M_SgSurface', plain, shading_model=lit)
 		m.code('Metal and walls', SURFACE_CODE, ['World', 'Eye', 'Local', 'LocalEye', 'LocalNormal', 'Paint', 'Coat', 'Kind', 'Glow', 'Flash', 'Night', 'Daylight', 'Noise'],
 			(to.MP_BASE_COLOR, three), [('OutMetal', to.MP_METALLIC, one), ('OutRough', to.MP_ROUGHNESS, one), ('OutShine', to.MP_EMISSIVE_COLOR, three)])
+		m.finish(mark)
+
+		work.enter_progress_frame(1)
+		m = Builder('M_SgGlass', plain, shading_model=lit, two_sided=True, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+		m.code('Canopy', GLASS_CODE, ['WorldNormal', 'ToEye', 'Paint'],
+			(to.MP_BASE_COLOR, three), [('OutRough', to.MP_ROUGHNESS, one), ('OutOpacity', to.MP_OPACITY, one)])
 		m.finish(mark)
 
 		work.enter_progress_frame(1)
@@ -565,7 +610,7 @@ def build():
 def outdated():
 	assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
 	mark = stamp()
-	for name in ('M_SgSurface', 'M_SgGround', 'M_SgWater', 'M_SgSky', 'M_SgClouds', 'M_SgEffects', 'M_SgFlame'):
+	for name in ('M_SgSurface', 'M_SgGlass', 'M_SgGround', 'M_SgWater', 'M_SgSky', 'M_SgClouds', 'M_SgEffects', 'M_SgFlame'):
 		path = '{}/{}'.format(FOLDER, name)
 		if not assets.does_asset_exist(path) or assets.get_metadata_tag(assets.load_asset(path), STAMP) != mark:
 			return True

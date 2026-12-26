@@ -197,11 +197,6 @@ void Effects::event(const SimEvent& e, const World& w, const CameraView& cam) {
 		}
 		break;
 	}
-	case Ev::Arc:
-		for (int i = 0; i < 3; ++i) bolt(e.pos, e.to, distance(e.pos, e.to) * 0.045f, 1.7f, 0.12f + 0.09f * static_cast<float>(i), bright(kArc, 6.0f, 1.0f), i == 0 ? 3 : 0);
-		light(e.to, kArc, 260.0f, 3.0f, 0.25f);
-		add(Sprite::Dot, e.to, Vec3(), 16.0f, 30.0f, 0.22f, bright(kArc, 5.0f, 1.0f), bright(kArc, 1.0f, 0.0f), 1.0f);
-		break;
 	case Ev::Thunder:
 		bolt(e.pos, e.to, 260.0f, 16.0f, 0.30f, bright(kArc, 7.0f, 1.0f), 5);
 		skyFlash = std::max(skyFlash, saturate(e.value) * (softFlashes ? 0.25f : 0.9f));

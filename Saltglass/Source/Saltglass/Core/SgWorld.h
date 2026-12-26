@@ -12,7 +12,7 @@ enum class Team : uint8_t { Lantern = 0, Authority = 1, Neutral = 2 };
 
 enum class TypeId : uint8_t {
 	Player = 0, Wingman, Roake, Perennial,
-	Tithe, Lien, Excise, Escrow, Ace, AceWing,
+	S70, MiG29, MiG31, Tu95, Ace, AceWing,
 	Ledger, LedgerEngine, LedgerTurret, LedgerCore,
 	Flak, Sam, Radar, Crawler, TrainEngine, TrainCar, SiegeCar,
 	Corvette, Cruiser, Tanker,
@@ -41,13 +41,17 @@ struct UnitType {
 };
 const UnitType& unitType(TypeId t);
 
-enum class Special : uint8_t { Volley = 0, Arc, Hammer, Lance };
+// Volley: one missile for each of several targets. Hammer: a guided bomb. Lance: a missile of very long range.
+enum class Special : uint8_t { Volley = 0, Hammer, Lance };
 
 struct AirframeSpec {
 	const char* name;
 	const char* role;
 	const char* blurb;
 	ModelId model;
+	ModelId shortRange, heavy; // what hangs on the rails
+	const char* shortName;
+	const char* heavyName;
 	Special special;
 	int specialAmmo, specialTargets, darts, flares;
 	float hp;
@@ -58,14 +62,13 @@ struct AirframeSpec {
 };
 constexpr int kAirframeCount = 5;
 const AirframeSpec& airframe(int index);
-const char* specialName(Special s);
 const char* specialHint(Special s);
 
 enum class AiMode : uint8_t { Hold, Path, Formation, Fight, Bomb, Guard, Leave, Emplaced, Drift };
 
 struct Unit {
 	int id = -1;
-	TypeId type = TypeId::Tithe;
+	TypeId type = TypeId::S70;
 	Team team = Team::Authority;
 	std::string name;
 	Vec3 pos, vel;
@@ -135,7 +138,7 @@ struct Bullet {
 };
 
 enum class Ev : uint8_t {
-	GunShot, MissileShot, Boom, BigBoom, HugeBoom, Hit, Kill, Flare, FlakBurst, Splash, PlayerHurt, PlayerDown, Evaded, Arc, Locked, WarnMissile, Dirt, ShellShot, Thunder, Escaped
+	GunShot, MissileShot, Boom, BigBoom, HugeBoom, Hit, Kill, Flare, FlakBurst, Splash, PlayerHurt, PlayerDown, Evaded, Locked, WarnMissile, Dirt, ShellShot, Thunder, Escaped
 };
 struct SimEvent {
 	Ev type;

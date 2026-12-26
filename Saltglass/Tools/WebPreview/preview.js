@@ -135,6 +135,7 @@ function setup() {
 	G.hdr = half ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
 	G.solid = program(SURFACE_VS(false), SURFACE_FS);
 	G.copies = program(SURFACE_VS(true), SURFACE_FS);
+	G.glass = program(SURFACE_VS(true), GLASS_FS);
 	G.landPaint = program(LAND_VS, LAND_FS);
 	G.rays = program(FULL_VS, RAYS_FS);
 	G.flame = program(SURFACE_VS(true), FLAME_FS);
@@ -188,7 +189,7 @@ function setup() {
 function upload(ptr) {
 	const m = fresh(), at = ptr >> 2, [vp, vn, ip, count] = m.u32.subarray(at, at + 4);
 	if (!count) return null;
-	const mesh = { x: m.f32[at + 4], y: m.f32[at + 5], z: m.f32[at + 6], radius: m.f32[at + 7], count, vao: gl.createVertexArray(), vb: gl.createBuffer(), ib: gl.createBuffer() };
+	const mesh = { x: m.f32[at + 4], y: m.f32[at + 5], z: m.f32[at + 6], radius: m.f32[at + 7], count, solid: m.u32[at + 8], vao: gl.createVertexArray(), vb: gl.createBuffer(), ib: gl.createBuffer() };
 	gl.bindVertexArray(mesh.vao);
 	gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vb);
 	gl.bufferData(gl.ARRAY_BUFFER, m.u8.subarray(vp, vp + vn * 24), gl.STATIC_DRAW);
@@ -259,7 +260,7 @@ function draw() {
 	const m = fresh(), f = m.f32.subarray(frame >> 2, (frame >> 2) + 88), u = m.u32.subarray(frame >> 2, (frame >> 2) + 88);
 	const eye = f.slice(0, 3), rot = f.slice(3, 7), fov = f[7], outdoors = u[41], nose = u[45], time = f[37];
 	const fwd = turn(rot, [1, 0, 0]), right = turn(rot, [0, 1, 0]), up = turn(rot, [0, 0, 1]);
-	const ys = 1 / Math.tan(fov / 2), xs = ys * view.height / view.width, n = nose ? 0.6 : (outdoors ? 1.6 : 0.4), far = outdoors ? 150000 : 600;
+	const ys = 1 / Math.tan(fov / 2), xs = ys * view.height / view.width, n = nose ? 1.0 : (outdoors ? 1.6 : 0.4), far = outdoors ? 150000 : 600;
 	const proj = [xs, ys, (far + n) / (far - n), -2 * far * n / (far - n)];
 	const [cover, base, top] = [f[19], f[23], f[27]];
 	const sun = f.slice(8, 11), half = outdoors ? 46 : 27, centre = fwd.map(v => v * (nose ? 0 : (outdoors ? 24 : 21)));
@@ -272,10 +273,11 @@ function draw() {
 		const table = core.sg_sky_table() >> 2;
 		gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, 384, gl.RGBA, gl.FLOAT, fresh().f32.subarray(table, table + 64 * 384 * 4));
 	}
-	const use = prog => {
+	const nearby = [xs, ys, (60 + 0.05) / (60 - 0.05), -2 * 60 * 0.05 / (60 - 0.05)]; // for the cockpit around the camera
+	const use = (prog, lens = proj) => {
 		const q = prog.u;
 		gl.useProgram(prog.p);
-		gl.uniform3fv(q.uEye, eye); gl.uniform3fv(q.uRight, right); gl.uniform3fv(q.uUp, up); gl.uniform3fv(q.uFwd, fwd); gl.uniform4fv(q.uProj, proj);
+		gl.uniform3fv(q.uEye, eye); gl.uniform3fv(q.uRight, right); gl.uniform3fv(q.uUp, up); gl.uniform3fv(q.uFwd, fwd); gl.uniform4fv(q.uProj, lens);
 		gl.uniform3fv(q.uSunDir, sun); gl.uniform1f(q.uSunPower, f[11]); gl.uniform3fv(q.uSun, f.subarray(12, 15)); gl.uniform1f(q.uHaze, f[15]);
 		gl.uniform3fv(q.uZenith, f.subarray(16, 19)); gl.uniform1f(q.uCover, cover); gl.uniform3fv(q.uHorizon, f.subarray(20, 23)); gl.uniform1f(q.uBase, base);
 		gl.uniform3fv(q.uFog, f.subarray(24, 27)); gl.uniform1f(q.uTop, top); gl.uniform3fv(q.uWater, f.subarray(28, 31)); gl.uniform1f(q.uNight, f[31]);
@@ -288,22 +290,22 @@ function draw() {
 		return q;
 	};
 	// Copies of models, sorted into runs that share a mesh
-	const count = u[49], src = m.f32.subarray(u[48] >> 2, (u[48] >> 2) + count * 14), order = [...Array(count).keys()].sort((a, b) => src[a * 14] - src[b * 14]), data = new Float32Array(count * 12), runs = [];
+	const count = u[49], src = m.f32.subarray(u[48] >> 2, (u[48] >> 2) + count * 14), order = [...Array(count).keys()].sort((a, b) => src[a * 14 + 13] - src[b * 14 + 13] || src[a * 14] - src[b * 14]), data = new Float32Array(count * 12), runs = [];
 	order.forEach((o, i) => {
-		const id = src[o * 14];
+		const id = src[o * 14], inside = src[o * 14 + 13] > 0;
 		data.set(src.subarray(o * 14 + 1, o * 14 + 13), i * 12);
-		if (!runs.length || runs[runs.length - 1].id !== id) runs.push({ id, first: i, n: 0 });
+		if (!runs.length || runs[runs.length - 1].id !== id || runs[runs.length - 1].inside !== inside) runs.push({ id, first: i, n: 0, inside });
 		runs[runs.length - 1].n++;
 	});
 	gl.bindBuffer(gl.ARRAY_BUFFER, G.copyBuffer);
 	gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW);
-	const FLAME = core.sg_flame(), copies = (r, prog) => {
+	const FLAME = core.sg_flame(), copies = (r, glass) => {
 		const mesh = G.models[r.id];
-		if (!mesh) return;
+		if (!mesh || (glass && mesh.solid === mesh.count)) return;
 		gl.bindVertexArray(mesh.vao);
 		gl.bindBuffer(gl.ARRAY_BUFFER, G.copyBuffer);
 		[[3, 0], [4, 12], [3, 28], [2, 40]].forEach(([k, at], i) => { gl.enableVertexAttribArray(4 + i); gl.vertexAttribPointer(4 + i, k, gl.FLOAT, false, 48, r.first * 48 + at); gl.vertexAttribDivisor(4 + i, 1); });
-		gl.drawElementsInstanced(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0, r.n);
+		gl.drawElementsInstanced(gl.TRIANGLES, glass ? mesh.count - mesh.solid : mesh.solid, gl.UNSIGNED_INT, glass ? mesh.solid * 4 : 0, r.n);
 	};
 	gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.noise);
 	gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
@@ -322,7 +324,7 @@ function draw() {
 	gl.viewport(0, 0, view.width, view.height);
 	gl.clear(gl.DEPTH_BUFFER_BIT);
 	use(G.copies);
-	for (const r of runs) if (r.id !== FLAME) copies(r);
+	for (const r of runs) if (r.id !== FLAME && !r.inside) copies(r);
 	if (outdoors && scene) {
 		const q = use(G.solid), tanX = 1 / xs, tanY = 1 / ys, seen = (x, y, z, rad) => {
 			const d = x * fwd[0] + y * fwd[1] + z * fwd[2], a = Math.abs(x * right[0] + y * right[1] + z * right[2]), b = Math.abs(x * up[0] + y * up[1] + z * up[2]);
@@ -391,6 +393,15 @@ function draw() {
 		gl.bindVertexArray(G.deckVao);
 		gl.drawElements(gl.TRIANGLES, G.deckCount, gl.UNSIGNED_INT, 0);
 	}
+	// Glass: tinted, then mirroring the sky; first the far side of a canopy, then the near one
+	const panes = (inside, lens) => {
+		use(G.glass, lens);
+		gl.enable(gl.CULL_FACE);
+		for (const face of inside ? [gl.FRONT] : [gl.FRONT, gl.BACK]) { gl.cullFace(face); for (const r of runs) if (r.id !== FLAME && r.inside === inside) copies(r, true); }
+		gl.cullFace(gl.BACK);
+		gl.disable(gl.CULL_FACE);
+	};
+	panes(false);
 	const quads = u[51];
 	if (quads) {
 		use(G.fx);
@@ -402,6 +413,15 @@ function draw() {
 	gl.blendFunc(gl.ONE, gl.ONE);
 	use(G.flame);
 	for (const r of runs) if (r.id === FLAME) copies(r);
+	if (nose) { // the cockpit, in a depth range of its own
+		gl.disable(gl.BLEND); gl.depthMask(true); gl.enable(gl.CULL_FACE);
+		gl.clear(gl.DEPTH_BUFFER_BIT);
+		use(G.copies, nearby);
+		for (const r of runs) if (r.inside) copies(r);
+		gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.enable(gl.BLEND);
+		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+		panes(true, nearby);
+	}
 	gl.disable(gl.BLEND);
 	gl.disable(gl.DEPTH_TEST);
 
@@ -439,7 +459,7 @@ function draw() {
 	gl.useProgram(G.final.p);
 	[G.color, ...G.bloom.map(b => b.sides[0].tex)].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(G.final.u[['uSrc', 'uB0', 'uB1', 'uB2'][i]], i); });
 	gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, G.raySides[0].tex); gl.uniform1i(G.final.u.uRays, 4); gl.uniform1f(G.final.u.uShafts, shafts);
-	gl.uniform1f(G.final.u.uExposure, f[35]); gl.uniform1f(G.final.u.uTime, time % 100); gl.uniform1f(G.final.u.uHeat, f[34]);
+	gl.uniform1f(G.final.u.uExposure, f[35]); gl.uniform1f(G.final.u.uTime, time % 100); gl.uniform1f(G.final.u.uHeat, nose ? 0 : f[34]); // the cockpit does not waver
 	gl.drawArrays(gl.TRIANGLES, 0, 3);
 	for (let i = 1; i < 4; ++i) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, null); }
 }

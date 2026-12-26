@@ -125,6 +125,9 @@ private:
 	UPROPERTY()
 	TObjectPtr<UMaterialInterface> FlameBase;
 
+	UPROPERTY()
+	TObjectPtr<UMaterialInterface> GlassPaint;
+
 	/** Holds on to everything the copies point at. */
 	UPROPERTY()
 	TArray<TObjectPtr<UObject>> Kept;

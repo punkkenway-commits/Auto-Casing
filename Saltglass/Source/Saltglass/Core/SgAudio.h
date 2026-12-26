@@ -12,7 +12,7 @@ namespace sg {
 
 enum class Sfx : uint8_t {
 	Move = 0, Pick, Back, Start,
-	Gun, Dart, Lance, Bomb, Arc, Shell,
+	Gun, Dart, Lance, Bomb, Shell,
 	Boom, BigBoom, HugeBoom, Hit, Hurt, Flare, Flak, Splash, Thunder,
 	Locked, Evaded, Kill, Goal, RadioOn, Fail, Won,
 	// Percussion used by the score

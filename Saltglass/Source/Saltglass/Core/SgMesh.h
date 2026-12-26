@@ -10,7 +10,13 @@
 namespace sg {
 
 // Surface detail the material layer adds on top of the vertex colour.
-enum class Detail : uint8_t { None = 0, Panels = 1, Windows = 2, Glass = 5 };
+enum class Detail : uint8_t {
+	None = 0, Panels = 1, Windows = 2,
+	Airframe = 3, // riveted aircraft skin
+	Hot = 4,      // metal that has been through fire
+	Glass = 5,    // see-through where the front end can do it
+	Hole = 6      // no surface at all
+};
 
 struct MeshVertex {
 	Vec3 p;
@@ -25,10 +31,12 @@ struct MeshVertex {
 struct MeshData {
 	std::vector<MeshVertex> verts;
 	std::vector<uint32_t> indices; // counter-clockwise seen from outside, as Unreal expects
-	void clear() { verts.clear(); indices.clear(); }
+	size_t solid = 0;              // indices before this one are opaque, the rest is glass; only set by finish()
+	void clear() { verts.clear(); indices.clear(); solid = 0; }
 	bool empty() const { return indices.empty(); }
 	float boundingRadius() const;
 	void append(const MeshData& o, const Vec3& pos, const Quat& rot, float scale);
+	void finish(); // shares equal vertices and sorts the glass to the end
 };
 
 struct Paint {
@@ -46,12 +54,50 @@ struct Section {
 	float x = 0.0f, y = 0.0f, z = 0.0f; // centre
 	float w = 1.0f, top = 1.0f, bottom = 1.0f;
 	float shape = 2.0f;                 // 2 = ellipse, larger = boxier
+	float rake = 0.0f, skew = 0.0f;     // how far the plane of the section leans forward per metre of height, or of width
+	float curl = 0.0f;                  // how far the sides are higher than the middle
+	Vec3 at(float angle) const;         // a point of the outline; 0 is right, a quarter turn is up
 };
 
 struct WingStation {
 	Vec3 le;             // leading edge
 	float chord = 1.0f;
 	float thick = 0.05f; // thickness / chord
+};
+
+// Half of a cross-section of an aircraft, from the crown (y = 0) round the right side to the keel (y = 0).
+struct Rib {
+	float x = 0.0f;
+	std::vector<Vec2> at;  // y and z
+	float sharp = 0.0f;    // 0..1, how far the creases of the skin are sharp here
+	bool hard = false;     // the skin has an edge along this rib
+};
+// Where a point lies on a skin or a foil, for paint.
+struct SkinSpot {
+	Vec3 p, n;
+	float u = 0.0f; // skin: number of the rib point, counted from the crown; foil: 0 at the leading edge, 1 at the trailing edge
+	float v = 0.0f; // foil: number of the station, counted from the root
+};
+using SkinFn = std::function<Paint(const SkinSpot&)>;
+
+// A skin stretched smoothly over ribs, the way an airframe is built.
+struct Skin {
+	std::vector<Rib> ribs;     // from the nose to the tail
+	uint32_t creases = 0;      // bit k: point k of the ribs lies on an edge
+	std::vector<float> cuts;   // places where the paint changes, so that rows of the mesh lie there
+	Vec2 point(float x, float u) const;
+	Vec3 spot(float x, float u) const { const Vec2 q = point(x, u); return {x, q.x, q.y}; }
+	Vec3 normal(float x, float u, float wayX = 0.0f, float wayU = 0.0f) const; // ways: look only to this side of an edge
+};
+
+// A wing, a tail or a flap.
+struct Foil {
+	std::vector<WingStation> st;
+	Vec3 up{0.0f, 0.0f, 1.0f}; // direction of the thickness
+	std::vector<float> cuts;   // stations where the paint changes
+	WingStation station(float v) const;
+	Vec3 spot(float v, float u, float side) const;
+	Vec3 normal(float v, float u, float side) const;
 };
 
 class MeshBuilder {
@@ -62,6 +108,8 @@ public:
 	void place(const Vec3& pos, const Quat& rot = Quat(), float uniformScale = 1.0f) { origin = pos; orient = rot; scale = uniformScale; }
 	void parent(const Vec3& pos, const Quat& rot = Quat(), float uniformScale = 1.0f) { parentOrigin = pos; parentOrient = rot; parentScale = uniformScale; }
 	void mirror(bool on) { flipY = on; }
+	float fineness = 1.0f; // scales how finely skins, foils and lofts of aircraft are divided
+	int parts(float n) const { return std::max(1, static_cast<int>(n * fineness + 0.5f)); }
 
 	void tri(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& outward, const Paint& p);
 	void quad(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d, const Vec3& outward, const Paint& p);
@@ -77,6 +125,12 @@ public:
 	void prism(const std::vector<Vec2>& outline, float z0, float z1, float topScale, const Paint& side, const Paint& top);
 	void loft(const std::vector<Section>& sections, int subdiv, int segs, const PaintFn& paint, bool capStart = true, bool capEnd = true);
 	void wing(const std::vector<WingStation>& stations, int bands, int chordSegs, const PaintFn& paint, const Vec3& thicknessAxis = Vec3(0.0f, 0.0f, 1.0f));
+	// Rows at most `along` metres apart, `around` steps between two points of a rib.
+	void skin(const Skin& s, float along, float around, const SkinFn& paint);
+	// The part of a foil between two stations and two fractions of the chord, closed on all sides.
+	void foil(const Foil& f, float v0, float v1, float u0, float u1, float bands, float chordSteps, const SkinFn& paint);
+	// Four corners, each with its own normal and paint.
+	void patch(const Vec3 pos[4], const Vec3 nrm[4], const Paint paint[4]) { emitMixed(pos, nrm, paint); }
 
 private:
 	MeshData& out;
@@ -88,6 +142,7 @@ private:
 	Vec3 xfPos(Vec3 p) const { if (flipY) p.y = -p.y; return parentOrigin + parentOrient.rotate((origin + orient.rotate(p * scale)) * parentScale); }
 	Vec3 xfDir(Vec3 n) const { if (flipY) n.y = -n.y; return parentOrient.rotate(orient.rotate(n)); }
 	void emit(const Vec3* pos, const Vec3* nrm, int count, const Paint& p);
+	void emitMixed(const Vec3* pos, const Vec3* nrm, const Paint* p);
 };
 
 } // namespace sg

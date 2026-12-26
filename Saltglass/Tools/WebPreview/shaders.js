@@ -126,9 +126,50 @@ void main() {
 			emit += inside_ * win;
 		}
 	}
+	else if (kind == 3) { // painted aircraft skin
+		// Panels follow the frames: seams across the body, others along it, moved from strip to strip.
+		vec3 w = max(fwidth(vLocal), vec3(1e-4)), a = abs(vLN);
+		vec2 u = a.y > max(a.x, a.z) ? vLocal.xz : vLocal.xy, wide = a.y > max(a.x, a.z) ? w.xz : w.xy;
+		float across_ = u.y / 0.80 + 0.30 * sin(u.y * 2.3), strip = floor(across_), len = 1.3 + 2.2 * hash(vec2(strip, 8.0));
+		float along_ = (u.x + 3.0 * hash(vec2(strip, 3.0))) / len; along_ += 0.13 * sin(along_ * 5.1);
+		vec2 at = vec2(along_, across_), cell = floor(at), f = fract(at);
+		vec2 gap = min(f, 1.0 - f) * vec2(len, 0.80), line = 1.0 - smoothstep(vec2(0.004), vec2(0.010) + wide * 1.1, gap);
+		vec2 fine = clamp(0.012 / wide, 0.0, 1.0); // seams fade before they get thinner than a pixel
+		float seam = max(line.x * fine.x, line.y * fine.y);
+		// Fasteners beside the seams, only from very close
+		float close_ = 1.0 - smoothstep(0.004, 0.012, max(wide.x, wide.y));
+		if (close_ > 0.0) {
+			vec2 row = abs(gap - 0.035), dot_ = abs(fract(u.yx / 0.055) - 0.5) * 0.055;
+			seam = max(seam, close_ * 0.55 * max(step(length(vec2(row.x, dot_.x)), 0.006), step(length(vec2(row.y, dot_.y)), 0.006)));
+		}
+		float tone = hash(cell + 31.0), dirt = texture(uNoise, vec2(vLocal.x * 0.05, u.y * 0.9)).r, spot = texture(uNoise, u * 0.35).g;
+		base *= (1.0 - 0.34 * seam) * (0.975 + 0.05 * tone) * (0.90 + 0.20 * dirt);
+		base = mix(base, base * vec3(0.80, 0.78, 0.74), smoothstep(0.55, 0.9, spot) * 0.5); // grime
+		base = mix(base, vec3(dot(base, vec3(0.33))) * 1.25, smoothstep(0.62, 0.30, spot) * 0.10); // sun-bleached
+		rough = clamp(rough + (spot - 0.5) * 0.22 + (tone - 0.5) * 0.08 + seam * 0.2, 0.12, 1.0);
+	} else if (kind == 4) { // metal that has been hot: straw, violet and blue bands
+		float t = texture(uNoise, vec2(vLocal.x * 0.32, atan(vLocal.z, vLocal.y) * 0.6)).r * 0.7 + 0.35 * fract(vLocal.x * 0.37);
+		vec3 tint = mix(vec3(1.0, 0.86, 0.62), mix(vec3(0.78, 0.62, 0.80), vec3(0.58, 0.72, 0.95), smoothstep(0.55, 0.8, t)), smoothstep(0.35, 0.6, t));
+		base *= mix(vec3(1.0), tint, 0.55) * (0.85 + 0.3 * texture(uNoise, vLocal.xy * vec2(0.5, 3.0)).g);
+		rough = clamp(rough + (t - 0.5) * 0.25, 0.12, 1.0);
+	}
 	vec3 c = light(base, metal, rough, 0.04, n, rel) + emit;
 	c = mix(c, vec3(2.4, 1.5, 0.8), vGlow.y * 0.65);
 	o = vec4(haze(c, rel), 1.0);
+}`;
+
+// Canopies and head-up displays. The result is laid over what is behind: a little tint, then reflections.
+const GLASS_FS = COMMON + LIGHT + `
+in vec3 vRel, vLocal, vN, vLN; in vec4 vCol, vMat; in vec2 vGlow; flat in vec3 vEyeL; out vec4 o;
+void main() {
+	bool within = !gl_FrontFacing;
+	vec3 n = normalize(vN) * (within ? -1.0 : 1.0), V = -normalize(vRel), R = reflect(-V, n), H = normalize(uSunDir + V);
+	float F = 0.09 + 0.91 * pow(1.0 - max(dot(n, V), 0.0), 4.0), lit = shade(vRel, n);
+	float a = (within ? 0.04 : 0.20) + 0.45 * F * (within ? 0.3 : 1.0);
+	vec3 coat = vCol.rgb * vCol.rgb, c = coat * ambient(n) * (within ? 0.04 : 0.16);
+	c += mirrored(R, 0.05) * mix(vec3(1.0), coat * 2.2, 0.5) * F * (within ? 0.25 : 1.35);
+	c += uSun * uSunPower * lit * pow(max(dot(n, H), 0.0), 900.0) * (within ? 1.5 : 14.0);
+	o = vec4(haze(c, vRel) , a);
 }`;
 
 // The ground: nested grids that follow the camera (SgClipmap.h), painted by mixing four materials.

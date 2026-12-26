@@ -29,6 +29,7 @@ MeshData scratch;
 struct MeshOut {
 	uint32_t verts, vertCount, indices, indexCount;
 	float x, y, z, radius;
+	uint32_t solid; // indices up to here are opaque, the rest is glass
 } meshOut;
 
 uint32_t address(const void* p) { return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(p)); }
@@ -48,7 +49,7 @@ const MeshOut* give(const MeshData& m, const Vec3& origin, bool inWorld = false)
 		o.m[0] = unorm(v.metal); o.m[1] = unorm(v.rough); o.m[2] = unorm(v.emissive / 8.0f); o.m[3] = static_cast<uint8_t>(v.detail);
 		r = std::max(r, lengthSq(p));
 	}
-	meshOut = {address(packed.data()), static_cast<uint32_t>(packed.size()), address(m.indices.data()), static_cast<uint32_t>(m.indices.size()), origin.x, origin.y, origin.z, std::sqrt(r)};
+	meshOut = {address(packed.data()), static_cast<uint32_t>(packed.size()), address(m.indices.data()), static_cast<uint32_t>(m.indices.size()), origin.x, origin.y, origin.z, std::sqrt(r), static_cast<uint32_t>(m.solid ? m.solid : m.indices.size())};
 	return &meshOut;
 }
 
@@ -124,7 +125,7 @@ SG_EXPORT(sg_frame) const FrameOut* sg_frame(float dt, float aspect, float heigh
 	if (g.showWorld)
 		for (const Instance& i : g.instances) {
 			const Vec3 p = i.pos - g.view.pos;
-			const float f[14] = {static_cast<float>(i.model), p.x, p.y, p.z, i.rot.x, i.rot.y, i.rot.z, i.rot.w, i.scale.x, i.scale.y, i.scale.z, i.glow, i.flash, 0.0f};
+			const float f[14] = {static_cast<float>(i.model), p.x, p.y, p.z, i.rot.x, i.rot.y, i.rot.z, i.rot.w, i.scale.x, i.scale.y, i.scale.z, i.glow, i.flash, i.inside ? 1.0f : 0.0f};
 			instanceData.insert(instanceData.end(), f, f + 14);
 		}
 	out.instances = address(instanceData.data()); out.instanceCount = static_cast<uint32_t>(instanceData.size() / 14);
@@ -144,7 +145,7 @@ SG_EXPORT(sg_frame) const FrameOut* sg_frame(float dt, float aspect, float heigh
 SG_EXPORT(sg_suspend) void sg_suspend() { game->suspend(); }
 
 // ---- Geometry
-SG_EXPORT(sg_model_count) int sg_model_count() { return static_cast<int>(ModelId::Count); }
+SG_EXPORT(sg_model_count) int sg_model_count() { return kModelTotal; }
 SG_EXPORT(sg_flame) int sg_flame() { return static_cast<int>(ModelId::Flame); }
 SG_EXPORT(sg_model) const MeshOut* sg_model(int i) { return give(modelMesh(static_cast<ModelId>(i)), Vec3()); }
 // The land: nested grids around the camera. sg_land moves them and says which have changed.

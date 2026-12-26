@@ -309,6 +309,7 @@ void ASgDirector::LoadPaint()
 	};
 	SurfaceBase = Find(TEXT("M_SgSurface"));
 	FlameBase = Find(TEXT("M_SgFlame"));
+	GlassPaint = Find(TEXT("M_SgGlass"));
 	if (!SurfaceBase)
 	{
 		const FString Advice = TEXT("SALTGLASS: the materials are missing. In the editor choose Tools > Execute Python Script and run Content/Python/saltglass_materials.py, then play again.");
@@ -664,7 +665,10 @@ ASgDirector::FSgCopy& ASgDirector::FindCopy(uint32 Key, int32 Model)
 		Copy.Mesh->SetupAttachment(GetRootComponent());
 		Prepare(*Copy.Mesh, !bFlame);
 		Copy.Mesh->RegisterComponent();
-		SgMeshSection::Fill(*Copy.Mesh, sg::modelMesh(Id));
+		if (SgMeshSection::Fill(*Copy.Mesh, sg::modelMesh(Id)))
+		{
+			Copy.Mesh->SetMaterial(1, GlassPaint ? GlassPaint.Get() : SurfaceBase.Get());
+		}
 		if (bFlame && !FlameBase)
 		{
 			Copy.Mesh->SetHiddenInGame(true);

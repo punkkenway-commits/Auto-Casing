@@ -3,42 +3,56 @@
 #include "ProceduralMeshComponent.h"
 #include "Unreal/SgConvert.h"
 
-void SgMeshSection::Fill(UProceduralMeshComponent& Component, const sg::MeshData& Mesh)
+namespace
 {
-	const int32 VertexCount = static_cast<int32>(Mesh.verts.size());
-
-	TArray<FVector> Positions;
-	TArray<FVector> Normals;
-	TArray<FVector2D> UV0;
-	TArray<FVector2D> UV1;
-	TArray<FLinearColor> Colours;
-	TArray<int32> Triangles;
-	Positions.Reserve(VertexCount);
-	Normals.Reserve(VertexCount);
-	UV0.Reserve(VertexCount);
-	UV1.Reserve(VertexCount);
-	Colours.Reserve(VertexCount);
-	Triangles.Reserve(static_cast<int32>(Mesh.indices.size()));
-
-	for (const sg::MeshVertex& Vertex : Mesh.verts)
+	/** Makes one section of the triangles from First up to End, with the vertices they use. */
+	void FillSection(UProceduralMeshComponent& Component, int32 Section, const sg::MeshData& Mesh, size_t First, size_t End)
 	{
-		Positions.Add(SgConvert::Point(Vertex.p));
-		Normals.Add(SgConvert::Direction(Vertex.n));
-		UV0.Add(FVector2D(Vertex.metal, Vertex.rough));
-		UV1.Add(FVector2D(Vertex.emissive, Vertex.detail));
-		Colours.Add(FLinearColor(
-			FMath::Sqrt(FMath::Max(Vertex.c.r, 0.0f)),
-			FMath::Sqrt(FMath::Max(Vertex.c.g, 0.0f)),
-			FMath::Sqrt(FMath::Max(Vertex.c.b, 0.0f)),
-			Vertex.c.a));
-	}
-	for (const uint32 Index : Mesh.indices)
-	{
-		Triangles.Add(static_cast<int32>(Index));
-	}
+		TArray<FVector> Positions;
+		TArray<FVector> Normals;
+		TArray<FVector2D> UV0;
+		TArray<FVector2D> UV1;
+		TArray<FLinearColor> Colours;
+		TArray<int32> Triangles;
+		TArray<int32> NewIndex;
+		NewIndex.Init(INDEX_NONE, static_cast<int32>(Mesh.verts.size()));
+		Triangles.Reserve(static_cast<int32>(End - First));
 
-	const TArray<FVector2D> NoUVs;
-	Component.CreateMeshSection_LinearColor(0, Positions, Triangles, Normals, UV0, UV1, NoUVs, NoUVs, Colours, TArray<FProcMeshTangent>(), /*bCreateCollision*/ false, /*bSRGBConversion*/ false);
+		for (size_t At = First; At < End; ++At)
+		{
+			const uint32 Index = Mesh.indices[At];
+			int32& Place = NewIndex[static_cast<int32>(Index)];
+			if (Place == INDEX_NONE)
+			{
+				const sg::MeshVertex& Vertex = Mesh.verts[Index];
+				Place = Positions.Add(SgConvert::Point(Vertex.p));
+				Normals.Add(SgConvert::Direction(Vertex.n));
+				UV0.Add(FVector2D(Vertex.metal, Vertex.rough));
+				UV1.Add(FVector2D(Vertex.emissive, Vertex.detail));
+				Colours.Add(FLinearColor(
+					FMath::Sqrt(FMath::Max(Vertex.c.r, 0.0f)),
+					FMath::Sqrt(FMath::Max(Vertex.c.g, 0.0f)),
+					FMath::Sqrt(FMath::Max(Vertex.c.b, 0.0f)),
+					Vertex.c.a));
+			}
+			Triangles.Add(Place);
+		}
+
+		const TArray<FVector2D> NoUVs;
+		Component.CreateMeshSection_LinearColor(Section, Positions, Triangles, Normals, UV0, UV1, NoUVs, NoUVs, Colours, TArray<FProcMeshTangent>(), /*bCreateCollision*/ false, /*bSRGBConversion*/ false);
+	}
+}
+
+bool SgMeshSection::Fill(UProceduralMeshComponent& Component, const sg::MeshData& Mesh)
+{
+	const size_t Solid = Mesh.solid > 0 ? static_cast<size_t>(Mesh.solid) : Mesh.indices.size();
+	FillSection(Component, 0, Mesh, 0, Solid);
+	if (Solid == Mesh.indices.size())
+	{
+		return false;
+	}
+	FillSection(Component, 1, Mesh, Solid, Mesh.indices.size());
+	return true;
 }
 
 void SgMeshSection::FillGround(UProceduralMeshComponent& Component, const sg::Clipmap::Level& Level, bool bFinest)

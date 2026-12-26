@@ -160,13 +160,6 @@ struct Hud {
 				d.dashedLine(at + normalize(g - at) * 26.0f, g, bc.alpha(0.45f), 1.4f, 7.0f, 7.0f);
 			}
 		}
-		if (sp == Special::Arc && w.kit.special > 0 && w.kit.specialReload <= 0.0f && t && distance(t->aim(), p.pos) < w.specialRange() * 1.25f) {
-			const bool in = distance(t->aim(), p.pos) < w.specialRange() && angleBetween(p.forward(), t->aim() - p.pos) < 0.62f;
-			for (int i = 0; i < 4; ++i) {
-				const float a = kPi * 0.25f + kPi * 0.5f * static_cast<float>(i);
-				d.arc(at, 118.0f, a - 0.35f, a + 0.35f, (in ? saffron : teal).alpha(in ? 0.95f : 0.5f), in ? 3.0f : 1.6f);
-			}
-		}
 	}
 
 	void glyph(const Vec2& at, const Unit& u, float s, const Color& col) const {
@@ -366,7 +359,7 @@ struct Hud {
 			for (const LockSlot& l : k.volley) any = any || l.locked();
 			special = special && any;
 		}
-		const float reload = s == Special::Lance ? 4.6f : (s == Special::Hammer ? 0.9f : (s == Special::Arc ? 3.6f : 5.2f));
+		const float reload = s == Special::Lance ? 4.6f : (s == Special::Hammer ? 0.9f : 5.2f);
 		return {k.dart.locked(), special, saturate(1.0f - std::min(k.rail[0], k.rail[1]) / 2.7f), saturate(1.0f - k.specialReload / reload)};
 	}
 
@@ -414,8 +407,8 @@ struct Hud {
 			label(d, x - 12.0f, y - 1.0f, num(static_cast<float>(count)), Font::DataBold, 25.0f, count > 0 ? (armed ? saffron : ivory) : vermilion, Align::Right);
 		};
 		const Arms now = arms();
-		row(base - 98.0f, "DARTS", k.darts, now.dartReady, now.dart);
-		row(base - 54.0f, specialName(a.special), k.special, now.specialReady, now.special);
+		row(base - 98.0f, a.shortName, k.darts, now.dartReady, now.dart);
+		row(base - 54.0f, a.heavyName, k.special, now.specialReady, now.special);
 		for (int i = 0; i < 2; ++i) { // the two rails
 			const Vec2 q(x - 250.0f - 16.0f * static_cast<float>(i), base - 98.0f);
 			const bool ready = k.rail[i] <= 0.0f && k.darts > 0;
@@ -607,7 +600,7 @@ void drawHud(DrawList& d, const World& w, const Mission* m, const Radio& radio, 
 		label(d, c.x, std::max(c.y - 344.0f, 34.0f), m->banner, Font::Title, 36.0f, saffron.alpha(a), Align::Center);
 	}
 	if (m && m->hint != HintId::None && p.alive && state.titleTime <= 0.0f) { // after the title card
-		static const char* what[] = {"", "Steer", "Go faster / slower", "Next target", "Fire a dart when the lock closes", "Fire the guns", "Fire the special weapon", "Drop flares when a missile closes in", "Turn hard"};
+		static const char* what[] = {"", "Steer", "Go faster / slower", "Next target", "Fire a missile when the lock closes", "Fire the guns", "Fire the special weapon", "Drop flares when a missile closes in", "Turn hard"};
 		const std::string key = Controls::name(m->hint, controls.device), text = what[static_cast<size_t>(m->hint)];
 		const float kw = DrawList::textWidth(key, Font::DataBold, 20.0f) + 28.0f, tw = DrawList::textWidth(text, Font::Body, 22.0f) + 34.0f;
 		const float x = c.x - (kw + tw) * 0.5f, y = d.height - 210.0f;

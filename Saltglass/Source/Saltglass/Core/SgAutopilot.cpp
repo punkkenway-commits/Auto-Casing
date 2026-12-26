@@ -49,7 +49,6 @@ PilotInput Autopilot::fly(const World& w, float dt) {
 			case Special::Lance:
 				for (const LockSlot& s : w.kit.volley) ready = ready || s.locked();
 				break;
-			case Special::Arc: ready = dist < 950.0f && off < 0.5f; break;
 			case Special::Hammer: ready = surface && length((w.kit.bombImpact - t->pos).xy()) < 85.0f; break;
 			}
 			if (ready) { in.special = true; specialWait = 1.2f; }

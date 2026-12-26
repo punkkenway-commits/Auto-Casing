@@ -263,7 +263,7 @@ void Game::advance(float dt, const PilotInput& in) {
 		if (demoWave <= 0.0f && world.countAlive(Team::Authority) == 0 && world.units.size() < 200) {
 			demoWave = 16.0f;
 			const Unit p = world.player();
-			for (int i = 0; i < 4; ++i) world.spawn(i % 3 ? TypeId::Tithe : TypeId::Lien, p.pos + p.forward() * 4200.0f + Vec3(0.0f, (static_cast<float>(i) - 1.5f) * 240.0f, 150.0f), std::atan2(-p.forward().y, -p.forward().x));
+			for (int i = 0; i < 4; ++i) world.spawn(i % 3 ? TypeId::S70 : TypeId::MiG29, p.pos + p.forward() * 4200.0f + Vec3(0.0f, (static_cast<float>(i) - 1.5f) * 240.0f, 150.0f), std::atan2(-p.forward().y, -p.forward().x));
 		}
 		if (world.units.size() >= 200) startDemo();
 		rig.showreel(world, dt);
@@ -330,7 +330,6 @@ void Game::react(const SimEvent& e) {
 	case Ev::Flare: heard(Sfx::Flare, e.pos, meSubject ? 0.9f : 0.4f, 500.0f, vary); break;
 	case Ev::FlakBurst: heard(Sfx::Flak, e.pos, 0.9f, 260.0f, vary); rig.shake(0.35f * smoothstep(0.75f, 1.0f, near01)); break;
 	case Ev::Splash: heard(Sfx::Splash, e.pos, e.value > 0.0f ? 0.8f : 0.2f, 300.0f, vary); break;
-	case Ev::Arc: heard(Sfx::Arc, e.pos, 0.8f, 700.0f, vary); break;
 	case Ev::Locked: audio.play(Sfx::Locked, e.value > 0.5f ? 0.5f : 0.8f, 0.0f, e.value > 0.5f ? 1.19f : 1.0f); break;
 	case Ev::Evaded: if (meSubject) { audio.play(Sfx::Evaded, 0.7f); hud.message("EVADED", teal, 1.2f); } break;
 	case Ev::PlayerHurt:
@@ -347,6 +346,26 @@ void Game::react(const SimEvent& e) {
 }
 
 // ---- What to draw --------------------------------------------------------------------------------
+
+// An aircraft and the pieces of it that move. `stick` holds pitch, roll and yaw, each -1..1.
+void Game::addAircraft(const Instance& whole, const Vec3& stick, bool wheels, bool distant) {
+	const ModelInfo& info = modelInfo(whole.model);
+	Instance i = whole;
+	if (distant) i.model = info.distant;
+	instances.push_back(i);
+	if (distant) return;
+	uint32_t number = 0;
+	for (const ModelPart& p : info.parts) {
+		++number;
+		if (p.drive == Drive::Gear && !wheels) continue;
+		const float angle = p.drive == Drive::Propeller ? std::fmod(uiTime * p.roll, kTau) : p.pitch * stick.x + p.roll * stick.y + p.yaw * stick.z;
+		i.model = p.model;
+		i.pos = whole.pos + whole.rot.rotate(p.hinge);
+		i.rot = whole.rot * axisAngle(p.axis, angle);
+		i.key = whole.key + 15U + number;
+		instances.push_back(i);
+	}
+}
 
 void Game::gather() {
 	instances.clear();
@@ -365,7 +384,7 @@ void Game::gather() {
 	for (const Unit& u : world.units) {
 		if (u.gone) continue;
 		const bool me = u.id == world.playerId;
-		if (me && (nose || !u.alive)) continue;
+		if (me && !u.alive) continue;
 		const ModelId model = me ? world.spec().model : u.def().model;
 		if (model == ModelId::None) continue;
 		const ModelInfo& info = modelInfo(model);
@@ -380,7 +399,20 @@ void Game::gather() {
 		i.flash = u.flash * (u.def().radius > 14.0f ? 0.35f : 0.8f);
 		i.glow = u.alive ? 1.0f : 0.15f;
 		i.key = static_cast<uint32_t>(u.id + 1) * 32U;
-		instances.push_back(i);
+		if (isAircraft(model)) {
+			i.inside = me && nose;
+			Vec3 stick;
+			if (me) {
+				const AirframeSpec& a = world.spec();
+				stick = Vec3(u.pitchRate / a.pitch, world.kit.assisted ? u.rollRate / a.roll * 0.6f : u.rollRate / a.roll, u.yawRate / (world.kit.assisted ? a.pitch : a.yaw) * (world.kit.assisted ? 0.3f : 1.0f));
+			} else { // the others steer by a rate of turn in world axes
+				const Vec3 turn = u.rot.unrotate(u.turnVel);
+				stick = Vec3(-turn.y * 1.6f, u.rollRate * 0.4f, turn.z * 1.2f);
+			}
+			if (!u.alive) stick = Vec3(-0.4f, 1.0f, 0.5f);
+			addAircraft(i, Vec3(clampf(stick.x, -1.0f, 1.0f), clampf(stick.y, -1.0f, 1.0f), clampf(stick.z, -1.0f, 1.0f)), false, !i.inside && dist * view.fov > info.radius * 24.0f);
+			if (i.inside) continue;
+		} else instances.push_back(i);
 		if (!u.alive || info.nozzles.empty() || dist > 3500.0f + info.radius * 20.0f) continue;
 		const float flick = 0.88f + 0.24f * latticeHash(static_cast<int>(uiTime * 60.0f), u.id, 9);
 		const float push = u.def().cls == UnitClass::Fighter ? saturate(u.throttle) : (u.def().cls == UnitClass::Bomber ? 0.15f : 0.0f);
@@ -390,14 +422,28 @@ void Game::gather() {
 	}
 	for (const Missile& m : world.missiles) {
 		if (distance(m.pos, eye) > 1800.0f || m.kind == Ordnance::Shell) continue;
-		static const ModelId models[] = {ModelId::MissileDart, ModelId::MissileVolley, ModelId::MissileLance, ModelId::BombHammer, ModelId::MissileWrit};
 		Instance i;
-		i.model = models[static_cast<size_t>(m.kind)];
+		i.model = missileModel(m);
 		i.pos = m.pos;
 		i.rot = lookRotation(m.dir);
 		i.key = 0x80000000U | (static_cast<uint32_t>(m.id) * 2U);
 		instances.push_back(i);
 		if (m.kind != Ordnance::Hammer) flame(m.pos - m.dir * 1.6f, i.rot, 5.0f, 0.22f, 1.3f, i.key + 1U);
+	}
+}
+
+// Every missile looks like the ones that its aircraft carries.
+ModelId Game::missileModel(const Missile& m) const {
+	const Unit* from = world.get(m.owner);
+	const ModelId craft = m.owner == world.playerId ? world.spec().model : (from ? from->def().model : ModelId::None);
+	if (m.owner == world.playerId && m.kind != Ordnance::Writ) return m.kind == Ordnance::Dart ? world.spec().shortRange : world.spec().heavy;
+	switch (craft) {
+	case ModelId::MiG29:
+	case ModelId::Su35:
+	case ModelId::Su57: return ModelId::R73;
+	case ModelId::MiG31: return ModelId::R33;
+	case ModelId::F16C: return ModelId::Aim9;
+	default: return ModelId::MissileWrit;
 	}
 }
 
@@ -414,10 +460,10 @@ void Game::gatherHangar(float dt) {
 	Instance craft;
 	craft.model = a.model;
 	craft.key = 2;
-	craft.pos = Vec3(0.0f, 0.0f, 2.6f);
-	craft.rot = yawRotation(spin) * bodyRotation(0.03f, 0.0f, 0.0f);
-	instances.push_back(craft);
-	const float r = info.radius * 1.95f + 6.0f;
+	craft.pos = Vec3(0.0f, 0.0f, -info.ground); // on its wheels
+	craft.rot = yawRotation(spin);
+	addAircraft(craft, Vec3(0.55f * std::sin(uiTime * 0.9f), 0.8f * std::sin(uiTime * 0.63f), 0.7f * std::sin(uiTime * 0.41f)), true, false); // the pilot tries the controls
+	const float r = info.radius * 2.45f + 6.0f;
 	view.pos = Vec3(-r * 0.92f, -r * 0.30f, 5.4f);
 	// Aim beside the aircraft, so that it sits to the right of the text.
 	view.rot = lookRotation(Vec3(0.0f, 0.0f, 2.0f) - view.pos) * yawRotation(-0.19f);

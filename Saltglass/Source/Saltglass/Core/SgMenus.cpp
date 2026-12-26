@@ -1,4 +1,5 @@
 // Every screen outside the cockpit. Immediate mode: each function reads the input and draws.
+#include "SgAircraft.h"
 #include "SgGame.h"
 
 #include <cstdio>
@@ -308,7 +309,7 @@ void Game::drawKeys(float x, float y) {
 	struct Row { const char *what, *keys, *pad; };
 	static const Row rows[] = {
 		{"Steer", "Mouse, or arrow keys", "Left stick"}, {"Faster / slower", "W / S", "RT / LT"}, {"Hard turn", "W and S together", "RT and LT together"}, {"Rudder", "A / D", "LB / RB"},
-		{"Gun", "Left mouse, or Space", "A"}, {"Dart", "Right mouse, or E", "B"}, {"Special weapon", "Middle mouse, or Q", "X"}, {"Flares", "R", "D-pad down"},
+		{"Gun", "Left mouse, or Space", "A"}, {"Missile", "Right mouse, or E", "B"}, {"Special weapon", "Middle mouse, or Q", "X"}, {"Flares", "R", "D-pad down"},
 		{"Next target", "Tab", "Y"}, {"Look at target", "Hold F", "Hold D-pad up"}, {"Look around", "", "Right stick"}, {"Change view", "C", "View"}, {"Pause", "Esc, or P", "Menu"},
 	};
 	const float step = screen == Screen::Title ? 40.0f : 48.0f, size = 24.0f;
@@ -736,9 +737,13 @@ void Game::drawHangar() {
 		}
 		y += 44.0f;
 	}
-	label(ui, x, y + 26.0f, std::string(specialName(a.special)) + "   x" + std::to_string(a.specialAmmo), Font::DataBold, 25.0f, teal);
+	label(ui, x, y + 26.0f, std::string(a.heavyName) + "   x" + std::to_string(a.specialAmmo), Font::DataBold, 25.0f, teal);
 	ui.paragraph(x, y + 48.0f, 560.0f, specialHint(a.special), Font::Body, 25.0f, ivory.alpha(0.85f), 1.4f);
-	label(ui, x, y + 146.0f, std::to_string(a.darts) + " darts   " + std::to_string(a.flares) + " flares   " + std::to_string(static_cast<int>(a.top * 3.6f)) + " km/h", Font::Data, 22.0f, ivory.alpha(0.7f));
+	label(ui, x, y + 146.0f, std::to_string(a.darts) + "x " + a.shortName + "   " + std::to_string(a.flares) + " flares   " + std::to_string(static_cast<int>(a.top * 3.6f)) + " km/h", Font::Data, 22.0f, ivory.alpha(0.7f));
+
+	const AircraftFacts real = aircraftFacts(a.model);
+	const auto metres = [](float v) { const int k = static_cast<int>(v * 100.0f + 0.5f); return std::to_string(k / 100) + (k % 100 < 10 ? ".0" : ".") + std::to_string(k % 100) + " m"; };
+	label(ui, x, y + 180.0f, std::string(real.estimated ? "about " : "") + metres(real.length) + " long   " + metres(real.span) + " span   " + metres(real.height) + " high", Font::Data, 22.0f, ivory.alpha(0.7f));
 
 	// Choose
 	const float cy = h - 104.0f, cx = std::min(w * 0.62f, w - 700.0f); // clear of the launch button on narrow screens

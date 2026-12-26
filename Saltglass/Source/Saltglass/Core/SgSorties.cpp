@@ -70,9 +70,9 @@ class CastOff final : public Mission {
 	}
 	void enter(int s) override {
 		if (s == 0) {
-			goal("Shoot down the tithe drones");
-			drones = flight(TypeId::Tithe, 3, {-900.0f, -1500.0f, 720.0f}, kPi, 170.0f, true);
-			const std::vector<int> more = flight(TypeId::Tithe, 3, {1600.0f, -2300.0f, 900.0f}, kPi, 170.0f, true);
+			goal("Shoot down the S-70 drones");
+			drones = flight(TypeId::S70, 3, {-900.0f, -1500.0f, 720.0f}, kPi, 170.0f, true);
+			const std::vector<int> more = flight(TypeId::S70, 3, {1600.0f, -2300.0f, 900.0f}, kPi, 170.0f, true);
 			drones.insert(drones.end(), more.begin(), more.end());
 			radio->say(S::Captain, "Perennial to all moorings. We are leaving tonight. Anyone who wants to stay should step off now.", 1.0f);
 			radio->say(S::Tinder, "Nobody's stepping off, Captain.");
@@ -87,24 +87,24 @@ class CastOff final : public Mission {
 			radio->say(S::Almanac, "Sky's clear for a breath. Four clamp towers still have us by the cables. Drop them.");
 			radio->say(S::Samar, "There's flak at their feet. Come in shallow, leave fast, never the same way twice.");
 		} else {
-			goal("Shoot down the Escrow bombers");
+			goal("Shoot down the Tu-95 bombers");
 			Unit* u = w->live(liner);
 			u->mode = AiMode::Path;
 			u->cruiseScale = 1.1f;
 			u->path = {{0.0f, -9000.0f, 620.0f}, {-3000.0f, -20000.0f, 800.0f}};
 			u->pathAt = 0;
-			bombers = flight(TypeId::Escrow, 2, {900.0f, 9500.0f, 1300.0f}, -kPi * 0.5f, 420.0f, true);
+			bombers = flight(TypeId::Tu95, 2, {900.0f, 9500.0f, 1300.0f}, -kPi * 0.5f, 420.0f, true);
 			for (const int b : bombers) { w->get(b)->mode = AiMode::Bomb; w->get(b)->focus = liner; }
-			escorts = flight(TypeId::Lien, 4, {600.0f, 8300.0f, 1600.0f}, -kPi * 0.5f, 260.0f);
+			escorts = flight(TypeId::MiG29, 4, {600.0f, 8300.0f, 1600.0f}, -kPi * 0.5f, 260.0f);
 			radio->say(S::Captain, "All cables free. Engines ahead. Goodbye, Port Cinder. You were expensive.");
-			radio->say(S::Almanac, "Two Escrow bombers coming over the city, with company. They'd rather sink us than write us off.");
+			radio->say(S::Almanac, "Two Bears, Tu-95 bombers, coming over the city, with company. They'd rather sink us than write us off.");
 			radio->say(S::Samar, "Bombers first, Wick. The fighters only look important.");
 		}
 	}
 	void tick(float) override {
 		if (stage == 0) {
 			const int n = alive(drones);
-			setGoal(counted("Shoot down the tithe drones", 6 - n, 6));
+			setGoal(counted("Shoot down the S-70 drones", 6 - n, 6));
 			if (!camp->flown(MissionId::CastOff) && checkpoint == 0) {
 				hint = stageTime < 13.0f ? HintId::Steer : (stageTime < 21.0f ? HintId::Throttle : (stageTime < 29.0f ? HintId::Target : (stageTime < 38.0f ? HintId::Dart : (stageTime < 47.0f ? HintId::Gun : HintId::None))));
 			}
@@ -118,7 +118,7 @@ class CastOff final : public Mission {
 		} else {
 			hint = HintId::None;
 			linerGauge();
-			setGoal(counted("Shoot down the Escrow bombers", 2 - alive(bombers), 2));
+			setGoal(counted("Shoot down the Tu-95 bombers", 2 - alive(bombers), 2));
 			if (alive(bombers) == 0 && endTime < 0.0f) {
 				finishGoal();
 				for (const int e : escorts)
@@ -138,7 +138,7 @@ class CastOff final : public Mission {
 			if (freed == 1) radio->say(S::Captain, "First cable's away! I felt that in my teeth.");
 			if (freed == 2 && !relief) {
 				relief = true;
-				escorts = flight(TypeId::Lien, 3, {2600.0f, 7600.0f, 1500.0f}, -kPi * 0.6f, 240.0f);
+				escorts = flight(TypeId::MiG29, 3, {2600.0f, 7600.0f, 1500.0f}, -kPi * 0.6f, 240.0f);
 				radio->say(S::Authority, "Vessel Perennial, you are nine years in arrears. Power down and be assessed.");
 				radio->say(S::Samar, "Interceptors from inland. That will be the assessment.");
 			}
@@ -200,8 +200,8 @@ class ExactChange final : public Mission {
 	void enter(int s) override {
 		if (s == 0) {
 			goal("Destroy the jammer masts");
-			patrol = flight(TypeId::Lien, 3, {4800.0f, -900.0f, 2500.0f}, kPi, 220.0f);
-			flight(TypeId::Tithe, 3, {7000.0f, 1500.0f, 2300.0f}, kPi, 200.0f);
+			patrol = flight(TypeId::MiG29, 3, {4800.0f, -900.0f, 2500.0f}, kPi, 220.0f);
+			flight(TypeId::S70, 3, {7000.0f, 1500.0f, 2300.0f}, kPi, 200.0f);
 			radio->say(S::Almanac, "This is Toll Spire Eleven. Every cloud that crosses the ridge pays it. So does every ship.", 1.0f);
 			radio->say(S::Captain, "We can't go round it and we can't pay it. Suggestions?");
 			radio->say(S::Tinder, "I have one. It's loud.");
@@ -209,10 +209,10 @@ class ExactChange final : public Mission {
 		} else if (s == 1) {
 			goal("Defeat the interceptors");
 			radarJam = false;
-			hunters = flight(TypeId::Excise, 4, {16500.0f, 1200.0f, 3000.0f}, kPi, 300.0f, true);
+			hunters = flight(TypeId::MiG31, 4, {16500.0f, 1200.0f, 3000.0f}, kPi, 300.0f, true);
 			radio->say(S::Almanac, "There's my sky back! Oh. Oh no, there's a lot in it.");
 			radio->say(S::Authority, "Spire Eleven to interceptors. Unpaid transit in progress. Collect.");
-			radio->say(S::Samar, "Excise. Fast in a line and helpless in a circle. Make them turn.");
+			radio->say(S::Samar, "MiG-31s. Fast in a line and helpless in a circle. Make them turn.");
 		} else {
 			const Unit& p = w->player();
 			Unit& r = w->spawn(TypeId::Ace, p.pos + p.rot.rotate(Vec3(-900.0f, 420.0f, 160.0f)), std::atan2(p.forward().y, p.forward().x));
@@ -239,7 +239,7 @@ class ExactChange final : public Mission {
 			setGoal(counted("Destroy the jammer masts", 3 - alive(masts), 3));
 			if (alive(masts) == 0) { finishGoal(); go(1, true); }
 		} else if (stage == 1) {
-			if (after(24.0f)) flight(TypeId::Lien, 2, {13000.0f, -5200.0f, 2800.0f}, kPi * 0.8f, 240.0f);
+			if (after(24.0f)) flight(TypeId::MiG29, 2, {13000.0f, -5200.0f, 2800.0f}, kPi * 0.8f, 240.0f);
 			setGoal(counted("Defeat the interceptors", 4 - alive(hunters), 4));
 			if (alive(hunters) == 0) { finishGoal(); go(2, false); }
 		} else if (!talked && stageTime > 6.0f && radio->quiet()) {
@@ -315,7 +315,7 @@ class MirrorRoad final : public Mission {
 					u.objective = true;
 					crawlers.push_back(u.id);
 				}
-			flight(TypeId::Tithe, 4, {-1500.0f, -1200.0f, 900.0f}, kPi, 200.0f);
+			flight(TypeId::S70, 4, {-1500.0f, -1200.0f, 900.0f}, kPi, 200.0f);
 			radio->say(S::Almanac, "Welcome to the Glass. Forty years ago this was the bottom of a sea. Watch your height, the ground looks just like the sky.", 1.0f);
 			radio->say(S::Tinder, "There's a ship down there. On its side. With laundry on it.");
 			radio->say(S::Hada, "Flying garden, this is Hada of the salt camps. There are crawlers waiting in the shade of the old hulls. We don't like them either.");
@@ -338,18 +338,18 @@ class MirrorRoad final : public Mission {
 				if (order[i] == TypeId::TrainCar) w->attach(uid, TypeId::LedgerTurret, {0.0f, 0.0f, 15.5f}, Quat());
 				x -= 66.0f;
 			}
-			flight(TypeId::Lien, 3, {lx - 2500.0f, 1500.0f, 1100.0f}, 0.0f, 240.0f);
+			flight(TypeId::MiG29, 3, {lx - 2500.0f, 1500.0f, 1100.0f}, 0.0f, 240.0f);
 			radio->say(S::Almanac, "Ground contact, very large, very quick. It's on rails. They've sent a land-train.");
 			radio->say(S::Captain, "Carrying what?");
 			radio->say(S::Almanac, "Two siege guns, and they're turning our way.");
 			radio->say(S::Samar, "The guns, Wick. Without the guns it's only a train.");
 		} else {
-			goal("Shoot down the Escrow bombers");
+			goal("Shoot down the Tu-95 bombers");
 			const float lx = w->live(liner)->pos.x;
-			bombers = flight(TypeId::Escrow, 4, {lx + 10500.0f, kLinerY + 2500.0f, 1500.0f}, kPi, 460.0f, true);
+			bombers = flight(TypeId::Tu95, 4, {lx + 10500.0f, kLinerY + 2500.0f, 1500.0f}, kPi, 460.0f, true);
 			for (const int b : bombers) { w->get(b)->mode = AiMode::Bomb; w->get(b)->focus = liner; }
-			flight(TypeId::Lien, 4, {lx + 8800.0f, kLinerY + 1200.0f, 1800.0f}, kPi, 280.0f);
-			radio->say(S::Almanac, "Escrow bombers, four of them, coming straight down the road.");
+			flight(TypeId::MiG29, 4, {lx + 8800.0f, kLinerY + 1200.0f, 1800.0f}, kPi, 280.0f);
+			radio->say(S::Almanac, "Tu-95 bombers, four of them, coming straight down the road.");
 			radio->say(S::Samar, "Go and meet them. The further out they fall, the fewer orchids we lose.");
 		}
 	}
@@ -362,7 +362,7 @@ class MirrorRoad final : public Mission {
 			setGoal(counted("Silence the siege guns", 2 - alive(sieges), 2));
 			if (alive(sieges) == 0) { finishGoal(); radio->say(S::Captain, "Both guns silent. Somebody water what's left of the orchids."); go(2, true); }
 		} else {
-			setGoal(counted("Shoot down the Escrow bombers", 4 - alive(bombers), 4));
+			setGoal(counted("Shoot down the Tu-95 bombers", 4 - alive(bombers), 4));
 			if (alive(bombers) == 0 && endTime < 0.0f) {
 				finishGoal();
 				for (Unit& u : w->units)
@@ -460,8 +460,8 @@ class LowCeiling final : public Mission {
 			ceiling = 0.0f;
 			exposure = 0.0f;
 			if (samar < 0) lanterns();
-			hunters = flight(TypeId::Lien, 5, {15500.0f, 2600.0f, 1900.0f}, kPi, 260.0f, true);
-			const std::vector<int> x = flight(TypeId::Excise, 2, {17000.0f, -3000.0f, 2300.0f}, kPi, 300.0f, true);
+			hunters = flight(TypeId::MiG29, 5, {15500.0f, 2600.0f, 1900.0f}, kPi, 260.0f, true);
+			const std::vector<int> x = flight(TypeId::MiG31, 2, {17000.0f, -3000.0f, 2300.0f}, kPi, 300.0f, true);
 			hunters.insert(hunters.end(), x.begin(), x.end());
 			radio->say(S::Almanac, "Three relays gone. The whole plateau just closed its eyes.");
 			radio->say(S::Samar, "You can come up now, Wick. They're blind, but they're not deaf. Fighters overhead.");
@@ -494,7 +494,7 @@ class LowCeiling final : public Mission {
 			for (int i = 0; i < 2; ++i)
 				if (!ambush[i] && p.pos.x > (i == 0 ? -13000.0f : -4600.0f)) {
 					ambush[i] = true;
-					for (const int d : flight(TypeId::Tithe, 2, canyonPoint(node, 320.0f) + Vec3(900.0f, 0.0f, 0.0f), kPi, 90.0f)) w->get(d)->focus = w->playerId;
+					for (const int d : flight(TypeId::S70, 2, canyonPoint(node, 320.0f) + Vec3(900.0f, 0.0f, 0.0f), kPi, 90.0f)) w->get(d)->focus = w->playerId;
 				}
 			if (alive(relays) == 0) { finishGoal(); go(kRim, true); }
 			else if (3 - alive(relays) > stage) go(3 - alive(relays), true);
@@ -570,11 +570,11 @@ class CollectorNine final : public Mission {
 	void enter(int s) override {
 		if (s == 0) {
 			goal("Defeat the raiders");
-			raid = flight(TypeId::Excise, 3, {7800.0f, -2600.0f, 1300.0f}, kPi, 300.0f, true);
-			const std::vector<int> b = flight(TypeId::Escrow, 2, {9500.0f, 1200.0f, 1100.0f}, kPi, 420.0f, true);
+			raid = flight(TypeId::MiG31, 3, {7800.0f, -2600.0f, 1300.0f}, kPi, 300.0f, true);
+			const std::vector<int> b = flight(TypeId::Tu95, 2, {9500.0f, 1200.0f, 1100.0f}, kPi, 420.0f, true);
 			for (const int k : b) { w->get(k)->mode = AiMode::Bomb; w->get(k)->focus = liner; }
 			raid.insert(raid.end(), b.begin(), b.end());
-			const std::vector<int> l = flight(TypeId::Lien, 3, {8500.0f, 3500.0f, 1500.0f}, kPi, 260.0f, true);
+			const std::vector<int> l = flight(TypeId::MiG29, 3, {8500.0f, 3500.0f, 1500.0f}, kPi, 260.0f, true);
 			raid.insert(raid.end(), l.begin(), l.end());
 			radio->say(S::Captain, "Lantern Keys. Sweet water, soft wind. We take on both and leave by dark.", 1.0f);
 			radio->say(S::Tinder, camp->route == Route::Ribs ? "I still want to hear about the bridge." : "I've still got salt in my teeth.");
@@ -767,13 +767,13 @@ class NightAudit final : public Mission {
 				if (Unit* u = w->live(k)) { u->targetable = true; u->objective = true; }
 			for (Unit& u : w->units)
 				if (u.type == TypeId::Roake) u.gunSafe = false;
-			flight(TypeId::Lien, 3, {2500.0f, 3500.0f, 1200.0f}, -kPi * 0.5f, 240.0f);
+			flight(TypeId::MiG29, 3, {2500.0f, 3500.0f, 1200.0f}, -kPi * 0.5f, 240.0f);
 			radio->say(S::Authority, "That is not an audit. All stations, that is NOT an audit.");
 			radio->say(S::Roake, "Three vault towers. The fuel beside them burns very well. I signed for it myself.");
 		} else {
 			goal("Get clear of the pursuit");
 			hunters = flight(TypeId::AceWing, 2, {-2000.0f, 5500.0f, 1700.0f}, -kPi * 0.5f, 240.0f, true);
-			const std::vector<int> l = flight(TypeId::Lien, 4, {1800.0f, 5200.0f, 1400.0f}, -kPi * 0.5f, 240.0f, true);
+			const std::vector<int> l = flight(TypeId::MiG29, 4, {1800.0f, 5200.0f, 1400.0f}, -kPi * 0.5f, 240.0f, true);
 			hunters.insert(hunters.end(), l.begin(), l.end());
 			for (Unit& u : w->units)
 				if (u.type == TypeId::Roake) u.gunSafe = false;
@@ -876,7 +876,7 @@ class HardCurrency final : public Mission {
 	void enter(int s) override {
 		if (s == 0) {
 			goal("Sink the Bailiff corvettes");
-			flight(TypeId::Lien, 4, {800.0f, 200.0f, 1300.0f}, kPi, 280.0f);
+			flight(TypeId::MiG29, 4, {800.0f, 200.0f, 1300.0f}, kPi, 280.0f);
 			radio->say(S::Almanac, "Grey Water. Visibility poor, mood worse. The fuel we need is on a tanker in the middle of their fleet.", 1.0f);
 			radio->say(S::Captain, "The tanker is not to be scratched. We intend to drink from it.");
 			radio->say(S::Samar, "Nine would have been leading their air cover. They've sent beginners instead. Don't enjoy it.");
@@ -884,7 +884,7 @@ class HardCurrency final : public Mission {
 			goal("Sink the Writ cruisers");
 			for (const int c : cruisers)
 				if (Unit* u = w->live(c)) { u->gunSafe = false; u->targetable = true; u->objective = true; sail(*u, -9000.0f); }
-			flight(TypeId::Excise, 4, {8200.0f, 200.0f, 1500.0f}, kPi, 300.0f);
+			flight(TypeId::MiG31, 4, {8200.0f, 200.0f, 1500.0f}, kPi, 300.0f);
 			radio->say(S::Authority, "Writ to all units. Weapons free. Serve them.");
 			radio->say(S::Samar, "Two cruisers from the east. Stay low on the way in and they'll argue with the waves.");
 		}
@@ -991,9 +991,9 @@ class ShamalNight final : public Mission {
 	void enter(int s) override {
 		if (s == 0) {
 			goal("Hold off the pursuit");
-			pursuit = flight(TypeId::Excise, 3, {3500.0f, 3800.0f, 1700.0f}, kPi, 300.0f, true);
-			const std::vector<int> l = flight(TypeId::Lien, 3, {2500.0f, -3600.0f, 1500.0f}, kPi, 260.0f, true);
-			const std::vector<int> b = flight(TypeId::Escrow, 2, {7500.0f, -700.0f, 1400.0f}, kPi, 420.0f, true);
+			pursuit = flight(TypeId::MiG31, 3, {3500.0f, 3800.0f, 1700.0f}, kPi, 300.0f, true);
+			const std::vector<int> l = flight(TypeId::MiG29, 3, {2500.0f, -3600.0f, 1500.0f}, kPi, 260.0f, true);
+			const std::vector<int> b = flight(TypeId::Tu95, 2, {7500.0f, -700.0f, 1400.0f}, kPi, 420.0f, true);
 			for (const int k : b) { w->get(k)->mode = AiMode::Bomb; w->get(k)->focus = liner; }
 			pursuit.insert(pursuit.end(), l.begin(), l.end());
 			pursuit.insert(pursuit.end(), b.begin(), b.end());
@@ -1028,9 +1028,9 @@ class ShamalNight final : public Mission {
 		} else if (stage == 1) {
 			setGoal(counted("Break the Ledger's engines", 4 - alive(engines), 4));
 			drones -= dt;
-			if (drones <= 0.0f && w->countAlive(TypeId::Tithe) < 4) {
+			if (drones <= 0.0f && w->countAlive(TypeId::S70) < 4) {
 				drones = 26.0f;
-				if (const Unit* l = w->live(ledger)) flight(TypeId::Tithe, 2, l->pos + Vec3(0.0f, 0.0f, -160.0f), std::atan2(l->forward().y, l->forward().x), 120.0f);
+				if (const Unit* l = w->live(ledger)) flight(TypeId::S70, 2, l->pos + Vec3(0.0f, 0.0f, -160.0f), std::atan2(l->forward().y, l->forward().x), 120.0f);
 			}
 			if (alive(engines) == 0) { finishGoal(); go(2, true); }
 		} else if (Unit* l = w->live(ledger)) {
@@ -1121,8 +1121,8 @@ class TheEye final : public Mission {
 	void enter(int s) override {
 		if (s == 0) {
 			goal("Clear the eye");
-			patrol = flight(TypeId::Lien, 4, {-1500.0f, -2600.0f, 1500.0f}, kPi, 260.0f, true);
-			const std::vector<int> x = flight(TypeId::Excise, 2, {1200.0f, 3000.0f, 1800.0f}, kPi, 300.0f, true);
+			patrol = flight(TypeId::MiG29, 4, {-1500.0f, -2600.0f, 1500.0f}, kPi, 260.0f, true);
+			const std::vector<int> x = flight(TypeId::MiG31, 2, {1200.0f, 3000.0f, 1800.0f}, kPi, 300.0f, true);
 			patrol.insert(patrol.end(), x.begin(), x.end());
 			radio->say(S::Almanac, "The eye of the Shamal. Ten miles of morning with a wall around it.", 1.0f);
 			radio->say(S::Tinder, "Nobody told me it would be pretty.");
@@ -1189,8 +1189,8 @@ class TheEye final : public Mission {
 			if (!waves[i] && stageTime > times[i] && endTime < 0.0f) {
 				waves[i] = true;
 				const float side = i % 2 ? 1.0f : -1.0f;
-				for (const int b : flight(TypeId::Escrow, i == 2 ? 2 : 1, ship->pos + Vec3(6500.0f, 3800.0f * side, 700.0f), kPi, 420.0f)) { w->get(b)->mode = AiMode::Bomb; w->get(b)->focus = liner; }
-				flight(i == 1 ? TypeId::Excise : TypeId::Lien, 3, ship->pos + Vec3(5800.0f, 3000.0f * side, 1000.0f), kPi, 280.0f);
+				for (const int b : flight(TypeId::Tu95, i == 2 ? 2 : 1, ship->pos + Vec3(6500.0f, 3800.0f * side, 700.0f), kPi, 420.0f)) { w->get(b)->mode = AiMode::Bomb; w->get(b)->focus = liner; }
+				flight(i == 1 ? TypeId::MiG31 : TypeId::MiG29, 3, ship->pos + Vec3(5800.0f, 3000.0f * side, 1000.0f), kPi, 280.0f);
 				radio->chatter(S::Almanac, "Bomber on the liner's bow, with friends.");
 			}
 		if (spared) // Roake deals with his half of the ring

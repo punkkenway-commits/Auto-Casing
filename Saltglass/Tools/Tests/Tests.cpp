@@ -7,6 +7,7 @@
 #include <functional>
 #include <map>
 
+#include "../../Source/Saltglass/Core/SgAircraft.h"
 #include "../../Source/Saltglass/Core/SgClipmap.h"
 #include "../../Source/Saltglass/Core/SgGame.h"
 #include "../../Source/Saltglass/Core/SgWave.h"
@@ -185,9 +186,11 @@ void checkMesh(const MeshData& m, bool ground = false) {
 }
 
 void models() {
-	for (int i = 1; i < static_cast<int>(ModelId::Count); ++i) {
+	for (int i = 1; i < kModelTotal; ++i) {
 		const ModelId id = static_cast<ModelId>(i);
-		context = modelName(id);
+		context = std::string(modelName(id)) + " " + std::to_string(i);
+		if (id == ModelId::Count) continue;
+		if (id > ModelId::Count && modelMesh(id).empty()) continue; // not every aircraft uses all the places for parts
 		CHECK(!modelMesh(id).empty());
 		checkMesh(modelMesh(id));
 		CHECK(modelInfo(id).radius > 0.0f);
@@ -196,6 +199,39 @@ void models() {
 		context = airframe(i).name;
 		const ModelInfo& m = modelInfo(airframe(i).model);
 		CHECK(!m.nozzles.empty() && !m.wingtips.empty() && !m.rails.empty());
+	}
+	// The aircraft measure what the real ones do, and all their pieces are there.
+	for (int i = static_cast<int>(ModelId::F16C); i <= static_cast<int>(ModelId::Su35); ++i) {
+		const ModelId id = static_cast<ModelId>(i);
+		context = modelName(id);
+		const AircraftFacts real = aircraftFacts(id);
+		const ModelInfo& m = modelInfo(id);
+		CHECK(!m.parts.empty() && m.parts.size() <= static_cast<size_t>(kPartsEach));
+		CHECK(!modelMesh(m.distant).empty() && modelMesh(m.distant).indices.size() * 4 < modelMesh(id).indices.size());
+		Vec3 low(1e9f, 1e9f, 1e9f), high(-1e9f, -1e9f, -1e9f), farLow = low, farHigh = high;
+		auto grow = [](Vec3& lo, Vec3& hi, const MeshData& mesh, const Vec3& at) {
+			for (const MeshVertex& v : mesh.verts) {
+				const Vec3 p = v.p + at;
+				lo = Vec3(std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z));
+				hi = Vec3(std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z));
+			}
+		};
+		grow(low, high, modelMesh(id), Vec3());
+		grow(farLow, farHigh, modelMesh(m.distant), Vec3());
+		int wheels = 0;
+		for (const ModelPart& p : m.parts) {
+			CHECK(!modelMesh(p.model).empty());
+			CHECK(std::fabs(length(p.axis) - 1.0f) < 1e-3f);
+			if (p.drive == Drive::Gear) ++wheels;
+			grow(low, high, modelMesh(p.model), p.hinge);
+		}
+		CHECK(wheels == 1);
+		CHECK(std::fabs(low.z - m.ground) < 0.12f); // the wheels touch the ground
+		CHECK(std::fabs((high.x - low.x) / real.length - 1.0f) < 0.025f);
+		CHECK(std::fabs((high.y - low.y) / real.span - 1.0f) < (id == ModelId::F16C ? 0.09f : 0.025f)); // published without its wing-tip missiles
+		CHECK(std::fabs((high.z - m.ground) / real.height - 1.0f) < 0.025f);
+		CHECK(distance(low, farLow) < 2.8f + m.radius * 0.2f && distance(high, farHigh) < 1.5f);
+		CHECK(std::fabs(low.y + high.y) < 0.05f); // both sides alike
 	}
 	context.clear();
 }
@@ -418,7 +454,7 @@ void weapons() {
 		context = airframe(f).name;
 		{ // the gun
 			World* w = sky(f, 1);
-			Unit& u = w->spawn(TypeId::Tithe, {600.0f, 0.0f, 2000.0f}, 0.0f);
+			Unit& u = w->spawn(TypeId::S70, {600.0f, 0.0f, 2000.0f}, 0.0f);
 			u.mode = AiMode::Drift;
 			const int id = u.id;
 			PilotInput in;
@@ -433,7 +469,7 @@ void weapons() {
 		}
 		{ // darts: locks on, homes in, reloads, runs out
 			World* w = sky(f, 1);
-			Unit& u = w->spawn(TypeId::Tithe, {1500.0f, 200.0f, 2100.0f}, 0.0f);
+			Unit& u = w->spawn(TypeId::S70, {1500.0f, 200.0f, 2100.0f}, 0.0f);
 			const int id = u.id, before = w->kit.darts;
 			PilotInput in;
 			for (int i = 0; i < 60 * 25 && w->live(id); ++i) {
@@ -449,7 +485,7 @@ void weapons() {
 			World* w = sky(f, 1);
 			const bool ground = airframe(f).special == Special::Hammer;
 			std::vector<int> ids;
-			for (int k = 0; k < 4; ++k) ids.push_back((ground ? w->place(TypeId::Corvette, 1500.0f + 500.0f * static_cast<float>(k), 0.0f, 0.0f) : w->spawn(TypeId::Lien, {1100.0f, -180.0f + 120.0f * static_cast<float>(k), 2000.0f}, 0.0f)).id);
+			for (int k = 0; k < 4; ++k) ids.push_back((ground ? w->place(TypeId::Corvette, 1500.0f + 500.0f * static_cast<float>(k), 0.0f, 0.0f) : w->spawn(TypeId::MiG29, {1100.0f, -180.0f + 120.0f * static_cast<float>(k), 2000.0f}, 0.0f)).id);
 			if (ground) w->player().pos.z = 700.0f;
 			for (const int id : ids) w->get(id)->gunSafe = true;
 			const int before = w->kit.special;
@@ -472,7 +508,7 @@ void weapons() {
 		for (int use = 0; use < 2; ++use) {
 			World* w = sky(0, 1);
 			w->rng = Rng(static_cast<uint32_t>(k + 1));
-			Unit& u = w->spawn(TypeId::Lien, {-1300.0f, static_cast<float>(k * 20 - 400), 2000.0f}, 0.0f);
+			Unit& u = w->spawn(TypeId::MiG29, {-1300.0f, static_cast<float>(k * 20 - 400), 2000.0f}, 0.0f);
 			u.gunSafe = true;
 			w->launch(Ordnance::Writ, u, u.pos + Vec3(30.0f, 0.0f, 0.0f), {1.0f, 0.0f, 0.0f}, w->playerId);
 			PilotInput in;

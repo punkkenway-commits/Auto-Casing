@@ -10,14 +10,14 @@ class UProceduralMeshComponent;
 namespace SgMeshSection
 {
 	/**
-	 * Fills section 0. The materials (Content/Python/saltglass_materials.py) expect these channels:
+	 * Fills section 0, and section 1 with the glass if there is any: then the answer is true. The materials (Content/Python/saltglass_materials.py) expect these channels:
 	 *   Vertex colour  square root of the linear base colour, and coverage
 	 *   UV0            metal, roughness
 	 *   UV1            strength of the glow, kind of surface detail (sg::Detail)
 	 * Procedural meshes keep texture coordinates in half precision, so positions do not belong there:
 	 * the materials work out where a pattern goes from the pixel itself.
 	 */
-	void Fill(UProceduralMeshComponent& Component, const sg::MeshData& Mesh);
+	bool Fill(UProceduralMeshComponent& Component, const sg::MeshData& Mesh);
 
 	/**
 	 * Fills section 0 with one level of the ground. The vertex colour holds the weights of the four layers.

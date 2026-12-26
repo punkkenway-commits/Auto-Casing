@@ -7,7 +7,7 @@ namespace sg {
 namespace {
 const Vec3 kUp(0.0f, 0.0f, 1.0f);
 
-float modelLength(const World& w) { return modelInfo(w.player().def().model == ModelId::None ? ModelId::Tern : airframe(w.kit.frame).model).radius; }
+float modelLength(const World& w) { return modelInfo(w.player().def().model == ModelId::None ? ModelId::F16C : airframe(w.kit.frame).model).radius; }
 
 // Assisted flight banks steeply for ordinary turns, so the horizon only follows part of the way.
 Quat cameraFrame(const World& w) {
@@ -61,9 +61,9 @@ void CameraRig::follow(const World& w, float dt, int lookTarget, const Vec2& gla
 	const Quat aimRot = look > 0.001f ? slerp(base, lookRot, smooth01(look)) : base;
 
 	if (mode == ViewMode::Nose) {
-		view.pos = p.pos + p.rot.rotate(modelInfo(airframe(w.kit.frame).model).eye);
+		view.pos = p.pos + p.rot.rotate(modelInfo(airframe(w.kit.frame).model).eye + Vec3(-0.02f, 0.0f, 0.05f)); // where the head would be
 		view.rot = look > 0.001f || std::fabs(glance.x) + std::fabs(glance.y) > 0.02f ? aimRot : p.rot;
-		view.fov = lerpf(1.02f, 1.18f, zoom);
+		view.fov = lerpf(1.12f, 1.24f, zoom);
 	} else {
 		const float dist = size * (mode == ViewMode::Far ? 3.6f : 2.15f) + zoom * size * 0.35f - (p.highG ? size * 0.25f : 0.0f);
 		view.pos = p.pos + aimRot.rotate(Vec3(-dist, 0.0f, dist * 0.235f));

@@ -2,6 +2,7 @@
 
 #include <memory>
 
+#include "SgAircraft.h"
 #include "SgNoise.h"
 
 namespace sg {
@@ -22,7 +23,6 @@ Paint skin(const Color& c, float rough = 0.38f) { return {c, 0.15f, rough, 0.0f,
 Paint metalPaint(const Color& c, float rough = 0.35f) { return {c, 0.9f, rough}; }
 Paint matte(const Color& c, float rough = 0.8f) { return {c, 0.0f, rough}; }
 Paint light(const Color& c, float power) { return {c, 0.0f, 0.5f, power}; }
-Paint glass(const Color& c) { return {c, 0.0f, 0.06f, 0.0f, Detail::Glass}; }
 PaintFn flat(const Paint& p) { return [p](const Vec3&, const Vec3&) { return p; }; }
 
 // Tail fins stand on an edge, so their thickness runs sideways.
@@ -40,13 +40,6 @@ void bothSides(MeshBuilder& b, Fn&& fn) {
 	b.mirror(false);
 }
 
-void nozzle(MeshBuilder& b, const Vec3& p, float r, float len) {
-	b.tube(p + Vec3(0.35f, 0.0f, 0.0f), p - Vec3(len * 0.55f, 0.0f, 0.0f), r * 1.06f, r, 18, metalPaint(gunmetal, 0.4f), false, false);
-	b.tube(p - Vec3(len * 0.55f, 0.0f, 0.0f), p - Vec3(len, 0.0f, 0.0f), r, r * 0.84f, 18, metalPaint(hexColor(0x8A6F5C), 0.3f), false, false);
-	b.tube(p - Vec3(len, 0.0f, 0.0f), p - Vec3(len * 0.2f, 0.0f, 0.0f), r * 0.8f, r * 0.62f, 18, matte(black), false, false);
-	b.tube(p - Vec3(len * 0.22f, 0.0f, 0.0f), p - Vec3(len * 0.2f, 0.0f, 0.0f), r * 0.6f, r * 0.6f, 18, light(hexColor(0xFF8A3C), 1.6f), true, true);
-}
-
 void smallMissile(MeshBuilder& b, const Vec3& nose, float len, float r, const Color& body, const Color& tip) {
 	b.tube(nose, nose - Vec3(len * 0.16f, 0.0f, 0.0f), r * 0.15f, r, 8, matte(tip, 0.4f));
 	b.tube(nose - Vec3(len * 0.16f, 0.0f, 0.0f), nose - Vec3(len, 0.0f, 0.0f), r, r, 8, skin(body, 0.5f));
@@ -60,200 +53,6 @@ void smallMissile(MeshBuilder& b, const Vec3& nose, float len, float r, const Co
 }
 
 // ---- Lantern Flight -------------------------------------------------------------------------
-
-void buildTern(MeshBuilder& b, ModelInfo& m) {
-	const PaintFn hull = [](const Vec3& p, const Vec3& n) {
-		if (p.x > 6.7f) return matte(slate, 0.45f);
-		if (p.x < 1.75f && p.x > 0.95f) return skin(saffron);
-		if (p.x < 0.8f && p.x > 0.6f) return skin(saffron);
-		if (p.x < 5.4f && p.x > 4.2f && n.z > 0.5f) return matte(slate, 0.55f); // anti-glare panel
-		return skin(n.z < -0.35f ? hexColor(0xB9BFC2) : ivory);
-	};
-	b.loft({{7.7f, 0.0f, -0.10f, 0.03f, 0.03f, 0.03f, 2.0f}, {6.6f, 0.0f, -0.07f, 0.27f, 0.22f, 0.22f, 2.0f}, {5.0f, 0.0f, 0.0f, 0.52f, 0.43f, 0.42f, 2.2f},
-		{3.2f, 0.0f, 0.03f, 0.72f, 0.60f, 0.56f, 2.4f}, {1.4f, 0.0f, 0.05f, 0.98f, 0.74f, 0.66f, 2.8f}, {-1.0f, 0.0f, 0.05f, 1.16f, 0.72f, 0.70f, 3.0f},
-		{-3.4f, 0.0f, 0.05f, 1.02f, 0.66f, 0.66f, 2.7f}, {-5.3f, 0.0f, 0.05f, 0.76f, 0.61f, 0.60f, 2.2f}, {-6.4f, 0.0f, 0.05f, 0.62f, 0.56f, 0.56f, 2.0f}}, 5, 24, hull);
-	b.loft({{4.75f, 0.0f, 0.34f, 0.05f, 0.03f, 0.1f, 2.0f}, {4.0f, 0.0f, 0.42f, 0.34f, 0.34f, 0.2f, 2.0f}, {2.8f, 0.0f, 0.50f, 0.45f, 0.62f, 0.2f, 2.0f},
-		{1.4f, 0.0f, 0.55f, 0.42f, 0.55f, 0.2f, 2.0f}, {-0.2f, 0.0f, 0.58f, 0.20f, 0.20f, 0.2f, 2.0f}}, 4, 16, flat(glass(hexColor(0x2A3A44))));
-	// Dorsal spine behind the canopy.
-	b.loft({{0.5f, 0.0f, 0.55f, 0.30f, 0.32f, 0.2f, 2.0f}, {-1.8f, 0.0f, 0.55f, 0.32f, 0.36f, 0.2f, 2.2f}, {-5.2f, 0.0f, 0.45f, 0.14f, 0.24f, 0.2f, 2.0f}}, 3, 10, flat(skin(ivory)));
-	bothSides(b, [&](float) {
-		b.loft({{2.5f, 1.02f, 0.0f, 0.36f, 0.46f, 0.46f, 5.0f}, {0.6f, 1.14f, 0.0f, 0.38f, 0.50f, 0.50f, 4.0f}, {-2.4f, 0.96f, 0.0f, 0.34f, 0.46f, 0.46f, 3.0f}, {-4.8f, 0.60f, 0.0f, 0.20f, 0.34f, 0.34f, 2.4f}},
-			4, 14, [](const Vec3& p, const Vec3& n) { return p.x > 2.45f ? matte(black) : skin(n.z < -0.35f ? hexColor(0xB9BFC2) : (p.x < 1.75f && p.x > 0.95f ? saffron : ivory)); });
-		const PaintFn wingPaint = [](const Vec3& p, const Vec3& n) {
-			if (p.y > 4.3f) return skin(teal);
-			if (p.y > 4.0f) return skin(saffron);
-			return skin(n.z < 0.0f ? hexColor(0xB9BFC2) : ivory);
-		};
-		b.wing({{{1.9f, 0.9f, -0.05f}, 6.3f, 0.05f}, {{-0.5f, 2.6f, -0.08f}, 4.1f, 0.045f}, {{-2.85f, 4.95f, -0.12f}, 1.55f, 0.04f}}, 6, 9, wingPaint);
-		b.wing({{{4.35f, 0.62f, 0.16f}, 1.55f, 0.06f}, {{3.1f, 2.45f, 0.30f}, 0.5f, 0.05f}}, 4, 7, [](const Vec3& p, const Vec3&) { return skin(p.y > 1.95f ? saffron : ivory); });
-		fin(b, {{-2.3f, 0.82f, 0.45f}, 3.2f, 0.05f}, {{-4.9f, 1.85f, 2.55f}, 1.15f, 0.045f}, [](const Vec3& p, const Vec3&) {
-			if (p.z > 2.0f) return skin(teal);
-			return skin(p.z > 1.75f ? saffron : ivory);
-		});
-		b.tube({-2.5f, 4.98f, -0.12f}, {-4.5f, 4.98f, -0.12f}, 0.05f, 0.05f, 6, matte(slate));
-		smallMissile(b, {-1.75f, 5.1f, -0.12f}, 2.5f, 0.075f, ivory, vermilion);
-		b.box({-0.8f, 2.55f, -0.38f}, {0.7f, 0.05f, 0.2f}, matte(slate));
-		smallMissile(b, {0.7f, 2.55f, -0.62f}, 2.9f, 0.09f, ivory, vermilion);
-	});
-	nozzle(b, {-6.35f, 0.0f, 0.05f}, 0.56f, 1.0f);
-	m.nozzles = {{-7.2f, 0.0f, 0.05f}};
-	m.nozzleRadius = 0.5f;
-	m.wingtips = {{-4.4f, 5.1f, -0.12f}, {-4.4f, -5.1f, -0.12f}};
-	m.rails = {{0.4f, 2.55f, -0.7f}, {0.4f, -2.55f, -0.7f}};
-	m.gun = {5.2f, 0.45f, -0.15f};
-	m.eye = {2.9f, 0.0f, 0.92f};
-}
-
-void buildShrike(MeshBuilder& b, ModelInfo& m) {
-	const PaintFn hull = [](const Vec3& p, const Vec3& n) {
-		if (p.x > 7.6f) return matte(slate, 0.45f);
-		if (n.z < -0.25f) return skin(hexColor(0xCFC8B8));
-		if (p.x < -3.2f && p.x > -3.6f) return skin(saffron);
-		return skin(deepTeal, 0.32f);
-	};
-	b.loft({{8.6f, 0.0f, -0.18f, 0.03f, 0.03f, 0.03f, 2.0f}, {7.2f, 0.0f, -0.12f, 0.30f, 0.24f, 0.24f, 2.0f}, {5.2f, 0.0f, 0.0f, 0.58f, 0.48f, 0.45f, 2.2f},
-		{3.0f, 0.0f, 0.06f, 0.85f, 0.66f, 0.55f, 2.6f}, {0.6f, 0.0f, 0.06f, 1.30f, 0.74f, 0.66f, 3.2f}, {-2.4f, 0.0f, 0.05f, 1.42f, 0.70f, 0.68f, 3.4f},
-		{-5.0f, 0.0f, 0.05f, 1.22f, 0.62f, 0.62f, 3.0f}, {-6.6f, 0.0f, 0.05f, 1.05f, 0.50f, 0.50f, 2.8f}}, 5, 26, hull);
-	b.loft({{5.4f, 0.0f, 0.36f, 0.05f, 0.03f, 0.1f, 2.0f}, {4.4f, 0.0f, 0.48f, 0.38f, 0.36f, 0.2f, 2.0f}, {3.0f, 0.0f, 0.56f, 0.48f, 0.64f, 0.2f, 2.0f},
-		{1.6f, 0.0f, 0.60f, 0.42f, 0.52f, 0.2f, 2.0f}, {0.0f, 0.0f, 0.62f, 0.18f, 0.18f, 0.2f, 2.0f}}, 4, 16, flat(glass(hexColor(0x4A3A22))));
-	b.loft({{0.9f, 0.0f, 0.60f, 0.26f, 0.34f, 0.2f, 2.0f}, {-2.5f, 0.0f, 0.62f, 0.30f, 0.36f, 0.2f, 2.2f}, {-6.2f, 0.0f, 0.42f, 0.10f, 0.20f, 0.2f, 2.0f}}, 3, 10, flat(skin(deepTeal, 0.32f)));
-	bothSides(b, [&](float) {
-		const PaintFn wingPaint = [](const Vec3& p, const Vec3& n) {
-			if (p.y > 4.85f) return skin(vermilion);
-			return skin(n.z < 0.0f ? hexColor(0xCFC8B8) : deepTeal, 0.32f);
-		};
-		// Forward-swept main wing with a long root strake.
-		b.wing({{{4.6f, 0.62f, 0.12f}, 6.2f, 0.03f}, {{1.5f, 1.55f, 0.08f}, 5.2f, 0.045f}}, 2, 9, wingPaint);
-		b.wing({{{1.5f, 1.55f, 0.08f}, 5.2f, 0.045f}, {{1.35f, 2.6f, 0.08f}, 3.5f, 0.05f}, {{2.55f, 5.5f, 0.12f}, 1.45f, 0.04f}}, 6, 9, wingPaint);
-		b.wing({{{-3.9f, 1.15f, 0.0f}, 2.5f, 0.05f}, {{-5.7f, 3.1f, -0.05f}, 0.95f, 0.045f}}, 4, 7, [](const Vec3& p, const Vec3&) { return skin(p.y > 2.65f ? vermilion : deepTeal, 0.32f); });
-		b.loft({{2.4f, 0.98f, -0.46f, 0.42f, 0.36f, 0.36f, 5.0f}, {0.4f, 0.95f, -0.42f, 0.46f, 0.40f, 0.40f, 4.0f}, {-3.4f, 0.72f, -0.25f, 0.46f, 0.36f, 0.36f, 3.0f}},
-			4, 14, [](const Vec3& p, const Vec3&) { return p.x > 2.35f ? matte(black) : skin(hexColor(0xCFC8B8)); });
-		fin(b, {{-4.4f, 0.95f, -0.45f}, 1.9f, 0.05f}, {{-5.6f, 1.45f, -1.45f}, 0.9f, 0.05f}, flat(skin(deepTeal, 0.32f)));
-		b.box({-0.3f, 3.1f, -0.22f}, {0.6f, 0.05f, 0.18f}, matte(slate));
-		smallMissile(b, {1.2f, 3.1f, -0.44f}, 2.9f, 0.09f, ivory, vermilion);
-		nozzle(b, {-6.5f, 0.52f, 0.05f}, 0.47f, 0.9f);
-	});
-	fin(b, {{-2.6f, 0.0f, 0.7f}, 3.7f, 0.05f}, {{-5.9f, 0.0f, 3.35f}, 1.35f, 0.045f}, [](const Vec3& p, const Vec3&) {
-		if (p.z > 2.75f) return skin(vermilion);
-		return p.z > 2.5f ? skin(ivory) : skin(deepTeal, 0.32f);
-	});
-	m.nozzles = {{-7.3f, 0.52f, 0.05f}, {-7.3f, -0.52f, 0.05f}};
-	m.nozzleRadius = 0.42f;
-	m.wingtips = {{1.2f, 5.5f, 0.12f}, {1.2f, -5.5f, 0.12f}};
-	m.rails = {{0.8f, 3.1f, -0.5f}, {0.8f, -3.1f, -0.5f}};
-	m.gun = {6.0f, 0.5f, -0.1f};
-	m.eye = {3.1f, 0.0f, 1.02f};
-}
-
-void buildHeron(MeshBuilder& b, ModelInfo& m) {
-	const Color body = hexColor(0xD9C9A3), dark = hexColor(0x6A6B4E);
-	const PaintFn hull = [=](const Vec3& p, const Vec3& n) {
-		if (p.x > 9.6f) return matte(slate, 0.45f);
-		if (n.z < -0.25f) return skin(hexColor(0xA9A48F), 0.5f);
-		if (p.x < 3.1f && p.x > 2.1f) return skin(saffron, 0.45f);
-		return skin(fbm2(p.x * 0.22f, p.y * 0.3f + p.z, 2, 5) > 0.02f ? body : dark, 0.5f);
-	};
-	b.loft({{11.0f, 0.0f, -0.15f, 0.05f, 0.05f, 0.05f, 2.0f}, {9.4f, 0.0f, -0.08f, 0.42f, 0.36f, 0.36f, 2.0f}, {7.0f, 0.0f, 0.05f, 0.74f, 0.64f, 0.60f, 2.2f},
-		{4.0f, 0.0f, 0.12f, 0.98f, 0.84f, 0.70f, 2.6f}, {0.5f, 0.0f, 0.12f, 1.30f, 0.86f, 0.62f, 3.0f}, {-4.0f, 0.0f, 0.12f, 1.25f, 0.70f, 0.46f, 3.0f}, {-8.6f, 0.0f, 0.12f, 0.70f, 0.30f, 0.22f, 3.0f}}, 5, 26, hull);
-	b.loft({{7.7f, 0.0f, 0.50f, 0.06f, 0.03f, 0.1f, 2.0f}, {6.8f, 0.0f, 0.64f, 0.44f, 0.40f, 0.2f, 2.0f}, {5.4f, 0.0f, 0.74f, 0.55f, 0.66f, 0.2f, 2.0f},
-		{3.4f, 0.0f, 0.80f, 0.54f, 0.68f, 0.2f, 2.0f}, {1.2f, 0.0f, 0.84f, 0.22f, 0.22f, 0.2f, 2.0f}}, 4, 16, flat(glass(hexColor(0x2B3B2E))));
-	bothSides(b, [&](float) {
-		b.loft({{3.6f, 2.15f, -0.32f, 0.66f, 0.62f, 0.62f, 5.0f}, {1.0f, 2.2f, -0.28f, 0.72f, 0.68f, 0.68f, 4.0f}, {-4.0f, 2.2f, -0.12f, 0.80f, 0.72f, 0.72f, 3.0f}, {-8.6f, 2.2f, 0.0f, 0.68f, 0.66f, 0.66f, 2.2f}},
-			5, 18, [=](const Vec3& p, const Vec3& n) {
-				if (p.x > 3.55f) return matte(black);
-				if (p.x < 3.1f && p.x > 2.1f) return skin(saffron, 0.45f);
-				return skin(n.z < -0.25f ? hexColor(0xA9A48F) : (fbm2(p.x * 0.22f, p.y * 0.3f + p.z, 2, 5) > 0.02f ? body : dark), 0.5f);
-			});
-		const PaintFn wingPaint = [=](const Vec3& p, const Vec3& n) {
-			if (p.y > 6.7f) return skin(saffron, 0.45f);
-			return skin(n.z < 0.0f ? hexColor(0xA9A48F) : (fbm2(p.x * 0.22f, p.y * 0.3f, 2, 5) > 0.02f ? body : dark), 0.5f);
-		};
-		b.wing({{{6.4f, 0.8f, 0.12f}, 13.0f, 0.03f}, {{2.6f, 2.4f, 0.08f}, 9.6f, 0.04f}, {{-1.6f, 4.9f, 0.05f}, 5.4f, 0.04f}, {{-4.7f, 7.6f, 0.0f}, 1.7f, 0.035f}}, 5, 9, wingPaint);
-		fin(b, {{-4.8f, 2.45f, 0.5f}, 4.0f, 0.05f}, {{-7.9f, 2.95f, 3.5f}, 1.6f, 0.045f}, [=](const Vec3& p, const Vec3&) { return skin(p.z > 2.9f ? saffron : (p.z > 2.7f ? ivory : body), 0.5f); });
-		b.wing({{{-6.9f, 2.7f, -0.05f}, 2.7f, 0.05f}, {{-9.0f, 4.9f, -0.12f}, 1.1f, 0.045f}}, 4, 7, flat(skin(dark, 0.5f)));
-		for (float y : {3.6f, 4.8f}) {
-			b.box({-1.6f, y, -0.3f}, {0.9f, 0.06f, 0.24f}, matte(slate));
-			b.loft({{0.5f, y, -0.75f, 0.03f, 0.03f, 0.03f, 2.0f}, {-0.2f, y, -0.75f, 0.2f, 0.2f, 0.2f, 2.0f}, {-2.4f, y, -0.75f, 0.2f, 0.2f, 0.2f, 2.0f}, {-3.4f, y, -0.75f, 0.08f, 0.08f, 0.08f, 2.0f}},
-				3, 10, [](const Vec3& p, const Vec3&) { return p.x > -0.35f ? matte(saffron, 0.5f) : matte(hexColor(0x6A6B4E), 0.6f); });
-		}
-		nozzle(b, {-8.5f, 2.2f, 0.0f}, 0.64f, 1.2f);
-	});
-	m.nozzles = {{-9.6f, 2.2f, 0.0f}, {-9.6f, -2.2f, 0.0f}};
-	m.nozzleRadius = 0.58f;
-	m.wingtips = {{-6.4f, 7.6f, 0.0f}, {-6.4f, -7.6f, 0.0f}};
-	m.rails = {{-0.8f, 4.8f, -0.9f}, {-0.8f, -4.8f, -0.9f}};
-	m.gun = {8.6f, 0.4f, -0.3f};
-	m.eye = {5.5f, 0.0f, 1.28f};
-}
-
-void buildNightjar(MeshBuilder& b, ModelInfo& m) {
-	const Color hullC = hexColor(0x23262F), edge = hexColor(0x4B4A63);
-	const PaintFn hull = [=](const Vec3& p, const Vec3& n) {
-		if (p.x > 5.9f) return skin(edge, 0.55f);
-		if (p.x < 1.0f && p.x > 0.7f && n.z > 0.0f) return skin(saffron, 0.5f);
-		return skin(hullC, 0.5f);
-	};
-	b.loft({{7.0f, 0.0f, -0.05f, 0.04f, 0.03f, 0.03f, 2.0f}, {5.6f, 0.0f, 0.0f, 0.72f, 0.36f, 0.26f, 2.2f}, {3.4f, 0.0f, 0.05f, 1.35f, 0.72f, 0.42f, 2.2f},
-		{0.8f, 0.0f, 0.05f, 1.95f, 0.92f, 0.54f, 2.2f}, {-2.2f, 0.0f, 0.05f, 2.15f, 0.80f, 0.50f, 2.2f}, {-5.2f, 0.0f, 0.02f, 1.75f, 0.32f, 0.22f, 2.4f}, {-6.3f, 0.0f, 0.0f, 1.45f, 0.10f, 0.10f, 2.6f}}, 5, 26, hull);
-	b.loft({{4.5f, 0.0f, 0.42f, 0.10f, 0.05f, 0.1f, 2.0f}, {3.7f, 0.0f, 0.55f, 0.46f, 0.34f, 0.2f, 2.0f}, {2.5f, 0.0f, 0.66f, 0.55f, 0.50f, 0.2f, 2.0f}, {1.1f, 0.0f, 0.76f, 0.30f, 0.22f, 0.2f, 2.0f}},
-		4, 16, flat(glass(hexColor(0x5A4320))));
-	bothSides(b, [&](float) {
-		const PaintFn wingPaint = [=](const Vec3& p, const Vec3& n) {
-			if (p.y > 8.0f) return skin(edge, 0.5f);
-			if (p.y > 5.55f && p.y < 5.8f && n.z > 0.0f) return skin(saffron, 0.5f);
-			return skin(hullC, 0.5f);
-		};
-		b.wing({{{3.6f, 1.0f, 0.03f}, 9.2f, 0.10f}, {{1.2f, 2.8f, 0.02f}, 6.0f, 0.075f}, {{-1.9f, 5.4f, 0.0f}, 4.2f, 0.055f}, {{-5.0f, 8.4f, 0.05f}, 1.2f, 0.05f}}, 5, 10, wingPaint);
-		fin(b, {{-4.3f, 2.4f, 0.12f}, 2.0f, 0.05f}, {{-5.8f, 1.65f, 1.35f}, 0.9f, 0.05f}, flat(skin(edge, 0.5f)));
-		b.loft({{1.9f, 1.15f, 0.62f, 0.36f, 0.22f, 0.2f, 3.0f}, {0.3f, 1.12f, 0.70f, 0.42f, 0.30f, 0.3f, 3.0f}, {-3.6f, 0.95f, 0.35f, 0.40f, 0.20f, 0.2f, 3.0f}},
-			4, 12, [=](const Vec3& p, const Vec3&) { return p.x > 1.85f ? matte(black) : skin(hullC, 0.5f); });
-		b.boxTapered({-6.25f, 0.62f, 0.02f}, {0.35f, 0.5f, 0.11f}, 0.9f, 0.95f, metalPaint(gunmetal), metalPaint(gunmetal));
-		b.box({-6.58f, 0.62f, 0.02f}, {0.04f, 0.42f, 0.06f}, light(hexColor(0xFF8A3C), 1.4f));
-	});
-	m.nozzles = {{-6.7f, 0.62f, 0.02f}, {-6.7f, -0.62f, 0.02f}};
-	m.nozzleRadius = 0.32f;
-	m.wingtips = {{-6.1f, 8.4f, 0.05f}, {-6.1f, -8.4f, 0.05f}};
-	m.rails = {{0.0f, 1.0f, -0.7f}, {0.0f, -1.0f, -0.7f}};
-	m.gun = {5.4f, 0.7f, -0.05f};
-	m.eye = {2.8f, 0.0f, 1.02f};
-}
-
-void buildMagpie(MeshBuilder& b, ModelInfo& m) {
-	const Color white = hexColor(0xF1F0EC), ink = hexColor(0x14161C), sheen = hexColor(0x1D3E5A);
-	const PaintFn hull = [=](const Vec3& p, const Vec3& n) {
-		if (p.x > 3.4f) return skin(ink, 0.22f);
-		if (p.x > 3.1f) return skin(vermilion, 0.3f);
-		return skin(n.z < -0.2f || p.x > -1.2f ? white : ink, 0.24f);
-	};
-	b.loft({{9.4f, 0.0f, -0.25f, 0.03f, 0.03f, 0.03f, 2.0f}, {7.6f, 0.0f, -0.18f, 0.24f, 0.22f, 0.20f, 2.0f}, {5.4f, 0.0f, -0.04f, 0.50f, 0.46f, 0.40f, 2.2f},
-		{3.2f, 0.0f, 0.04f, 0.72f, 0.64f, 0.52f, 2.4f}, {0.6f, 0.0f, 0.05f, 1.22f, 0.70f, 0.60f, 3.4f}, {-2.6f, 0.0f, 0.05f, 1.42f, 0.62f, 0.60f, 3.8f}, {-5.6f, 0.0f, 0.02f, 1.30f, 0.46f, 0.46f, 4.0f}, {-7.2f, 0.0f, 0.0f, 1.18f, 0.34f, 0.34f, 4.0f}}, 5, 26, hull);
-	b.loft({{5.7f, 0.0f, 0.30f, 0.05f, 0.03f, 0.1f, 2.0f}, {4.7f, 0.0f, 0.42f, 0.36f, 0.36f, 0.2f, 2.0f}, {3.4f, 0.0f, 0.52f, 0.46f, 0.60f, 0.2f, 2.0f}, {1.9f, 0.0f, 0.58f, 0.38f, 0.44f, 0.2f, 2.0f}, {0.4f, 0.0f, 0.62f, 0.15f, 0.12f, 0.2f, 2.0f}},
-		4, 16, flat(glass(hexColor(0x5A3320))));
-	bothSides(b, [&](float) {
-		const PaintFn wingPaint = [=](const Vec3& p, const Vec3& n) {
-			if (n.z < 0.0f) return skin(white, 0.24f);
-			if (p.y > 5.1f) return skin(white, 0.24f);
-			return skin(p.y > 2.7f && p.y < 3.2f ? white : (p.y > 3.2f ? sheen : ink), 0.22f);
-		};
-		// Gull wing: the inner panel climbs, the outer panel droops.
-		b.wing({{{2.8f, 1.0f, 0.12f}, 6.4f, 0.045f}, {{0.6f, 2.7f, 0.62f}, 4.6f, 0.045f}, {{-2.2f, 5.9f, 0.10f}, 1.5f, 0.04f}}, 6, 9, wingPaint);
-		b.wing({{{5.0f, 0.55f, 0.05f}, 1.6f, 0.05f}, {{3.9f, 1.9f, -0.18f}, 0.55f, 0.05f}}, 3, 7, flat(skin(ink, 0.22f)));
-		fin(b, {{-3.4f, 1.2f, 0.35f}, 3.4f, 0.05f}, {{-6.7f, 2.2f, 2.45f}, 1.2f, 0.045f}, [=](const Vec3& p, const Vec3&) { return skin(p.z > 1.9f ? white : ink, 0.22f); });
-		fin(b, {{-4.2f, 1.15f, -0.3f}, 2.3f, 0.05f}, {{-5.9f, 1.95f, -1.45f}, 0.9f, 0.05f}, flat(skin(white, 0.24f)));
-		b.loft({{1.9f, 0.98f, -0.40f, 0.42f, 0.30f, 0.34f, 6.0f}, {-0.6f, 0.92f, -0.36f, 0.46f, 0.32f, 0.36f, 5.0f}, {-4.2f, 0.72f, -0.2f, 0.42f, 0.26f, 0.30f, 4.0f}},
-			4, 14, [=](const Vec3& p, const Vec3&) { return p.x > 1.85f ? matte(black) : skin(white, 0.24f); });
-		b.boxTapered({-7.45f, 0.6f, 0.0f}, {0.5f, 0.46f, 0.28f}, 0.95f, 0.95f, metalPaint(gunmetal), metalPaint(gunmetal));
-		b.box({-7.93f, 0.6f, 0.0f}, {0.04f, 0.36f, 0.18f}, light(hexColor(0xFF6A5C), 1.6f));
-		b.box({-0.5f, 3.4f, 0.12f}, {0.6f, 0.05f, 0.2f}, matte(slate));
-		smallMissile(b, {0.9f, 3.4f, -0.1f}, 2.9f, 0.09f, white, vermilion);
-	});
-	m.nozzles = {{-7.95f, 0.6f, 0.0f}, {-7.95f, -0.6f, 0.0f}};
-	m.nozzleRadius = 0.36f;
-	m.wingtips = {{-3.6f, 5.9f, 0.1f}, {-3.6f, -5.9f, 0.1f}};
-	m.rails = {{0.4f, 3.4f, -0.2f}, {0.4f, -3.4f, -0.2f}};
-	m.gun = {6.4f, 0.4f, -0.1f};
-	m.eye = {3.5f, 0.0f, 0.96f};
-}
 
 void buildPerennial(MeshBuilder& b, ModelInfo& m) {
 	// A twin-hulled garden liner, 620 m long: two patched gas hulls, a deck slung between them.
@@ -313,105 +112,6 @@ void buildPerennial(MeshBuilder& b, ModelInfo& m) {
 }
 
 // ---- Corridor Authority ----------------------------------------------------------------------
-
-void buildTithe(MeshBuilder& b, ModelInfo& m) {
-	// Tailless drone carried inside a ring wing.
-	b.loft({{3.05f, 0.0f, 0.0f, 0.24f, 0.24f, 0.24f, 2.0f}, {2.6f, 0.0f, 0.0f, 0.42f, 0.42f, 0.42f, 2.0f}, {0.8f, 0.0f, 0.0f, 0.62f, 0.60f, 0.60f, 2.4f}, {-1.6f, 0.0f, 0.0f, 0.55f, 0.52f, 0.52f, 2.2f}, {-2.9f, 0.0f, 0.0f, 0.36f, 0.36f, 0.36f, 2.0f}},
-		4, 16, [](const Vec3& p, const Vec3&) { return p.x < 0.9f && p.x > 0.5f ? skin(vermilion) : skin(iron); });
-	b.ellipsoid({3.05f, 0.0f, 0.0f}, {0.34f, 0.3f, 0.3f}, 10, flat(light(hexColor(0xFF3A20), 5.0f)));
-	for (int i = 0; i < 28; ++i) {
-		const float a0 = kTau * static_cast<float>(i) / 28.0f, a1 = kTau * static_cast<float>(i + 1) / 28.0f;
-		auto pt = [](float a, float x, float r) { return Vec3(x, std::cos(a) * r, std::sin(a) * r); };
-		const Vec3 mid = normalize(pt(0.5f * (a0 + a1), 0.0f, 1.0f));
-		const Paint p = (i % 7) == 0 ? skin(vermilion) : skin(gunmetal);
-		b.quad(pt(a0, 0.6f, 2.2f), pt(a1, 0.6f, 2.2f), pt(a1, -1.5f, 2.3f), pt(a0, -1.5f, 2.3f), mid, p);
-		b.quad(pt(a0, 0.6f, 2.2f), pt(a1, 0.6f, 2.2f), pt(a1, -1.5f, 2.16f), pt(a0, -1.5f, 2.16f), -mid, skin(iron));
-		b.quad(pt(a0, -1.5f, 2.3f), pt(a1, -1.5f, 2.3f), pt(a1, -1.5f, 2.16f), pt(a0, -1.5f, 2.16f), {-1.0f, 0.0f, 0.0f}, skin(iron));
-	}
-	for (int i = 0; i < 3; ++i) {
-		const float a = kPi * 0.5f + kTau * static_cast<float>(i) / 3.0f;
-		fin(b, {{0.5f, std::cos(a) * 0.5f, std::sin(a) * 0.5f}, 1.8f, 0.07f}, {{0.3f, std::cos(a) * 2.2f, std::sin(a) * 2.2f}, 1.4f, 0.06f}, flat(skin(iron)));
-	}
-	nozzle(b, {-2.8f, 0.0f, 0.0f}, 0.34f, 0.5f);
-	m.nozzles = {{-3.3f, 0.0f, 0.0f}};
-	m.nozzleRadius = 0.3f;
-	m.wingtips = {{-1.5f, 2.2f, 0.0f}, {-1.5f, -2.2f, 0.0f}};
-	m.gun = {3.2f, 0.0f, -0.4f};
-	m.rails = {{1.0f, 0.0f, -0.8f}};
-}
-
-void buildLien(MeshBuilder& b, ModelInfo& m) {
-	const Color grey = hexColor(0x6B7078), dark = hexColor(0x343841);
-	const PaintFn hull = [=](const Vec3& p, const Vec3& n) {
-		if (p.x > 6.0f) return matte(black, 0.5f);
-		const float chevron = p.x + std::fabs(p.y) * 1.2f;
-		if (chevron < 0.6f && chevron > -0.2f && n.z > 0.0f) return skin(vermilion);
-		return skin(n.z < -0.2f ? hexColor(0x8E939A) : (p.x < -2.0f ? dark : grey));
-	};
-	b.loft({{7.2f, 0.0f, 0.02f, 0.04f, 0.04f, 0.04f, 2.0f}, {5.8f, 0.0f, 0.03f, 0.36f, 0.34f, 0.32f, 2.0f}, {3.8f, 0.0f, 0.08f, 0.62f, 0.62f, 0.60f, 2.3f}, {1.4f, 0.0f, 0.06f, 0.86f, 0.74f, 0.92f, 2.8f},
-		{-1.8f, 0.0f, 0.05f, 0.94f, 0.72f, 0.82f, 2.6f}, {-4.6f, 0.0f, 0.05f, 0.76f, 0.64f, 0.64f, 2.2f}, {-6.2f, 0.0f, 0.05f, 0.60f, 0.56f, 0.56f, 2.0f}}, 5, 22, hull);
-	b.loft({{4.5f, 0.0f, 0.42f, 0.05f, 0.03f, 0.1f, 2.0f}, {3.6f, 0.0f, 0.52f, 0.36f, 0.32f, 0.2f, 2.0f}, {2.3f, 0.0f, 0.60f, 0.42f, 0.48f, 0.2f, 2.0f}, {0.6f, 0.0f, 0.66f, 0.18f, 0.16f, 0.2f, 2.0f}},
-		4, 14, flat(glass(hexColor(0x3A1512))));
-	b.loft({{3.3f, 0.0f, -0.72f, 0.62f, 0.30f, 0.34f, 5.0f}, {1.0f, 0.0f, -0.78f, 0.66f, 0.40f, 0.36f, 4.0f}, {-2.4f, 0.0f, -0.55f, 0.55f, 0.40f, 0.30f, 3.0f}}, 4, 14,
-		[=](const Vec3& p, const Vec3&) { return p.x > 3.25f ? matte(black) : skin(dark); });
-	bothSides(b, [&](float) {
-		b.wing({{{1.5f, 0.75f, 0.05f}, 4.4f, 0.05f}, {{-2.6f, 5.0f, -0.18f}, 1.5f, 0.045f}}, 7, 9, [=](const Vec3& p, const Vec3& n) { return skin(p.y > 4.4f ? vermilion : (n.z < 0.0f ? hexColor(0x8E939A) : grey)); });
-		b.wing({{{-3.7f, 0.6f, 0.1f}, 2.1f, 0.05f}, {{-5.4f, 2.5f, 0.05f}, 0.9f, 0.045f}}, 4, 7, flat(skin(dark)));
-		smallMissile(b, {-0.6f, 3.1f, -0.42f}, 2.6f, 0.08f, hexColor(0xB9BCC0), vermilion);
-	});
-	fin(b, {{-2.4f, 0.0f, 0.65f}, 3.3f, 0.05f}, {{-5.0f, 0.0f, 3.0f}, 1.5f, 0.05f}, [=](const Vec3& p, const Vec3&) { return skin(p.z > 2.5f ? vermilion : dark); });
-	nozzle(b, {-6.1f, 0.0f, 0.05f}, 0.55f, 0.9f);
-	m.nozzles = {{-6.9f, 0.0f, 0.05f}};
-	m.nozzleRadius = 0.48f;
-	m.wingtips = {{-4.1f, 5.0f, -0.18f}, {-4.1f, -5.0f, -0.18f}};
-	m.rails = {{0.0f, 3.1f, -0.5f}, {0.0f, -3.1f, -0.5f}};
-	m.gun = {5.6f, 0.4f, 0.0f};
-}
-
-void buildExcise(MeshBuilder& b, ModelInfo& m) {
-	const Color steel = hexColor(0x9AA0A6), dark = hexColor(0x2A2D35);
-	b.loft({{11.4f, 0.0f, 0.0f, 0.03f, 0.03f, 0.03f, 2.0f}, {9.2f, 0.0f, 0.0f, 0.26f, 0.25f, 0.25f, 2.0f}, {6.0f, 0.0f, 0.05f, 0.56f, 0.54f, 0.50f, 2.2f}, {1.5f, 0.0f, 0.05f, 0.74f, 0.72f, 0.62f, 2.6f}, {-4.0f, 0.0f, 0.05f, 0.68f, 0.62f, 0.56f, 2.6f}, {-8.0f, 0.0f, 0.05f, 0.28f, 0.28f, 0.24f, 2.2f}},
-		5, 20, [=](const Vec3& p, const Vec3& n) { return p.x > 8.4f ? skin(vermilion) : skin(n.z > 0.45f && p.x > 2.0f ? dark : steel, 0.3f); });
-	b.loft({{6.9f, 0.0f, 0.40f, 0.05f, 0.03f, 0.1f, 2.0f}, {5.9f, 0.0f, 0.50f, 0.32f, 0.24f, 0.2f, 2.0f}, {4.4f, 0.0f, 0.58f, 0.36f, 0.34f, 0.2f, 2.0f}, {2.4f, 0.0f, 0.66f, 0.12f, 0.10f, 0.2f, 2.0f}}, 4, 14, flat(glass(hexColor(0x3A1512))));
-	bothSides(b, [&](float) {
-		// Engines ride at mid-wing, the fins stand on the engines.
-		b.loft({{3.4f, 2.7f, 0.0f, 0.10f, 0.10f, 0.10f, 2.0f}, {2.2f, 2.7f, 0.0f, 0.44f, 0.44f, 0.44f, 2.0f}}, 3, 16, flat(matte(black)));
-		b.loft({{2.4f, 2.7f, 0.0f, 0.72f, 0.72f, 0.72f, 2.0f}, {0.0f, 2.7f, 0.0f, 0.80f, 0.80f, 0.80f, 2.0f}, {-4.0f, 2.7f, 0.0f, 0.78f, 0.78f, 0.78f, 2.0f}, {-6.8f, 2.7f, 0.0f, 0.66f, 0.66f, 0.66f, 2.0f}},
-			4, 18, [=](const Vec3& p, const Vec3&) { return p.x < 1.4f && p.x > 0.8f ? skin(vermilion) : skin(p.x > 2.3f ? dark : steel, 0.3f); }, false, true);
-		b.wing({{{3.6f, 0.6f, 0.0f}, 8.6f, 0.035f}, {{0.6f, 2.7f, 0.0f}, 5.8f, 0.035f}, {{-3.0f, 5.6f, 0.0f}, 2.0f, 0.03f}}, 5, 8, [=](const Vec3& p, const Vec3&) { return skin(p.y > 5.0f ? vermilion : steel, 0.3f); });
-		fin(b, {{-3.4f, 2.7f, 0.7f}, 3.0f, 0.05f}, {{-6.0f, 2.35f, 2.7f}, 1.3f, 0.05f}, flat(skin(dark)));
-		nozzle(b, {-6.7f, 2.7f, 0.0f}, 0.66f, 1.1f);
-	});
-	m.nozzles = {{-7.7f, 2.7f, 0.0f}, {-7.7f, -2.7f, 0.0f}};
-	m.nozzleRadius = 0.6f;
-	m.wingtips = {{-5.0f, 5.6f, 0.0f}, {-5.0f, -5.6f, 0.0f}};
-	m.rails = {{1.0f, 1.4f, -0.7f}, {1.0f, -1.4f, -0.7f}};
-	m.gun = {8.0f, 0.0f, -0.4f};
-}
-
-void buildEscrow(MeshBuilder& b, ModelInfo& m) {
-	const Color hullC = hexColor(0x565B52), dark = hexColor(0x2F322E);
-	const PaintFn p1 = [=](const Vec3& p, const Vec3& n) {
-		if (p.x < 5.0f && p.x > 3.6f) return skin(vermilion, 0.55f);
-		return skin(n.z < -0.2f ? hexColor(0x8A8E86) : hullC, 0.55f);
-	};
-	b.loft({{15.0f, 0.0f, -0.2f, 0.3f, 0.3f, 0.3f, 2.0f}, {12.5f, 0.0f, 0.0f, 1.7f, 1.5f, 1.4f, 2.2f}, {7.0f, 0.0f, 0.1f, 2.5f, 2.1f, 2.0f, 2.8f}, {-3.0f, 0.0f, 0.1f, 2.5f, 1.9f, 1.8f, 2.8f}, {-10.0f, 0.0f, 0.3f, 1.0f, 0.8f, 0.7f, 2.2f}}, 5, 20, p1);
-	b.loft({{13.9f, 0.0f, 0.55f, 0.5f, 0.2f, 0.2f, 3.0f}, {12.8f, 0.0f, 1.0f, 1.15f, 0.62f, 0.3f, 3.0f}, {11.4f, 0.0f, 1.3f, 1.3f, 0.62f, 0.3f, 3.0f}, {9.6f, 0.0f, 1.5f, 1.0f, 0.4f, 0.3f, 3.0f}}, 3, 14, flat(glass(hexColor(0x3A1512))));
-	bothSides(b, [&](float) {
-		b.wing({{{8.0f, 1.8f, 0.5f}, 13.0f, 0.10f}, {{3.0f, 8.0f, 0.7f}, 8.5f, 0.09f}, {{-3.6f, 21.0f, 1.3f}, 3.0f, 0.07f}}, 5, 9, [=](const Vec3& p, const Vec3& n) { return skin(p.y > 19.5f ? vermilion : (n.z < 0.0f ? hexColor(0x8A8E86) : hullC), 0.55f); });
-		b.loft({{2.0f, 8.0f, 0.7f, 0.9f, 0.8f, 0.8f, 2.4f}, {-8.0f, 8.0f, 0.9f, 0.7f, 0.6f, 0.6f, 2.2f}, {-18.0f, 8.0f, 1.2f, 0.3f, 0.3f, 0.3f, 2.0f}}, 4, 12, flat(skin(hullC, 0.55f)));
-		fin(b, {{-13.4f, 8.0f, 1.3f}, 5.0f, 0.06f}, {{-16.6f, 8.4f, 6.4f}, 2.6f, 0.05f}, [=](const Vec3& p, const Vec3&) { return skin(p.z > 5.4f ? vermilion : dark, 0.55f); });
-		for (float y : {5.2f, 12.0f}) {
-			const float x0 = y < 8.0f ? 5.0f : 1.4f;
-			b.loft({{x0, y, 1.9f, 0.86f, 0.8f, 0.8f, 2.4f}, {x0 - 2.4f, y, 1.9f, 0.95f, 0.88f, 0.88f, 2.2f}, {x0 - 6.0f, y, 1.8f, 0.7f, 0.66f, 0.66f, 2.0f}}, 4, 14, [=](const Vec3& p, const Vec3&) { return p.x > x0 - 0.05f ? matte(black) : skin(dark, 0.55f); });
-			nozzle(b, {x0 - 5.9f, y, 1.8f}, 0.62f, 0.9f);
-		}
-	});
-	b.wing({{{-14.6f, -8.0f, 5.9f}, 3.0f, 0.05f}, {{-14.6f, 8.0f, 5.9f}, 3.0f, 0.05f}}, 4, 7, flat(skin(hullC, 0.55f)));
-	m.nozzles = {{-1.8f, 5.2f, 1.8f}, {-1.8f, -5.2f, 1.8f}, {-5.4f, 12.0f, 1.8f}, {-5.4f, -12.0f, 1.8f}};
-	m.nozzleRadius = 0.56f;
-	m.wingtips = {{-6.6f, 21.0f, 1.3f}, {-6.6f, -21.0f, 1.3f}};
-}
 
 void buildLedger(MeshBuilder& b, ModelInfo& m) {
 	// The Authority's flying counting-house: a 520 m crescent wing around a rotating vault ring.
@@ -747,24 +447,36 @@ struct CacheEntry {
 };
 
 CacheEntry& entry(ModelId id) {
-	static std::unique_ptr<CacheEntry> cache[static_cast<size_t>(ModelId::Count)];
+	static std::unique_ptr<CacheEntry> cache[static_cast<size_t>(kModelTotal)];
 	std::unique_ptr<CacheEntry>& e = cache[static_cast<size_t>(id)];
 	if (e) return *e;
+	const int extra = static_cast<int>(id) - static_cast<int>(ModelId::Count);
+	const ModelId craft = extra >= 0 ? static_cast<ModelId>(static_cast<int>(ModelId::F16C) + extra / (kPartsEach + 1)) : id;
+	if (isAircraft(craft)) { // the airframe, its light version and its moving parts are made together
+		AircraftMeshes made;
+		buildAircraft(craft, made);
+		const int first = static_cast<int>(ModelId::Count) + (static_cast<int>(craft) - static_cast<int>(ModelId::F16C)) * (kPartsEach + 1);
+		made.info.distant = static_cast<ModelId>(first);
+		for (size_t i = 0; i < made.info.parts.size(); ++i) made.info.parts[i].model = static_cast<ModelId>(first + 1 + static_cast<int>(i));
+		for (int i = 0; i <= kPartsEach; ++i) {
+			CacheEntry* part = new CacheEntry();
+			if (i == 0) part->mesh = std::move(made.distant);
+			else if (static_cast<size_t>(i) <= made.parts.size()) part->mesh = std::move(made.parts[static_cast<size_t>(i - 1)]);
+			part->info.radius = part->mesh.boundingRadius();
+			cache[first + i].reset(part);
+		}
+		CacheEntry* whole = new CacheEntry();
+		whole->mesh = std::move(made.body);
+		whole->info = std::move(made.info);
+		cache[static_cast<size_t>(craft)].reset(whole);
+		return *cache[static_cast<size_t>(id)];
+	}
 	e.reset(new CacheEntry());
 	MeshBuilder b(e->mesh);
 	ModelInfo& m = e->info;
 	m.radius = 0.0f;
 	switch (id) {
-	case ModelId::Tern: buildTern(b, m); break;
-	case ModelId::Shrike: buildShrike(b, m); break;
-	case ModelId::Heron: buildHeron(b, m); break;
-	case ModelId::Nightjar: buildNightjar(b, m); break;
-	case ModelId::Magpie: buildMagpie(b, m); break;
 	case ModelId::Perennial: buildPerennial(b, m); break;
-	case ModelId::Tithe: buildTithe(b, m); break;
-	case ModelId::Lien: buildLien(b, m); break;
-	case ModelId::Excise: buildExcise(b, m); break;
-	case ModelId::Escrow: buildEscrow(b, m); break;
 	case ModelId::Ledger: buildLedger(b, m); break;
 	case ModelId::LedgerEngine: buildLedgerEngine(b, m); break;
 	case ModelId::LedgerCore: buildLedgerCore(b, m); break;
@@ -788,16 +500,18 @@ CacheEntry& entry(ModelId id) {
 	case ModelId::VaultTower: buildVault(b, m); break;
 	case ModelId::Governor: buildGovernor(b, m); break;
 	case ModelId::Searchlight: buildSearchlight(b, m); break;
-	case ModelId::MissileDart: smallMissile(b, {1.4f, 0.0f, 0.0f}, 2.8f, 0.09f, ivory, vermilion); break;
-	case ModelId::MissileVolley: smallMissile(b, {1.1f, 0.0f, 0.0f}, 2.2f, 0.08f, saffron, slate); break;
-	case ModelId::MissileLance: smallMissile(b, {2.2f, 0.0f, 0.0f}, 4.4f, 0.13f, ivory, teal); break;
-	case ModelId::BombHammer: smallMissile(b, {1.3f, 0.0f, 0.0f}, 2.7f, 0.22f, hexColor(0x6A6B4E), saffron); break;
+	case ModelId::Aim9: buildStore(b, Store::Aim9, {}); break;
+	case ModelId::Aim120: buildStore(b, Store::Aim120, {}); break;
+	case ModelId::Meteor: buildStore(b, Store::Meteor, {}); break;
+	case ModelId::R73: buildStore(b, Store::R73, {}); break;
+	case ModelId::R77: buildStore(b, Store::R77, {}); break;
+	case ModelId::R33: buildStore(b, Store::R33, {}); break;
+	case ModelId::Gbu31: buildStore(b, Store::Jdam, {}); break;
 	case ModelId::MissileWrit: smallMissile(b, {1.8f, 0.0f, 0.0f}, 3.6f, 0.12f, hexColor(0xB9BCC0), vermilion); break;
 	case ModelId::Flame: buildFlame(b, m); break;
 	case ModelId::HangarFloor: buildHangarFloor(b, m); break;
 	case ModelId::Lighthouse: buildLighthouse(b, m); break;
-	case ModelId::None:
-	case ModelId::Count: break;
+	default: break; // aircraft were made above
 	}
 	if (m.radius <= 0.0f) m.radius = e->mesh.boundingRadius();
 	return *e;
@@ -806,11 +520,11 @@ CacheEntry& entry(ModelId id) {
 } // namespace
 
 const char* modelName(ModelId id) {
-	static const char* names[] = {"None", "Tern", "Shrike", "Heron", "Nightjar", "Magpie", "Perennial", "Tithe", "Lien", "Excise", "Escrow", "Ledger", "LedgerEngine", "LedgerCore",
+	static const char* names[] = {"None", "F16C", "Typhoon", "F15E", "F22A", "Su57", "S70", "MiG29", "MiG31", "Tu95", "Su35", "Perennial", "Ledger", "LedgerEngine", "LedgerCore",
 		"Turret", "FlakGun", "SamTruck", "RadarDish", "Crawler", "TrainEngine", "TrainCar", "SiegeCar", "Corvette", "Cruiser", "Tanker", "ClampTower", "Crane", "TollSpire", "JammerMast",
-		"RelayTower", "FuelTank", "VaultTower", "Governor", "Searchlight", "MissileDart", "MissileVolley", "MissileLance", "BombHammer", "MissileWrit", "Flame", "HangarFloor", "Lighthouse"};
+		"RelayTower", "FuelTank", "VaultTower", "Governor", "Searchlight", "Aim9", "Aim120", "Meteor", "R73", "R77", "R33", "Gbu31", "MissileWrit", "Flame", "HangarFloor", "Lighthouse"};
 	static_assert(sizeof(names) / sizeof(names[0]) == static_cast<size_t>(ModelId::Count), "one name per model");
-	return names[static_cast<size_t>(id)];
+	return id < ModelId::Count ? names[static_cast<size_t>(id)] : "Part of an aircraft";
 }
 
 void buildModel(ModelId id, MeshData& out) { out = entry(id).mesh; }

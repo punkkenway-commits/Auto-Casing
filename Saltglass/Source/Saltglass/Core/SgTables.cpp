@@ -8,16 +8,16 @@ const UnitType& unitType(TypeId t) {
 	using M = ModelId;
 	// name, model, class, hp, score, centre, halfLen, radius, vertical, cruise, top, turn, gunRange, gunDamage, missileRange, missileEvery, flak
 	static const UnitType table[] = {
-		{"Wick", M::Tern, C::Fighter, 100.0f, 0, {}, 5.0f, 3.2f, false, 235.0f, 520.0f, 1.0f, 1400.0f, 3.0f, 2700.0f, 3.0f, false},
-		{"Lantern", M::Tern, C::Fighter, 260.0f, 0, {}, 5.0f, 4.0f, false, 240.0f, 420.0f, 0.62f, 1000.0f, 1.2f, 2100.0f, 10.0f, false},
-		{"Roake", M::Magpie, C::Fighter, 420.0f, 0, {}, 5.0f, 4.0f, false, 270.0f, 480.0f, 0.85f, 1100.0f, 1.6f, 2400.0f, 7.0f, false},
+		{"Wick", M::F16C, C::Fighter, 100.0f, 0, {}, 5.0f, 3.2f, false, 235.0f, 520.0f, 1.0f, 1400.0f, 3.0f, 2700.0f, 3.0f, false},
+		{"Lantern", M::F16C, C::Fighter, 260.0f, 0, {}, 5.0f, 4.0f, false, 240.0f, 420.0f, 0.62f, 1000.0f, 1.2f, 2100.0f, 10.0f, false},
+		{"Roake", M::Su57, C::Fighter, 420.0f, 0, {}, 5.0f, 4.0f, false, 270.0f, 480.0f, 0.85f, 1100.0f, 1.6f, 2400.0f, 7.0f, false},
 		{"Perennial", M::Perennial, C::Airship, 3000.0f, 0, {}, 250.0f, 78.0f, false, 42.0f, 60.0f, 0.03f, 0.0f, 0.0f, 0.0f, 0.0f, false},
-		{"Tithe", M::Tithe, C::Fighter, 45.0f, 120, {}, 1.0f, 5.5f, false, 205.0f, 265.0f, 0.46f, 850.0f, 1.0f, 0.0f, 0.0f, false},
-		{"Lien", M::Lien, C::Fighter, 95.0f, 220, {}, 3.0f, 6.5f, false, 235.0f, 330.0f, 0.58f, 950.0f, 1.4f, 2100.0f, 9.0f, false},
-		{"Excise", M::Excise, C::Fighter, 120.0f, 300, {}, 6.0f, 6.5f, false, 300.0f, 460.0f, 0.42f, 950.0f, 1.6f, 2900.0f, 8.0f, false},
-		{"Escrow", M::Escrow, C::Bomber, 330.0f, 500, {}, 10.0f, 9.0f, false, 165.0f, 205.0f, 0.16f, 0.0f, 0.0f, 0.0f, 0.0f, false},
-		{"Collector Nine", M::Magpie, C::Fighter, 820.0f, 3000, {}, 5.0f, 6.0f, false, 270.0f, 470.0f, 0.92f, 1050.0f, 2.0f, 2500.0f, 6.0f, false},
-		{"Collector", M::Lien, C::Fighter, 180.0f, 600, {}, 4.0f, 6.5f, false, 260.0f, 420.0f, 0.74f, 1000.0f, 1.7f, 2400.0f, 7.5f, false},
+		{"S-70", M::S70, C::Fighter, 45.0f, 120, {}, 3.0f, 5.5f, false, 205.0f, 265.0f, 0.46f, 850.0f, 1.0f, 0.0f, 0.0f, false},
+		{"MiG-29", M::MiG29, C::Fighter, 95.0f, 220, {}, 4.0f, 6.5f, false, 235.0f, 330.0f, 0.58f, 950.0f, 1.4f, 2100.0f, 9.0f, false},
+		{"MiG-31", M::MiG31, C::Fighter, 120.0f, 300, {}, 7.0f, 6.5f, false, 300.0f, 460.0f, 0.42f, 950.0f, 1.6f, 2900.0f, 8.0f, false},
+		{"Tu-95MS", M::Tu95, C::Bomber, 330.0f, 500, {}, 18.0f, 10.0f, false, 165.0f, 205.0f, 0.16f, 0.0f, 0.0f, 0.0f, 0.0f, false},
+		{"Collector Nine", M::Su57, C::Fighter, 820.0f, 3000, {}, 5.0f, 6.0f, false, 270.0f, 470.0f, 0.92f, 1050.0f, 2.0f, 2500.0f, 6.0f, false},
+		{"Collector", M::Su35, C::Fighter, 180.0f, 600, {}, 6.0f, 6.5f, false, 260.0f, 420.0f, 0.74f, 1000.0f, 1.7f, 2400.0f, 7.5f, false},
 		{"Ledger", M::Ledger, C::Fortress, 99999.0f, 0, {}, 100.0f, 30.0f, false, 70.0f, 90.0f, 0.04f, 0.0f, 0.0f, 0.0f, 0.0f, false},
 		{"Engine", M::LedgerEngine, C::Structure, 330.0f, 900, {}, 22.0f, 13.0f, false, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false},
 		{"Turret", M::Turret, C::Ground, 120.0f, 250, {0.0f, 0.0f, 2.0f}, 1.0f, 8.0f, false, 0.0f, 0.0f, 0.0f, 2600.0f, 4.0f, 0.0f, 0.0f, true},
@@ -47,35 +47,24 @@ const UnitType& unitType(TypeId t) {
 const AirframeSpec& airframe(int index) {
 	// speeds in m/s, rates in rad/s
 	static const AirframeSpec table[kAirframeCount] = {
-		{"TERN", "Courier turned fighter", "Built to carry seed stock between moorings. It forgives everything and asks for nothing, which is why the Perennial kept it.",
-			ModelId::Tern, Special::Volley, 28, 4, 76, 4, 100.0f, 85.0f, 235.0f, 520.0f, 62.0f, 80.0f, 1.15f, 3.6f, 0.26f, 0.0f, 6, 7, 5, 5},
-		{"SHRIKE", "Close-in fighter", "Forward-swept wings and a temper. Turns inside anything the Authority owns, as long as you stay close enough to see faces.",
-			ModelId::Shrike, Special::Arc, 18, 3, 64, 5, 95.0f, 75.0f, 230.0f, 495.0f, 66.0f, 92.0f, 1.38f, 4.3f, 0.32f, 0.0f, 5, 10, 4, 6},
-		{"HERON", "Heavy strike aircraft", "Two engines, two seats, one of them full of bombs. Bring it where the ground needs an argument.",
-			ModelId::Heron, Special::Hammer, 30, 1, 88, 4, 145.0f, 95.0f, 225.0f, 535.0f, 54.0f, 68.0f, 0.98f, 2.9f, 0.22f, 0.0f, 7, 4, 9, 10},
-		{"NIGHTJAR", "Low-observable hunter", "A wing with no edges for a radar to hold. Enemy locks take longer, and the Lance reaches further than they do.",
-			ModelId::Nightjar, Special::Lance, 20, 2, 60, 6, 90.0f, 80.0f, 240.0f, 560.0f, 58.0f, 74.0f, 1.08f, 3.2f, 0.24f, 0.5f, 8, 6, 4, 7},
-		{"MAGPIE", "The Collector's own", "Nine was the only pilot trusted with one. It is still warm.",
-			ModelId::Magpie, Special::Volley, 42, 6, 84, 6, 115.0f, 80.0f, 250.0f, 600.0f, 78.0f, 90.0f, 1.32f, 4.1f, 0.32f, 0.15f, 9, 9, 6, 8},
+		{"F-16C", "Multirole fighter", "One engine, a bubble of glass and a stick at the pilot's right hand. It forgives everything and asks for little, which is why the Perennial kept it.",
+			ModelId::F16C, ModelId::Aim9, ModelId::Aim120, "AIM-9X", "AIM-120C", Special::Volley, 28, 4, 76, 4, 100.0f, 85.0f, 235.0f, 520.0f, 62.0f, 80.0f, 1.15f, 3.6f, 0.26f, 0.0f, 6, 7, 5, 5},
+		{"TYPHOON", "Air superiority fighter", "A delta wing with foreplanes, unstable on purpose. Turns inside anything the Authority owns and carries the longest reach on the deck.",
+			ModelId::Typhoon, ModelId::Aim9, ModelId::Meteor, "AIM-9L", "METEOR", Special::Lance, 20, 2, 64, 5, 95.0f, 75.0f, 230.0f, 495.0f, 66.0f, 92.0f, 1.38f, 4.3f, 0.32f, 0.0f, 5, 10, 4, 7},
+		{"F-15E", "Strike fighter", "Two engines, two seats and a load of guided bombs. Bring it where the ground needs an argument.",
+			ModelId::F15E, ModelId::Aim9, ModelId::Gbu31, "AIM-9X", "GBU-31", Special::Hammer, 30, 1, 88, 4, 145.0f, 95.0f, 225.0f, 535.0f, 54.0f, 68.0f, 0.98f, 2.9f, 0.22f, 0.0f, 7, 4, 9, 10},
+		{"F-22A", "Stealth fighter", "Every edge is aligned to send radar somewhere else. Enemy locks take longer, and six missiles wait behind closed doors.",
+			ModelId::F22A, ModelId::Aim9, ModelId::Aim120, "AIM-9X", "AIM-120D", Special::Volley, 36, 6, 60, 6, 90.0f, 80.0f, 240.0f, 560.0f, 58.0f, 74.0f, 1.12f, 3.4f, 0.26f, 0.5f, 8, 7, 4, 7},
+		{"SU-57", "The Collector's own", "Movable wing roots, fins that turn whole, engines set wide apart. Nine was the only pilot trusted with one. It is still warm.",
+			ModelId::Su57, ModelId::R73, ModelId::R77, "R-73", "R-77M", Special::Volley, 42, 6, 84, 6, 115.0f, 80.0f, 250.0f, 600.0f, 78.0f, 90.0f, 1.32f, 4.1f, 0.32f, 0.15f, 9, 9, 6, 8},
 	};
 	return table[std::max(0, std::min(index, kAirframeCount - 1))];
-}
-
-const char* specialName(Special s) {
-	switch (s) {
-	case Special::Volley: return "VOLLEY";
-	case Special::Arc: return "ARC COIL";
-	case Special::Hammer: return "HAMMER";
-	case Special::Lance: return "LANCE";
-	}
-	return "";
 }
 
 const char* specialHint(Special s) {
 	switch (s) {
 	case Special::Volley: return "Locks several targets at once and fires one missile at each.";
-	case Special::Arc: return "Throws lightning at everything close ahead. No lock needed.";
-	case Special::Hammer: return "Glide bomb with a wide blast. Watch the impact ring.";
+	case Special::Hammer: return "Guided bomb with a wide blast. Watch the impact ring.";
 	case Special::Lance: return "Very long range, very fast, hits hard.";
 	}
 	return "";

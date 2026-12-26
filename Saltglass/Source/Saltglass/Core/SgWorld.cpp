@@ -160,7 +160,6 @@ void World::resupply(float repair) {
 float World::specialRange() const {
 	switch (spec().special) {
 	case Special::Volley: return 3400.0f;
-	case Special::Arc: return 1150.0f;
 	case Special::Hammer: return 4000.0f;
 	case Special::Lance: return 7500.0f;
 	}
@@ -551,7 +550,7 @@ void World::updateLocks(Unit& u, float dt) {
 	} else kit.dart.progress = std::max(0.0f, kit.dart.progress - dt * 2.5f);
 
 	const AirframeSpec& a = spec();
-	if (a.special == Special::Hammer || a.special == Special::Arc) {
+	if (a.special == Special::Hammer) {
 		kit.volley.clear();
 		// Where a bomb released now would land.
 		Vec3 p = u.pos, v = u.vel;
@@ -657,28 +656,6 @@ void World::fightPlayer(Unit& u, const PilotInput& in, float dt) {
 			--kit.special;
 			kit.specialReload = 0.9f;
 			break;
-		case Special::Arc: {
-			struct Hit { float d; int id; };
-			std::vector<Hit> inReach;
-			for (const Unit& o : units)
-				if (o.alive && o.targetable && o.team == Team::Authority && (!o.manualOnly || o.id == kit.target)) {
-					const Vec3 to = o.aim() - u.pos;
-					const float d = std::max(0.0f, length(to) - o.def().radius - o.def().halfLen * 0.5f);
-					if (d < specialRange() && angleBetween(f, to) < 0.62f) inReach.push_back({d, o.id});
-				}
-			std::sort(inReach.begin(), inReach.end(), [](const Hit& x, const Hit& y) { return x.d < y.d; });
-			const Vec3 nose = u.pos + f * info.gun.x;
-			if (inReach.empty()) emit(Ev::Arc, nose, -1, u.id, 0.0f, nose + f * 700.0f + rng.inSphere() * 160.0f);
-			for (size_t i = 0; i < inReach.size() && i < static_cast<size_t>(a.specialTargets); ++i) {
-				Unit* o = live(inReach[i].id);
-				if (!o) continue;
-				emit(Ev::Arc, nose, o->id, u.id, 1.0f, o->aim());
-				damage(*o, 74.0f, u.id);
-			}
-			--kit.special;
-			kit.specialReload = 3.6f;
-			break;
-		}
 		}
 	}
 	kit.specialHeld = in.special;

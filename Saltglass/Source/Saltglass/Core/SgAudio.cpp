@@ -129,19 +129,6 @@ std::vector<float> makeSound(Sfx s) {
 		return done(m, 0.68f);
 	}
 	case Sfx::Bomb: { Maker m(1.0f, seed); m.tone(0.9f, 170.0f, 95.0f, 0.02f, 0.001f, 0.06f, 0.0f, 1.8f, 3.1f); m.tone(0.35f, 1150.0f, 640.0f, 0.8f, 0.12f, 0.6f); m.hiss(0.3f, 0.05f, 0.4f, 1800.0f, 900.0f, 0.5f, 0.6f, true); return done(m, 0.5f); }
-	case Sfx::Arc: {
-		Maker m(1.1f, seed);
-		float ph = 0.0f;
-		m.mix([&](float t) {
-			ph += (118.0f + 40.0f * std::sin(t * 47.0f)) / kBankRate;
-			const float buzz = (fractf(ph) * 2.0f - 1.0f) * (0.6f + 0.4f * m.rnd.next());
-			return buzz * std::exp(-t / 0.16f) * 0.8f;
-		});
-		m.crackle(6.0f, 900.0f, 0.3f, 7000.0f);
-		m.hiss(1.0f, 0.001f, 0.05f, 9000.0f, 2000.0f, 0.05f);
-		m.drive(1.8f);
-		return done(m, 0.62f);
-	}
 	case Sfx::Shell: { Maker m(1.5f, seed); m.tone(1.2f, 120.0f, 34.0f, 0.06f, 0.001f, 0.30f); m.hiss(1.0f, 0.001f, 0.25f, 2600.0f, 180.0f, 0.10f); m.drive(2.2f); return done(m, 0.75f); }
 	case Sfx::Boom:
 	case Sfx::BigBoom:
