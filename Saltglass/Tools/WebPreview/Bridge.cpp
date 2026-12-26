@@ -267,7 +267,6 @@ SG_EXPORT(sg_test_ending) void sg_test_ending(int ending) { // as if the last so
 	game->mission->result = Mission::Result::Won;
 }
 SG_EXPORT(sg_test_unlock) void sg_test_unlock(int next) {
-	game->camp.unlocked = 31;
 	for (int i = 0; i < next; ++i) game->camp.best[i] = 4 + (i * 5) % 9;
 	game->camp.next = next;
 }

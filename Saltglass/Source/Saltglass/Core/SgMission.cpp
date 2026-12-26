@@ -13,28 +13,12 @@ void Campaign::newGame() {
 	roake = RoakeFate::Unknown;
 }
 
-int Campaign::suggest(MissionId id) const {
-	const int first = missionInfo(id).suggested;
-	if (hasFrame(first)) return first;
-	if (id == MissionId::HardCurrency && hasFrame(3)) return 3; // ships: the long reach helps when there are no bombs
-	return hasFrame(1) ? 1 : 0;
-}
-
-int Campaign::complete(MissionId id, int force) {
+void Campaign::complete(MissionId id, int force) {
 	int& b = best[static_cast<size_t>(id)];
 	b = std::max(b, force);
-	int gained = -1;
-	auto give = [&](int f) { if (!hasFrame(f)) { unlock(f); gained = f; } };
-	switch (id) {
-	case MissionId::CastOff: give(1); break;
-	case MissionId::MirrorRoad: give(2); break;
-	case MissionId::LowCeiling: give(3); break;
-	case MissionId::TheEye: give(4); give(2); give(3); break;
-	default: break;
-	}
 	// Meeting Roake again can end differently, and that decides where the story goes next.
 	const bool afterRoake = next == static_cast<int>(MissionId::NightAudit) || next == static_cast<int>(MissionId::HardCurrency);
-	if (next != static_cast<int>(id) && !(id == MissionId::CollectorNine && afterRoake)) return gained; // replaying an old sortie does not move the story
+	if (next != static_cast<int>(id) && !(id == MissionId::CollectorNine && afterRoake)) return; // replaying an old sortie does not move the story
 	switch (id) {
 	case MissionId::CastOff: next = static_cast<int>(MissionId::ExactChange); break;
 	case MissionId::ExactChange: next = static_cast<int>(route == Route::Ribs ? MissionId::LowCeiling : MissionId::MirrorRoad); break;
@@ -47,7 +31,6 @@ int Campaign::complete(MissionId id, int force) {
 	case MissionId::TheEye:
 	case MissionId::Count: next = kMissionCount; break;
 	}
-	return gained;
 }
 
 std::string Campaign::save() const {
@@ -55,7 +38,7 @@ std::string Campaign::save() const {
 	auto put = [&](long v) { s += ' '; s += std::to_string(v); };
 	put(next); put(static_cast<int>(route)); put(static_cast<int>(roake));
 	for (const int b : best) put(b);
-	put(static_cast<long>(unlocked)); put(static_cast<long>(endings)); put(frame); put(difficulty);
+	put(1); put(static_cast<long>(endings)); put(frame); put(difficulty);
 	put(assisted); put(invertPitch); put(mouseFlight); put(shake); put(music); put(effects); put(softFlashes); put(graphics); put(motionBlur);
 	return s;
 }
@@ -79,7 +62,7 @@ bool Campaign::load(const std::string& text) {
 	route = static_cast<Route>(in(v[i++], 0, 2));
 	roake = static_cast<RoakeFate>(in(v[i++], 0, 2));
 	for (int& b : best) b = in(v[i++], 0, 12);
-	unlocked = static_cast<uint32_t>(in(v[i++], 0, 31)) | 1U;
+	++i; // once: which aircraft were unlocked. Now all of them are.
 	endings = static_cast<uint32_t>(in(v[i++], 0, 15));
 	frame = in(v[i++], 0, kAirframeCount - 1);
 	difficulty = in(v[i++], 0, 2);
@@ -94,7 +77,6 @@ bool Campaign::load(const std::string& text) {
 		graphics = in(v[i++], 0, 3);
 		motionBlur = v[i++] != 0;
 	}
-	if (!hasFrame(frame)) frame = 0;
 	return true;
 }
 

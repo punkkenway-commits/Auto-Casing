@@ -66,7 +66,7 @@ void maths() {
 
 void saves() {
 	Campaign c;
-	c.next = 5; c.route = Route::Ribs; c.roake = RoakeFate::Killed; c.best[0] = 7; c.best[8] = 12; c.unlocked = 11; c.endings = 6; c.frame = 3;
+	c.next = 5; c.route = Route::Ribs; c.roake = RoakeFate::Killed; c.best[0] = 7; c.best[8] = 12; c.endings = 6; c.frame = 3;
 	c.difficulty = 2; c.assisted = false; c.invertPitch = true; c.mouseFlight = false; c.shake = false; c.softFlashes = true; c.music = 0; c.effects = 10;
 	Campaign d;
 	CHECK(d.load(c.save()));
@@ -76,7 +76,7 @@ void saves() {
 	std::string before = c.save(); // progress kept by an older version has no picture options
 	for (int i = 0; i < 2; ++i) before.erase(before.rfind(' '));
 	Campaign old;
-	CHECK(old.load(before) && old.next == c.next && old.unlocked == c.unlocked && old.graphics == 0 && old.motionBlur);
+	CHECK(old.load(before) && old.next == c.next && old.frame == c.frame && old.graphics == 0 && old.motionBlur);
 	CHECK(!Campaign().load(""));
 	CHECK(!Campaign().load("SALTGLASS1"));
 	CHECK(!Campaign().load("something else"));
@@ -96,15 +96,14 @@ void saves() {
 		}
 		Campaign e;
 		e.load(s);
-		CHECK(e.next >= 0 && e.next <= kMissionCount && e.frame >= 0 && e.frame < kAirframeCount && e.hasFrame(e.frame) && e.difficulty >= 0 && e.difficulty <= 2);
+		CHECK(e.next >= 0 && e.next <= kMissionCount && e.frame >= 0 && e.frame < kAirframeCount && e.difficulty >= 0 && e.difficulty <= 2);
 		CHECK(static_cast<int>(e.route) <= 2 && static_cast<int>(e.roake) <= 2 && e.music >= 0 && e.music <= 10 && e.effects >= 0 && e.effects <= 10);
 		for (const int b : e.best) CHECK(b >= 0 && b <= 12);
 	}
 }
 
 void story() {
-	// Every road through the campaign ends, and hands out every aircraft that the road offers.
-	unsigned ownable = 0; // sorties whose first choice of aircraft can be in the hangar by then
+	// Every road through the campaign ends.
 	for (int route = 0; route < 2; ++route)
 		for (int fate = 1; fate <= 2; ++fate) {
 			Campaign c;
@@ -112,8 +111,6 @@ void story() {
 			std::vector<int> flown;
 			while (c.next < kMissionCount && flown.size() < 20) {
 				const MissionId id = static_cast<MissionId>(c.next);
-				CHECK(c.hasFrame(c.suggest(id)));
-				if (c.suggest(id) == missionInfo(id).suggested) ownable |= 1U << c.next;
 				if (id == MissionId::CollectorNine) c.roake = static_cast<RoakeFate>(fate);
 				flown.push_back(c.next);
 				c.complete(id, 6);
@@ -121,9 +118,7 @@ void story() {
 			CHECK(flown.size() == 7);
 			CHECK(flown[2] == static_cast<int>(route ? MissionId::LowCeiling : MissionId::MirrorRoad));
 			CHECK(flown[4] == static_cast<int>(fate == 1 ? MissionId::NightAudit : MissionId::HardCurrency));
-			CHECK(c.unlocked == 31U);
 		}
-	CHECK(ownable == (1U << kMissionCount) - 1U);
 	Campaign c; // replays do not move the story
 	c.next = static_cast<int>(MissionId::Shamal);
 	c.complete(MissionId::CastOff, 9);
@@ -207,7 +202,7 @@ void models() {
 		CHECK(!m.nozzles.empty() && !m.wingtips.empty() && !m.rails.empty());
 	}
 	// The aircraft measure what the real ones do, and all their pieces are there.
-	for (int i = static_cast<int>(ModelId::F16C); i <= static_cast<int>(ModelId::Su35); ++i) {
+	for (int i = static_cast<int>(ModelId::F16C); i <= static_cast<int>(ModelId::Su25); ++i) {
 		const ModelId id = static_cast<ModelId>(i);
 		context = modelName(id);
 		const AircraftFacts real = aircraftFacts(id);
@@ -663,14 +658,14 @@ void sortie(const Branch& b, int level) {
 	plan.spareRoake = b.spare;
 	plan.breakGovernors = b.governors;
 	plan.maxRetries = 14; // the bot is a mediocre pilot; checkpoints are part of what this checks
-	const bot::Report r = bot::play(b.id, c, c.suggest(b.id), plan);
+	const bot::Report r = bot::play(b.id, c, missionInfo(b.id).suggested, plan);
 	CHECK(r.won);
 	CHECK(r.finite);
 	CHECK(r.ending == b.ending || (b.fate == RoakeFate::Spared && b.id == MissionId::TheEye && r.ending == Ending::FirstRain)); // Roake may finish the job alone
 	CHECK(r.force >= 1 && r.force <= 12);
 	CHECK(r.maxUnits < 200 && r.maxMissiles < 200 && r.maxBullets < 600);
 	if (b.id == MissionId::CollectorNine) CHECK(c.roake == (b.spare ? RoakeFate::Spared : RoakeFate::Killed));
-	std::printf("  %-20s %-6s %-8s %2d attempts %4.0f s force %2d %s\n", b.name, difficulty(level).name, airframe(c.suggest(b.id)).name, r.retries + 1, static_cast<double>(r.time), r.force, r.won ? "" : r.lastLoss.c_str());
+	std::printf("  %-20s %-6s %-8s %2d attempts %4.0f s force %2d %s\n", b.name, difficulty(level).name, airframe(missionInfo(b.id).suggested).name, r.retries + 1, static_cast<double>(r.time), r.force, r.won ? "" : r.lastLoss.c_str());
 }
 
 // Every sortie starts from every checkpoint, and once more from there after a failure.
@@ -864,14 +859,14 @@ void walk(Device how, bool mouse, const Shape& shape) {
 	p.arrive(Screen::Hangar);
 	p.wait(1.0f);
 	p.readable();
-	// An aircraft that is not there yet cannot be flown.
+	// The next aircraft is ready to fly as well.
 	if (p.pointing()) p.choose(">");
 	else p.press(p.pad() ? Key::PadRight : Key::Right);
 	p.wait(1.0f);
-	CHECK(p.sees("LOCKED") && !p.sees("LAUNCH"));
+	CHECK(p.sees(airframe(missionInfo(MissionId::CastOff).suggested + 1).name) && p.sees("LAUNCH"));
 	p.readable();
 	if (p.pointing()) p.choose("<");
-	else { p.press(p.pad() ? Key::PadA : go); p.wait(1.0f); CHECK(g.screen == Screen::Hangar); p.press(p.pad() ? Key::PadLeft : Key::Left); }
+	else p.press(p.pad() ? Key::PadLeft : Key::Left);
 	p.wait(1.0f);
 	p.choose("LAUNCH", go);
 	p.arrive(Screen::Flying);
@@ -959,7 +954,7 @@ void walk(Device how, bool mouse, const Shape& shape) {
 		if (g.panel == Panel::Failed) p.choose("TRY AGAIN");
 	}
 	CHECK(g.screen == Screen::Debrief);
-	CHECK(g.saveWanted && g.camp.flown(MissionId::CastOff) && g.camp.next == 1 && g.camp.hasFrame(1));
+	CHECK(g.saveWanted && g.camp.flown(MissionId::CastOff) && g.camp.next == 1);
 	p.wait(4.0f);
 	p.readable();
 	p.choose("CONTINUE", go);
@@ -993,7 +988,6 @@ void walk(Device how, bool mouse, const Shape& shape) {
 void pages(const Shape& shape) {
 	Person p(Device::Keyboard, shape);
 	Game& g = *p.g;
-	g.camp.unlocked = 31;
 	auto open = [&](Screen s) { g.go(s); p.arrive(s, 6.0f); };
 	for (int i = 0; i < kMissionCount; ++i) {
 		g.camp.next = i;
@@ -1008,6 +1002,18 @@ void pages(const Shape& shape) {
 	}
 	open(Screen::Hangar);
 	for (int i = 0; i < kAirframeCount; ++i) { p.wait(1.2f); p.readable(); p.press(Key::Right); }
+	for (int i = 0; i < kAirframeCount; ++i) { // every aircraft of both sides flies from the first day
+		g.camp = Campaign();
+		g.picked = MissionId::CastOff;
+		open(Screen::Hangar);
+		const int start = missionInfo(g.picked).suggested, want = (start + i) % kAirframeCount;
+		for (int k = 0; k < i; ++k) { p.press(Key::Right); p.wait(0.2f); }
+		p.wait(0.5f);
+		CHECK(p.sees(airframe(want).name) && p.sees("LAUNCH"));
+		p.press(Key::Enter);
+		p.arrive(Screen::Flying);
+		CHECK(g.world.kit.frame == want && g.world.spec().model == airframe(want).model);
+	}
 	for (int e = 1; e <= 3; ++e) {
 		g.launch(MissionId::TheEye, 1, 1);
 		p.wait(0.5f);

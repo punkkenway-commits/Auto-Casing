@@ -706,7 +706,7 @@ void Game::drawBriefing() {
 	}
 	if (info.reward[0]) ui.text(gx, gy + 12.0f, info.reward, Font::DataBold, 22.0f, gold);
 	const float ly = std::max(344.0f + used + 40.0f, h - 260.0f);
-	const int sug = camp.suggest(picked);
+	const int sug = info.suggested;
 	ui.text(x, ly, "SUGGESTED AIRCRAFT", Font::DataBold, 21.0f, red);
 	ui.text(x, ly + 36.0f, std::string(airframe(sug).name) + ", " + airframe(sug).role, Font::Body, 27.0f, pen);
 
@@ -726,7 +726,6 @@ void Game::drawBriefing() {
 void Game::drawHangar() {
 	const float w = ui.width, h = ui.height, x = 110.0f;
 	const AirframeSpec& a = airframe(hangarAt);
-	const bool owned = camp.hasFrame(hangarAt);
 	ui.fade(0.0f, 0.0f, w * 0.56f, h, Color(0.003f, 0.008f, 0.011f, 0.86f), FadeTo::Right);
 	ui.fade(0.0f, h - 210.0f, w, 210.0f, Color(0.003f, 0.008f, 0.011f, 0.70f), FadeTo::Up);
 	ui.fade(0.0f, 0.0f, w, 170.0f, Color(0.003f, 0.008f, 0.011f, 0.62f), FadeTo::Down);
@@ -737,10 +736,10 @@ void Game::drawHangar() {
 		label(ui, x, y + 19.0f, title, Font::DataBold, 16.0f, ivory.alpha(0.62f));
 	};
 	label(ui, x + 4.0f, 44.0f, "HANGAR DECK", Font::DataBold, 18.0f, saffron);
-	label(ui, x + 560.0f, 44.0f, "0" + std::to_string(hangarAt + 1) + " / 0" + std::to_string(kAirframeCount), Font::Data, 18.0f, ivory.alpha(0.7f), Align::Right);
-	label(ui, x + slide, 118.0f, owned ? a.name : "LOCKED", Font::Title, 104.0f, (owned ? ivory : dim).alpha(in));
+	label(ui, x + 560.0f, 44.0f, std::to_string(hangarAt + 1) + " / " + std::to_string(kAirframeCount), Font::Data, 18.0f, ivory.alpha(0.7f), Align::Right);
+	label(ui, x + slide, 118.0f, a.name, Font::Title, 104.0f, ivory.alpha(in));
 	label(ui, x + 4.0f + slide, 190.0f, a.role, Font::Data, 27.0f, saffron.alpha(in));
-	ui.paragraph(x, 226.0f, 560.0f, owned ? a.blurb : "The Perennial does not have one yet.", Font::Body, 25.0f, ivory.alpha(0.88f * in), 1.40f);
+	ui.paragraph(x, 226.0f, 560.0f, a.blurb, Font::Body, 25.0f, ivory.alpha(0.88f * in), 1.40f);
 	struct Bar { const char* name; int v; };
 	const Bar bars[4] = {{"SPEED", a.barSpeed}, {"AGILITY", a.barAgility}, {"ARMOUR", a.barArmour}, {"STRIKE", a.barStrike}};
 	float y = 432.0f;
@@ -796,27 +795,27 @@ void Game::drawHangar() {
 	const float cy = h - 104.0f, cx = std::min(w * 0.62f, w - 700.0f); // clear of the launch button on narrow screens
 	int dir = controls.menu.right ? 1 : (controls.menu.left ? -1 : 0);
 	for (int i = 0; i < kAirframeCount; ++i) {
-		const Vec2 p(cx + (static_cast<float>(i) - 2.0f) * 74.0f, cy);
+		const Vec2 p(cx - 32.0f + (static_cast<float>(i) - 0.5f * static_cast<float>(kAirframeCount - 1)) * 44.0f, cy);
 		const bool on = i == hangarAt;
-		ui.disc(p, on ? 15.0f : 10.0f, camp.hasFrame(i) ? (on ? saffron : ivory.alpha(0.75f)) : ivory.alpha(0.16f), 20);
-		if (on) ui.circle(p, 23.0f, saffron, 2.2f);
-		if (controls.menu.click && length(controls.menu.pointer - p) < 34.0f && !on) { hangarAt = i; screenTime = 0.0f; audio.play(Sfx::Move, 0.9f); }
+		ui.disc(p, on ? 13.0f : 8.0f, on ? saffron : ivory.alpha(0.75f), 20);
+		if (on) ui.circle(p, 19.0f, saffron, 2.2f);
+		if (controls.menu.click && std::fabs(controls.menu.pointer.x - p.x) < 22.0f && std::fabs(controls.menu.pointer.y - p.y) < 34.0f && !on) { hangarAt = i; screenTime = 0.0f; audio.play(Sfx::Move, 0.9f); }
 	}
-	if (button("<", cx - 290.0f, cy - 32.0f, 64.0f, 64.0f, ivory, saffron, false)) dir = -1;
-	if (button(">", cx + 226.0f, cy - 32.0f, 64.0f, 64.0f, ivory, saffron, false)) dir = 1;
+	if (button("<", cx - 350.0f, cy - 32.0f, 64.0f, 64.0f, ivory, saffron, false)) dir = -1;
+	if (button(">", cx + 222.0f, cy - 32.0f, 64.0f, 64.0f, ivory, saffron, false)) dir = 1;
 	if (dir != 0 && !busy()) {
 		hangarAt = (hangarAt + dir + kAirframeCount) % kAirframeCount;
 		screenTime = 0.0f;
 		audio.play(Sfx::Move, 0.9f);
 	}
 	const bool back = button("BRIEFING", x, h - 136.0f, 220.0f, 62.0f, ivory, saffron, false) || backed();
-	const bool fly = (owned && button("LAUNCH", w - 370.0f, h - 136.0f, 260.0f, 62.0f, ivory, red, true)) || confirmed();
+	const bool fly = button("LAUNCH", w - 370.0f, h - 136.0f, 260.0f, 62.0f, ivory, red, true) || confirmed();
 	if (back) { go(Screen::Briefing); audio.play(Sfx::Back, 0.7f); }
-	else if (fly && owned && !busy()) {
+	else if (fly && !busy()) {
 		camp.frame = hangarAt;
 		go(Screen::Flying);
 		audio.play(Sfx::Start, 0.9f);
-	} else if (fly && !owned) audio.play(Sfx::Back, 0.7f);
+	}
 }
 
 void Game::drawDebrief() {
@@ -854,12 +853,6 @@ void Game::drawDebrief() {
 		ui.text(660.0f, y, rows[i].v, Font::DataBold, 32.0f, pen.alpha(a), Align::Right);
 		ui.line({114.0f, y + 28.0f}, {660.0f, y + 28.0f}, pen.alpha(0.2f * a), 1.4f);
 		y += 64.0f;
-	}
-	if (result.gained >= 0 && screenTime > 2.2f) {
-		const AirframeSpec& f = airframe(result.gained);
-		ui.rect(110.0f, y + 14.0f, 554.0f, 116.0f, pen);
-		ui.text(140.0f, y + 50.0f, std::string("NEW AIRCRAFT   ") + f.name, Font::DataBold, 30.0f, hexColor(0xFFC569));
-		ui.text(140.0f, y + 92.0f, f.role, Font::Body, 26.0f, paper);
 	}
 	if (button("CONTINUE", w - 390.0f, h - 136.0f, 300.0f, 62.0f, pen, red, true) || (confirmed() && screenTime > 0.8f)) {
 		if (screenTime < 2.4f) screenTime = 2.4f;

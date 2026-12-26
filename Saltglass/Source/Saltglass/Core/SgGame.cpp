@@ -179,7 +179,7 @@ void Game::finishSortie() {
 	result.hull = world.player().health();
 	result.ending = mission->ending;
 	result.best = camp.best[static_cast<size_t>(mission->id)];
-	result.gained = camp.complete(mission->id, result.force);
+	camp.complete(mission->id, result.force);
 	if (result.ending != Ending::None) camp.endings |= 1U << static_cast<uint32_t>(result.ending);
 	saveWanted = true;
 	audio.play(Sfx::Won, 0.8f);
@@ -374,7 +374,8 @@ void Game::addAircraft(const Instance& whole, const Pose& pose, bool distant) {
 		Quat turned;
 		if (!pose.place(p, at, turned, i.scale)) continue;
 		i.model = p.model;
-		i.pos = whole.pos + whole.rot.rotate(at);
+		i.scale = i.scale * whole.scale.x;
+		i.pos = whole.pos + whole.rot.rotate(at * whole.scale.x);
 		i.rot = whole.rot * turned;
 		i.key = whole.key + 20U + number;
 		instances.push_back(i);
@@ -454,9 +455,9 @@ void Game::gather() {
 			addAircraft(i, pose, !i.inside && dist * view.fov > info.radius * 24.0f);
 			if (i.inside) continue;
 		} else instances.push_back(i);
-		if (!u.alive || info.nozzles.empty() || dist > 3500.0f + info.radius * 20.0f) continue;
+		if (!u.alive || info.nozzles.empty() || info.nozzleRadius <= 0.0f || dist > 3500.0f + info.radius * 20.0f) continue;
 		const float flick = 0.88f + 0.24f * latticeHash(static_cast<int>(uiTime * 60.0f), u.id, 9);
-		const float reheat = u.def().cls == UnitClass::Fighter ? saturate(u.throttle) : (u.def().cls == UnitClass::Bomber ? 0.15f : 0.0f);
+		const float reheat = u.def().cls == UnitClass::Fighter ? saturate(u.throttle) * (info.reheat ? 1.0f : 0.08f) : (u.def().cls == UnitClass::Bomber ? 0.15f : 0.0f);
 		const float len = info.nozzleRadius * (4.0f + 11.0f * reheat) * flick;
 		uint32_t part = 0;
 		for (const Vec3& q : info.nozzles) flame(u.pos + u.rot.rotate(q), jet, len, info.nozzleRadius * (0.82f + 0.12f * reheat), 0.55f + 0.75f * reheat, i.key + std::min(++part, 19U));
@@ -544,7 +545,9 @@ void Game::gatherHangar(float dt) {
 	Instance craft;
 	craft.model = a.model;
 	craft.key = 2;
-	craft.pos = Vec3(0.0f, 0.0f, -info.ground); // on its wheels
+	const float fit = std::min(1.0f, 16.0f / info.radius); // a bomber fills the hall: everything about it is drawn smaller, as if the hall were larger
+	craft.scale = Vec3(fit, fit, fit);
+	craft.pos = Vec3(0.0f, 0.0f, -info.ground * fit); // on its wheels
 	craft.rot = yawRotation(spin);
 	Pose pose; // the pilot tries the controls, the ground crew the doors
 	pose.stick = Vec3(0.55f * std::sin(uiTime * 0.9f), 0.8f * std::sin(uiTime * 0.63f), 0.7f * std::sin(uiTime * 0.41f));
@@ -561,9 +564,16 @@ void Game::gatherHangar(float dt) {
 	case 1: from = Vec3(nose + 5.2f, 4.6f, 1.9f), at = Vec3(nose * 0.45f, 0.0f, z + 0.1f), fov = 0.66f; break;
 	case 2: from = info.eye + Vec3(2.7f, 2.9f, z + 1.35f), at = info.eye + Vec3(-0.1f, 0.0f, z - 0.25f), fov = 0.60f; break;
 	case 3: from = Vec3(3.6f, 5.6f, 0.75f), at = Vec3(-0.6f, 0.2f, 1.35f), fov = 0.80f; break;
-	case 4: from = Vec3(tail - 5.4f, 4.4f, z + 1.1f), at = Vec3(tail + 1.6f, 0.0f, z + 0.1f), fov = 0.66f; break;
+	case 4:
+		if (info.nozzleRadius <= 0.0f && !info.nozzles.empty()) { // propellers are looked at from the front
+			from = info.nozzles.front() + Vec3(16.0f, 6.0f, z + 1.5f), at = info.nozzles.front() + Vec3(5.0f, 2.5f, z + 0.3f), fov = 0.72f;
+			break;
+		}
+		from = Vec3(tail - 5.4f, 4.4f, z + 1.1f), at = Vec3(tail + 1.6f, 0.0f, z + 0.1f), fov = 0.66f; break;
 	default: break;
 	}
+	from = from * fit;
+	at = at * fit;
 	if (inspect > 0) {
 		from = craft.rot.rotate(from);
 		at = craft.rot.rotate(at);

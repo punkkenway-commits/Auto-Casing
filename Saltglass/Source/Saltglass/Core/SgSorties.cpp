@@ -509,7 +509,7 @@ class LowCeiling final : public Mission {
 			if (alive(hunters) == 0 && endTime < 0.0f) {
 				finishGoal();
 				radio->say(S::Captain, "We're through the Ribs without a scratch on the paint. Well flown, all of you.");
-				radio->say(S::Almanac, "There's a hangar cut into the cliff back there with one aircraft in it. No edges on it at all. I mentioned it to the deck crew. They've already stolen it.");
+				radio->say(S::Almanac, "There's a hangar cut into the cliff back there, and it's empty. The coffee on the bench is still warm. Somebody saw you coming.");
 				win();
 			}
 		}

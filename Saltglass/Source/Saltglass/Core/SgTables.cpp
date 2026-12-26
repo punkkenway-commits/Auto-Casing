@@ -55,8 +55,20 @@ const AirframeSpec& airframe(int index) {
 			ModelId::F15E, ModelId::Aim9, ModelId::Gbu31, "AIM-9X", "GBU-31", Special::Hammer, 30, 1, 88, 4, 145.0f, 95.0f, 225.0f, 535.0f, 54.0f, 68.0f, 0.98f, 2.9f, 0.22f, 0.0f, 7, 4, 9, 10},
 		{"F-22A", "Stealth fighter", "Every edge is aligned to send radar somewhere else. Enemy locks take longer, and six missiles wait behind closed doors.",
 			ModelId::F22A, ModelId::Aim9, ModelId::Aim120, "AIM-9X", "AIM-120D", Special::Volley, 36, 6, 60, 6, 90.0f, 80.0f, 240.0f, 560.0f, 58.0f, 74.0f, 1.12f, 3.4f, 0.26f, 0.5f, 8, 7, 4, 7},
-		{"SU-57", "The Collector's own", "Movable wing roots, fins that turn whole, engines set wide apart. Nine was the only pilot trusted with one. It is still warm.",
+		{"SU-57", "Stealth fighter", "Movable wing roots, fins that turn whole, engines set wide apart. Collector Nine flies the other one.",
 			ModelId::Su57, ModelId::R73, ModelId::R77, "R-73", "R-77M", Special::Volley, 42, 6, 84, 6, 115.0f, 80.0f, 250.0f, 600.0f, 78.0f, 90.0f, 1.32f, 4.1f, 0.32f, 0.15f, 9, 9, 6, 8},
+		{"SU-35S", "Air superiority fighter", "Nozzles that swivel, and wings that will not let go of the air. The Collectors fly it in pairs. You get one to yourself.",
+			ModelId::Su35, ModelId::R73, ModelId::R77, "R-73", "R-77-1", Special::Volley, 36, 6, 88, 6, 125.0f, 78.0f, 245.0f, 575.0f, 74.0f, 92.0f, 1.36f, 4.2f, 0.34f, 0.0f, 8, 10, 7, 7},
+		{"MIG-29", "Frontline fighter", "Light, blunt and quick off the mark. The Authority buys them by the dozen, and one more or less was never going to be noticed.",
+			ModelId::MiG29, ModelId::R73, ModelId::R77, "R-73", "R-77", Special::Volley, 26, 4, 66, 4, 105.0f, 82.0f, 238.0f, 540.0f, 72.0f, 82.0f, 1.24f, 3.9f, 0.30f, 0.0f, 7, 8, 5, 5},
+		{"MIG-31", "Interceptor", "Two seats, two enormous engines and missiles that reach over the horizon. Nothing catches it. It does not care much for corners.",
+			ModelId::MiG31, ModelId::R73, ModelId::R33, "R-73", "R-33", Special::Lance, 26, 2, 60, 5, 140.0f, 98.0f, 270.0f, 650.0f, 70.0f, 64.0f, 0.90f, 2.6f, 0.20f, 0.0f, 10, 4, 8, 8},
+		{"TU-95MS", "Strategic bomber", "Fifty metres of wing and eight propellers. It turns like a town. Bring patience and cruise missiles.",
+			ModelId::Tu95, ModelId::R73, ModelId::Kh101, "R-73", "KH-101", Special::Lance, 44, 4, 72, 10, 420.0f, 84.0f, 185.0f, 262.0f, 34.0f, 46.0f, 0.70f, 1.5f, 0.20f, 0.0f, 2, 1, 10, 10},
+		{"S-70", "Stealth drone", "A flying wing without a seat. You steer it from the deck of the Perennial, through a camera in the nose.",
+			ModelId::S70, ModelId::R73, ModelId::Kab500, "R-73", "KAB-500S", Special::Hammer, 24, 1, 64, 4, 85.0f, 76.0f, 205.0f, 320.0f, 46.0f, 68.0f, 1.04f, 3.2f, 0.22f, 0.6f, 4, 5, 3, 9},
+		{"SU-25", "Ground attack", "Straight wings, a titanium bathtub around the pilot and a pylon for every occasion. Slow, stubborn, and very hard to discourage.",
+			ModelId::Su25, ModelId::R60, ModelId::Fab500, "R-60", "FAB-500", Special::Hammer, 38, 1, 72, 8, 200.0f, 68.0f, 185.0f, 290.0f, 42.0f, 86.0f, 1.10f, 3.1f, 0.28f, 0.0f, 3, 6, 10, 10},
 	};
 	return table[std::max(0, std::min(index, kAirframeCount - 1))];
 }
@@ -64,7 +76,7 @@ const AirframeSpec& airframe(int index) {
 const char* specialHint(Special s) {
 	switch (s) {
 	case Special::Volley: return "Locks several targets at once and fires one missile at each.";
-	case Special::Hammer: return "Guided bomb with a wide blast. Watch the impact ring.";
+	case Special::Hammer: return "Heavy bomb with a wide blast. Watch the impact ring.";
 	case Special::Lance: return "Very long range, very fast, hits hard.";
 	}
 	return "";

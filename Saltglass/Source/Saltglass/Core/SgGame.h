@@ -115,7 +115,7 @@ private:
 	size_t goalsSeen = 0;
 
 	// Result of the last sortie
-	struct Result { int force = 0, kills = 0, score = 0, retries = 0, gained = -1, best = 0; float time = 0.0f, hull = 0.0f; Ending ending = Ending::None; } result;
+	struct Result { int force = 0, kills = 0, score = 0, retries = 0, best = 0; float time = 0.0f, hull = 0.0f; Ending ending = Ending::None; } result;
 
 	// Demo flight behind the title
 	bool demo = false;

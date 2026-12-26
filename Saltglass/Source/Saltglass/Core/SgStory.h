@@ -54,7 +54,7 @@ struct MissionInfo {
 	const char* briefing;
 	const char* goals; // one per line
 	const char* reward;
-	int suggested;     // airframe index; see Campaign::suggest
+	int suggested;     // airframe index
 	Vec2 chart;        // position on the wind chart, 0..1
 	int music;
 	float parTime;

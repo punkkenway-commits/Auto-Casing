@@ -23,7 +23,7 @@ AircraftFacts aircraftFacts(ModelId id);
 bool buildAircraft(ModelId id, AircraftMeshes& out);
 
 // Weapons with the nose pointing forward and the centre of the body at the origin.
-enum class Store : uint8_t { Aim9, Aim120, Meteor, R73, R77, R33, Jdam, Tank };
+enum class Store : uint8_t { Aim9, Aim120, Meteor, R73, R77, R33, Jdam, Tank, R60, Fab500, Kab500, Kh101, B8, Drop800 };
 void buildStore(MeshBuilder& b, Store s, const Vec3& centre);
 
 } // namespace sg
