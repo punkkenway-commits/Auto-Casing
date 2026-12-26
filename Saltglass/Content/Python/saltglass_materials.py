@@ -80,8 +80,8 @@ struct FSgRooms
 	}
 };
 FSgRooms Rooms;
-float3 L = Local * 0.01, Base = Paint * Paint;
-float Dist = length(World - Eye) * 0.01, Rough = max(Coat.y, 0.06);
+float3 L = Local * 0.01, Base = Paint * Paint, Normal = normalize(WorldNormal);
+float Metal = Coat.x, Dist = length(World - Eye) * 0.01, Rough = max(Coat.y, 0.06);
 float3 Shine = Base * Kind.x * Glow;
 int Detail = (int)(Kind.y + 0.5);
 
@@ -117,9 +117,17 @@ else if (Detail == 3) // painted aircraft skin
 	float3 Wide3 = max(fwidth(L), 0.0001), A = abs(LocalNormal);
 	bool OnSide = A.y > max(A.x, A.z);
 	float2 U = OnSide ? L.xz : L.xy, Wide = OnSide ? Wide3.xz : Wide3.xy;
-	float Across = U.y / 0.80 + 0.30 * sin(U.y * 2.3), Strip = floor(Across), Len = 1.3 + 2.2 * Rooms.Hash(float2(Strip, 8.0));
+	bool Stealth = Coat.x > 0.05;
+	if (Stealth)
+	{
+		U.x += 0.90 * abs(L.y); // every edge runs parallel to the front of the wing, and sends its echo elsewhere
+	}
+	float Across = U.y / 0.80, Strip = floor(Across), Len = 1.3 + 2.2 * Rooms.Hash(float2(Strip, 8.0));
 	float Along = (U.x + 3.0 * Rooms.Hash(float2(Strip, 3.0))) / Len;
-	Along += 0.13 * sin(Along * 5.1);
+	if (Stealth && Rooms.Hash(float2(Strip, floor(Along + 0.5))) > 0.45)
+	{
+		Along += abs(frac(U.y / 0.40) - 0.5) * 0.16 / Len; // some are cut like saw teeth
+	}
 	float2 Cell = floor(float2(Along, Across)), F = frac(float2(Along, Across));
 	float2 Gap = min(F, 1.0 - F) * float2(Len, 0.80), Edge = 1.0 - smoothstep(0.004, 0.010 + Wide * 1.1, Gap);
 	Edge *= saturate(0.012 / Wide); // seams fade before they get thinner than a pixel
@@ -129,8 +137,29 @@ else if (Detail == 3) // painted aircraft skin
 		float2 Row = abs(Gap - 0.035), Dot = abs(frac(U.yx / 0.055) - 0.5) * 0.055;
 		Seam = max(Seam, Close * 0.55 * max(step(length(float2(Row.x, Dot.x)), 0.006), step(length(float2(Row.y, Dot.y)), 0.006)));
 	}
+	if (Rooms.Hash(Cell + 57.0) > 0.70) // a hatch with rounded corners and fasteners around it
+	{
+		float2 Q = abs((F - 0.5) * float2(Len, 0.80)) - float2(min(Len * 0.25, 0.30), 0.17);
+		Q.x += Stealth ? abs(frac(U.y / 0.17) - 0.5) * 0.07 : 0.0;
+		float Rim = length(max(Q, 0.0)) + min(max(Q.x, Q.y), 0.0) - 0.045, Pixel = max(Wide.x, Wide.y);
+		Seam = max(Seam, (1.0 - smoothstep(0.003, 0.007 + Pixel, abs(Rim))) * min(0.008 / Pixel, 1.0) * 0.85);
+		Seam = max(Seam, Close * 0.5 * step(abs(Rim + 0.022), 0.005) * step(frac((U.x + U.y) / 0.06), 0.2));
+	}
 	float Tone = Rooms.Hash(Cell + 31.0), Dirt = Texture2DSample(Noise, NoiseSampler, float2(L.x * 0.05, U.y * 0.9)).r, Spot = Texture2DSample(Noise, NoiseSampler, U * 0.35).g;
 	Base *= (1.0 - 0.34 * Seam) * (0.975 + 0.05 * Tone) * (0.90 + 0.20 * Dirt);
+	if (Stealth) // the coating is laid on in sheets, each catching the light a little differently
+	{
+		float Grain = Texture2DSample(Noise, NoiseSampler, U * 3.1).a - 0.5;
+		Rough += Grain * 0.10 * Close + (Rooms.Hash(Cell + 77.0) - 0.5) * 0.10;
+		Metal += (Rooms.Hash(Cell + 41.0) - 0.5) * 0.10;
+		Base *= 1.0 + 0.05 * Grain * Close;
+	}
+	// Seams lie a little deeper than the skin: the slope of that height, measured on the screen, tilts the normal.
+	float Height = -0.0035 * Seam + 0.0012 * (Tone - 0.5) + 0.0010 * (Spot - 0.5) * Close;
+	float3 Dx = ddx(World) * 0.01, Dy = ddy(World) * 0.01, Rx = cross(Dy, Normal), Ry = cross(Normal, Dx);
+	float Area = dot(Dx, Rx);
+	float3 Tilted = abs(Area) * Normal - sign(Area) * (ddx(Height) * Rx + ddy(Height) * Ry);
+	Normal = dot(Tilted, Tilted) > 1.0e-20 ? normalize(Tilted) : Normal;
 	Base = lerp(Base, Base * float3(0.80, 0.78, 0.74), smoothstep(0.55, 0.9, Spot) * 0.5); // grime
 	Base = lerp(Base, dot(Base, 0.33) * 1.25, smoothstep(0.62, 0.30, Spot) * 0.10); // bleached by the sun
 	Rough = clamp(Rough + (Spot - 0.5) * 0.22 + (Tone - 0.5) * 0.08 + Seam * 0.2, 0.12, 1.0);
@@ -138,15 +167,145 @@ else if (Detail == 3) // painted aircraft skin
 else if (Detail == 4) // metal that has been hot: straw, violet and blue bands
 {
 	float Heat = Texture2DSample(Noise, NoiseSampler, float2(L.x * 0.32, atan2(L.z, L.y) * 0.6)).r * 0.7 + 0.35 * frac(L.x * 0.37);
-	float3 Tint = lerp(float3(1.0, 0.86, 0.62), lerp(float3(0.78, 0.62, 0.80), float3(0.58, 0.72, 0.95), smoothstep(0.55, 0.8, Heat)), smoothstep(0.35, 0.6, Heat));
-	Base *= lerp(1.0, Tint, 0.55) * (0.85 + 0.3 * Texture2DSample(Noise, NoiseSampler, L.xy * float2(0.5, 3.0)).g);
+	float3 Tint = lerp(float3(1.0, 0.90, 0.74), lerp(float3(0.82, 0.72, 0.84), float3(0.66, 0.78, 0.95), smoothstep(0.55, 0.8, Heat)), smoothstep(0.35, 0.6, Heat));
+	Base = lerp(dot(Base, float3(0.30, 0.59, 0.11)), Base, 0.55) * lerp(1.0, Tint, 0.45) * (0.85 + 0.3 * Texture2DSample(Noise, NoiseSampler, L.xy * float2(0.5, 3.0)).g);
 	Rough = clamp(Rough + (Heat - 0.5) * 0.25, 0.12, 1.0);
 }
+else if (Detail == 7) // a display that is switched on
+{
+	/*SCREEN*/Shine = float3(0.02, 0.10, 0.09);
+	Base = 0.006;
+	Rough = 0.10;
+	Metal = 0.0;
+}
+else if (Detail == 8) // the painted floor of the hangar: worn, and a little wet, so that it mirrors what stands on it
+{
+	float2 Slab = abs(frac(L.xy / 6.0) - 0.5) * 6.0, Pixel = fwidth(L.xy);
+	float Joint = 1.0 - smoothstep(0.012, 0.030 + max(Pixel.x, Pixel.y), 3.0 - max(Slab.x, Slab.y));
+	float Wear = Texture2DSample(Noise, NoiseSampler, L.xy / 9.0).r, Stain = Texture2DSample(Noise, NoiseSampler, L.yx / 23.0).g;
+	Base *= (0.80 + 0.35 * Wear) * (1.0 - 0.45 * Joint) * lerp(1.0, 0.72, smoothstep(0.60, 0.85, Stain));
+	Rough = clamp(0.20 + 0.40 * smoothstep(0.35, 0.75, Wear) + 0.15 * Texture2DSample(Noise, NoiseSampler, L.xy / 1.7).r - 0.18 * smoothstep(0.62, 0.8, Stain), 0.06, 0.9);
+}
 
-OutMetal = Coat.x;
+OutMetal = saturate(Metal);
 OutRough = Rough;
-OutShine = lerp(Shine, float3(2.4, 1.5, 0.8), Flash * 0.65); // struck a moment ago
-return saturate(Base) * (1.0 - 0.65 * Flash);
+OutNormal = Normal;
+OutShine = lerp(Shine, float3(2.4, 1.5, 0.8), Flash * 0.30); // struck a moment ago
+return saturate(Base) * (1.0 - 0.30 * Flash);
+'''
+
+# The live displays of a cockpit, drawn from the numbers in sg::Gauges. The browser preview draws the same ones.
+DISPLAY_CODE = '''
+struct FSgDisplays
+{
+	float Time;
+	float4 Gauge[4];
+	float4 Contact[8];
+	float Letter(float2 P, int K) { // P: 0..1 across a letter, y down
+		static const int Font[36] = { 0x7B6F, 0x2C97, 0x73E7, 0x73CF, 0x5BC9, 0x79CF, 0x79EF, 0x7249, 0x7BEF, 0x7BCF, 0x7BED, 0x6BAE, 0x7927, 0x6B6E, 0x79A7, 0x79A4, 0x796F, 0x5BED, 0x7497, 0x126F, 0x5BAD, 0x4927, 0x5FED, 0x6B6D, 0x7B6F, 0x7BE4, 0x7B79, 0x7BAD, 0x79CF, 0x7492, 0x5B6F, 0x5B6A, 0x5B7D, 0x5AAD, 0x5A92, 0x72A7 };
+		int2 Q = int2(floor(P * float2(3.0, 5.0)));
+		if (K < 0 || Q.x < 0 || Q.y < 0 || Q.x > 2 || Q.y > 4) return 0.0;
+		return float((Font[K] >> (14 - Q.y * 3 - Q.x)) & 1);
+	}
+	float Number(float2 P, float2 At, float Size, float V, int Digits) { // At: the left end of its middle line
+		P = (P - At) / Size + float2(0.0, 0.5);
+		int I = int(floor(P.x / 0.76));
+		if (I < 0 || I >= Digits || P.y < 0.0 || P.y > 1.0) return 0.0;
+		int N = int(abs(V) + 0.5);
+		for (int K = Digits - 1; K > I; --K) N /= 10;
+		return Letter(float2((P.x - float(I) * 0.76) / 0.6, P.y), N % 10);
+	}
+	float Words(float2 P, float2 At, float Size, int4 Wide) {
+		P = (P - At) / Size + float2(0.0, 0.5);
+		int I = int(floor(P.x / 0.76));
+		return I < 0 || I > 3 || P.y < 0.0 || P.y > 1.0 ? 0.0 : Letter(float2((P.x - float(I) * 0.76) / 0.6, P.y), Wide[I]);
+	}
+	float Ring(float2 P, float Rad, float Wide) { return smoothstep(Wide, Wide * 0.4, abs(length(P) - Rad)); }
+	float Bar(float2 P, float2 Aa, float2 B, float Wide) { float2 D = B - Aa, Q = P - Aa; return smoothstep(Wide, Wide * 0.4, length(Q - D * clamp(dot(Q, D) / dot(D, D), 0.0, 1.0))); }
+	float Outline(float2 P, float2 Col, float2 H, float Wide) { float2 Q = abs(P - Col) - H; return smoothstep(Wide, Wide * 0.4, abs(max(Q.x, Q.y))); }
+	float Block(float2 P, float2 Col, float2 H) { float2 Q = abs(P - Col) - H; return step(max(Q.x, Q.y), 0.0); }
+	float3 Horizon(float2 P, float Span) { // attitude: sky, ground and a ladder. P from the middle, y down
+		float Col = cos(Gauge[0].y), S = sin(Gauge[0].y); float2 Q = float2(Col * P.x + S * P.y, -S * P.x + Col * P.y); // the horizon tilts against the bank
+		float Up = Gauge[0].x - Q.y * Span;
+		float3 K = Up > 0.0 ? lerp(float3(0.05, 0.22, 0.42), float3(0.02, 0.08, 0.20), clamp(Up, 0.0, 1.0)) : lerp(float3(0.20, 0.11, 0.045), float3(0.08, 0.045, 0.02), clamp(-Up, 0.0, 1.0));
+		K += float3(0.8, 0.8, 0.8) * smoothstep(0.012, 0.004, abs(Up) / Span);
+		float Rung = 0.1745, Close = abs(frac(Up / Rung + 0.5) - 0.5) * Rung / Span;
+		return K + float3(0.7, 0.7, 0.7) * smoothstep(0.008, 0.003, Close) * step(abs(Q.x), 0.11) * step(0.05, abs(Up));
+	}
+	float3 Show(float2 P, int Kind) {
+		const float3 G = float3(0.20, 0.95, 0.48), C = float3(0.28, 0.78, 0.98), A = float3(1.0, 0.66, 0.18), R = float3(1.0, 0.18, 0.12), W = float3(0.80, 0.88, 0.90);
+		float3 Col = float3(0.004, 0.010, 0.013); float2 M = P - 0.5;
+		if (Kind == 0) { // the air around
+			float2 Q = P - float2(0.5, 0.62);
+			for (int I = 1; I < 4; ++I) Col += C * 0.22 * Ring(Q, 0.18 * float(I), 0.006);
+			float H = Gauge[0].z;
+			for (int I = 0; I < 12; ++I) { float Aa = float(I) * 0.5236 - H; float2 D = float2(sin(Aa), -cos(Aa)); Col += C * 0.5 * Bar(Q, D * 0.50, D * 0.54, 0.006); }
+			float Sweep = frac((atan2(Q.x, -Q.y) - Time * 2.2) / 6.2832);
+			Col += G * 0.16 * pow(Sweep, 6.0) * step(length(Q), 0.54);
+			Col += W * (Bar(Q, float2(0.0, -0.030), float2(0.0, 0.030), 0.006) + Bar(Q, float2(-0.026, 0.008), float2(0.026, 0.008), 0.006));
+			for (int I = 0; I < 8; ++I) {
+				float4 T = Contact[I]; if (T.z < 0.5) continue;
+				float2 D = Q - T.xy * float2(0.54, -0.54); float3 K = T.z > 3.5 ? A : (T.z > 1.5 && T.z < 2.5 ? G : R);
+				float2 Way = float2(sin(T.w), -cos(T.w));
+				Col += K * (smoothstep(0.018, 0.010, abs(D.x) + abs(D.y)) + Bar(D, float2(0.0, 0.0), Way * 0.045, 0.004));
+				if (T.z > 2.5 && T.z < 3.5) Col += W * Outline(D, float2(0.0, 0.0), float2(0.036, 0.036), 0.006) * step(0.3, frac(Time * 2.0));
+			}
+			Col += G * Number(P, float2(0.43, 0.055), 0.065, fmod(Gauge[0].z * 57.29578 + 360.0, 360.0), 3) + W * 0.6 * Words(P, float2(0.03, 0.055), 0.05, int4(27, 13, 27, -1)) + A * Gauge[3].x * step(0.5, frac(Time * 4.0)) * Outline(P, float2(0.5, 0.5), float2(0.485, 0.485), 0.02);
+		} else if (Kind == 1 || Kind == 5) {
+			Col = Horizon(M, 1.5) * 0.9;
+			Col += A * (Bar(M, float2(-0.17, 0.0), float2(-0.06, 0.0), 0.012) + Bar(M, float2(0.06, 0.0), float2(0.17, 0.0), 0.012) + smoothstep(0.016, 0.008, length(M)));
+			Col += W * Ring(M, 0.40, 0.006) * step(M.y, -0.20);
+			float2 D = float2(sin(-Gauge[0].y), -cos(Gauge[0].y)); Col += A * smoothstep(0.020, 0.012, length(M - D * 0.37));
+			if (Kind == 1) {
+				Col *= 1.0 - 0.8 * max(Block(P, float2(0.13, 0.5), float2(0.115, 0.06)), Block(P, float2(0.86, 0.5), float2(0.13, 0.06)));
+				Col += G * (Number(P, float2(0.03, 0.5), 0.075, Gauge[0].w, 4) + Number(P, float2(0.745, 0.5), 0.075, Gauge[1].x, 5) + Outline(P, float2(0.13, 0.5), float2(0.115, 0.06), 0.006) + Outline(P, float2(0.86, 0.5), float2(0.13, 0.06), 0.006) + Number(P, float2(0.43, 0.92), 0.075, fmod(Gauge[0].z * 57.29578 + 360.0, 360.0), 3));
+			} else Col *= smoothstep(0.50, 0.47, length(M));
+		} else if (Kind == 2) { // engines and airframe
+			float Rpm = 0.72 + 0.28 * Gauge[1].y;
+			for (int I = 0; I < 2; ++I) {
+				float2 Q = P - float2(0.27 + 0.46 * float(I), 0.30); float Aa = atan2(Q.x, -Q.y), T = (Aa + 2.4) / 4.8, L = length(Q), Want = clamp(Rpm + 0.004 * sin(Time * 7.0 + float(I) * 2.0), 0.0, 1.0);
+				Col += (T > 0.86 ? A : G) * step(0.0, T) * step(T, 1.0) * (step(T, Want) * 0.75 + 0.12) * step(0.125, L) * step(L, 0.165);
+				Col += W * Number(P, float2(0.205 + 0.46 * float(I), 0.30), 0.075, Want * 100.0, 3) + C * 0.7 * Words(P, float2(0.215 + 0.46 * float(I), 0.42), 0.055, int4(27, 25, 22, -1));
+			}
+			Col += C * 0.7 * (Words(P, float2(0.05, 0.58), 0.065, int4(17, 30, 21, 21)) + Words(P, float2(0.05, 0.70), 0.065, int4(27, 25, 22, -1)) + Words(P, float2(0.05, 0.84), 0.065, int4(16, 14, 10, 27)));
+			Col += (Gauge[1].w > 0.5 ? G : (Gauge[1].w > 0.25 ? A : R)) * Block(P, float2(0.28 + 0.33 * Gauge[1].w, 0.58), float2(0.33 * Gauge[1].w, 0.022)) * 0.8 + G * Block(P, float2(0.28 + 0.33 * Rpm, 0.70), float2(0.33 * Rpm, 0.022)) * 0.6;
+			Col += W * 0.4 * (Outline(P, float2(0.61, 0.58), float2(0.335, 0.027), 0.005) + Outline(P, float2(0.61, 0.70), float2(0.335, 0.027), 0.005));
+			for (int I = 0; I < 3; ++I) Col += (Gauge[1].z > 0.98 ? G : (Gauge[1].z > 0.01 ? A * step(0.5, frac(Time * 3.0)) : float3(0.05, 0.05, 0.05))) * Block(P, float2(0.38 + 0.16 * float(I), I == 1 ? 0.82 : 0.87), float2(0.05, 0.025)); // three greens
+		} else if (Kind == 3) { // weapons
+			float2 Q = float2(abs(M.x), P.y); float Body = min(Q.x - 0.05 * smoothstep(0.06, 0.30, Q.y), 0.9 - Q.y), WingLine = max(Q.x - (Q.y - 0.30) * 0.95, Q.y - 0.66);
+			float Lines = smoothstep(0.010, 0.004, abs(Q.x - 0.05 * smoothstep(0.06, 0.30, Q.y))) * step(0.06, Q.y) * step(Q.y, 0.86) + Bar(Q, float2(0.05, 0.36), float2(0.38, 0.62), 0.007) + Bar(Q, float2(0.38, 0.62), float2(0.05, 0.68), 0.007) + Bar(Q, float2(0.05, 0.76), float2(0.17, 0.86), 0.007) + Bar(Q, float2(0.17, 0.86), float2(0.05, 0.86), 0.007);
+			Col += C * 0.45 * min(Lines, 1.0);
+			for (int I = 0; I < 2; ++I) { float S = float(I) * 2.0 - 1.0; Col += (Gauge[2].w > 0.5 ? A : G) * Block(P, float2(0.5 + S * 0.24, 0.56), float2(0.012, 0.075)) * step(float(I) + 0.5, Gauge[2].x) + G * Block(P, float2(0.5 + S * 0.13, 0.52), float2(0.014, 0.09)) * step(float(I) + 0.5, Gauge[2].y); }
+			Col += G * (Number(P, float2(0.05, 0.10), 0.085, Gauge[2].x, 2) + Number(P, float2(0.80, 0.10), 0.085, Gauge[2].y, 2)) + W * Number(P, float2(0.80, 0.92), 0.075, Gauge[2].z, 2) + C * 0.7 * Words(P, float2(0.62, 0.92), 0.05, int4(15, 21, 27, -1));
+			Col += Gauge[3].y > 0.05 ? A * Words(P, float2(0.05, 0.92), 0.06, int4(11, 10, 34, -1)) : G * 0.7 * Words(P, float2(0.05, 0.92), 0.06, int4(27, 13, 34, -1));
+		} else { // the read-out over the keys
+			float2 Q = P * float2(3.0, 1.0);
+			Col += G * (Number(Q, float2(0.12, 0.5), 0.55, fmod(Gauge[0].z * 57.29578 + 360.0, 360.0), 3) + Number(Q, float2(1.55, 0.5), 0.55, Gauge[1].x * 0.1, 3)) + G * 0.6 * Bar(Q, float2(1.44, 0.2), float2(1.44, 0.8), 0.03);
+		}
+		return Col * (0.94 + 0.06 * step(0.5, frac(P.y * 120.0)));
+	}
+};
+FSgDisplays Displays;
+Displays.Time = Seconds;
+Displays.Gauge[0] = float4(Gauge0, Gauge0W);
+Displays.Gauge[1] = float4(Gauge1, Gauge1W);
+Displays.Gauge[2] = float4(Gauge2, Gauge2W);
+Displays.Gauge[3] = float4(Gauge3, Gauge3W);
+Displays.Contact[0] = float4(Contact0, Contact0W);
+Displays.Contact[1] = float4(Contact1, Contact1W);
+Displays.Contact[2] = float4(Contact2, Contact2W);
+Displays.Contact[3] = float4(Contact3, Contact3W);
+Displays.Contact[4] = float4(Contact4, Contact4W);
+Displays.Contact[5] = float4(Contact5, Contact5W);
+Displays.Contact[6] = float4(Contact6, Contact6W);
+Displays.Contact[7] = float4(Contact7, Contact7W);
+'''
+SCREEN_CODE = '''float2 Place = Paint.rg * Paint.rg, Right = ddx(Place), Down = ddy(Place);
+	for (int Look = 0; Look < 4; ++Look) // four looks at each pixel keep the small letters readable
+	{
+		Shine += Displays.Show(Place + Right * (float(Look) * 0.25 - 0.375) + Down * (float((Look * 2) % 4 + Look / 2) * 0.25 - 0.375), (int)(Paint.b * Paint.b * 16.0 + 0.5));
+	}
+	Shine *= 0.25 * (1.5 - 0.9 * Night);
 '''
 
 # Canopies and head-up displays: a little tint, and more to see in them the flatter one looks.
@@ -335,7 +494,15 @@ if (Sprite == 0) // smoke
 {
 	float N = Texture2DSampleLevel(Noise, NoiseSampler, At * 0.16 + Seed * 9.7, 0.0).r * 0.7 + Texture2DSampleLevel(Noise, NoiseSampler, At * 0.42 + Seed * 5.1, 0.0).g * 0.4;
 	A = smoothstep(1.0, 0.30, R + (N - 0.55) * 1.0) * (1.0 - smoothstep(0.86, 1.0, R));
-	C *= 0.75 + 0.5 * N;
+	// Fire is brightest in its folds and reddens where it cools.
+	float Burn = pow(clamp(N * 1.65, 0.0, 1.7), 2.6);
+	float3 Fire = Burn * max(C.r, max(C.g, C.b)) * lerp(float3(1.0, 0.13, 0.012), float3(1.0, 0.56, 0.20), saturate(Burn * 0.55));
+	// Smoke is round: the side towards the sun is lit.
+	float2 E = float2(dot(ddx(At), At), dot(ddy(At), At));
+	E = E / max(length(E), 1.0e-6) * min(R, 0.95);
+	float3 Bulge = ddx(World) / max(length(ddx(World)), 1.0e-6) * E.x + ddy(World) / max(length(ddy(World)), 1.0e-6) * E.y + normalize(Eye - World) * sqrt(max(1.0 - dot(E, E), 0.0));
+	C *= (0.75 + 0.5 * N) * (0.45 + 0.95 * (dot(Bulge, SunDir) * 0.5 + 0.5) * (0.6 + 0.8 * N));
+	C = lerp(C, Fire, smoothstep(0.1, 0.5, Add));
 }
 else if (Sprite == 1) // glowing dot
 {
@@ -433,7 +600,10 @@ class Builder:
 	def make(self, name):
 		scalar = {'Glow': 1.0, 'Flash': 0.0, 'Night': 0.0, 'Storm': 0.0, 'Lightning': 0.0, 'SunPower': 1.0, 'Clear': 1.0, 'Outdoors': 1.0, 'Swell': 520.0, 'Below': 0.0, 'Cover': 1.0, 'Haze': 30000.0, 'Shore': -1000000.0}
 		vector = {'SunDir': (0.5, 0.3, 0.8), 'Sun': (1.0, 0.9, 0.75), 'Zenith': (0.1, 0.25, 0.5), 'Horizon': (0.6, 0.7, 0.8), 'Fog': (0.6, 0.65, 0.7), 'Water': (0.02, 0.09, 0.11), 'Daylight': (0.1, 0.1, 0.1), 'ReliefBox': (1.0e9, 1.0e9, 1.0, 1.0)}
+		for k in range(8):
+			vector['Contact%d' % k] = (0.0, 0.0, 0.0)
 		for k in range(4):
+			vector['Gauge%d' % k] = (0.0, 0.0, 0.0)
 			vector['LayerA%d' % k] = (0.5, 0.42, 0.3, 0.9)  # with the roughness
 			vector['LayerB%d' % k] = (0.4, 0.34, 0.25, 0.0)  # with the style
 		uv = {'Coat': 0, 'Kind': 1, 'At': 0, 'RedGreen': 1, 'BlueCover': 2, 'Shape': 3}
@@ -556,10 +726,16 @@ def build():
 		sky, ground = dict(plain, SkyMap=noise), dict(plain, Patterns=patterns, Relief=noise)
 
 		work.enter_progress_frame(1)
-		m = Builder('M_SgSurface', plain, shading_model=lit)
-		m.code('Metal and walls', SURFACE_CODE, ['World', 'Eye', 'Local', 'LocalEye', 'LocalNormal', 'Paint', 'Coat', 'Kind', 'Glow', 'Flash', 'Night', 'Daylight', 'Noise'],
-			(to.MP_BASE_COLOR, three), [('OutMetal', to.MP_METALLIC, one), ('OutRough', to.MP_ROUGHNESS, one), ('OutShine', to.MP_EMISSIVE_COLOR, three)])
-		m.finish(mark)
+		surface = ['World', 'Eye', 'WorldNormal', 'Local', 'LocalEye', 'LocalNormal', 'Paint', 'Coat', 'Kind', 'Glow', 'Flash', 'Night', 'Daylight', 'Noise']
+		gauges = ['Seconds'] + ['%s%d%s' % (name, k, w) for name, count in (('Gauge', 4), ('Contact', 8)) for k in range(count) for w in ('', 'W')]
+		dark = '/*SCREEN*/Shine = float3(0.02, 0.10, 0.09);\n'
+		if dark not in SURFACE_CODE:
+			raise RuntimeError('the place of the displays is missing in SURFACE_CODE')
+		for name, text, inputs in (('M_SgSurface', SURFACE_CODE.replace('/*SCREEN*/', ''), surface), ('M_SgCockpit', DISPLAY_CODE + SURFACE_CODE.replace(dark, SCREEN_CODE), surface + gauges)):
+			m = Builder(name, plain, shading_model=lit, tangent_space_normal=False)
+			m.code('Metal and walls', text, inputs,
+				(to.MP_BASE_COLOR, three), [('OutMetal', to.MP_METALLIC, one), ('OutRough', to.MP_ROUGHNESS, one), ('OutShine', to.MP_EMISSIVE_COLOR, three), ('OutNormal', to.MP_NORMAL, three)])
+			m.finish(mark)
 
 		work.enter_progress_frame(1)
 		m = Builder('M_SgGlass', plain, shading_model=lit, two_sided=True, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
@@ -596,7 +772,7 @@ def build():
 
 		work.enter_progress_frame(1)
 		m = Builder('M_SgEffects', plain, shading_model=unlit, two_sided=True, blend_mode=unreal.BlendMode.BLEND_ALPHA_COMPOSITE, use_translucency_vertex_fog=False, enable_responsive_aa=True)
-		m.code('Sprites', EFFECT_CODE, ['World', 'Eye', 'At', 'RedGreen', 'BlueCover', 'Shape', 'Fog', 'Haze', 'Behind', 'Here', 'Noise'],
+		m.code('Sprites', EFFECT_CODE, ['World', 'Eye', 'At', 'RedGreen', 'BlueCover', 'Shape', 'SunDir', 'Fog', 'Haze', 'Behind', 'Here', 'Noise'],
 			(to.MP_EMISSIVE_COLOR, three), [('OutOpacity', to.MP_OPACITY, one)])
 		m.finish(mark)
 
@@ -610,7 +786,7 @@ def build():
 def outdated():
 	assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
 	mark = stamp()
-	for name in ('M_SgSurface', 'M_SgGlass', 'M_SgGround', 'M_SgWater', 'M_SgSky', 'M_SgClouds', 'M_SgEffects', 'M_SgFlame'):
+	for name in ('M_SgSurface', 'M_SgCockpit', 'M_SgGlass', 'M_SgGround', 'M_SgWater', 'M_SgSky', 'M_SgClouds', 'M_SgEffects', 'M_SgFlame'):
 		path = '{}/{}'.format(FOLDER, name)
 		if not assets.does_asset_exist(path) or assets.get_metadata_tag(assets.load_asset(path), STAMP) != mark:
 			return True

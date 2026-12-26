@@ -493,6 +493,7 @@ void Game::readGauges() {
 	gauges.flares = static_cast<float>(world.kit.flares);
 	gauges.warning = world.kit.incoming > 0 ? 1.0f : 0.0f;
 	gauges.doors = std::max(show.bay, show.side);
+	gauges.away = distance(rig.view.pos, p.pos);
 	constexpr float kRange = 6000.0f;
 	const Vec2 ahead = dirFromAngle(yaw), right(-ahead.y, ahead.x);
 	size_t n = 0;

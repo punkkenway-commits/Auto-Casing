@@ -10,7 +10,7 @@ It belongs to the same genre as the console air-combat games of the 1990s, but i
 
 | Part | State |
 | --- | --- |
-| Game core (`Source/Saltglass/Core`) | 108 automated checks pass, also with memory and undefined-behaviour checking. A bot wins every sortie and every branch at all three difficulties. |
+| Game core (`Source/Saltglass/Core`) | 109 automated checks pass, also with memory and undefined-behaviour checking. A bot wins every sortie and every branch at all three difficulties. |
 | Browser build (`Tools/WebPreview`) | Played through by scripts in Chromium with keyboard, mouse, gamepad and touch input. Nobody has listened to the sound yet; it was only checked as numbers. |
 | Unreal layer (`Source/Saltglass/Unreal`, `Content/Python`) | **Not yet compiled or run in Unreal Engine.** No engine was available where it was written. The C++ was type-checked against stand-ins for the engine's headers, and the shader code compiles with Microsoft's shader compiler. Expect a short round of fixes on the first build. |
 
@@ -32,8 +32,10 @@ Ten real aircraft, modelled by the game's own code from published figures. Autom
 | S-70 | the Authority | about 14, 20, 3.5 | |
 
 - The makers of the Su-57 and the S-70 have not given official sizes, so those two rest on estimates.
-- Elevators, rudders, ailerons, foreplanes and propellers move with the controls. The landing gear shows in the hangar.
-- The cockpit has instruments, a head-up display, an ejection seat and a pilot under see-through glass. Press C until you sit in it.
+- The F-22A is the most detailed, with about 58,000 triangles outside and 21,000 in the cockpit. The far-away version of each aircraft is much simpler.
+- Elevators, rudders, ailerons, foreplanes, propellers and engine nozzles move with the controls. Press G below cruising speed to lower the wheels.
+- On the F-22A and the Su-57 the weapon bay doors open before a shot, and missiles drop clear before their motors light.
+- Press B to sit in the cockpit. Its displays show the real speed, height, attitude, radar contacts and weapons, and the stick and throttle move with your input.
 - Speeds, turn rates and the number of missiles are chosen for an arcade game, not taken from the real aircraft. Markings and unit colours are the game's own.
 
 ## How the world is made
@@ -50,6 +52,19 @@ Ten real aircraft, modelled by the game's own code from published figures. Autom
 | Interior mapping | Behind every near window is a room with walls, furniture and a lamp, drawn without extra geometry. | none, it is done while drawing | material `M_SgSurface` |
 
 The browser's versions of the drawing steps are in `Tools/WebPreview/shaders.js`.
+
+The browser build uses a renderer of its own on WebGL 2. These parts are not all the same in Unreal:
+
+| Part | Browser | Unreal |
+| --- | --- | --- |
+| Clouds | volumetric, lit through their depth | flat sprites and a cloud layer, **not volumetric** |
+| Sea | waves, reflections of what is on screen, the bed near a shore | waves and the engine's own reflections |
+| Shadows | one sharp map near the aircraft, one wide map for the land | the engine's |
+| Ambient occlusion, bloom, anti-aliasing (FXAA), motion blur, ACES tones | yes | the engine's |
+| Heat haze behind the engines | yes | no |
+| Reflections on the hangar floor | yes | the engine's |
+
+**OPTIONS > GRAPHICS** offers AUTOMATIC, HIGH, MEDIUM and LOW. In the browser, AUTOMATIC lowers the quality when frames take too long. **MOTION BLUR** can be switched off.
 
 ## Open it in Unreal
 
@@ -77,7 +92,9 @@ To package a build, open the project in the editor once first, so that the mater
 | Next target | Tab | Y |
 | Look at target | Hold F | Hold D-pad up |
 | Look around | | Right stick |
-| Change view | C | View |
+| Next view | C | View |
+| Cockpit in / out | B | |
+| Landing gear | G | Left stick click |
 | Pause | Esc, or P | Menu |
 
 On a touch screen the left half steers and the buttons on the right do the rest.
@@ -123,6 +140,7 @@ All rules, menus, drawing decisions and sound live in a C++17 core that knows no
 ## Known limits
 
 - The first start of a landscape takes up to about a second longer than a restart, because the rain is simulated then.
+- The new look costs time. Drawn without a graphics card, a frame takes between about 10 % and 130 % longer than in the previous version, most in the two storm sorties. LOW is close to the speed of the previous version.
 - The radio is text only; there is no voice acting.
 - Key bindings are fixed.
 - Speed on a real graphics card has not been measured, in Unreal or in the browser.

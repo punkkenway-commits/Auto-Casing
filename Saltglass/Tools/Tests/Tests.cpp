@@ -71,6 +71,12 @@ void saves() {
 	Campaign d;
 	CHECK(d.load(c.save()));
 	CHECK(d.save() == c.save());
+	c.graphics = 3; c.motionBlur = false;
+	CHECK(d.load(c.save()) && d.graphics == 3 && !d.motionBlur);
+	std::string before = c.save(); // progress kept by an older version has no picture options
+	for (int i = 0; i < 2; ++i) before.erase(before.rfind(' '));
+	Campaign old;
+	CHECK(old.load(before) && old.next == c.next && old.unlocked == c.unlocked && old.graphics == 0 && old.motionBlur);
 	CHECK(!Campaign().load(""));
 	CHECK(!Campaign().load("SALTGLASS1"));
 	CHECK(!Campaign().load("something else"));
@@ -1057,10 +1063,53 @@ void titleAlone() {
 
 // ---- Jobs ----------------------------------------------------------------------------------------
 
+// Every view shows the aircraft, or the inside of it, and changing views never makes the picture jump.
+void cameras() {
+	Person someone(Device::Keyboard, shapes[0]);
+	Game& g = *someone.g;
+	g.launch(MissionId::CastOff, 3);
+	g.autoFly = true;
+	g.world.playerImmortal = true;
+	someone.wait(6.0f);
+	auto place = [&] { const Unit& p = g.world.player(); return p.rot.unrotate(g.view.pos - p.pos); };
+	std::array<int, static_cast<size_t>(ViewMode::Count)> seen{};
+	for (int turn = 0; turn < 2 * static_cast<int>(ViewMode::Count); ++turn) {
+		const ViewMode from = g.rig.mode;
+		const Vec3 start = place();
+		someone.press(Key::C);
+		CHECK(g.rig.mode != from);
+		const bool cut = g.rig.mode == ViewMode::Flyby || from == ViewMode::Flyby; // a camera that stands still is a cut
+		if (!cut) CHECK(distance(place(), start) < 12.0f);
+		++seen[static_cast<size_t>(g.rig.mode)];
+		someone.wait(1.5f);
+		const Unit& p = g.world.player();
+		context = "view " + std::to_string(static_cast<int>(g.rig.mode));
+		CHECK(g.rig.seated() == (g.rig.mode == ViewMode::Nose));
+		if (g.rig.mode == ViewMode::Nose) { CHECK(distance(g.view.pos, p.pos) < 12.0f); continue; }
+		Vec2 at;
+		g.view.aspect = shapes[0].aspect;
+		CHECK(g.view.project(p.pos, at) && std::fabs(at.x) < 1.0f && std::fabs(at.y) < 1.1f);
+	}
+	for (const int n : seen) CHECK(n == 2);
+	context.clear();
+	const ViewMode outside = g.rig.mode;
+	someone.press(Key::B); // straight into the cockpit, and back to the same place outside
+	someone.wait(1.0f);
+	CHECK(outside == ViewMode::Nose || g.rig.seated());
+	someone.press(Key::B);
+	someone.wait(1.0f);
+	CHECK(outside == ViewMode::Nose || g.rig.mode == outside);
+	const Unit& p = g.world.player(); // the displays tell the truth
+	CHECK_NEAR(g.gauges.speed, p.speed * 3.6f, 1.0f);
+	CHECK_NEAR(g.gauges.altitude, std::max(p.pos.z, 0.0f), 1.0f);
+	CHECK_NEAR(g.gauges.hull, p.health(), 0.01f);
+	CHECK_NEAR(g.gauges.pitch, std::asin(clampf(p.forward().z, -1.0f, 1.0f)), 0.01f);
+}
+
 struct Job { std::string name; std::function<void()> run; };
 
 std::vector<Job> jobs() {
-	std::vector<Job> j = {{"maths", maths}, {"wave", wave}, {"air", air}, {"saves", saves}, {"story", story}, {"drawing", drawing}, {"models", models}, {"flight", flight}, {"weapons", weapons}, {"repeats", repeats}, {"title", titleAlone}};
+	std::vector<Job> j = {{"maths", maths}, {"wave", wave}, {"air", air}, {"saves", saves}, {"story", story}, {"drawing", drawing}, {"models", models}, {"flight", flight}, {"weapons", weapons}, {"repeats", repeats}, {"cameras", cameras}, {"title", titleAlone}};
 	for (const int rate : {44100, 48000}) j.push_back({"audio-" + std::to_string(rate), [rate] { audio(rate); }});
 	for (int i = 0; i < kMissionCount; ++i) {
 		const MissionId id = static_cast<MissionId>(i);

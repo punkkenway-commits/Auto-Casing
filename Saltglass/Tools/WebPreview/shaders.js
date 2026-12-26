@@ -189,9 +189,9 @@ vec3 display_(vec2 p, int kind) {
 		for (int i = 0; i < 2; ++i) {
 			vec2 q = p - vec2(0.27 + 0.46 * float(i), 0.30); float a = atan(q.x, -q.y), t = (a + 2.4) / 4.8, l = length(q), want = clamp(rpm + 0.004 * sin(uTime * 7.0 + float(i) * 2.0), 0.0, 1.0);
 			c += (t > 0.86 ? A : G) * step(0.0, t) * step(t, 1.0) * (step(t, want) * 0.75 + 0.12) * step(0.125, l) * step(l, 0.165);
-			c += W * number(p, vec2(0.205 + 0.46 * float(i), 0.30), 0.075, want * 100.0, 3) + C * 0.7 * words(p, vec2(0.215 + 0.46 * float(i), 0.42), 0.042, ivec4(27, 25, 22, -1));
+			c += W * number(p, vec2(0.205 + 0.46 * float(i), 0.30), 0.075, want * 100.0, 3) + C * 0.7 * words(p, vec2(0.215 + 0.46 * float(i), 0.42), 0.055, ivec4(27, 25, 22, -1));
 		}
-		c += C * 0.7 * (words(p, vec2(0.05, 0.58), 0.05, ivec4(17, 30, 21, 21)) + words(p, vec2(0.05, 0.70), 0.05, ivec4(27, 25, 22, -1)) + words(p, vec2(0.05, 0.84), 0.055, ivec4(16, 14, 10, 27)));
+		c += C * 0.7 * (words(p, vec2(0.05, 0.58), 0.065, ivec4(17, 30, 21, 21)) + words(p, vec2(0.05, 0.70), 0.065, ivec4(27, 25, 22, -1)) + words(p, vec2(0.05, 0.84), 0.065, ivec4(16, 14, 10, 27)));
 		c += (uGauge[1].w > 0.5 ? G : (uGauge[1].w > 0.25 ? A : R)) * full_(p, vec2(0.28 + 0.33 * uGauge[1].w, 0.58), vec2(0.33 * uGauge[1].w, 0.022)) * 0.8 + G * full_(p, vec2(0.28 + 0.33 * rpm, 0.70), vec2(0.33 * rpm, 0.022)) * 0.6;
 		c += W * 0.4 * (frame_(p, vec2(0.61, 0.58), vec2(0.335, 0.027), 0.005) + frame_(p, vec2(0.61, 0.70), vec2(0.335, 0.027), 0.005));
 		for (int i = 0; i < 3; ++i) c += (uGauge[1].z > 0.98 ? G : (uGauge[1].z > 0.01 ? A * step(0.5, fract(uTime * 3.0)) : vec3(0.05))) * full_(p, vec2(0.38 + 0.16 * float(i), i == 1 ? 0.82 : 0.87), vec2(0.05, 0.025)); // three greens
@@ -314,14 +314,17 @@ void main() {
 	}
 	else if (kind == 7) { // a display that is switched on
 #ifdef SEAT
-		emit = display_(vCol.rg, int(vCol.b * 16.0 + 0.5)) * (1.5 - 0.9 * uNight);
+		vec2 across = dFdx(vCol.rg), down_ = dFdy(vCol.rg); int which = int(vCol.b * 16.0 + 0.5);
+		vec3 seen = vec3(0.0); // four looks at each pixel keep the small letters readable
+		for (int i = 0; i < 4; ++i) seen += display_(vCol.rg + across * (float(i) * 0.25 - 0.375) + down_ * (float((i * 2) % 4 + i / 2) * 0.25 - 0.375), which);
+		emit = seen * 0.25 * (1.5 - 0.9 * uNight);
 #else
 		emit = vec3(0.02, 0.10, 0.09);
 #endif
 		base = vec3(0.006); rough = 0.10; metal = 0.0;
 	}
 	float shine = 0.04;
-	vec3 extra = vec3(0.0);
+	vec3 extra = kind == 3 || kind == 4 ? base * vec3(0.10, 0.13, 0.19) * uNight * (0.5 + 0.5 * n.z) : vec3(0.0); // moonlight, so that aircraft stand out at night
 #ifdef INDOORS
 	if (kind == 8) { // the painted floor of the hangar: worn, a little wet, and it mirrors what stands on it
 		vec2 u = vLocal.xy, slab = abs(fract(u / 6.0) - 0.5) * 6.0, w = fwidth(u);
@@ -378,6 +381,13 @@ vec4 pattern(vec2 flat_, vec2 wall, float cliff, float size) { return mix(textur
 void main() {
 	vec3 rel = vRel, n = normalize(vN), world = rel + uEye;
 	float dist = length(rel), cliff = smoothstep(0.80, 0.62, n.z), run = (world.x - world.y) * 0.7;
+	if (uEye.z > uShore && (uShore - world.z) * dist > mix(55.0, 8.0, uNight) * max(-rel.z, 0.001)) { o = vec4(uWater * 0.3, 1.0); return; } // so much sea lies in front that nothing of the bed is seen
+	if (uEye.z > uShore && world.z < uShore - 0.15 && dist > 250.0) { // under shallow water a plain bed is enough: the waves break up anything finer
+		vec3 bed = vec3(0.0); float all_ = 0.0;
+		for (int i = 0; i < 4; ++i) { bed += mix(uLayerA[i].rgb, uLayerB[i].rgb, 0.4) * vMix[i]; all_ += vMix[i]; }
+		bed = mix(bed / max(all_, 0.01) * (0.5 + texture(uNoise, world.xy / 730.0).g), vec3(0.035, 0.085, 0.076), 0.35 + 0.55 * smoothstep(uShore, uShore - 6.0, world.z));
+		o = vec4(bed * (uSun * uSunPower * 2.5 * max(dot(n, uSunDir), 0.0) * (1.0 - 0.72 * smoothstep(0.55, 1.0, uCover)) + ambient(n)), 1.0); return; // the water adds the haze and the shade of clouds
+	}
 	vec2 wall = vec2(run, world.z);
 	// What running water left behind: finer slopes than the far grids have, gullies, and fans of soil.
 	vec2 uv = (world.xy - uReliefBox.xy) * uReliefBox.zw, rim = min(uv, 1.0 - uv);
@@ -571,8 +581,8 @@ void main() {
 	if (kind == 0) { float n = texture(uNoise, vUv * 0.16 + seed * 9.7).r * 0.7 + texture(uNoise, vUv * 0.42 + seed * 5.1).g * 0.4; a = smoothstep(1.0, 0.30, r + (n - 0.55) * 1.0) * (1.0 - smoothstep(0.86, 1.0, r)); c *= 0.75 + 0.5 * n;
 		// Smoke is round: the side towards the sun is lit. Fire is brightest in its folds.
 		vec2 e = vec2(dot(dFdx(vUv), vUv), dot(dFdy(vUv), vUv)); e = e / max(length(e), 1e-6) * min(r, 0.95);
-		vec3 N = uRight * e.x + uUp * e.y - uFwd * sqrt(1.0 - dot(e, e)); float l = dot(N, uSunDir) * 0.5 + 0.5;
-		c = mix(c * (0.45 + 0.95 * l * (0.6 + 0.8 * n)), c * vec3(1.0, 0.75 + 0.4 * n, 0.5 + 0.8 * n) * pow(clamp(n * 1.55, 0.0, 1.6), 2.2), smoothstep(0.1, 0.5, vS.y)); }
+		vec3 N = uRight * e.x + uUp * e.y - uFwd * sqrt(1.0 - dot(e, e)); float l = dot(N, uSunDir) * 0.5 + 0.5; float burn = pow(clamp(n * 1.65, 0.0, 1.7), 2.6);
+		c = mix(c * (0.45 + 0.95 * l * (0.6 + 0.8 * n)), burn * max(c.r, max(c.g, c.b)) * mix(vec3(1.0, 0.13, 0.012), vec3(1.0, 0.56, 0.20), clamp(burn * 0.55, 0.0, 1.0)), smoothstep(0.1, 0.5, vS.y)); }
 	else if (kind == 1) a = exp(-r * r * 5.0) * (1.0 - smoothstep(0.75, 1.0, r));
 	else if (kind == 2) a = exp(-pow((r - 0.84) * 13.0, 2.0));
 	else if (kind == 3) { a = 1.0 - vUv.y * vUv.y; a *= a; }
@@ -634,12 +644,13 @@ in vec2 vUv; layout(location=0) out vec4 o; layout(location=1) out vec4 oDist; u
 float density(vec3 p, float map, bool fine) {
 	float h = (p.z - uBase) / (uTop - uBase);
 	if (h <= 0.0 || h >= 1.0) return 0.0;
-	float tall = mix(0.30, 1.0, map), d = map * smoothstep(0.0, 0.10, h) * smoothstep(tall, tall * 0.35, h);
-	if (d <= 0.0) return 0.0;
+	// The map says how much cloud may stand here; the billows decide where it does. Thin clouds stay low.
+	float tall = mix(0.35, 1.0, map * map), room_ = map * smoothstep(0.0, 0.07, h) * (1.0 - smoothstep(tall * 0.35, tall, h));
+	if (room_ <= 0.02) return 0.0;
 	vec3 q = p + vec3(9.0, 4.0, -1.5) * uTime;
-	vec4 n = textureLod(uShape, q / 3300.0, 0.0);
-	d = clamp(d * 1.45 - (1.0 - n.r) * 1.30, 0.0, 1.0);
-	if (fine && d > 0.0) { vec4 e = textureLod(uShape, q / 690.0 + 0.3, 0.0); d = clamp(d - (1.0 - d) * (e.g * 0.45 + e.b * 0.32 + e.a * 0.23) * 0.75, 0.0, 1.0); }
+	vec4 n = textureLod(uShape, q / vec3(3100.0, 3100.0, 2300.0), 0.0);
+	float billow = clamp((n.r - 0.44) * 2.1, 0.0, 1.0), d = clamp((billow - 1.0 + room_) / (0.35 + 0.65 * room_) * 1.7, 0.0, 1.0);
+	if (fine && d > 0.0) { vec4 e = textureLod(uShape, q / 640.0 + 0.3, 0.0); d = clamp(d - (1.0 - d) * (e.g * 0.45 + e.b * 0.32 + e.a * 0.23) * 0.55, 0.0, 1.0); }
 	return d;
 }
 float lobe(float c, float g) { return (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5); }
@@ -742,7 +753,7 @@ void main() {
 		vec2 a = uJet[i].xy * vec2(aspect, 1.0), b = uJet[i].zw * vec2(aspect, 1.0), p = vUv * vec2(aspect, 1.0), d = b - a; float t = clamp(dot(p - a, d) / max(dot(d, d), 1e-6), 0.0, 1.0);
 		float r = mix(uJetK[i].x, uJetK[i].y, t), k = smoothstep(1.0, 0.2, length(p - a - d * t) / r) * (1.0 - t * t) * smoothstep(0.0, 0.10, t) * step(uJetK[i].w - 1.0, w);
 		vec2 s = texture(uNoise, p * 0.16 / r * vec2(0.45) + vec2(0.0, uTime * 1.9)).rg - 0.5;
-		uv += s * k * uJetK[i].z * min(r, 0.12) * 0.55;
+		uv += s * k * uJetK[i].z * min(r, 0.12) * 0.26;
 	}
 	vec3 c = texture(uSrc, uv).rgb;
 	if (uBlur > 0.0 && w > uNear && texture(uSeat, vUv).r > 0.999999) {

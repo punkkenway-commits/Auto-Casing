@@ -277,4 +277,14 @@ SG_EXPORT(sg_test_look) void sg_test_look(float x, float y, float z, float yaw, 
 	lookYaw = yaw;
 	lookPitch = pitch;
 }
+SG_EXPORT(sg_test_event) void sg_test_event(int type, float ahead, float side, float up) { // something happens beside the player
+	const Unit& p = game->world.player();
+	SimEvent e;
+	e.type = static_cast<Ev>(type);
+	e.pos = p.pos + p.rot.rotate(Vec3(ahead, side, up));
+	e.to = e.pos + p.forward() * 900.0f;
+	game->fx.event(e, game->world, game->view);
+}
+SG_EXPORT(sg_test_hull) void sg_test_hull(float left) { game->world.player().hp = game->world.player().maxHp * left; }
+SG_EXPORT(sg_test_graphics) void sg_test_graphics(int choice) { game->camp.graphics = choice; }
 SG_EXPORT(sg_test_view) void sg_test_view(int mode) { game->rig.change(static_cast<ViewMode>(mode)); }

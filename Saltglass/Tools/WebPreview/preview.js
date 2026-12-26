@@ -643,7 +643,7 @@ function draw() {
 		gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, G.depth);
 		gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, G.color);
 		gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, nose ? G.seatDepth : G.nothing);
-		gl.uniform1i(q.uSrc, 4); gl.uniform1i(q.uSeat, 5); gl.uniform1f(q.uBlur, smear); gl.uniform1f(q.uNear, nose ? 0 : 42); gl.uniform4fv(q.uJet, J); gl.uniform4fv(q.uJetK, K);
+		gl.uniform1i(q.uSrc, 4); gl.uniform1i(q.uSeat, 5); gl.uniform1f(q.uBlur, smear); gl.uniform1f(q.uNear, nose ? 0 : Math.max(42, f[102] + 25)); gl.uniform4fv(q.uJet, J); gl.uniform4fv(q.uJetK, K);
 		if (past) lensAt(q);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 		for (const k of [gl.TEXTURE2, gl.TEXTURE4, gl.TEXTURE5]) { gl.activeTexture(k); gl.bindTexture(gl.TEXTURE_2D, null); }

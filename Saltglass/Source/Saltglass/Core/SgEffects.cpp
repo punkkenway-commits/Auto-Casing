@@ -189,7 +189,7 @@ void Effects::event(const SimEvent& e, const World& w, const CameraView& cam) {
 	case Ev::Boom: explosion(e.pos, vel, e.value > 0.0f ? 0.75f * e.value + 0.2f : 1.15f, detail); break;
 	case Ev::BigBoom:
 		explosion(e.pos, vel * 0.5f, e.value > 0.0f ? 1.6f : 2.3f, detail);
-		add(Sprite::Ring, e.pos, Vec3(), 12.0f, 130.0f, 0.5f, bright(kHot, 1.2f, 0.5f), bright(kFire, 0.5f, 0.0f), 1.0f);
+		add(Sprite::Ring, e.pos, Vec3(), 12.0f, 130.0f, 0.5f, bright(kHot, 1.0f, 0.24f), bright(kFire, 0.5f, 0.0f), 1.0f);
 		wreckage(e.pos, vel * 0.5f, 1.6f, static_cast<int>(12.0f * detail), 95.0f);
 		break;
 	case Ev::HugeBoom:
@@ -303,10 +303,11 @@ void Effects::step(float dt, const World& w, const CameraView& cam) {
 				feed(trail(0x20000000U + static_cast<uint32_t>(u.id) * 8U + static_cast<uint32_t>(i), lit(hexColor(0xFFFFFF), 0.42f), 7.0f, 0.45f, 5.5f, 0.0f, 46.0f), at, cold);
 			}
 		}
-		if (!puffTime) continue;
 		const bool pilot = u.id == w.playerId;
 		const float hurt = u.alive ? (pilot || u.def().hp > 70.0f ? saturate((pilot ? 0.45f : 0.5f) - u.health()) * 2.0f : 0.0f) : 1.0f;
 		if (hurt <= 0.0f || u.type == TypeId::Ledger) continue;
+		if (aircraft && dist < 7000.0f) feed(trail(0x30000000U + static_cast<uint32_t>(u.id), lit(hexColor(0x2B2826), 0.80f), 3.2f, 0.9f, 9.0f, 0.0f, 22.0f), u.aim() - u.forward() * (u.def().radius * 0.5f), 0.35f + 0.65f * hurt); // at this speed single puffs would lie far apart
+		if (!puffTime) continue;
 		const float size = clampf(u.def().radius * 0.42f + (u.def().vertical ? 4.0f : 0.0f), 1.6f, 16.0f);
 		const Vec3 at = u.aim() + (aircraft ? u.forward() * -3.0f : rng.inSphere() * u.def().radius * 0.6f);
 		if (rng.chance(0.35f + 0.65f * hurt)) {
@@ -397,7 +398,7 @@ void Effects::ribbon(const CameraView& cam, const Trail& t) {
 		const float dist = length(rel), k = saturate(q.age / t.life), z = dot(rel, cam.rot.forward());
 		const Vec3 side = normalize(cross(along, rel), cam.rot.up()) * std::max(lerpf(t.w0, t.w1, std::sqrt(k)), dist * 0.0007f);
 		Color c = t.c;
-		c.a *= (1.0f - k) * q.strength * smoothstep(4.0f, 30.0f, dist); // thins out past the lens
+		c.a *= (1.0f - k) * q.strength * smoothstep(5.0f, 36.0f, dist); // thins out past the lens
 		const Vec3 l = rel - side, r = rel + side;
 		if (i > 0 && std::max(z, depth) > 0.0f && std::max(c.a, tint.a) > 0.003f) {
 			order.push_back({(z + depth) * 0.5f, static_cast<uint32_t>(raw.size() / 4)});

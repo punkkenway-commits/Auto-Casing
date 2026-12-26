@@ -53,6 +53,7 @@ private:
 		uint32 SeenAt = 0;
 		float Glow = 1.0f;
 		float Flash = 0.0f;
+		bool bScreens = false; // carries cockpit displays
 	};
 
 	UPROPERTY()
@@ -122,6 +123,10 @@ private:
 	UPROPERTY()
 	TObjectPtr<UMaterialInterface> SurfaceBase;
 
+	/** The same with live displays, for the inside of a cockpit. */
+	UPROPERTY()
+	TObjectPtr<UMaterialInterface> CockpitBase;
+
 	UPROPERTY()
 	TObjectPtr<UMaterialInterface> FlameBase;
 
@@ -139,6 +144,7 @@ private:
 	int32 SparkQuads[SparkSections] = {}; // quads last drawn in each section
 	int32 LandPieces = 0;
 	uint32 FrameSerial = 0;
+	int32 GraphicsInUse = 0;
 	uint32 SceneSerial = 0;
 	uint32 GroundSerials[GroundLevels] = {};
 	uint32 SkySerial = 0;
@@ -163,6 +169,8 @@ private:
 	void ApplyLight();
 	void ApplyGround();
 	void ApplyCamera(ASgPlayerController& Player, float Aspect, bool bCut);
+	void ApplyGauges(UMaterialInstanceDynamic& Paint) const;
+	void ApplyOptions();
 	void ApplyCopies();
 	void ApplySparks();
 	void ApplyLamps();

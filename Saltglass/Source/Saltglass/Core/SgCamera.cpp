@@ -106,14 +106,14 @@ void CameraRig::follow(const World& w, float dt, int lookTarget, const Vec2& gla
 	} else if (mode == ViewMode::Flyby) { // waits beside the path ahead, zooms after the aircraft, then moves on
 		shotTime -= dt;
 		const float gone = dot(p.pos - shotPos, p.forward());
-		if (shotTime <= 0.0f || gone > 700.0f || distance(p.pos, shotPos) > 2200.0f) {
+		if (shotTime <= 0.0f || gone > 480.0f || distance(p.pos, shotPos) > 1400.0f) {
 			shot = 1 - (shot & 1);
 			shotTime = 7.0f;
-			shotPos = p.pos + p.vel * 1.9f + p.rot.right() * (shot ? 34.0f : -40.0f) + Vec3(0.0f, 0.0f, shot ? 9.0f : -10.0f);
+			shotPos = p.pos + p.vel * 1.2f + p.rot.right() * (shot ? 34.0f : -40.0f) + Vec3(0.0f, 0.0f, shot ? 9.0f : -10.0f);
 		}
 		view.pos = shotPos;
 		view.rot = lookRotation(p.pos - view.pos);
-		view.fov = lerpf(0.95f, 0.14f, saturate((distance(p.pos, view.pos) - 50.0f) / 800.0f));
+		view.fov = clampf(2.0f * std::atan(size * 1.5f / std::max(distance(p.pos, view.pos), 1.0f)), 0.12f, 0.95f); // the aircraft keeps its size
 	} else if (mode == ViewMode::Track) { // the aircraft in front, its target beyond it
 		const Vec3 aim = target && !target->gone ? normalize(target->aim() - p.pos, p.forward()) : p.forward();
 		const Quat to = lookRotation(aim, lerp(kUp, lag.up(), 0.25f));

@@ -13,6 +13,7 @@
 #include "Engine/World.h"
 #include "Framework/Application/NavigationConfig.h"
 #include "Framework/Application/SlateApplication.h"
+#include "GameFramework/GameUserSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "MaterialDomain.h"
@@ -283,6 +284,7 @@ void ASgDirector::Tick(float DeltaSeconds)
 	ApplySky();
 	ApplyLight();
 	ApplyCamera(*Player, Aspect, bCut);
+	ApplyOptions();
 	ApplyCopies();
 	ApplySparks();
 	ApplyLamps();
@@ -308,6 +310,7 @@ void ASgDirector::LoadPaint()
 		return LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Materials/%s.%s"), Name, Name));
 	};
 	SurfaceBase = Find(TEXT("M_SgSurface"));
+	CockpitBase = Find(TEXT("M_SgCockpit"));
 	FlameBase = Find(TEXT("M_SgFlame"));
 	GlassPaint = Find(TEXT("M_SgGlass"));
 	if (!SurfaceBase)
@@ -665,7 +668,16 @@ ASgDirector::FSgCopy& ASgDirector::FindCopy(uint32 Key, int32 Model)
 		Copy.Mesh->SetupAttachment(GetRootComponent());
 		Prepare(*Copy.Mesh, !bFlame);
 		Copy.Mesh->RegisterComponent();
-		if (SgMeshSection::Fill(*Copy.Mesh, sg::modelMesh(Id)))
+		const sg::MeshData& Shape = sg::modelMesh(Id);
+		for (const sg::MeshVertex& Vertex : Shape.verts)
+		{
+			if (CockpitBase && static_cast<int32>(Vertex.detail + 0.5f) == static_cast<int32>(sg::Detail::Screen))
+			{
+				Copy.bScreens = true;
+				break;
+			}
+		}
+		if (SgMeshSection::Fill(*Copy.Mesh, Shape))
 		{
 			Copy.Mesh->SetMaterial(1, GlassPaint ? GlassPaint.Get() : SurfaceBase.Get());
 		}
@@ -673,7 +685,7 @@ ASgDirector::FSgCopy& ASgDirector::FindCopy(uint32 Key, int32 Model)
 		{
 			Copy.Mesh->SetHiddenInGame(true);
 		}
-		Copy.Paint = UMaterialInstanceDynamic::Create(bFlame && FlameBase ? FlameBase : SurfaceBase, this);
+		Copy.Paint = UMaterialInstanceDynamic::Create(bFlame && FlameBase ? FlameBase : (Copy.bScreens ? CockpitBase : SurfaceBase), this);
 		ApplyMood(*Copy.Paint);
 		Copy.Mesh->SetMaterial(0, Copy.Paint);
 		Kept.Add(Copy.Mesh);
@@ -681,6 +693,46 @@ ASgDirector::FSgCopy& ASgDirector::FindCopy(uint32 Key, int32 Model)
 	}
 	Copy.Mesh->SetVisibility(true);
 	return Copies.Add(Key, Copy);
+}
+
+void ASgDirector::ApplyGauges(UMaterialInstanceDynamic& Paint) const
+{
+	// Sixteen numbers about the flight, then eight aircraft or missiles around it: what the displays show.
+	const sg::Gauges& Now = Game->gauges;
+	const FLinearColor Rows[] =
+	{
+		FLinearColor(Now.pitch, Now.roll, Now.heading, Now.speed),
+		FLinearColor(Now.altitude, Now.power, Now.gear, Now.hull),
+		FLinearColor(Now.darts, Now.special, Now.flares, Now.reloading),
+		FLinearColor(Now.warning, Now.doors, 0.0f, 0.0f)
+	};
+	static const FName RowNames[] = { TEXT("Gauge0"), TEXT("Gauge1"), TEXT("Gauge2"), TEXT("Gauge3") };
+	for (int32 Row = 0; Row < 4; ++Row)
+	{
+		Paint.SetVectorParameterValue(RowNames[Row], Rows[Row]);
+	}
+	static const FName ContactNames[] = { TEXT("Contact0"), TEXT("Contact1"), TEXT("Contact2"), TEXT("Contact3"), TEXT("Contact4"), TEXT("Contact5"), TEXT("Contact6"), TEXT("Contact7") };
+	for (int32 Index = 0; Index < 8; ++Index)
+	{
+		const sg::Gauges::Contact& Seen = Now.contacts[Index];
+		Paint.SetVectorParameterValue(ContactNames[Index], FLinearColor(Seen.right, Seen.ahead, Seen.kind, Seen.course));
+	}
+}
+
+void ASgDirector::ApplyOptions()
+{
+	Camera->PostProcessSettings.MotionBlurAmount = Game->camp.motionBlur && Game->outdoors ? 0.35f : 0.0f;
+	if (GraphicsInUse == Game->camp.graphics)
+	{
+		return;
+	}
+	GraphicsInUse = Game->camp.graphics;
+	UGameUserSettings* Settings = GEngine ? GEngine->GetGameUserSettings() : nullptr;
+	if (Settings && GraphicsInUse > 0) // left alone while the choice is automatic
+	{
+		Settings->SetOverallScalabilityLevel(4 - GraphicsInUse); // 3 is Epic, 1 is Medium
+		Settings->ApplyNonResolutionSettings();
+	}
 }
 
 void ASgDirector::ApplyCopies()
@@ -702,6 +754,10 @@ void ASgDirector::ApplyCopies()
 			{
 				Copy.Flash = Instance.flash;
 				Copy.Paint->SetScalarParameterValue(FlashName, Copy.Flash);
+			}
+			if (Copy.bScreens)
+			{
+				ApplyGauges(*Copy.Paint);
 			}
 		}
 	}
@@ -805,6 +861,7 @@ void ASgDirector::ApplyLamps()
 		Lamp->SetLightColor(SgConvert::Colour(Light.c));
 		// As bright as in the preview a third of the radius away; the falloff there is a little gentler.
 		Lamp->SetIntensity(0.28f * Light.power * Light.radius * Light.radius);
+		Lamp->SetCastShadows(!Game->outdoors); // the lamps of the hangar
 		Lamp->SetAttenuationRadius(Light.radius * 3.0f * static_cast<float>(SgConvert::UnitsPerMetre));
 	}
 }

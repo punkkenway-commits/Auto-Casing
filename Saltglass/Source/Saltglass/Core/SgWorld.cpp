@@ -325,13 +325,6 @@ void World::stepMissiles(float dt) {
 		m.age += dt;
 		m.life -= dt;
 		const Vec3 prev = m.pos;
-		if (m.drop > 0.0f) { // pushed off the launcher, not yet burning
-			m.drop -= dt;
-			m.carry.z -= kGravity * dt;
-			m.pos += m.carry * dt;
-			if (m.drop <= 0.0f) emit(Ev::Ignite, m.pos, m.owner, m.target);
-			continue;
-		}
 		if (m.kind == Ordnance::Hammer) {
 			Vec3 v = m.dir * m.speed;
 			v.z -= kGravity * 1.7f * dt;
@@ -355,6 +348,13 @@ void World::stepMissiles(float dt) {
 					if (!m.warned) { m.warned = true; emit(Ev::WarnMissile, m.pos, m.target, m.owner); }
 				}
 			} else if (m.tracking) m.tracking = false;
+		}
+		if (m.drop > 0.0f) { // Pushed off the launcher, not yet burning. It already turns to its target, and the motor makes up the speed.
+			m.drop -= dt;
+			m.carry.z -= kGravity * dt;
+			m.pos += m.carry * dt;
+			if (m.drop <= 0.0f) emit(Ev::Ignite, m.pos, m.owner, m.target);
+			continue;
 		}
 		m.pos += m.dir * (m.speed * dt);
 
