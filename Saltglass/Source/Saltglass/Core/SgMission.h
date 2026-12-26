@@ -26,6 +26,8 @@ struct Campaign {
 	int difficulty = 1;
 	bool assisted = true, invertPitch = false, mouseFlight = true, shake = true, softFlashes = false;
 	int music = 7, effects = 8;          // 0..10
+	int graphics = 0;                    // 0 picks by itself, 1 high, 2 medium, 3 low
+	bool motionBlur = true;
 
 	void newGame();
 	bool flown(MissionId id) const { return best[static_cast<size_t>(id)] > 0; }

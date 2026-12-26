@@ -8,7 +8,7 @@
 
 namespace sg {
 
-enum class ModelId : uint8_t {
+enum class ModelId : uint16_t {
 	None = 0,
 	// Aircraft
 	F16C, Typhoon, F15E, F22A, Su57, S70, MiG29, MiG31, Tu95, Su35,
@@ -25,28 +25,49 @@ enum class ModelId : uint8_t {
 };
 
 // Pieces of aircraft that move. They are models of their own, numbered after the ones above.
-enum class Drive : uint8_t { Elevator, Rudder, Flap, Propeller, Gear };
+enum class Drive : uint8_t {
+	Elevator, Rudder, Flap, Propeller,
+	Leg, LegDoor, LegWell,    // landing gear: a leg folds away behind its doors
+	BayDoor,                  // the main weapon bay
+	SideDoor, SideWell,       // small bays for short-range missiles
+	Nozzle, Stick, Lever,     // exhaust, control stick, throttle
+	Head                      // of a pilot
+};
 struct ModelPart {
 	Vec3 hinge, axis;
 	Drive drive = Drive::Flap;
 	float pitch = 0.0f, roll = 0.0f, yaw = 0.0f; // radians of turn for full stick; a propeller has its speed in `roll`
+	float swing = 0.0f;                          // radians of turn when a leg is folded, a door open, a nozzle wide or a throttle pushed
+	float grow = 0.0f;                           // how much wider a round nozzle gets
 	ModelId model = ModelId::None;
+};
+// What the moving parts of an aircraft are doing.
+struct Pose {
+	Vec3 stick;                               // pitch, roll and yaw, each -1..1
+	float gear = 0.0f;                        // 0 folded away, 1 down
+	float bay = 0.0f, side = 0.0f;            // 0 closed, 1 open
+	float throttle = 0.0f;                    // -1..1
+	float turn = 0.0f;                        // seconds, for propellers
+	// Position, rotation and size of a part relative to the aircraft. False while the part cannot be seen.
+	bool place(const ModelPart& p, Vec3& pos, Quat& rot, Vec3& scale) const;
 };
 
 struct ModelInfo {
 	std::vector<Vec3> nozzles;
 	std::vector<Vec3> wingtips;
-	std::vector<Vec3> rails;
+	std::vector<Vec3> rails;  // where short-range missiles leave
+	std::vector<Vec3> racks;  // where the heavy ones leave, for aircraft with a weapon bay
 	Vec3 gun{6.0f, 0.0f, 0.0f};
 	Vec3 eye{3.0f, 0.0f, 1.0f};
 	float nozzleRadius = 0.5f;
+	float vectoring = 0.0f; // how far the exhaust turns with the elevators, radians
 	float radius = 8.0f; // bounding radius of the mesh
 	std::vector<ModelPart> parts;
 	float ground = 0.0f; // height of the ground below an aircraft on its wheels
 	ModelId distant = ModelId::None; // one light mesh for a distant aircraft
 };
 
-constexpr int kAircraftModels = 10, kPartsEach = 14;
+constexpr int kAircraftModels = 10, kPartsEach = 40;
 constexpr int kModelTotal = static_cast<int>(ModelId::Count) + kAircraftModels * (kPartsEach + 1);
 constexpr bool isAircraft(ModelId id) { return id >= ModelId::F16C && id <= ModelId::Su35; }
 

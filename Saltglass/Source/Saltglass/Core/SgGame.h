@@ -28,6 +28,15 @@ struct Instance {
 	uint32_t key = 0;   // stays with the same object from frame to frame, for motion vectors
 };
 
+// What the instruments of the cockpit show. A renderer hands these numbers to the material of the displays.
+struct Gauges {
+	float pitch = 0.0f, roll = 0.0f, heading = 0.0f, speed = 0.0f; // radians, right wing down is positive; km/h
+	float altitude = 0.0f, power = 0.0f, gear = 0.0f, hull = 1.0f; // metres, the rest 0..1
+	float darts = 0.0f, special = 0.0f, flares = 0.0f, reloading = 0.0f;
+	float warning = 0.0f, doors = 0.0f, spare0 = 0.0f, spare1 = 0.0f;
+	struct Contact { float right = 0.0f, ahead = 0.0f, kind = 0.0f, course = 0.0f; } contacts[8]; // place -1..1; 1 foe, 2 friend, 3 target, 4 missile
+};
+
 class Game {
 public:
 	Game();
@@ -48,6 +57,7 @@ public:
 	const Atmosphere& sky() const { return outdoors ? outside : inside; } // the colour of that sky, and light from it
 	const Clipmap& ground() { land.follow(world.scenery.terrain, world.scenery.terrain.serial(), view.pos); return land; } // the land around the camera
 	CameraView view;
+	Gauges gauges;
 	bool showWorld = true;         // false: the UI covers the whole screen
 	bool outdoors = true;          // false: indoors, without sky or terrain
 	uint32_t sceneSerial = 0;      // changes whenever terrain and scenery must be rebuilt
@@ -86,7 +96,17 @@ private:
 	Panel panelBack = Panel::None;
 	int cursor = 0, chartAt = 0, hangarAt = 0;
 	float panelTime = 0.0f, spin = 0.0f;
+	int inspect = 0;               // which view of the aircraft the hangar shows
+	Vec3 lens, lensAt;             // the camera there, and the place it looks at
+	float lensFov = 0.72f, push = 0.0f; // how fast the visitor turns the table
+	Vec2 drag;
+	bool dragging = false;
+	static constexpr int kInspections = 5;
 	bool typedOut = false;
+
+	// What the pilot's aircraft shows: wheels, doors and exhaust follow with a delay
+	Pose show;
+	float gearWant = 0.0f, bayHold = 0.0f, sideHold = 0.0f;
 
 	// Flight
 	float slow = 0.0f, tension = 0.0f;
@@ -112,7 +132,9 @@ private:
 	void react(const SimEvent& e);
 	void finishSortie();
 	void gather();
-	void addAircraft(const Instance& whole, const Vec3& stick, bool wheels, bool distant);
+	void readGauges();
+	void addAircraft(const Instance& whole, const Pose& pose, bool distant);
+	void moveParts(float dt);
 	ModelId missileModel(const Missile& m) const;
 	void gatherHangar(float dt);
 	void sound();

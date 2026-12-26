@@ -128,6 +128,8 @@ struct Missile {
 	float speed = 0.0f, topSpeed = 800.0f, turn = 1.0f, damage = 50.0f, fuse = 8.0f, life = 5.0f, age = 0.0f, blast = 0.0f;
 	bool tracking = true;
 	bool warned = false;
+	float drop = 0.0f; // seconds of free fall left before the motor lights
+	Vec3 carry;        // velocity during that time
 };
 
 struct Bullet {
@@ -138,7 +140,7 @@ struct Bullet {
 };
 
 enum class Ev : uint8_t {
-	GunShot, MissileShot, Boom, BigBoom, HugeBoom, Hit, Kill, Flare, FlakBurst, Splash, PlayerHurt, PlayerDown, Evaded, Locked, WarnMissile, Dirt, ShellShot, Thunder, Escaped
+	GunShot, MissileShot, Boom, BigBoom, HugeBoom, Hit, Kill, Flare, FlakBurst, Splash, PlayerHurt, PlayerDown, Evaded, Locked, WarnMissile, Dirt, ShellShot, Thunder, Escaped, Ignite
 };
 struct SimEvent {
 	Ev type;
@@ -255,6 +257,7 @@ public:
 	int countAlive(TypeId t) const;
 	void emit(Ev type, const Vec3& pos, int a = -1, int b = -1, float value = 0.0f, const Vec3& to = Vec3());
 	Missile& launch(Ordnance kind, const Unit& from, const Vec3& pos, const Vec3& dir, int target);
+	void eject(Missile& m, const Unit& from, const Vec3& push, float seconds);
 	void selectTarget(int id) { kit.target = id; kit.dart = LockSlot(); }
 	float dartRange() const { return 2700.0f; }
 	float specialRange() const;

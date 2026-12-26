@@ -41,6 +41,8 @@ void ASgPlayerController::ReadInput(sg::RawInput& Raw, const FVector2D& ViewSize
 		{ sg::Key::Z, EKeys::Z },
 		{ sg::Key::T, EKeys::T },
 		{ sg::Key::P, EKeys::P },
+		{ sg::Key::G, EKeys::G },
+		{ sg::Key::B, EKeys::B },
 		{ sg::Key::Space, EKeys::SpaceBar },
 		{ sg::Key::Shift, EKeys::LeftShift },
 		{ sg::Key::Shift, EKeys::RightShift },

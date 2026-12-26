@@ -281,10 +281,13 @@ void Game::drawPanel() {
 
 void Game::drawOptions(float x, float y) {
 	auto onOff = [](bool b) { return std::string(b ? "ON" : "OFF"); };
+	static const char* quality[] = {"AUTOMATIC", "HIGH", "MEDIUM", "LOW"};
 	const std::vector<Item> items = {
 		{"WIND", difficulty(camp.difficulty).name}, {"FLIGHT", camp.assisted ? "ASSISTED" : "DIRECT"}, {"MOUSE STEERS", onOff(camp.mouseFlight)}, {"INVERT PITCH", onOff(camp.invertPitch)},
-		{"CAMERA SHAKE", onOff(camp.shake)}, {"SOFT FLASHES", onOff(camp.softFlashes)}, {"MUSIC", std::to_string(camp.music)}, {"EFFECTS", std::to_string(camp.effects)}, {"DONE", ""}};
-	const Pick p = list(items, x, y, 640.0f, 56.0f, 28.0f, ivory, saffron);
+		{"CAMERA SHAKE", onOff(camp.shake)}, {"SOFT FLASHES", onOff(camp.softFlashes)}, {"MUSIC", std::to_string(camp.music)}, {"EFFECTS", std::to_string(camp.effects)},
+		{"GRAPHICS", quality[camp.graphics]}, {"MOTION BLUR", onOff(camp.motionBlur)}, {"DONE", ""}};
+	const float row = 50.0f;
+	const Pick p = list(items, x, y, 640.0f, row, 27.0f, ivory, saffron);
 	if (p.nudge) {
 		auto step = [&](int& v, int hi) { v = std::max(0, std::min(v + p.nudge, hi)); };
 		switch (cursor) {
@@ -296,13 +299,15 @@ void Game::drawOptions(float x, float y) {
 		case 5: camp.softFlashes = !camp.softFlashes; break;
 		case 6: step(camp.music, 10); break;
 		case 7: step(camp.effects, 10); break;
+		case 8: camp.graphics = (camp.graphics + p.nudge + 4) % 4; break;
+		case 9: camp.motionBlur = !camp.motionBlur; break;
 		default: break;
 		}
 	}
 	static const char* help[] = {"How dangerous the Authority is. Can be changed at any time.", "Assisted levels the wings and banks for you. Direct gives full control of roll and pitch.", "The mouse acts as a control stick. Turn it off to fly with the arrow keys.", "Pull back to climb, as in a real cockpit.",
-		"Shakes the view when something hits hard.", "Dims lightning and explosions.", "", "", ""};
-	label(ui, x, y + 56.0f * static_cast<float>(items.size()) + 6.0f, help[cursor], Font::Body, 24.0f, ivory.alpha(0.75f));
-	if (p.chosen == 8) { const Panel to = panelBack; openPanel(to); saveWanted = true; }
+		"Shakes the view when something hits hard.", "Dims lightning and explosions.", "", "", "Clouds, reflections and soft shadows. Automatic follows the speed of your machine.", "Streaks when the view turns fast.", ""};
+	label(ui, x, y + row * static_cast<float>(items.size()) + 6.0f, help[cursor], Font::Body, 24.0f, ivory.alpha(0.75f));
+	if (p.chosen == 10) { const Panel to = panelBack; openPanel(to); saveWanted = true; }
 }
 
 void Game::drawKeys(float x, float y) {
@@ -310,9 +315,9 @@ void Game::drawKeys(float x, float y) {
 	static const Row rows[] = {
 		{"Steer", "Mouse, or arrow keys", "Left stick"}, {"Faster / slower", "W / S", "RT / LT"}, {"Hard turn", "W and S together", "RT and LT together"}, {"Rudder", "A / D", "LB / RB"},
 		{"Gun", "Left mouse, or Space", "A"}, {"Missile", "Right mouse, or E", "B"}, {"Special weapon", "Middle mouse, or Q", "X"}, {"Flares", "R", "D-pad down"},
-		{"Next target", "Tab", "Y"}, {"Look at target", "Hold F", "Hold D-pad up"}, {"Look around", "", "Right stick"}, {"Change view", "C", "View"}, {"Pause", "Esc, or P", "Menu"},
+		{"Next target", "Tab", "Y"}, {"Look at target", "Hold F", "Hold D-pad up"}, {"Look around", "", "Right stick"}, {"Next view", "C", "View"}, {"Cockpit in / out", "B", ""}, {"Landing gear", "G", "L3"}, {"Pause", "Esc, or P", "Menu"},
 	};
-	const float step = screen == Screen::Title ? 40.0f : 48.0f, size = 24.0f;
+	const float step = screen == Screen::Title ? 36.0f : 42.0f, size = 23.0f;
 	label(ui, x + 330.0f, y, "KEYBOARD AND MOUSE", Font::DataBold, 20.0f, saffron);
 	label(ui, x + 740.0f, y, "GAMEPAD", Font::DataBold, 20.0f, saffron);
 	float yy = y + step;
@@ -722,28 +727,70 @@ void Game::drawHangar() {
 	const float w = ui.width, h = ui.height, x = 110.0f;
 	const AirframeSpec& a = airframe(hangarAt);
 	const bool owned = camp.hasFrame(hangarAt);
-	ui.fade(0.0f, 0.0f, w * 0.58f, h, Color(0.003f, 0.008f, 0.011f, 0.80f), FadeTo::Right);
-	label(ui, x, 118.0f, owned ? a.name : "LOCKED", Font::Title, 104.0f, owned ? ivory : dim);
-	label(ui, x + 4.0f, 192.0f, a.role, Font::Data, 27.0f, saffron);
-	ui.paragraph(x, 236.0f, 560.0f, owned ? a.blurb : "The Perennial does not have one yet.", Font::Body, 26.0f, ivory.alpha(0.88f), 1.42f);
+	ui.fade(0.0f, 0.0f, w * 0.56f, h, Color(0.003f, 0.008f, 0.011f, 0.86f), FadeTo::Right);
+	ui.fade(0.0f, h - 210.0f, w, 210.0f, Color(0.003f, 0.008f, 0.011f, 0.70f), FadeTo::Up);
+	ui.fade(0.0f, 0.0f, w, 170.0f, Color(0.003f, 0.008f, 0.011f, 0.62f), FadeTo::Down);
+	const float in = smooth01(saturate(screenTime * 3.0f)), slide = (1.0f - in) * -26.0f; // the text follows the aircraft in
+	const auto rule = [&](float y, const char* title) {
+		ui.line({x, y}, {x + 560.0f * in, y}, ivory.alpha(0.28f), 1.4f);
+		ui.rect(x, y - 1.6f, 34.0f, 3.2f, saffron);
+		label(ui, x, y + 19.0f, title, Font::DataBold, 16.0f, ivory.alpha(0.62f));
+	};
+	label(ui, x + 4.0f, 44.0f, "HANGAR DECK", Font::DataBold, 18.0f, saffron);
+	label(ui, x + 560.0f, 44.0f, "0" + std::to_string(hangarAt + 1) + " / 0" + std::to_string(kAirframeCount), Font::Data, 18.0f, ivory.alpha(0.7f), Align::Right);
+	label(ui, x + slide, 118.0f, owned ? a.name : "LOCKED", Font::Title, 104.0f, (owned ? ivory : dim).alpha(in));
+	label(ui, x + 4.0f + slide, 190.0f, a.role, Font::Data, 27.0f, saffron.alpha(in));
+	ui.paragraph(x, 226.0f, 560.0f, owned ? a.blurb : "The Perennial does not have one yet.", Font::Body, 25.0f, ivory.alpha(0.88f * in), 1.40f);
 	struct Bar { const char* name; int v; };
 	const Bar bars[4] = {{"SPEED", a.barSpeed}, {"AGILITY", a.barAgility}, {"ARMOUR", a.barArmour}, {"STRIKE", a.barStrike}};
-	float y = 452.0f;
+	float y = 432.0f;
+	rule(y - 24.0f, "PERFORMANCE");
+	y += 30.0f;
 	for (const Bar& b : bars) {
-		label(ui, x, y, b.name, Font::Data, 21.0f, ivory.alpha(0.8f));
+		label(ui, x, y, b.name, Font::Data, 20.0f, ivory.alpha(0.8f));
 		for (int i = 0; i < 10; ++i) {
+			const float left = x + 140.0f + 37.0f * static_cast<float>(i);
 			const bool on = i < b.v && saturate(screenTime * 14.0f - static_cast<float>(i)) > 0.0f;
-			ui.poly({{x + 150.0f + 38.0f * static_cast<float>(i), y + 8.0f}, {x + 156.0f + 38.0f * static_cast<float>(i), y - 9.0f}, {x + 186.0f + 38.0f * static_cast<float>(i), y - 9.0f}, {x + 180.0f + 38.0f * static_cast<float>(i), y + 8.0f}}, on ? saffron.alpha(0.95f) : ivory.alpha(0.13f));
+			ui.poly({{left, y + 7.0f}, {left + 5.0f, y - 8.0f}, {left + 34.0f, y - 8.0f}, {left + 29.0f, y + 7.0f}}, on ? lerp(saffron, ivory, 0.03f * static_cast<float>(i)).alpha(0.95f) : ivory.alpha(0.12f));
 		}
-		y += 44.0f;
+		label(ui, x + 560.0f, y, std::to_string(b.v), Font::DataBold, 20.0f, ivory, Align::Right);
+		y += 34.0f;
 	}
-	label(ui, x, y + 26.0f, std::string(a.heavyName) + "   x" + std::to_string(a.specialAmmo), Font::DataBold, 25.0f, teal);
-	ui.paragraph(x, y + 48.0f, 560.0f, specialHint(a.special), Font::Body, 25.0f, ivory.alpha(0.85f), 1.4f);
-	label(ui, x, y + 146.0f, std::to_string(a.darts) + "x " + a.shortName + "   " + std::to_string(a.flares) + " flares   " + std::to_string(static_cast<int>(a.top * 3.6f)) + " km/h", Font::Data, 22.0f, ivory.alpha(0.7f));
+	y += 12.0f;
+	rule(y, "ARMAMENT");
+	const std::string stores[3][2] = {{std::to_string(a.darts), a.shortName}, {std::to_string(a.specialAmmo), a.heavyName}, {std::to_string(a.flares), "FLARES"}};
+	for (int i = 0; i < 3; ++i) { // three cards: how many, and of what
+		const float left = x + 190.0f * static_cast<float>(i), top = y + 38.0f;
+		ui.rect(left, top, 180.0f, 78.0f, Color(0.02f, 0.05f, 0.06f, 0.55f));
+		ui.rect(left, top, 3.0f, 78.0f, i == 1 ? teal : ivory.alpha(0.5f));
+		label(ui, left + 16.0f, top + 28.0f, stores[i][0], Font::DataBold, 32.0f, i == 1 ? teal : ivory);
+		label(ui, left + 16.0f, top + 60.0f, stores[i][1], Font::Data, DrawList::textWidth(stores[i][1], Font::Data, 18.0f) > 156.0f ? 14.0f : 18.0f, ivory.alpha(0.85f));
+	}
+	ui.paragraph(x, y + 126.0f, 560.0f, specialHint(a.special), Font::Body, 23.0f, ivory.alpha(0.8f), 1.32f);
 
 	const AircraftFacts real = aircraftFacts(a.model);
 	const auto metres = [](float v) { const int k = static_cast<int>(v * 100.0f + 0.5f); return std::to_string(k / 100) + (k % 100 < 10 ? ".0" : ".") + std::to_string(k % 100) + " m"; };
-	label(ui, x, y + 180.0f, std::string(real.estimated ? "about " : "") + metres(real.length) + " long   " + metres(real.span) + " span   " + metres(real.height) + " high", Font::Data, 22.0f, ivory.alpha(0.7f));
+	y += 212.0f;
+	rule(y, real.estimated ? "DIMENSIONS, ABOUT" : "DIMENSIONS");
+	const std::string sizes[4][2] = {{"LONG", metres(real.length)}, {"SPAN", metres(real.span)}, {"HIGH", metres(real.height)}, {"TOP SPEED", std::to_string(static_cast<int>(a.top * 3.6f)) + " km/h"}};
+	for (int i = 0; i < 4; ++i) {
+		label(ui, x + 142.0f * static_cast<float>(i), y + 48.0f, sizes[i][1], Font::DataBold, 21.0f, ivory);
+		label(ui, x + 142.0f * static_cast<float>(i), y + 72.0f, sizes[i][0], Font::Data, 14.0f, ivory.alpha(0.6f));
+	}
+
+	// Where to look from
+	static const char* places[kInspections] = {"OVERVIEW", "NOSE", "COCKPIT", "UNDERSIDE", "ENGINES"};
+	const float cw = 142.0f, vx = w - 70.0f - cw * static_cast<float>(kInspections);
+	if (controls.cycleView && !busy()) { inspect = (inspect + 1) % kInspections; audio.play(Sfx::Move, 0.8f); }
+	for (int i = 0; i < kInspections; ++i) {
+		const float left = vx + cw * static_cast<float>(i);
+		const MenuInput& m = controls.menu;
+		const bool over = m.pointer.x >= left && m.pointer.x < left + cw && m.pointer.y >= 40.0f && m.pointer.y <= 90.0f && controls.device != Device::Gamepad, on = i == inspect;
+		label(ui, left + cw * 0.5f, 62.0f, places[i], Font::DataBold, 17.0f, on ? saffron : ivory.alpha(over ? 1.0f : 0.7f), Align::Center);
+		ui.rect(left + 6.0f, 82.0f, cw - 12.0f, on ? 3.2f : 1.4f, on ? saffron : ivory.alpha(0.3f));
+		if (over && m.click && !on) { inspect = i; audio.play(Sfx::Move, 0.8f); }
+	}
+	if (controls.device != Device::Touch) label(ui, w - 76.0f, 112.0f, controls.device == Device::Gamepad ? "VIEW  look closer        RIGHT STICK  turn" : "C  look closer        DRAG  turn", Font::Data, 17.0f, ivory.alpha(0.6f), Align::Right);
 
 	// Choose
 	const float cy = h - 104.0f, cx = std::min(w * 0.62f, w - 700.0f); // clear of the launch button on narrow screens

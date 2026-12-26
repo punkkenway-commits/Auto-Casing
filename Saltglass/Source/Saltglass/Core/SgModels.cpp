@@ -412,23 +412,243 @@ void buildFlame(MeshBuilder& b, ModelInfo&) {
 			}
 }
 
-void buildHangarFloor(MeshBuilder& b, ModelInfo&) {
-	std::vector<Vec2> o;
-	for (int i = 0; i < 48; ++i) o.push_back(dirFromAngle(kTau * static_cast<float>(i) / 48.0f) * 17.0f);
-	b.prism(o, -0.7f, 0.0f, 0.985f, matte(slate, 0.4f), Paint(hexColor(0x23272D), 0.4f, 0.16f));
-	b.ring({0.0f, 0.0f, 0.0f}, kUp, 16.2f, 0.09f, 64, 4, light(saffron, 5.0f));
-	b.ring({0.0f, 0.0f, 0.0f}, kUp, 12.0f, 0.04f, 64, 4, light(lamp, 1.5f));
-	for (int i = 0; i < 36; ++i) {
-		b.place({}, yawRotation(kTau * static_cast<float>(i) / 36.0f));
-		b.box({15.2f, 0.0f, 0.01f}, {i % 3 == 0 ? 0.55f : 0.25f, 0.03f, 0.012f}, light(lamp, 1.6f));
+// The hangar deck of the Perennial. +X looks out through the open gate. The lamps hang where the reflection
+// in the shaders expects them: rows at y = 6.5 and 16 on both sides, 8 m apart, 12.6 m up.
+void buildHangarFloor(MeshBuilder& b, MeshData& mesh) {
+	const Paint wall(hexColor(0x8F948F), 0.1f, 0.62f, 0.0f, Detail::Panels), low(hexColor(0x1D4A50), 0.1f, 0.5f, 0.0f, Detail::Panels), roof(hexColor(0x3A3F42), 0.2f, 0.7f, 0.0f, Detail::Panels);
+	const Paint steel = metalPaint(hexColor(0x6A6E72), 0.5f), beam(hexColor(0x5B6A6C), 0.3f, 0.5f), dark(hexColor(0x1B1E22), 0.3f, 0.5f), yellow(hexColor(0xE0A21A), 0.0f, 0.5f);
+	const float back = -42.0f, gate = 38.0f, side = 25.0f;
+	auto bar = [&](const Vec3& p, const Vec3& q, float r, const Paint& c, int segs = 8) { b.tube(p, q, r, r, segs, c); };
+	// A rolled steel beam: two flanges and a web.
+	auto girder = [&](const Vec3& centre, const Vec3& half, bool upright, const Paint& c) {
+		const float t = 0.035f;
+		if (upright) {
+			b.box(centre + Vec3(0.0f, half.y - t, 0.0f), {half.x, t, half.z}, c);
+			b.box(centre - Vec3(0.0f, half.y - t, 0.0f), {half.x, t, half.z}, c);
+			b.box(centre, {t * 0.7f, half.y - 2.0f * t, half.z}, c);
+		} else {
+			b.box(centre + Vec3(0.0f, 0.0f, half.z - t), {half.x, half.y, t}, c);
+			b.box(centre - Vec3(0.0f, 0.0f, half.z - t), {half.x, half.y, t}, c);
+			if (half.x > half.y) b.box(centre, {half.x, t * 0.7f, half.z - 2.0f * t}, c);
+			else b.box(centre, {t * 0.7f, half.y, half.z - 2.0f * t}, c);
+		}
+	};
+
+	// The floor, in slabs small enough for the light at their corners, and what is painted on it
+	const Paint slab(hexColor(0x6F7272), 0.0f, 0.3f, 0.0f, Detail::Floor), stripe(hexColor(0xD9A425), 0.0f, 0.3f, 0.0f, Detail::Floor), chalk(hexColor(0xC8C8C0), 0.0f, 0.3f, 0.0f, Detail::Floor), black_(hexColor(0x202325), 0.0f, 0.3f, 0.0f, Detail::Floor);
+	auto paintOn = [&](float x0, float yLow, float x1, float yHigh, const Paint& c) { b.quad({x0, yLow, 0.004f}, {x1, yLow, 0.004f}, {x1, yHigh, 0.004f}, {x0, yHigh, 0.004f}, kUp, c); };
+	for (int i = 0; i < 13; ++i)
+		for (int j = 0; j < 5; ++j) b.quad({back + 8.0f * static_cast<float>(i), -side + 10.0f * static_cast<float>(j), 0.0f}, {back + 8.0f * static_cast<float>(i + 1), -side + 10.0f * static_cast<float>(j), 0.0f}, {back + 8.0f * static_cast<float>(i + 1), -side + 10.0f * static_cast<float>(j + 1), 0.0f}, {back + 8.0f * static_cast<float>(i), -side + 10.0f * static_cast<float>(j + 1), 0.0f}, kUp, slab);
+	paintOn(14.5f, -0.12f, 60.0f, 0.12f, stripe);
+	paintOn(back + 3.0f, -0.12f, -14.5f, 0.12f, stripe);
+	for (float s : {-1.0f, 1.0f}) {
+		paintOn(back + 3.0f, s * 18.6f - 0.06f, gate, s * 18.6f + 0.06f, chalk); // the walkway along the wall
+		for (int i = 0; i < 26; ++i) { // hatching along the threshold
+			const float yLow = s * (0.4f + 0.56f * static_cast<float>(i));
+			b.quad({gate - 1.6f, yLow, 0.004f}, {gate - 1.6f, yLow + 0.28f, 0.004f}, {gate - 0.7f, yLow + 0.63f, 0.004f}, {gate - 0.7f, yLow + 0.35f, 0.004f}, kUp, i % 2 ? stripe : black_);
+		}
 	}
-	b.place({});
-	// Deck plating beyond the turntable.
-	b.box({0.0f, 0.0f, -1.2f}, {120.0f, 120.0f, 0.4f}, Paint(hexColor(0x17191D), 0.3f, 0.3f));
-	for (int i = 0; i < 14; ++i) {
-		const float a = kTau * static_cast<float>(i) / 14.0f;
-		b.boxTapered({std::cos(a) * 44.0f, std::sin(a) * 44.0f, 9.0f}, {1.4f, 1.4f, 11.0f}, 0.6f, 0.6f, matte(hexColor(0x4A3F33)), matte(slate));
-		b.box({std::cos(a) * 42.8f, std::sin(a) * 42.8f, 5.0f}, {0.3f, 0.3f, 3.4f}, light(lamp, 4.0f));
+	const int around = 120;
+	for (int i = 0; i < around; ++i) { // the turntable: a steel rim, a ring of paint, bearings
+		const Vec2 d0 = dirFromAngle(kTau * static_cast<float>(i) / static_cast<float>(around)), d1 = dirFromAngle(kTau * static_cast<float>(i + 1) / static_cast<float>(around));
+		auto flatRing = [&](float r0, float r1, float z, const Paint& c) { b.quad({d0.x * r0, d0.y * r0, z}, {d0.x * r1, d0.y * r1, z}, {d1.x * r1, d1.y * r1, z}, {d1.x * r0, d1.y * r0, z}, kUp, c); };
+		flatRing(13.55f, 13.95f, 0.012f, metalPaint(hexColor(0x54585B), 0.4f));
+		if (i % 4 < 2) flatRing(14.1f, 14.45f, 0.005f, stripe);
+		if (i % 5 == 0) {
+			b.place({}, yawRotation(kTau * static_cast<float>(i) / static_cast<float>(around)));
+			b.box({13.75f, 0.0f, 0.016f}, {0.13f, 0.05f, 0.014f}, steel);
+			if (i % 10 == 0) b.box({14.75f, 0.0f, 0.02f}, {0.09f, 0.09f, 0.022f}, light(lamp, 3.0f)); // lamps let into the deck
+			b.place({});
+		}
+	}
+
+	// Walls: a painted lower band, sheet above, columns every 8 m, rails between them
+	for (float s : {-1.0f, 1.0f}) {
+		const Vec3 in(0.0f, -s, 0.0f);
+		auto panel = [&](float x0, float x1, float z0, float z1, const Paint& c) { b.quad({x0, s * side, z0}, {x1, s * side, z0}, {x1, s * side, z1}, {x0, s * side, z1}, in, c); };
+		for (int i = 0; i < 10; ++i) {
+			const float x0 = back + 8.0f * static_cast<float>(i), x1 = x0 + 8.0f;
+			panel(x0, x1, 0.0f, 2.6f, low);
+			panel(x0, x1, 2.6f, 2.75f, matte(saffron, 0.5f));
+			panel(x0, x1, 2.75f, 9.2f, wall);
+			panel(x0, x1, 9.2f, 10.8f, Paint(hexColor(0x9FC4D6), 0.0f, 0.2f, 0.55f)); // a band of windows below the roof
+			panel(x0, x1, 10.8f, 14.2f, wall);
+			for (int k = 1; k < 8; ++k) b.box({x0 + static_cast<float>(k), s * (side - 0.04f), 10.0f}, {0.035f, 0.05f, 0.8f}, beam);
+			girder({x0, s * (side - 0.32f), 6.6f}, {0.20f, 0.30f, 6.6f}, true, beam);
+			b.box({x0, s * (side - 0.32f), 0.12f}, {0.42f, 0.46f, 0.12f}, steel); // foot plate with its bolts
+			for (float u : {-0.33f, 0.33f}) for (float v : {-0.37f, 0.37f}) bar({x0 + u, s * (side - 0.32f) + v, 0.24f}, {x0 + u, s * (side - 0.32f) + v, 0.32f}, 0.035f, steel, 6);
+			for (int k = 0; k < 23; ++k) b.box({x0 + 0.5f + 0.33f * static_cast<float>(k), s * (side - 0.03f), 5.95f}, {0.045f, 0.04f, 3.15f}, wall); // ribs of the sheet
+			for (float z : {4.6f, 7.6f}) girder({x0 + 4.0f, s * (side - 0.16f), z}, {3.8f, 0.10f, 0.12f}, false, beam);
+			b.boxTapered({x0 + 4.0f, s * (side - 0.42f), 3.45f}, {0.55f, 0.16f, 0.10f}, 0.8f, 0.7f, dark, dark); // work lamp
+			b.box({x0 + 4.0f, s * (side - 0.42f), 3.33f}, {0.48f, 0.12f, 0.02f}, light(hexColor(0xFFD9A0), 5.0f));
+		}
+		bar({back, s * (side - 0.35f), 8.4f}, {gate, s * (side - 0.35f), 8.4f}, 0.14f, Paint(hexColor(0x9A3B22), 0.2f, 0.45f), 12); // water for fires
+		bar({back, s * (side - 0.72f), 8.5f}, {gate, s * (side - 0.72f), 8.5f}, 0.09f, metalPaint(hexColor(0x9AA0A2), 0.35f), 10);
+		bar({back, s * (side - 0.30f), 3.05f}, {gate, s * (side - 0.30f), 3.05f}, 0.05f, metalPaint(hexColor(0xB08A48), 0.35f), 8);
+		b.box({(back + gate) * 0.5f, s * (side - 0.55f), 9.0f}, {(gate - back) * 0.5f, 0.28f, 0.03f}, steel); // tray full of cables
+		for (int k = 0; k < 4; ++k) bar({back, s * (side - 0.38f - 0.11f * static_cast<float>(k)), 9.08f}, {gate, s * (side - 0.38f - 0.11f * static_cast<float>(k)), 9.08f}, 0.045f, dark, 6);
+		for (int i = 0; i < 19; ++i) b.box({back + 2.0f + 4.2f * static_cast<float>(i), s * (side - 0.5f), 8.72f}, {0.03f, 0.35f, 0.30f}, steel);
+	}
+
+	// Roof: trusses, purlins and sheet
+	for (float s : {-1.0f, 1.0f}) b.quad({back, 0.0f, 17.2f}, {gate, 0.0f, 17.2f}, {gate, s * side, 14.2f}, {back, s * side, 14.2f}, {0.0f, -s * 0.1f, -1.0f}, roof);
+	const int bays = 10;
+	for (int i = 0; i <= 10; ++i) {
+		const float x = back + 8.0f * static_cast<float>(i);
+		if (x > gate + 0.1f) continue;
+		auto top = [&](float y) { return Vec3(x, y, 17.0f - 3.0f * std::fabs(y) / side); };
+		auto bottom = [&](float y) { return Vec3(x, y, 13.2f); };
+		b.box(bottom(0.0f), {0.10f, side, 0.10f}, beam);
+		for (float s : {-1.0f, 1.0f})
+			for (int k = 0; k < bays; ++k) {
+				const float yLow = s * side * static_cast<float>(k) / static_cast<float>(bays), yHigh = s * side * static_cast<float>(k + 1) / static_cast<float>(bays);
+				bar(top(yLow), top(yHigh), 0.11f, beam);
+				bar(bottom(yLow), top(yLow), 0.06f, beam, 6);
+				bar(k % 2 ? top(yLow) : bottom(yLow), k % 2 ? bottom(yHigh) : top(yHigh), 0.055f, beam, 6);
+			}
+	}
+	for (int k = -5; k <= 5; ++k) b.box({(back + gate) * 0.5f, static_cast<float>(k) * 4.8f, 16.85f - 3.0f * std::fabs(static_cast<float>(k) * 4.8f) / side}, {(gate - back) * 0.5f, 0.06f, 0.10f}, beam);
+	for (float y : {-16.0f, -6.5f, 6.5f, 16.0f})
+		for (int i = -5; i < 4; ++i) { // lamps on rods, with a reflector above two tubes of light
+			const float x = 4.0f + 8.0f * static_cast<float>(i);
+			b.boxTapered({x, y, 12.80f}, {2.9f, 0.46f, 0.13f}, 0.98f, 0.5f, dark, dark);
+			b.box({x, y, 12.64f}, {2.8f, 0.36f, 0.02f}, light(hexColor(0xFFEBD0), 8.0f));
+			for (float u : {-2.2f, 2.2f}) bar({x + u, y, 12.9f}, {x + u, y, 13.3f}, 0.025f, steel, 6);
+			for (int k = 0; k < 7; ++k) b.box({x - 2.4f + 0.8f * static_cast<float>(k), y, 12.60f}, {0.012f, 0.36f, 0.03f}, steel);
+		}
+	// The crane on its rails
+	for (float s : {-1.0f, 1.0f}) girder({(back + gate) * 0.5f, s * 21.5f, 11.4f}, {(gate - back) * 0.5f, 0.18f, 0.28f}, false, yellow);
+	for (float u : {-0.8f, 0.8f}) girder({-24.0f + u, 0.0f, 11.8f}, {0.16f, 21.5f, 0.42f}, false, yellow);
+	b.box({-24.0f, 9.5f, 12.05f}, {1.1f, 0.8f, 0.35f}, dark);
+	for (float u : {-0.12f, 0.12f}) bar({-24.0f + u, 9.5f, 11.8f}, {-24.0f + u, 9.5f, 8.1f}, 0.018f, steel, 5);
+	b.box({-24.0f, 9.5f, 7.9f}, {0.22f, 0.12f, 0.24f}, yellow);
+	b.ring({-24.0f, 9.5f, 7.45f}, {1.0f, 0.0f, 0.0f}, 0.17f, 0.045f, 16, 8, steel);
+
+	// The gate: leaves pushed aside, a portal with stripes, the apron and the morning beyond
+	for (float s : {-1.0f, 1.0f}) {
+		for (int k = 0; k < 2; ++k) {
+			const float x = gate + 0.5f + 0.5f * static_cast<float>(k), yLow = s * (15.2f + 4.0f * static_cast<float>(k));
+			b.box({x, yLow + s * 3.2f, 4.9f}, {0.10f, 3.2f, 4.9f}, wall);
+			for (int q = 0; q < 6; ++q) b.box({x - 0.14f, yLow + s * 3.2f, 0.8f + 1.65f * static_cast<float>(q)}, {0.06f, 3.15f, 0.07f}, beam);
+			for (int q = 0; q < 5; ++q) b.box({x - 0.14f, yLow + s * (0.15f + 1.5f * static_cast<float>(q)), 4.9f}, {0.06f, 0.06f, 4.8f}, beam);
+		}
+		for (int q = 0; q < 12; ++q) b.box({gate, s * 15.3f, 0.4f + 0.8f * static_cast<float>(q)}, {0.32f, 0.28f, 0.4f}, q % 2 ? yellow : dark);
+		b.quad({gate, s * 15.6f, 0.0f}, {gate, s * side, 0.0f}, {gate, s * side, 14.2f}, {gate, s * 15.6f, 14.2f}, {-1.0f, 0.0f, 0.0f}, wall);
+	}
+	b.quad({gate, -15.6f, 9.8f}, {gate, 15.6f, 9.8f}, {gate, 25.0f, 14.2f}, {gate, -25.0f, 14.2f}, {-1.0f, 0.0f, 0.0f}, wall);
+	b.tri({gate, -25.0f, 14.2f}, {gate, 25.0f, 14.2f}, {gate, 0.0f, 17.2f}, {-1.0f, 0.0f, 0.0f}, wall);
+	b.box({gate, 0.0f, 9.9f}, {0.34f, 15.6f, 0.30f}, yellow);
+	for (float y : {-9.0f, 9.0f}) b.box({gate - 0.35f, y, 10.6f}, {0.12f, 0.9f, 0.22f}, light(hexColor(0xFF6A3A), 3.0f));
+	const Color dawn[5] = {hexColor(0xFFD2A0), hexColor(0xF3C6A8), hexColor(0xB9C7D2), hexColor(0x86AFC9), hexColor(0x5E93B8)};
+	for (int k = 0; k < 4; ++k) { // the sky outside glows by itself; its bands melt into each other
+		const float z0 = 1.2f + 5.5f * static_cast<float>(k), z1 = z0 + 5.5f, x = gate + 40.0f;
+		const Paint p0(dawn[k], 0.0f, 1.0f, 1.5f), p1(dawn[k + 1], 0.0f, 1.0f, 1.5f), paints[4] = {p0, p0, p1, p1};
+		const Vec3 at[4] = {{x, 70.0f, z0}, {x, -70.0f, z0}, {x, -70.0f, z1}, {x, 70.0f, z1}}, face(-1.0f, 0.0f, 0.0f), faces[4] = {face, face, face, face};
+		b.patch(at, faces, paints);
+	}
+	b.box({gate + 39.5f, 0.0f, 0.4f}, {0.2f, 70.0f, 0.9f}, light(hexColor(0x9FB4BE), 0.7f)); // a bank of cloud on the horizon
+
+	// The back wall with a gallery, stairs and an office behind glass
+	b.quad({back, -side, 0.0f}, {back, side, 0.0f}, {back, side, 2.6f}, {back, -side, 2.6f}, {1.0f, 0.0f, 0.0f}, low);
+	b.quad({back, -side, 2.6f}, {back, side, 2.6f}, {back, side, 14.2f}, {back, -side, 14.2f}, {1.0f, 0.0f, 0.0f}, wall);
+	b.tri({back, -side, 14.2f}, {back, side, 14.2f}, {back, 0.0f, 17.2f}, {1.0f, 0.0f, 0.0f}, wall);
+	b.box({back + 1.5f, 0.0f, 4.9f}, {1.5f, side, 0.10f}, steel);
+	for (int k = 0; k <= 25; ++k) bar({back + 2.95f, -side + 2.0f * static_cast<float>(k), 5.0f}, {back + 2.95f, -side + 2.0f * static_cast<float>(k), 6.1f}, 0.03f, yellow, 6);
+	for (float z : {5.55f, 6.1f}) bar({back + 2.95f, -side, z}, {back + 2.95f, side, z}, 0.035f, yellow, 6);
+	b.box({back + 0.25f, 8.0f, 7.2f}, {0.25f, 6.0f, 1.5f}, dark);
+	for (int k = 0; k < 6; ++k) b.box({back + 0.52f, 3.0f + 2.0f * static_cast<float>(k), 7.2f}, {0.02f, 0.93f, 1.35f}, light(hexColor(0xFFCF8A), 1.5f));
+	for (int k = 0; k < 18; ++k) b.box({back + 4.3f, -20.0f + 0.30f * static_cast<float>(k), 0.27f * static_cast<float>(k) + 0.2f}, {0.8f, 0.17f, 0.025f}, steel);
+	for (float u : {-0.82f, 0.82f}) bar({back + 4.3f + u, -20.2f, 0.1f}, {back + 4.3f + u, -14.7f, 4.95f}, 0.07f, yellow);
+	for (float u : {-0.82f, 0.82f}) bar({back + 4.3f + u, -20.2f, 1.1f}, {back + 4.3f + u, -14.7f, 5.95f}, 0.03f, yellow, 6);
+
+	// Work in progress along the walls. Everything stands clear of the turntable.
+	auto wheel = [&](const Vec3& at, float r, float w) {
+		b.tube(at - Vec3(0.0f, w, 0.0f), at + Vec3(0.0f, w, 0.0f), r, r, 18, matte(hexColor(0x17181A), 0.9f));
+		b.tube(at - Vec3(0.0f, w * 1.06f, 0.0f), at + Vec3(0.0f, w * 1.06f, 0.0f), r * 0.55f, r * 0.55f, 14, metalPaint(hexColor(0x8C9092), 0.4f));
+	};
+	auto cabinet = [&](const Vec3& at, const Color& c) {
+		const Paint body(c, 0.2f, 0.35f);
+		b.box(at + Vec3(0.0f, 0.0f, 0.62f), {0.75f, 0.34f, 0.50f}, body);
+		b.box(at + Vec3(0.0f, 0.0f, 1.14f), {0.78f, 0.37f, 0.025f}, dark);
+		for (float s : {-1.0f, 1.0f})
+			for (int k = 0; k < 5; ++k) {
+				b.box(at + Vec3(0.0f, s * 0.35f, 0.24f + 0.19f * static_cast<float>(k)), {0.70f, 0.012f, 0.082f}, body);
+				b.box(at + Vec3(0.0f, s * 0.375f, 0.29f + 0.19f * static_cast<float>(k)), {0.60f, 0.014f, 0.012f}, steel);
+			}
+		for (float u : {-0.6f, 0.6f}) for (float v : {-0.25f, 0.25f}) wheel(at + Vec3(u, v, 0.07f), 0.07f, 0.025f);
+		b.box(at + Vec3(-0.35f, 0.05f, 1.20f), {0.18f, 0.10f, 0.04f}, matte(vermilion, 0.5f));
+		bar(at + Vec3(0.1f, -0.1f, 1.18f), at + Vec3(0.45f, 0.12f, 1.18f), 0.014f, metalPaint(hexColor(0xC0C4C6), 0.25f), 6);
+	};
+	auto trolley = [&](const Vec3& at, ModelId load, int n, float gap) { // missiles waiting on a loading cart
+		b.box(at + Vec3(0.0f, 0.0f, 0.50f), {1.65f, 0.55f, 0.05f}, yellow);
+		for (float u : {-1.2f, 1.2f}) {
+			for (float v : {-0.6f, 0.6f}) wheel(at + Vec3(u, v, 0.24f), 0.24f, 0.07f);
+			bar(at + Vec3(u, -0.6f, 0.24f), at + Vec3(u, 0.6f, 0.24f), 0.035f, steel);
+			b.box(at + Vec3(u * 0.8f, 0.0f, 0.62f), {0.06f, 0.56f, 0.08f}, dark);
+		}
+		bar(at + Vec3(1.6f, 0.0f, 0.5f), at + Vec3(2.7f, 0.0f, 0.95f), 0.03f, yellow, 8);
+		bar(at + Vec3(2.7f, -0.25f, 0.95f), at + Vec3(2.7f, 0.25f, 0.95f), 0.025f, dark, 8);
+		const float r = 0.10f;
+		for (int k = 0; k < n; ++k) mesh.append(modelMesh(load), at + Vec3(0.0f, (static_cast<float>(k) - 0.5f * static_cast<float>(n - 1)) * gap, 0.74f + r), Quat(), 1.0f);
+	};
+	auto drum = [&](const Vec3& at, const Color& c) {
+		const Paint p(c, 0.2f, 0.4f);
+		b.tube(at, at + Vec3(0.0f, 0.0f, 0.88f), 0.29f, 0.29f, 20, p);
+		for (float z : {0.02f, 0.30f, 0.58f, 0.86f}) b.ring(at + Vec3(0.0f, 0.0f, z), kUp, 0.29f, 0.016f, 20, 6, p);
+	};
+	auto crate = [&](const Vec3& at, const Vec3& h) {
+		const Paint wood = matte(hexColor(0x8A6B42), 0.85f), edge = matte(hexColor(0x6B5232), 0.85f);
+		b.box(at + Vec3(0.0f, 0.0f, h.z), h, wood);
+		for (float u : {-1.0f, 1.0f}) for (float v : {-1.0f, 1.0f}) b.box(at + Vec3(u * h.x, v * h.y, h.z), {0.05f, 0.05f, h.z + 0.02f}, edge);
+		for (float z : {0.05f, 2.0f * h.z - 0.05f}) for (float v : {-1.0f, 1.0f}) { b.box(at + Vec3(0.0f, v * h.y, z), {h.x, 0.04f, 0.05f}, edge); b.box(at + Vec3(v * h.x, 0.0f, z), {0.04f, h.y, 0.05f}, edge); }
+	};
+	for (int i = 0; i < 5; ++i) cabinet({-30.0f + 4.4f * static_cast<float>(i), 22.6f, 0.0f}, i % 2 ? hexColor(0xA5331F) : hexColor(0x1F5C63));
+	for (int i = 0; i < 3; ++i) cabinet({8.0f + 5.2f * static_cast<float>(i), -22.6f, 0.0f}, hexColor(0x1F5C63));
+	trolley({15.5f, 18.0f, 0.0f}, ModelId::Aim120, 3, 0.36f);
+	trolley({21.5f, 18.2f, 0.0f}, ModelId::Aim9, 4, 0.28f);
+	trolley({-16.0f, -19.0f, 0.0f}, ModelId::Aim120, 2, 0.46f);
+	for (int i = 0; i < 7; ++i) drum({27.0f + 0.7f * static_cast<float>(i % 4), 22.4f - 0.68f * static_cast<float>(i / 4), 0.0f}, i % 3 == 0 ? hexColor(0xC9541F) : hexColor(0x2D5964));
+	crate({-10.5f, 22.6f, 0.0f}, {1.1f, 0.8f, 0.6f});
+	crate({-8.0f, 22.8f, 0.0f}, {0.9f, 0.7f, 0.5f});
+	crate({-10.3f, 22.7f, 1.2f}, {0.8f, 0.6f, 0.4f});
+	crate({30.0f, -22.0f, 0.0f}, {1.3f, 1.0f, 0.8f});
+	{ // an electric tug
+		const Vec3 at(26.0f, -16.5f, 0.0f);
+		const Paint body(hexColor(0xD9A425), 0.1f, 0.35f);
+		b.boxTapered(at + Vec3(0.0f, 0.0f, 0.66f), {1.75f, 0.85f, 0.34f}, 0.96f, 0.92f, body, body);
+		b.boxTapered(at + Vec3(1.05f, 0.0f, 1.10f), {0.62f, 0.78f, 0.14f}, 0.85f, 0.9f, body, body);
+		b.box(at + Vec3(-0.35f, 0.0f, 1.18f), {0.10f, 0.5f, 0.30f}, matte(black, 0.8f));
+		b.box(at + Vec3(-0.05f, 0.0f, 1.05f), {0.28f, 0.5f, 0.07f}, matte(black, 0.8f));
+		b.ring(at + Vec3(0.42f, 0.0f, 1.42f), normalize(Vec3(-0.6f, 0.0f, 0.8f)), 0.17f, 0.018f, 20, 6, matte(black, 0.5f));
+		bar(at + Vec3(0.42f, 0.0f, 1.42f), at + Vec3(0.62f, 0.0f, 1.10f), 0.025f, dark);
+		for (float u : {-1.1f, 1.1f}) for (float v : {-0.78f, 0.78f}) wheel(at + Vec3(u, v, 0.38f), 0.38f, 0.13f);
+		for (float v : {-0.6f, 0.6f}) b.box(at + Vec3(1.77f, v, 0.78f), {0.02f, 0.12f, 0.08f}, light(lamp, 4.0f));
+		bar(at + Vec3(-0.9f, 0.6f, 1.0f), at + Vec3(-0.9f, 0.6f, 1.95f), 0.02f, steel, 6);
+		b.tube(at + Vec3(-0.9f, 0.6f, 1.95f), at + Vec3(-0.9f, 0.6f, 2.10f), 0.07f, 0.06f, 12, light(hexColor(0xFF9A2A), 4.0f));
+	}
+	{ // a platform with steps for the cockpit
+		const Vec3 at(3.0f, -19.6f, 0.0f);
+		b.box(at + Vec3(0.0f, 0.0f, 2.6f), {0.9f, 0.7f, 0.05f}, steel);
+		for (float u : {-0.85f, 0.85f}) for (float v : {-0.65f, 0.65f}) { bar(at + Vec3(u, v, 0.2f), at + Vec3(u, v, 3.6f), 0.035f, yellow); wheel(at + Vec3(u, v, 0.12f), 0.12f, 0.035f); }
+		for (float z : {3.1f, 3.6f}) { bar(at + Vec3(-0.85f, -0.65f, z), at + Vec3(0.85f, -0.65f, z), 0.028f, yellow, 6); bar(at + Vec3(0.85f, -0.65f, z), at + Vec3(0.85f, 0.65f, z), 0.028f, yellow, 6); }
+		for (int k = 0; k < 10; ++k) b.box(at + Vec3(-1.05f - 0.22f * static_cast<float>(9 - k), 0.0f, 0.26f * static_cast<float>(k) + 0.24f), {0.14f, 0.55f, 0.02f}, steel);
+		for (float v : {-0.56f, 0.56f}) bar(at + Vec3(-3.15f, v, 0.12f), at + Vec3(-0.9f, v, 2.6f), 0.045f, yellow);
+	}
+	for (float x : {-18.0f, 6.0f, 30.0f}) for (float s : {-1.0f, 1.0f}) { // extinguishers and hoses at the columns
+		const Vec3 at(x + 0.7f, s * (side - 0.35f), 0.9f);
+		b.tube(at, at + Vec3(0.0f, 0.0f, 0.50f), 0.10f, 0.10f, 14, matte(vermilion, 0.35f));
+		b.tube(at + Vec3(0.0f, 0.0f, 0.50f), at + Vec3(0.0f, 0.0f, 0.62f), 0.06f, 0.03f, 10, dark);
+		const Vec3 reel(x + 1.8f, s * (side - 0.42f), 1.55f);
+		for (int k = 0; k < 5; ++k) b.ring(reel + Vec3(0.0f, (static_cast<float>(k) - 2.0f) * 0.055f, 0.0f), {0.0f, 1.0f, 0.0f}, 0.34f, 0.03f, 22, 6, matte(vermilion, 0.6f));
+		b.tube(reel - Vec3(0.0f, 0.18f, 0.0f), reel + Vec3(0.0f, 0.18f, 0.0f), 0.12f, 0.12f, 12, steel);
+	}
+	for (float s : {-1.0f, 1.0f}) for (int k = 0; k < 3; ++k) { // banners of the liner: a lantern in a ring
+		const Vec3 at(-22.0f + 24.0f * static_cast<float>(k), s * (side - 0.30f), 6.0f);
+		const float w = 0.9f;
+		b.quad(at + Vec3(-w, 0.0f, 1.45f), at + Vec3(w, 0.0f, 1.45f), at + Vec3(w, 0.0f, -1.5f), at + Vec3(-w, 0.0f, -1.5f), {0.0f, -s, 0.0f}, matte(teal, 0.9f));
+		b.tri(at + Vec3(-w, 0.0f, -1.5f), at + Vec3(w, 0.0f, -1.5f), at + Vec3(0.0f, 0.0f, -2.2f), {0.0f, -s, 0.0f}, matte(teal, 0.9f));
+		b.ring(at + Vec3(0.0f, -s * 0.03f, 0.2f), {0.0f, 1.0f, 0.0f}, 0.58f, 0.035f, 32, 6, matte(saffron, 0.6f));
+		b.boxTapered(at + Vec3(0.0f, -s * 0.03f, 0.15f), {0.20f, 0.02f, 0.28f}, 0.7f, 1.0f, matte(saffron, 0.6f), matte(saffron, 0.6f));
 	}
 }
 
@@ -509,7 +729,7 @@ CacheEntry& entry(ModelId id) {
 	case ModelId::Gbu31: buildStore(b, Store::Jdam, {}); break;
 	case ModelId::MissileWrit: smallMissile(b, {1.8f, 0.0f, 0.0f}, 3.6f, 0.12f, hexColor(0xB9BCC0), vermilion); break;
 	case ModelId::Flame: buildFlame(b, m); break;
-	case ModelId::HangarFloor: buildHangarFloor(b, m); break;
+	case ModelId::HangarFloor: buildHangarFloor(b, e->mesh); break;
 	case ModelId::Lighthouse: buildLighthouse(b, m); break;
 	default: break; // aircraft were made above
 	}
@@ -518,6 +738,40 @@ CacheEntry& entry(ModelId id) {
 }
 
 } // namespace
+
+bool Pose::place(const ModelPart& p, Vec3& pos, Quat& rot, Vec3& scale) const {
+	pos = p.hinge;
+	scale = Vec3(1.0f, 1.0f, 1.0f);
+	float angle = p.pitch * stick.x + p.roll * stick.y + p.yaw * stick.z;
+	switch (p.drive) {
+	case Drive::Propeller: angle = std::fmod(turn * p.roll, kTau); break;
+	// The doors open first and close last.
+	case Drive::Leg:
+		if (gear < 0.12f) return false;
+		angle = p.swing * (1.0f - smooth01((gear - 0.12f) / 0.88f));
+		break;
+	case Drive::LegWell:
+		if (gear <= 0.0f) return false;
+		break;
+	case Drive::LegDoor: angle = p.swing * smooth01(gear / 0.35f); break;
+	case Drive::BayDoor: angle = p.swing * smooth01(bay); break;
+	case Drive::SideWell:
+		if (side <= 0.0f) return false;
+		break;
+	case Drive::SideDoor: angle = p.swing * smooth01(side); break;
+	case Drive::Nozzle: { // half open at idle, narrow at cruise, wide with the afterburner lit
+		const float open = throttle > 0.0f ? smooth01(throttle) : -0.5f * throttle;
+		angle += p.swing * open;
+		scale.y = scale.z = 1.0f + p.grow * open;
+		break;
+	}
+	case Drive::Stick: rot = axisAngle({0.0f, 1.0f, 0.0f}, -p.pitch * stick.x) * axisAngle({1.0f, 0.0f, 0.0f}, p.roll * stick.y); return true;
+	case Drive::Lever: angle = p.swing * throttle; break;
+	default: break;
+	}
+	rot = axisAngle(p.axis, angle);
+	return true;
+}
 
 const char* modelName(ModelId id) {
 	static const char* names[] = {"None", "F16C", "Typhoon", "F15E", "F22A", "Su57", "S70", "MiG29", "MiG31", "Tu95", "Su35", "Perennial", "Ledger", "LedgerEngine", "LedgerCore",

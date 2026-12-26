@@ -10,7 +10,7 @@
 namespace sg {
 
 enum class Key : uint8_t {
-	Up = 0, Down, Left, Right, W, A, S, D, Q, E, R, F, C, V, X, Z, T, P, Space, Shift, Tab, Enter, Escape, Backspace,
+	Up = 0, Down, Left, Right, W, A, S, D, Q, E, R, F, C, V, X, Z, T, P, G, B, Space, Shift, Tab, Enter, Escape, Backspace,
 	MouseLeft, MouseRight, MouseMiddle,
 	PadA, PadB, PadX, PadY, PadLB, PadRB, PadMenu, PadView, PadL3, PadR3, PadUp, PadDown, PadLeft, PadRight,
 	Count
@@ -36,7 +36,7 @@ struct RawInput {
 struct MenuInput {
 	bool up = false, down = false, left = false, right = false; // with auto-repeat
 	bool confirm = false, back = false, pause = false, any = false;
-	bool click = false, moved = false;
+	bool click = false, held = false, moved = false;
 	Vec2 pointer;                                               // in canvas units
 };
 
@@ -55,6 +55,8 @@ public:
 	Vec2 look;               // look around, -1..1
 	bool lookTarget = false; // held
 	bool cycleView = false;  // pressed this frame
+	bool swapView = false;   // pressed this frame: into the cockpit, or out of it
+	bool wheels = false;     // pressed this frame: landing gear up or down
 	Vec2 stick;              // mouse stick, for the HUD
 	bool stickVisible = false;
 	Vec2 touchOrigin, touchStick;
@@ -71,7 +73,7 @@ private:
 	RawInput prev;
 	float repeat[4] = {};
 	int steerId = -1;
-	bool touching = false, pauseHeld = false, viewHeld = false;
+	bool touching = false, pauseHeld = false, viewHeld = false, swapHeld = false;
 };
 
 } // namespace sg

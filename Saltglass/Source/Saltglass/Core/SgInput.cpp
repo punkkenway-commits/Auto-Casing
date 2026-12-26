@@ -57,6 +57,7 @@ void Controls::update(const RawInput& raw, const Campaign& options, const Vec2& 
 	menu.pointer = Vec2(raw.pointer.x * canvas.x, raw.pointer.y * canvas.y);
 	menu.moved = std::fabs(raw.mouseDX) + std::fabs(raw.mouseDY) > 0.5f;
 	menu.click = hit(Key::MouseLeft);
+	menu.held = is(Key::MouseLeft) || !raw.touches.empty();
 	if (!raw.touches.empty()) {
 		menu.pointer = Vec2(raw.touches[0].at.x * canvas.x, raw.touches[0].at.y * canvas.y);
 		if (!touching) { menu.click = true; menu.moved = true; }
@@ -67,9 +68,11 @@ void Controls::update(const RawInput& raw, const Campaign& options, const Vec2& 
 
 	// ---- Flight
 	pilot = PilotInput();
-	look = Vec2();
+	look = Vec2(curve(raw.padRX), curve(raw.padRY));
 	lookTarget = false;
 	cycleView = hit(Key::C) || hit(Key::PadView);
+	swapView = hit(Key::B);
+	wheels = hit(Key::G) || hit(Key::PadL3);
 	stickVisible = false;
 	buttons.clear();
 	if (flying) {
@@ -104,7 +107,7 @@ void Controls::update(const RawInput& raw, const Campaign& options, const Vec2& 
 			const float w = canvas.x, h = canvas.y;
 			buttons = {{"GUN", {w - 130.0f, h - 130.0f}, 84.0f, false}, {"MISSILE", {w - 316.0f, h - 104.0f}, 68.0f, false}, {"SPECIAL", {w - 270.0f, h - 262.0f}, 58.0f, false},
 				{"FLARE", {w - 118.0f, h - 300.0f}, 48.0f, false}, {"TARGET", {w - 462.0f, h - 92.0f}, 50.0f, false}, {"LOOK", {w - 424.0f, h - 214.0f}, 44.0f, false},
-				{"FAST", {w - 78.0f, h - 424.0f}, 48.0f, false}, {"SLOW", {w - 196.0f, h - 404.0f}, 48.0f, false}, {"PAUSE", {66.0f, 236.0f}, 36.0f, false}, {"VIEW", {158.0f, 236.0f}, 36.0f, false}};
+				{"FAST", {w - 78.0f, h - 424.0f}, 48.0f, false}, {"SLOW", {w - 196.0f, h - 404.0f}, 48.0f, false}, {"PAUSE", {66.0f, 236.0f}, 36.0f, false}, {"VIEW", {158.0f, 236.0f}, 36.0f, false}, {"COCKPIT", {250.0f, 236.0f}, 36.0f, false}};
 			bool steerAlive = false;
 			for (const TouchPoint& t : raw.touches) {
 				const Vec2 at(t.at.x * w, t.at.y * h);
@@ -136,6 +139,8 @@ void Controls::update(const RawInput& raw, const Campaign& options, const Vec2& 
 			cycleView = cycleView || (buttons[9].held && !viewHeld);
 			pauseHeld = buttons[8].held;
 			viewHeld = buttons[9].held;
+			swapView = swapView || (buttons[10].held && !swapHeld);
+			swapHeld = buttons[10].held;
 		}
 		pilot.pitch = clampf(pitch, -1.0f, 1.0f);
 		pilot.roll = clampf(roll, -1.0f, 1.0f);

@@ -56,7 +56,7 @@ std::string Campaign::save() const {
 	put(next); put(static_cast<int>(route)); put(static_cast<int>(roake));
 	for (const int b : best) put(b);
 	put(static_cast<long>(unlocked)); put(static_cast<long>(endings)); put(frame); put(difficulty);
-	put(assisted); put(invertPitch); put(mouseFlight); put(shake); put(music); put(effects); put(softFlashes);
+	put(assisted); put(invertPitch); put(mouseFlight); put(shake); put(music); put(effects); put(softFlashes); put(graphics); put(motionBlur);
 	return s;
 }
 
@@ -71,7 +71,8 @@ bool Campaign::load(const std::string& text) {
 		v.push_back(n);
 		p = end;
 	}
-	if (v.size() != static_cast<size_t>(3 + kMissionCount + 11)) return false;
+	const size_t old = static_cast<size_t>(3 + kMissionCount + 11); // before there were options for the picture
+	if (v.size() != old && v.size() != old + 2) return false;
 	auto in = [](long n, long lo, long hi) { return static_cast<int>(n < lo ? lo : (n > hi ? hi : n)); };
 	size_t i = 0;
 	next = in(v[i++], 0, kMissionCount);
@@ -89,6 +90,10 @@ bool Campaign::load(const std::string& text) {
 	music = in(v[i++], 0, 10);
 	effects = in(v[i++], 0, 10);
 	softFlashes = v[i++] != 0;
+	if (i < v.size()) {
+		graphics = in(v[i++], 0, 3);
+		motionBlur = v[i++] != 0;
+	}
 	if (!hasFrame(frame)) frame = 0;
 	return true;
 }

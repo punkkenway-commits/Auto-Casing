@@ -21,7 +21,9 @@ struct CameraView {
 	}
 };
 
-enum class ViewMode : uint8_t { Chase = 0, Far, Nose };
+// Chase and Far follow behind, Nose is the pilot's own view, Wing flies alongside, Flyby waits ahead and lets
+// the aircraft pass, Track looks over the aircraft at its target.
+enum class ViewMode : uint8_t { Chase = 0, Far, Nose, Wing, Flyby, Track, Count };
 
 class CameraRig {
 public:
@@ -29,6 +31,9 @@ public:
 	ViewMode mode = ViewMode::Chase;
 	bool shakeOn = true;
 
+	void change(ViewMode m);                       // glides over to another view
+	void swap() { change(mode == ViewMode::Nose ? outside : ViewMode::Nose); } // into the cockpit, or back out
+	bool seated() const { return mode == ViewMode::Nose && glide <= 0.0f && intro <= 0.0f; } // the eye is in the pilot's place
 	void snap(const World& w);                     // jump straight behind the player
 	void swingIn(float seconds) { intro = introLength = seconds; }
 	void shake(float amount) { trauma = std::min(1.0f, trauma + amount); }
@@ -43,6 +48,15 @@ private:
 	Quat lag;
 	float trauma = 0.0f, clock = 0.0f, look = 0.0f, intro = 0.0f, introLength = 1.0f, orbitAngle = 0.0f, shotTime = 0.0f, zoom = 0.0f;
 	int shot = 0;
+	ViewMode outside = ViewMode::Chase;
+	float glide = 0.0f, glideLength = 1.0f; // seconds left of the change from one view to the next
+	Vec3 glideFrom;                         // relative to the aircraft and its heading
+	Quat glideRot;
+	float glideFov = 1.0f;
+	bool gliding = false;
+	Quat headRot, trackRot;
+	Vec3 sway, head;                        // the camera and the pilot's head swing behind the movement of the aircraft
+	float surge = 0.0f, lastSpeed = 0.0f;
 	Quat lookRot;
 	Vec3 shotPos;
 	void applyShake(float dt);

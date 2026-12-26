@@ -46,6 +46,7 @@ const MeshOut* give(const MeshData& m, const Vec3& origin, bool inWorld = false)
 		o.p[0] = p.x; o.p[1] = p.y; o.p[2] = p.z;
 		o.n[0] = static_cast<int8_t>(v.n.x * 127.0f); o.n[1] = static_cast<int8_t>(v.n.y * 127.0f); o.n[2] = static_cast<int8_t>(v.n.z * 127.0f); o.n[3] = 0;
 		o.c[0] = unorm(std::sqrt(std::max(v.c.r, 0.0f))); o.c[1] = unorm(std::sqrt(std::max(v.c.g, 0.0f))); o.c[2] = unorm(std::sqrt(std::max(v.c.b, 0.0f))); o.c[3] = unorm(v.c.a);
+		if (v.detail == static_cast<float>(Detail::Screen)) { o.c[0] = unorm(v.c.r); o.c[1] = unorm(v.c.g); o.c[2] = unorm(v.c.b); } // a place on a display, not a colour
 		o.m[0] = unorm(v.metal); o.m[1] = unorm(v.rough); o.m[2] = unorm(v.emissive / 8.0f); o.m[3] = static_cast<uint8_t>(v.detail);
 		r = std::max(r, lengthSq(p));
 	}
@@ -66,7 +67,11 @@ struct FrameOut {
 	uint32_t instances, instanceCount, fxVerts, fxQuads, cmds, cmdCount, points, text;
 	// 56: four lights, position relative to the camera, radius, colour, power
 	float lights[4][8];
+	// 88: the instruments (Gauges), then the options for the picture
+	Gauges gauges;
+	uint32_t graphics, motionBlur;
 } out;
+static_assert(sizeof(Gauges) == 48 * sizeof(float), "read as numbers");
 
 bool lookOn = false; // screenshots: a camera of their own
 Vec3 lookFrom;
@@ -119,8 +124,9 @@ SG_EXPORT(sg_frame) const FrameOut* sg_frame(float dt, float aspect, float heigh
 	out.time += dt;
 	out.uiWidth = g.ui.width; out.uiHeight = g.ui.height;
 	out.showWorld = g.showWorld; out.outdoors = g.outdoors; out.sceneSerial = g.sceneSerial; out.saveWanted = g.saveWanted;
-	out.wantsMouse = g.wantsMouse(); out.nose = g.rig.mode == ViewMode::Nose; out.screen = static_cast<uint32_t>(g.screen);
+	out.wantsMouse = g.wantsMouse(); out.nose = g.outdoors && g.rig.seated() && g.world.hasPlayer() && g.world.player().alive && g.screen == Screen::Flying; out.screen = static_cast<uint32_t>(g.screen);
 	if (g.saveWanted) { sg_save(); g.saveWanted = false; }
+	out.gauges = g.gauges; out.graphics = static_cast<uint32_t>(g.camp.graphics); out.motionBlur = g.camp.motionBlur;
 	instanceData.clear();
 	if (g.showWorld)
 		for (const Instance& i : g.instances) {
@@ -142,6 +148,7 @@ SG_EXPORT(sg_frame) const FrameOut* sg_frame(float dt, float aspect, float heigh
 	return &out;
 }
 
+SG_EXPORT(sg_cloud_sprites) void sg_cloud_sprites(int on) { game->fx.cloudSprites = on != 0; } // off when the page draws volumetric clouds
 SG_EXPORT(sg_suspend) void sg_suspend() { game->suspend(); }
 
 // ---- Geometry
@@ -270,3 +277,4 @@ SG_EXPORT(sg_test_look) void sg_test_look(float x, float y, float z, float yaw, 
 	lookYaw = yaw;
 	lookPitch = pitch;
 }
+SG_EXPORT(sg_test_view) void sg_test_view(int mode) { game->rig.change(static_cast<ViewMode>(mode)); }

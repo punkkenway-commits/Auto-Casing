@@ -45,6 +45,8 @@ private:
 		Vec3 pos, vel;
 		Color c0, c1;
 		float size0 = 1.0f, size1 = 1.0f, life = 1.0f, age = 0.0f, rot = 0.0f, spin = 0.0f, drag = 0.0f, fall = 0.0f, stretch = 0.0f, add = 0.0f, seed = 0.0f;
+		Vec3 ray;          // half the length of a streak that does not follow its speed
+		float shed = 0.0f; // size of the smoke that a burning piece leaves behind
 		Sprite shape = Sprite::Puff;
 	};
 	struct TrailPoint { Vec3 p; float age, strength; };
@@ -78,6 +80,7 @@ private:
 	Trail& trail(uint32_t key, const Color& c, float life, float w0, float w1, float additive, float gap);
 	void feed(Trail& t, const Vec3& p, float strength);
 	void light(const Vec3& pos, const Color& c, float radius, float power, float life);
+	void wreckage(const Vec3& pos, const Vec3& vel, float scale, int pieces, float speed);
 	void explosion(const Vec3& pos, const Vec3& vel, float scale, float detail);
 	void bolt(const Vec3& a, const Vec3& b, float jag, float width, float life, const Color& c, int forks);
 	Color lit(const Color& c, float a) const { return {c.r * shade.r, c.g * shade.g, c.b * shade.b, a}; }

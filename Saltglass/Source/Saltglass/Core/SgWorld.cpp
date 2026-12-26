@@ -261,6 +261,13 @@ Missile& World::launch(Ordnance kind, const Unit& from, const Vec3& pos, const V
 	return missiles.back();
 }
 
+// Throws a missile clear of the aircraft before its motor lights.
+void World::eject(Missile& m, const Unit& from, const Vec3& push, float seconds) {
+	m.drop = seconds;
+	m.carry = from.vel + from.rot.rotate(push);
+	m.life += seconds;
+}
+
 bool World::missileTokenFree() const {
 	int n = 0;
 	for (const Missile& m : missiles)
@@ -318,6 +325,13 @@ void World::stepMissiles(float dt) {
 		m.age += dt;
 		m.life -= dt;
 		const Vec3 prev = m.pos;
+		if (m.drop > 0.0f) { // pushed off the launcher, not yet burning
+			m.drop -= dt;
+			m.carry.z -= kGravity * dt;
+			m.pos += m.carry * dt;
+			if (m.drop <= 0.0f) emit(Ev::Ignite, m.pos, m.owner, m.target);
+			continue;
+		}
 		if (m.kind == Ordnance::Hammer) {
 			Vec3 v = m.dir * m.speed;
 			v.z -= kGravity * 1.7f * dt;
@@ -627,7 +641,7 @@ void World::fightPlayer(Unit& u, const PilotInput& in, float dt) {
 		const int railIndex = kit.rail[kit.railNext] <= 0.0f ? kit.railNext : 1 - kit.railNext;
 		if (kit.rail[railIndex] <= 0.0f) {
 			const Vec3 at = info.rails.empty() ? Vec3(0.0f, 0.0f, -1.0f) : info.rails[static_cast<size_t>(railIndex) % info.rails.size()];
-			launch(Ordnance::Dart, u, u.pos + u.rot.rotate(at), f, kit.dart.locked() ? kit.dart.target : -1);
+			eject(launch(Ordnance::Dart, u, u.pos + u.rot.rotate(at), f, kit.dart.locked() ? kit.dart.target : -1), u, Vec3(0.0f, at.y > 0.0f ? 5.0f : -5.0f, -3.0f), 0.10f);
 			kit.rail[railIndex] = 2.7f;
 			kit.railNext = 1 - railIndex;
 			--kit.darts;
@@ -644,7 +658,8 @@ void World::fightPlayer(Unit& u, const PilotInput& in, float dt) {
 				if (s.locked() && kit.special > 0) {
 					const float side = (n & 1) ? 1.0f : -1.0f;
 					const Vec3 out = u.rot.rotate(Vec3(0.0f, side * (1.4f + 0.5f * static_cast<float>(n / 2)), -1.0f));
-					launch(a.special == Special::Lance ? Ordnance::Lance : Ordnance::Volley, u, u.pos + out, normalize(f + out * 0.05f), s.target);
+					const Vec3 from = info.racks.empty() ? out : u.rot.rotate(info.racks[static_cast<size_t>(n) % info.racks.size()]);
+					eject(launch(a.special == Special::Lance ? Ordnance::Lance : Ordnance::Volley, u, u.pos + from, normalize(f + out * 0.05f), s.target), u, Vec3(0.0f, side * 1.0f, -7.5f), 0.26f + 0.07f * static_cast<float>(n));
 					--kit.special;
 					++n;
 				}

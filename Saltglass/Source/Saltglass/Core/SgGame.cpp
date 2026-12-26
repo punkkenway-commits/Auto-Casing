@@ -12,12 +12,12 @@ const char* boomName(const Unit& u) { return u.def().cls == UnitClass::Fighter |
 Environment hangarLight() {
 	Environment e;
 	e.sunDir = normalize(Vec3(0.35f, -0.55f, 0.75f));
-	e.sun = hexColor(0xFFD9A3);
-	e.sunPower = 0.9f;
-	e.zenith = hexColor(0x2B4652);
-	e.horizon = hexColor(0x18262D);
-	e.fog = hexColor(0x070C10);
-	e.haze = 95.0f;
+	e.sun = hexColor(0xFFE4C2);
+	e.sunPower = 0.95f;
+	e.zenith = hexColor(0x46545E);
+	e.horizon = hexColor(0x27323A);
+	e.fog = hexColor(0x141B20);
+	e.haze = 230.0f;
 	e.cloudCover = 0.0f;
 	e.exposure = 1.0f;
 	e.air = 0.0f;
@@ -89,6 +89,7 @@ void Game::enterScreen(Screen s) {
 	case Screen::Hangar:
 		hangarAt = camp.frame;
 		spin = 0.6f;
+		inspect = 0;
 		fx.reset();
 		break;
 	case Screen::Flying: startMission(picked, camp.frame, 0); break;
@@ -136,6 +137,8 @@ void Game::startDemo() {
 	++sceneSerial;
 	rig.mode = ViewMode::Chase;
 	rig.snap(world);
+	show = Pose();
+	gearWant = bayHold = sideHold = 0.0f;
 }
 
 void Game::startMission(MissionId id, int frame, int stage) {
@@ -152,6 +155,10 @@ void Game::startMission(MissionId id, int frame, int stage) {
 	rig.shakeOn = camp.shake;
 	rig.snap(world);
 	rig.swingIn(3.2f);
+	// After a low start the wheels are still coming up while the camera swings round.
+	show = Pose();
+	show.gear = world.player().pos.z - world.groundAt(world.player().pos) < 900.0f && stage == 0 ? 1.0f : 0.0f;
+	gearWant = bayHold = sideHold = 0.0f;
 	controls.centre();
 	pilot = Autopilot();
 	slow = 0.0f;
@@ -211,8 +218,11 @@ void Game::update(float dt, const RawInput& raw, float aspect) {
 		advance(dt * scale, controls.pilot);
 		if (screen == Screen::Flying) {
 			if (controls.menu.pause && mission->result == Mission::Result::Running) openPanel(Panel::Pause);
-			if (controls.cycleView) {
-				rig.mode = static_cast<ViewMode>((static_cast<int>(rig.mode) + 1) % 3);
+			if (controls.cycleView || controls.swapView) {
+				static const char* names[] = {"CHASE", "WIDE", "COCKPIT", "WING", "FLY-BY", "TARGET"};
+				if (controls.swapView) rig.swap();
+				else rig.change(static_cast<ViewMode>((static_cast<int>(rig.mode) + 1) % static_cast<int>(ViewMode::Count)));
+				hud.message(std::string("VIEW  ") + names[static_cast<size_t>(rig.mode)], ivory, 1.0f);
 				audio.play(Sfx::Move, 0.8f);
 			}
 			if (mission->result == Mission::Result::Won) finishSortie();
@@ -269,6 +279,7 @@ void Game::advance(float dt, const PilotInput& in) {
 		rig.showreel(world, dt);
 	} else if (world.player().alive) rig.follow(world, dt, controls.lookTarget ? world.kit.target : -1, controls.look);
 	else rig.orbit(world.player().pos + Vec3(0.0f, 0.0f, 10.0f), 210.0f, 70.0f, dt, 0.22f);
+	moveParts(dt);
 	fx.step(dt, world, rig.view);
 	if (!mission) return;
 
@@ -303,6 +314,7 @@ void Game::react(const SimEvent& e) {
 		break;
 	case Ev::MissileShot:
 		if (meSubject) {
+			(static_cast<Ordnance>(static_cast<int>(e.value)) == Ordnance::Dart ? sideHold : bayHold) = 1.1f;
 			const Ordnance k = static_cast<Ordnance>(static_cast<int>(e.value));
 			audio.play(k == Ordnance::Lance ? Sfx::Lance : (k == Ordnance::Hammer ? Sfx::Bomb : Sfx::Dart), k == Ordnance::Volley ? 0.5f : 0.75f, 0.0f, vary);
 		} else heard(Sfx::Dart, e.pos, 0.5f, 400.0f, 0.8f * vary);
@@ -347,8 +359,8 @@ void Game::react(const SimEvent& e) {
 
 // ---- What to draw --------------------------------------------------------------------------------
 
-// An aircraft and the pieces of it that move. `stick` holds pitch, roll and yaw, each -1..1.
-void Game::addAircraft(const Instance& whole, const Vec3& stick, bool wheels, bool distant) {
+// An aircraft and the pieces of it that move.
+void Game::addAircraft(const Instance& whole, const Pose& pose, bool distant) {
 	const ModelInfo& info = modelInfo(whole.model);
 	Instance i = whole;
 	if (distant) i.model = info.distant;
@@ -357,20 +369,43 @@ void Game::addAircraft(const Instance& whole, const Vec3& stick, bool wheels, bo
 	uint32_t number = 0;
 	for (const ModelPart& p : info.parts) {
 		++number;
-		if (p.drive == Drive::Gear && !wheels) continue;
-		const float angle = p.drive == Drive::Propeller ? std::fmod(uiTime * p.roll, kTau) : p.pitch * stick.x + p.roll * stick.y + p.yaw * stick.z;
+		if (p.drive == Drive::Head && whole.inside) continue; // the eye is in its place
+		Vec3 at;
+		Quat turned;
+		if (!pose.place(p, at, turned, i.scale)) continue;
 		i.model = p.model;
-		i.pos = whole.pos + whole.rot.rotate(p.hinge);
-		i.rot = whole.rot * axisAngle(p.axis, angle);
-		i.key = whole.key + 15U + number;
+		i.pos = whole.pos + whole.rot.rotate(at);
+		i.rot = whole.rot * turned;
+		i.key = whole.key + 20U + number;
 		instances.push_back(i);
 	}
 }
 
+// Wheels, weapon doors and exhaust of the player's aircraft.
+void Game::moveParts(float dt) {
+	if (!world.hasPlayer()) return;
+	const Unit& p = world.player();
+	if (controls.wheels && !demo) {
+		if (gearWant < 0.5f && p.speed > world.spec().cruise * 1.02f) hud.message("TOO FAST FOR THE WHEELS", ivory, 1.4f);
+		else { gearWant = 1.0f - gearWant; audio.play(Sfx::Move, 0.6f, 0.0f, 0.6f); }
+	}
+	if (gearWant > 0.5f && p.speed > world.spec().cruise * 1.25f) gearWant = 0.0f; // the air would tear them off
+	show.gear = approach(show.gear, gearWant, dt / 2.4f);
+	bayHold = std::max(0.0f, bayHold - dt);
+	sideHold = std::max(0.0f, sideHold - dt);
+	bool ready = false; // the doors open as soon as a heavy missile has its target
+	for (const LockSlot& s : world.kit.volley) ready = ready || s.locked();
+	show.bay = approach(show.bay, ready || bayHold > 0.0f ? 1.0f : 0.0f, dt * 3.6f);
+	show.side = approach(show.side, world.kit.dart.locked() || sideHold > 0.0f ? 1.0f : 0.0f, dt * 5.0f);
+	show.throttle = damp(show.throttle, clampf(p.throttle, -1.0f, 1.0f), 5.0f, dt);
+	show.turn = uiTime;
+}
+
 void Game::gather() {
 	instances.clear();
+	readGauges();
 	const Vec3 eye = view.pos;
-	const bool nose = rig.mode == ViewMode::Nose && !demo && world.hasPlayer() && world.player().alive;
+	const bool nose = rig.seated() && !demo && world.hasPlayer() && world.player().alive;
 	auto flame = [&](const Vec3& at, const Quat& rot, float len, float r, float glow, uint32_t key) {
 		Instance f;
 		f.model = ModelId::Flame;
@@ -398,7 +433,8 @@ void Game::gather() {
 		if (u.type == TypeId::Radar) i.rot = u.rot * yawRotation(u.spin * 0.8f);
 		i.flash = u.flash * (u.def().radius > 14.0f ? 0.35f : 0.8f);
 		i.glow = u.alive ? 1.0f : 0.15f;
-		i.key = static_cast<uint32_t>(u.id + 1) * 32U;
+		i.key = static_cast<uint32_t>(u.id + 1) * 64U;
+		Quat jet = u.rot;
 		if (isAircraft(model)) {
 			i.inside = me && nose;
 			Vec3 stick;
@@ -410,15 +446,20 @@ void Game::gather() {
 				stick = Vec3(-turn.y * 1.6f, u.rollRate * 0.4f, turn.z * 1.2f);
 			}
 			if (!u.alive) stick = Vec3(-0.4f, 1.0f, 0.5f);
-			addAircraft(i, Vec3(clampf(stick.x, -1.0f, 1.0f), clampf(stick.y, -1.0f, 1.0f), clampf(stick.z, -1.0f, 1.0f)), false, !i.inside && dist * view.fov > info.radius * 24.0f);
+			Pose pose = me ? show : Pose();
+			pose.stick = Vec3(clampf(stick.x, -1.0f, 1.0f), clampf(stick.y, -1.0f, 1.0f), clampf(stick.z, -1.0f, 1.0f));
+			pose.turn = uiTime;
+			if (!me) pose.throttle = clampf(u.throttle, -1.0f, 1.0f);
+			jet = u.rot * axisAngle({0.0f, 1.0f, 0.0f}, info.vectoring * pose.stick.x);
+			addAircraft(i, pose, !i.inside && dist * view.fov > info.radius * 24.0f);
 			if (i.inside) continue;
 		} else instances.push_back(i);
 		if (!u.alive || info.nozzles.empty() || dist > 3500.0f + info.radius * 20.0f) continue;
 		const float flick = 0.88f + 0.24f * latticeHash(static_cast<int>(uiTime * 60.0f), u.id, 9);
-		const float push = u.def().cls == UnitClass::Fighter ? saturate(u.throttle) : (u.def().cls == UnitClass::Bomber ? 0.15f : 0.0f);
-		const float len = info.nozzleRadius * (4.0f + 11.0f * push) * flick;
+		const float reheat = u.def().cls == UnitClass::Fighter ? saturate(u.throttle) : (u.def().cls == UnitClass::Bomber ? 0.15f : 0.0f);
+		const float len = info.nozzleRadius * (4.0f + 11.0f * reheat) * flick;
 		uint32_t part = 0;
-		for (const Vec3& q : info.nozzles) flame(u.pos + u.rot.rotate(q), u.rot, len, info.nozzleRadius * (0.82f + 0.12f * push), 0.55f + 0.75f * push, i.key + std::min(++part, 31U));
+		for (const Vec3& q : info.nozzles) flame(u.pos + u.rot.rotate(q), jet, len, info.nozzleRadius * (0.82f + 0.12f * reheat), 0.55f + 0.75f * reheat, i.key + std::min(++part, 19U));
 	}
 	for (const Missile& m : world.missiles) {
 		if (distance(m.pos, eye) > 1800.0f || m.kind == Ordnance::Shell) continue;
@@ -428,8 +469,43 @@ void Game::gather() {
 		i.rot = lookRotation(m.dir);
 		i.key = 0x80000000U | (static_cast<uint32_t>(m.id) * 2U);
 		instances.push_back(i);
-		if (m.kind != Ordnance::Hammer) flame(m.pos - m.dir * 1.6f, i.rot, 5.0f, 0.22f, 1.3f, i.key + 1U);
+		if (m.kind != Ordnance::Hammer && m.drop <= 0.0f) flame(m.pos - m.dir * 1.6f, i.rot, 5.0f, 0.22f, 1.3f, i.key + 1U);
 	}
+}
+
+void Game::readGauges() {
+	gauges = Gauges();
+	if (!world.hasPlayer()) return;
+	const Unit& p = world.player();
+	const Vec3 f = p.forward(), r = p.rot.right(), up = p.rot.up();
+	gauges.pitch = std::asin(clampf(f.z, -1.0f, 1.0f));
+	gauges.roll = std::atan2(-r.z, up.z);
+	const float yaw = std::atan2(f.y, f.x);
+	gauges.heading = wrapPi(yaw + kPi * 0.5f); // north is -Y on the chart
+	gauges.speed = p.speed * 3.6f;
+	gauges.altitude = std::max(p.pos.z, 0.0f);
+	gauges.power = saturate(p.throttle * 0.5f + 0.5f);
+	gauges.gear = show.gear;
+	gauges.hull = saturate(p.health());
+	gauges.darts = static_cast<float>(world.kit.darts);
+	gauges.reloading = world.kit.rail[0] > 0.0f && world.kit.rail[1] > 0.0f ? 1.0f : 0.0f;
+	gauges.special = static_cast<float>(world.kit.special);
+	gauges.flares = static_cast<float>(world.kit.flares);
+	gauges.warning = world.kit.incoming > 0 ? 1.0f : 0.0f;
+	gauges.doors = std::max(show.bay, show.side);
+	constexpr float kRange = 6000.0f;
+	const Vec2 ahead = dirFromAngle(yaw), right(-ahead.y, ahead.x);
+	size_t n = 0;
+	auto put = [&](const Vec3& at, const Vec3& way, float kind) {
+		const Vec2 d((at.x - p.pos.x) / kRange, (at.y - p.pos.y) / kRange);
+		if (n >= 8 || d.x * d.x + d.y * d.y > 1.0f) return;
+		gauges.contacts[n++] = {d.x * right.x + d.y * right.y, d.x * ahead.x + d.y * ahead.y, kind, wrapPi(std::atan2(way.y, way.x) - yaw)};
+	};
+	if (const Unit* t = world.get(world.kit.target)) if (t->alive) put(t->pos, t->forward(), 3.0f);
+	for (const Missile& m : world.missiles)
+		if (m.target == world.playerId && m.team != Team::Lantern) put(m.pos, m.dir, 4.0f);
+	for (const Unit& u : world.units)
+		if (u.alive && !u.gone && u.id != world.playerId && u.id != world.kit.target && u.flying()) put(u.pos, u.forward(), u.team == Team::Lantern ? 2.0f : 1.0f);
 }
 
 // Every missile looks like the ones that its aircraft carries.
@@ -448,7 +524,14 @@ ModelId Game::missileModel(const Missile& m) const {
 }
 
 void Game::gatherHangar(float dt) {
-	spin += dt * 0.32f;
+	// The turntable moves by itself; dragging or the right stick turns it by hand.
+	const MenuInput& in = controls.menu;
+	if (in.click && in.pointer.x > ui.width * 0.42f && in.pointer.y > 150.0f && in.pointer.y < ui.height - 170.0f) dragging = true;
+	if (!in.held) dragging = false;
+	const float hand = dragging ? (in.pointer.x - drag.x) * 0.006f / std::max(dt, 0.004f) : controls.look.x * 1.8f;
+	push = dragging || std::fabs(hand) > 0.02f ? clampf(hand, -5.0f, 5.0f) : damp(push, inspect == 0 ? 0.24f : 0.05f, 1.6f, dt);
+	drag = in.pointer;
+	spin += dt * push;
 	light = hangarLight();
 	instances.clear();
 	Instance slab;
@@ -462,17 +545,44 @@ void Game::gatherHangar(float dt) {
 	craft.key = 2;
 	craft.pos = Vec3(0.0f, 0.0f, -info.ground); // on its wheels
 	craft.rot = yawRotation(spin);
-	addAircraft(craft, Vec3(0.55f * std::sin(uiTime * 0.9f), 0.8f * std::sin(uiTime * 0.63f), 0.7f * std::sin(uiTime * 0.41f)), true, false); // the pilot tries the controls
-	const float r = info.radius * 2.45f + 6.0f;
-	view.pos = Vec3(-r * 0.92f, -r * 0.30f, 5.4f);
+	Pose pose; // the pilot tries the controls, the ground crew the doors
+	pose.stick = Vec3(0.55f * std::sin(uiTime * 0.9f), 0.8f * std::sin(uiTime * 0.63f), 0.7f * std::sin(uiTime * 0.41f));
+	pose.gear = 1.0f;
+	pose.throttle = 0.5f - 0.5f * std::cos(uiTime * 0.35f);
+	pose.bay = smoothstep(0.25f, 0.55f, std::sin(uiTime * 0.30f));
+	pose.side = smoothstep(0.25f, 0.55f, std::sin(uiTime * 0.30f - 0.7f));
+	addAircraft(craft, pose, false);
+	// Five places to look from. The first stands still in the hall, the others turn with the aircraft.
+	const float r = info.radius * 2.45f + 6.0f, z = -info.ground, tail = info.nozzles.empty() ? -info.radius : info.nozzles.front().x, nose = info.radius * 0.93f;
+	Vec3 from(-r * 0.86f, -r * 0.42f, 4.2f), at(0.0f, 0.0f, 2.1f);
+	float fov = 0.72f;
+	switch (inspect) {
+	case 1: from = Vec3(nose + 5.2f, 4.6f, 1.9f), at = Vec3(nose * 0.45f, 0.0f, z + 0.1f), fov = 0.66f; break;
+	case 2: from = info.eye + Vec3(2.7f, 2.9f, z + 1.35f), at = info.eye + Vec3(-0.1f, 0.0f, z - 0.25f), fov = 0.60f; break;
+	case 3: from = Vec3(3.6f, 5.6f, 0.75f), at = Vec3(-0.6f, 0.2f, 1.35f), fov = 0.80f; break;
+	case 4: from = Vec3(tail - 5.4f, 4.4f, z + 1.1f), at = Vec3(tail + 1.6f, 0.0f, z + 0.1f), fov = 0.66f; break;
+	default: break;
+	}
+	if (inspect > 0) {
+		from = craft.rot.rotate(from);
+		at = craft.rot.rotate(at);
+	}
+	const bool cut = screenTime < 0.05f && inspect == 0;
+	const float k = cut ? 1.0f : 1.0f - std::exp(-3.4f * dt);
+	lens = lerp(lens, from, k);
+	lensAt = lerp(lensAt, at, k);
+	lensFov = lerpf(lensFov, fov, k);
+	view.pos = lens + Vec3(0.05f * std::sin(uiTime * 0.31f), 0.05f * std::sin(uiTime * 0.23f), 0.04f * std::sin(uiTime * 0.41f)); // held by hand
 	// Aim beside the aircraft, so that it sits to the right of the text.
-	view.rot = lookRotation(Vec3(0.0f, 0.0f, 2.0f) - view.pos) * yawRotation(-0.19f);
-	view.fov = 0.72f;
+	view.rot = lookRotation(lensAt - view.pos) * yawRotation(lensFov * -0.26f);
+	view.fov = lensFov;
 	view.aspect = ui.width / ui.height;
 	fx.verts.clear();
 	fx.lights.clear();
-	fx.lights.push_back({Vec3(-6.0f, -10.0f, 9.0f), hexColor(0xFFC27A), 34.0f, 1.5f});
-	fx.lights.push_back({Vec3(8.0f, 11.0f, 5.0f), hexColor(0x79D5C8), 30.0f, 1.1f});
+	fx.lights.push_back({Vec3(-16.0f, -11.0f, 10.5f), hexColor(0xFFE2BC), 44.0f, 1.1f});
+	fx.lights.push_back({Vec3(12.0f, 11.0f, 10.5f), hexColor(0xFFE2BC), 44.0f, 1.0f});
+	fx.lights.push_back({Vec3(36.0f, 0.0f, 6.0f), hexColor(0x9CC8E8), 52.0f, 1.3f});
+	fx.lights.push_back({Vec3(-24.0f, 15.0f, 8.0f), hexColor(0xFFB56A), 34.0f, 0.8f});
 	fx.skyFlash = 0.0f;
 }
 

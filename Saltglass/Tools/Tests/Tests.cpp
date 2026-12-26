@@ -218,14 +218,26 @@ void models() {
 		};
 		grow(low, high, modelMesh(id), Vec3());
 		grow(farLow, farHigh, modelMesh(m.distant), Vec3());
-		int wheels = 0;
+		int wheels = 0, doors = 0, bays = 0;
 		for (const ModelPart& p : m.parts) {
 			CHECK(!modelMesh(p.model).empty());
 			CHECK(std::fabs(length(p.axis) - 1.0f) < 1e-3f);
-			if (p.drive == Drive::Gear) ++wheels;
+			if (p.drive == Drive::Leg) ++wheels;
+			if (p.drive == Drive::LegDoor) ++doors;
+			if (p.drive == Drive::BayDoor) ++bays;
 			grow(low, high, modelMesh(p.model), p.hinge);
+			// Folded away and closed, nothing hangs below the aircraft; down, the wheels are the lowest thing.
+			Vec3 at, size;
+			Quat turned;
+			CHECK(Pose().place(p, at, turned, size) == (p.drive != Drive::Leg && p.drive != Drive::LegWell && p.drive != Drive::SideWell));
+			Pose down;
+			down.gear = down.bay = down.side = 1.0f;
+			CHECK(down.place(p, at, turned, size));
+			if (p.drive == Drive::Leg) CHECK(std::fabs(turned.w) > 0.9999f);
+			if (p.drive == Drive::LegDoor || p.drive == Drive::BayDoor) CHECK(std::fabs(turned.w) < 0.9f);
 		}
-		CHECK(wheels == 1);
+		CHECK(wheels >= 3 && doors == 6);
+		CHECK(bays == (id == ModelId::F22A || id == ModelId::Su57 ? 2 : 0) && (bays == 0) == m.racks.empty());
 		CHECK(std::fabs(low.z - m.ground) < 0.12f); // the wheels touch the ground
 		CHECK(std::fabs((high.x - low.x) / real.length - 1.0f) < 0.025f);
 		CHECK(std::fabs((high.y - low.y) / real.span - 1.0f) < (id == ModelId::F16C ? 0.09f : 0.025f)); // published without its wing-tip missiles
