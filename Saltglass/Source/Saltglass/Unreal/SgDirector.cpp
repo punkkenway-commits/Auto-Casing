@@ -6,9 +6,11 @@
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Core/SgGame.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "Framework/Application/NavigationConfig.h"
@@ -24,6 +26,7 @@
 #include "TextureResource.h"
 #include "Unreal/SgConvert.h"
 #include "Unreal/SgMeshSection.h"
+#include "Unreal/SgMeshShelf.h"
 #include "Unreal/SgPlayerController.h"
 #include "Unreal/SgSaveGame.h"
 #include "Unreal/SgSynthComponent.h"
@@ -166,7 +169,7 @@ ASgDirector::ASgDirector()
 	}
 }
 
-void ASgDirector::Prepare(UProceduralMeshComponent& Mesh, bool bCastShadow) const
+void ASgDirector::Prepare(UPrimitiveComponent& Mesh, bool bCastShadow) const
 {
 	Mesh.SetMobility(EComponentMobility::Movable);
 	Mesh.SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -639,6 +642,43 @@ void ASgDirector::ApplyCamera(ASgPlayerController& Player, float Aspect, bool bC
 	LastEye = Eye;
 }
 
+UPrimitiveComponent* ASgDirector::MakeModel(sg::ModelId Id)
+{
+	const sg::MeshData& Shape = sg::modelMesh(Id);
+	const bool bCastShadow = Id != sg::ModelId::Flame;
+	UMaterialInterface* const Glass = GlassPaint ? GlassPaint.Get() : SurfaceBase.Get();
+	if (UStaticMesh* Baked = USgMeshShelf::Find(Id))
+	{
+		UStaticMeshComponent* Solid = NewObject<UStaticMeshComponent>(this);
+		Solid->SetupAttachment(GetRootComponent());
+		Prepare(*Solid, bCastShadow);
+		Solid->SetStaticMesh(Baked);
+		Solid->RegisterComponent();
+		if (Shape.solid > 0 && Shape.solid < Shape.indices.size())
+		{
+			// Nanite cannot draw see-through surfaces, so the glass stays a mesh of its own.
+			UProceduralMeshComponent* Panes = NewObject<UProceduralMeshComponent>(this);
+			Panes->SetupAttachment(Solid);
+			Prepare(*Panes, bCastShadow);
+			Panes->RegisterComponent();
+			SgMeshSection::FillGlass(*Panes, Shape);
+			Panes->SetMaterial(0, Glass);
+			Kept.Add(Panes);
+		}
+		return Solid;
+	}
+
+	UProceduralMeshComponent* Whole = NewObject<UProceduralMeshComponent>(this);
+	Whole->SetupAttachment(GetRootComponent());
+	Prepare(*Whole, bCastShadow);
+	Whole->RegisterComponent();
+	if (SgMeshSection::Fill(*Whole, Shape))
+	{
+		Whole->SetMaterial(1, Glass);
+	}
+	return Whole;
+}
+
 ASgDirector::FSgCopy& ASgDirector::FindCopy(uint32 Key, int32 Model)
 {
 	if (FSgCopy* Found = Copies.Find(Key))
@@ -647,7 +687,7 @@ ASgDirector::FSgCopy& ASgDirector::FindCopy(uint32 Key, int32 Model)
 		{
 			return *Found;
 		}
-		Found->Mesh->SetVisibility(false);
+		Found->Mesh->SetVisibility(false, /*bPropagateToChildren*/ true);
 		Spare.Add(*Found);
 		Copies.Remove(Key);
 	}
@@ -664,10 +704,7 @@ ASgDirector::FSgCopy& ASgDirector::FindCopy(uint32 Key, int32 Model)
 		const sg::ModelId Id = static_cast<sg::ModelId>(Model);
 		const bool bFlame = Id == sg::ModelId::Flame;
 		Copy.Model = Model;
-		Copy.Mesh = NewObject<UProceduralMeshComponent>(this);
-		Copy.Mesh->SetupAttachment(GetRootComponent());
-		Prepare(*Copy.Mesh, !bFlame);
-		Copy.Mesh->RegisterComponent();
+		Copy.Mesh = MakeModel(Id);
 		const sg::MeshData& Shape = sg::modelMesh(Id);
 		for (const sg::MeshVertex& Vertex : Shape.verts)
 		{
@@ -676,10 +713,6 @@ ASgDirector::FSgCopy& ASgDirector::FindCopy(uint32 Key, int32 Model)
 				Copy.bScreens = true;
 				break;
 			}
-		}
-		if (SgMeshSection::Fill(*Copy.Mesh, Shape))
-		{
-			Copy.Mesh->SetMaterial(1, GlassPaint ? GlassPaint.Get() : SurfaceBase.Get());
 		}
 		if (bFlame && !FlameBase)
 		{
@@ -691,7 +724,7 @@ ASgDirector::FSgCopy& ASgDirector::FindCopy(uint32 Key, int32 Model)
 		Kept.Add(Copy.Mesh);
 		Kept.Add(Copy.Paint);
 	}
-	Copy.Mesh->SetVisibility(true);
+	Copy.Mesh->SetVisibility(true, /*bPropagateToChildren*/ true);
 	return Copies.Add(Key, Copy);
 }
 
@@ -727,6 +760,15 @@ void ASgDirector::ApplyOptions()
 		return;
 	}
 	GraphicsInUse = Game->camp.graphics;
+
+	// Light that bounces between surfaces, and reflections of what is off the screen. Too much work at the LOW setting.
+	const bool bLumen = GraphicsInUse != 3;
+	FPostProcessSettings& Look = Camera->PostProcessSettings;
+	Look.bOverride_DynamicGlobalIlluminationMethod = true;
+	Look.DynamicGlobalIlluminationMethod = bLumen ? EDynamicGlobalIlluminationMethod::Lumen : EDynamicGlobalIlluminationMethod::None;
+	Look.bOverride_ReflectionMethod = true;
+	Look.ReflectionMethod = bLumen ? EReflectionMethod::Lumen : EReflectionMethod::ScreenSpace;
+
 	UGameUserSettings* Settings = GEngine ? GEngine->GetGameUserSettings() : nullptr;
 	if (Settings && GraphicsInUse > 0) // left alone while the choice is automatic
 	{
@@ -765,7 +807,7 @@ void ASgDirector::ApplyCopies()
 	{
 		if (It.Value().SeenAt != FrameSerial)
 		{
-			It.Value().Mesh->SetVisibility(false);
+			It.Value().Mesh->SetVisibility(false, /*bPropagateToChildren*/ true);
 			Spare.Add(It.Value());
 			It.RemoveCurrent();
 		}

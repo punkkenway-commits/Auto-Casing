@@ -55,6 +55,17 @@ bool SgMeshSection::Fill(UProceduralMeshComponent& Component, const sg::MeshData
 	return true;
 }
 
+bool SgMeshSection::FillGlass(UProceduralMeshComponent& Component, const sg::MeshData& Mesh)
+{
+	const size_t Solid = static_cast<size_t>(Mesh.solid);
+	if (Solid == 0 || Solid == Mesh.indices.size())
+	{
+		return false;
+	}
+	FillSection(Component, 0, Mesh, Solid, Mesh.indices.size());
+	return true;
+}
+
 void SgMeshSection::FillGround(UProceduralMeshComponent& Component, const sg::Clipmap::Level& Level, bool bFinest)
 {
 	const int32 VertexCount = static_cast<int32>(Level.verts.size());

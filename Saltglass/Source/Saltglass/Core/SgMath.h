@@ -216,4 +216,9 @@ struct Rng {
 	}
 };
 
+// A smooth curve through p1 and p2.
+inline float catmull(float p0, float p1, float p2, float p3, float t) {
+	return 0.5f * ((2.0f * p1) + (p2 - p0) * t + (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * t * t + (3.0f * p1 - p0 - 3.0f * p2 + p3) * t * t * t);
+}
+
 } // namespace sg

@@ -28,5 +28,17 @@ public class Saltglass : ModuleRules
 			"Slate",
 			"SlateCore"
 		});
+
+		// The editor bakes the models to Static Meshes (Unreal/SgMeshShelf.cpp).
+		if (Target.bBuildEditor)
+		{
+			PrivateDependencyModuleNames.AddRange(new string[]
+			{
+				"AssetRegistry",
+				"MeshDescription",
+				"PhysicsCore",
+				"StaticMeshDescription"
+			});
+		}
 	}
 }

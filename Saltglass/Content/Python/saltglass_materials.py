@@ -732,7 +732,7 @@ def build():
 		if dark not in SURFACE_CODE:
 			raise RuntimeError('the place of the displays is missing in SURFACE_CODE')
 		for name, text, inputs in (('M_SgSurface', SURFACE_CODE.replace('/*SCREEN*/', ''), surface), ('M_SgCockpit', DISPLAY_CODE + SURFACE_CODE.replace(dark, SCREEN_CODE), surface + gauges)):
-			m = Builder(name, plain, shading_model=lit, tangent_space_normal=False)
+			m = Builder(name, plain, shading_model=lit, tangent_space_normal=False, used_with_nanite=True)
 			m.code('Metal and walls', text, inputs,
 				(to.MP_BASE_COLOR, three), [('OutMetal', to.MP_METALLIC, one), ('OutRough', to.MP_ROUGHNESS, one), ('OutShine', to.MP_EMISSIVE_COLOR, three), ('OutNormal', to.MP_NORMAL, three)])
 			m.finish(mark)

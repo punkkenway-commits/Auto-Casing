@@ -1,4 +1,4 @@
-"""Runs when the editor opens the project: makes the materials if they are missing or out of date."""
+"""Runs when the editor opens the project: makes the materials and meshes that are missing or out of date."""
 import unreal
 
 
@@ -8,11 +8,13 @@ def _build_when_ready(_seconds):
 		return
 	unreal.unregister_slate_post_tick_callback(_waiting)
 	import saltglass_materials
-	try:
-		if saltglass_materials.outdated():
-			saltglass_materials.build()
-	except Exception as problem:
-		unreal.log_error('SALTGLASS: the materials could not be built: {}'.format(problem))
+	import saltglass_meshes
+	for what, job in (('materials', saltglass_materials), ('meshes', saltglass_meshes)):  # the meshes use the materials
+		try:
+			if job.outdated():
+				job.build()
+		except Exception as problem:
+			unreal.log_error('SALTGLASS: the {} could not be built: {}'.format(what, problem))
 
 
 # Commandlets (cooking, or running the script by hand) have no user interface to wait for.

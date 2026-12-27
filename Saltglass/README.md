@@ -33,9 +33,9 @@ Eleven real aircraft, modelled by the game's own code from published figures. Au
 | Su-25 | | 15.53, 14.36, 4.8 | R-60, FAB-500 |
 
 - The makers of the Su-57 and the S-70 have not given official sizes, so those two rest on estimates.
-- The F-22A is the most detailed, with about 58,000 triangles outside and 21,000 in the cockpit. The far-away version of each aircraft is much simpler.
+- Each aircraft has between about 54,000 (S-70) and 168,000 triangles (Tu-95MS), cockpit included, and 14,000 to 47,000 more in the parts that move. Hatches, screws, vents, hinges, sensors and aerials are geometry, and each type has its own. The far-away version of each aircraft is much simpler.
 - Elevators, rudders, ailerons, foreplanes, propellers and engine nozzles move with the controls. Press G below cruising speed to lower the wheels.
-- On the F-22A and the Su-57 the weapon bay doors open before a shot, and missiles drop clear before their motors light.
+- On the F-22A, the Su-57 and the S-70 the weapon bay doors open before a shot, and missiles drop clear before their motors light.
 - Press B to sit in the cockpit. Its displays show the real speed, height, attitude, radar contacts and weapons, and the stick and throttle move with your input.
 - The S-70 has no pilot, so its cockpit view is a camera in the nose. The Tu-95MS has a flight deck with two seats next to each other.
 - The Tu-95MS and the S-70 do not carry dogfight missiles in reality. The game gives them the R-73, and lets the Kh-101 chase aircraft.
@@ -66,6 +66,8 @@ The browser build uses a renderer of its own on WebGL 2. These parts are not all
 | Ambient occlusion, bloom, anti-aliasing (FXAA), motion blur, ACES tones | yes | the engine's |
 | Heat haze behind the engines | yes | no |
 | Reflections on the hangar floor | yes | the engine's |
+| Fine geometry | a lighter model far away | Nanite, once the editor has baked the models |
+| Bounced light | from the sky only | Lumen |
 
 **OPTIONS > GRAPHICS** offers AUTOMATIC, HIGH, MEDIUM and LOW. In the browser, AUTOMATIC lowers the quality when frames take too long. **MOTION BLUR** can be switched off.
 
@@ -74,11 +76,20 @@ The browser build uses a renderer of its own on WebGL 2. These parts are not all
 1. Install Unreal Engine 5.6 and a C++ toolchain. On Windows that is Visual Studio 2022 with the workload "Game development with C++". The code is written for 5.4 or newer; to use another version, right-click `Saltglass.uproject` and choose **Switch Unreal Engine version**.
 2. Double-click `Saltglass.uproject` and answer **Yes** when the editor offers to build the missing modules. If that build fails, generate the project files from the same right-click menu and build from Visual Studio to see the messages.
 3. On its first start the editor makes the materials in `Content/Materials` by itself. To do it by hand: **Tools > Execute Python Script**, then `Content/Python/saltglass_materials.py`.
-4. Press **Play**. The level is empty on purpose: the game builds its world when it starts.
+4. Next it turns the 351 models and moving parts into Static Meshes with Nanite in `Content/Meshes`. A window shows the progress. This happens again only for models that change. By hand: the same menu, then `Content/Python/saltglass_meshes.py`.
+5. Press **Play**. The level is empty on purpose: the game builds its world when it starts.
 
 Inside the editor, Escape ends the play session, so pause with **P** there.
 
-To package a build, open the project in the editor once first, so that the materials exist, and then use **Platforms > Package Project**.
+To package a build, open the project in the editor once first, so that the materials and meshes exist, and then use **Platforms > Package Project**.
+
+### Nanite and Lumen
+
+- Nanite needs Windows with DirectX 12 and Shader Model 6; the project asks for both. Elsewhere the engine draws a simplified copy of each mesh.
+- The game also runs without the baked meshes. It then builds the models while it runs, without Nanite.
+- Glass and engine flames are see-through, which Nanite does not support, so they stay ordinary meshes.
+- The ground, the towns and the sea are built while the game runs. Nanite cannot draw them, and Lumen only knows the part of them that is on screen.
+- **GRAPHICS > LOW** switches Lumen off.
 
 ## Controls
 
@@ -136,6 +147,7 @@ All rules, menus, drawing decisions and sound live in a C++17 core that knows no
 | Music and sound | `Core/SgAudio.cpp` |
 | Instruments and menus | `Core/SgHud.cpp`, `Core/SgMenus.cpp` |
 | Materials in Unreal | `Content/Python/saltglass_materials.py` |
+| Baking models for Nanite | `Unreal/SgMeshShelf.cpp` |
 | How Unreal draws and plays it | `Unreal/SgDirector.cpp` |
 
 `Core/` and `Unreal/` are inside `Source/Saltglass/`.
@@ -143,7 +155,7 @@ All rules, menus, drawing decisions and sound live in a C++17 core that knows no
 ## Known limits
 
 - The first start of a landscape takes up to about a second longer than a restart, because the rain is simulated then.
-- The new look costs time. Drawn without a graphics card, a frame takes between about 10 % and 130 % longer than in the previous version, most in the two storm sorties. LOW is close to the speed of the previous version.
+- The game is heavy without a graphics card. If the browser build is slow, choose LOW under OPTIONS > GRAPHICS.
 - The radio is text only; there is no voice acting.
 - Key bindings are fixed.
 - Speed on a real graphics card has not been measured, in Unreal or in the browser.

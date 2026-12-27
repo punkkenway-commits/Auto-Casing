@@ -204,10 +204,6 @@ void MeshBuilder::prism(const std::vector<Vec2>& o, float z0, float z1, float ts
 	}
 }
 
-static float catmull(float p0, float p1, float p2, float p3, float t) {
-	return 0.5f * ((2.0f * p1) + (p2 - p0) * t + (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * t * t + (3.0f * p1 - p0 - 3.0f * p2 + p3) * t * t * t);
-}
-
 Vec3 Section::at(float angle) const {
 	const float c = std::cos(angle), sn = std::sin(angle), e = 2.0f / shape;
 	const float py = w * signf(c) * std::pow(std::fabs(c), e), pz = (sn > 0.0f ? top : bottom) * signf(sn) * std::pow(std::fabs(sn), e);

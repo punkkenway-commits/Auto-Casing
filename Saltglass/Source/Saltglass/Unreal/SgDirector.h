@@ -12,6 +12,7 @@ class UExponentialHeightFogComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UPointLightComponent;
+class UPrimitiveComponent;
 class UProceduralMeshComponent;
 class USgSynthComponent;
 class USkyLightComponent;
@@ -20,6 +21,7 @@ class UTexture2D;
 namespace sg
 {
 	class Game;
+	enum class ModelId : uint16_t;
 }
 
 /**
@@ -47,7 +49,7 @@ private:
 	/** A model on show. It keeps its component from frame to frame, so that motion vectors stay right. */
 	struct FSgCopy
 	{
-		UProceduralMeshComponent* Mesh = nullptr;
+		UPrimitiveComponent* Mesh = nullptr; // a baked Static Mesh with its glass attached, or a procedural mesh with both
 		UMaterialInstanceDynamic* Paint = nullptr;
 		int32 Model = 0;
 		uint32 SeenAt = 0;
@@ -154,7 +156,7 @@ private:
 	bool bSeaInUse = false;
 	bool bLandShown = true;
 
-	void Prepare(UProceduralMeshComponent& Mesh, bool bCastShadow) const;
+	void Prepare(UPrimitiveComponent& Mesh, bool bCastShadow) const;
 	void LoadPaint();
 	void ApplyMood(UMaterialInstanceDynamic& Paint) const;
 	UMaterialInstanceDynamic* MakePaint(const TCHAR* Name, UProceduralMeshComponent* Mesh);
@@ -164,6 +166,7 @@ private:
 	UProceduralMeshComponent& NextLandPiece();
 	void ShowLand(bool bShow);
 	FSgCopy& FindCopy(uint32 Key, int32 Model);
+	UPrimitiveComponent* MakeModel(sg::ModelId Id);
 
 	void ApplySky();
 	void ApplyLight();

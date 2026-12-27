@@ -19,6 +19,9 @@ namespace SgMeshSection
 	 */
 	bool Fill(UProceduralMeshComponent& Component, const sg::MeshData& Mesh);
 
+	/** Fills section 0 with the glass alone, for models whose opaque part is a Static Mesh. False if there is none. */
+	bool FillGlass(UProceduralMeshComponent& Component, const sg::MeshData& Mesh);
+
 	/**
 	 * Fills section 0 with one level of the ground. The vertex colour holds the weights of the four layers.
 	 * The vertices keep world positions, so the component stays at the origin and motion vectors stay right.
