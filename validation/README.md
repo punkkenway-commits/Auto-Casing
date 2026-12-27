@@ -243,7 +243,7 @@ The page used to split every VDL trace at fixed shares of its length and compare
 
 The new reader finds the casing arrival once per well, measures a casing window (the first 3 cycles of 50 µs) and a formation window (cycles 4.5 to 10.5), averages both over ±2.5 m, scales the casing window to free pipe with the well's own CBL, and does not count late energy that is as straight as the casing wave. Each depth gets two words, casing arrivals and formation arrivals, as in a cement report.
 
-**Against four service-company reports.** The reports of four operator wells (Weatherford, 7 in casing) describe the pipe and formation arrivals of every zone. Over the 1,541 m where the LAS files carry the waveform, by length:
+**Against four service-company reports.** The reports of four operator wells (Weatherford; two in 7 in casing, two in 4.5 in) describe the pipe and formation arrivals of every zone. Over the 1,541 m where the LAS files carry the waveform, by length:
 
 | | Casing word, equal | within one step | Formation word, equal | within one step |
 |---|---|---|---|---|
@@ -258,7 +258,7 @@ The limits in the page were chosen on these four wells, so the last row is the f
 
 **What the VDL cannot say.** Casing and formation arrivals together over a partial CBL are usually read as a channel or as a micro-annulus. On FORGE 16B the ultrasonic image shows what is there: in that picture (Bond Index 0.2–0.5) the ring was over 80 % cemented on 43 % of the levels, 30–80 % on 42 %, and mostly liquid on 15 %. The page therefore reports "Channel or Microannulus", in place of the two separate names it used before, and asks for a pressure pass or an image.
 
-Limits: the casing word is scaled and capped by the CBL, so it is not a second, independent measurement of the casing bond. The ±2.5 m averaging hides thinner beds. The casing cycle is taken as 50 µs (20 kHz tools) and the time span from the VDL start and end time in Properties. All four reference wells have 7 in casing.
+Limits: the casing word is scaled and capped by the CBL, so it is not a second, independent measurement of the casing bond. The ±2.5 m averaging hides thinner beds. The casing cycle is taken as 50 µs (20 kHz tools) and the time span from the VDL start and end time in Properties. The four reference wells are in 7 in and 4.5 in casing only.
 
 Top of cement, Bond Index, calibration, report grades and cross-check findings are unchanged on all 22 test runs. Only the CBL × VDL interpretation moves, on the two FORGE wells whose waveform feeds it.
 
