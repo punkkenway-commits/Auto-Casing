@@ -200,7 +200,7 @@ void Effects::event(const SimEvent& e, const World& w, const CameraView& cam) {
 	case Ev::Hit:
 		for (int i = 0; i < 4 && dist < 4000.0f; ++i) {
 			Particle& p = add(Sprite::Streak, e.pos + rng.inSphere() * 3.0f, (a ? a->vel : Vec3()) + rng.inSphere() * 70.0f, 0.3f, 0.1f, rng.range(0.15f, 0.35f), bright(kHot, 6.0f, 1.0f), bright(kFire, 2.0f, 0.0f), 1.0f);
-			p.stretch = 0.03f;
+			p.stretch = 0.012f;
 		}
 		if (dist < 2500.0f) { // paint and dust knocked off the skin
 			add(Sprite::Dot, e.pos, a ? a->vel : Vec3(), 1.2f, 2.2f, 0.07f, bright(kHot, 5.0f, 1.0f), bright(kFire, 1.5f, 0.0f), 1.0f);
@@ -209,7 +209,7 @@ void Effects::event(const SimEvent& e, const World& w, const CameraView& cam) {
 		break;
 	case Ev::Flare:
 		for (int i = 0; i < 7; ++i) {
-			Particle& p = add(Sprite::Dot, e.pos, (a ? a->vel * 0.55f : Vec3()) + rng.inSphere() * 55.0f + Vec3(0.0f, 0.0f, -12.0f), 5.0f, 3.0f, rng.range(1.4f, 2.4f), bright(kHot, 8.0f, 1.0f), bright(kFire, 3.0f, 0.0f), 1.0f);
+			Particle& p = add(Sprite::Dot, e.pos, (a ? a->vel * 0.55f : Vec3()) + rng.inSphere() * 55.0f + Vec3(0.0f, 0.0f, -12.0f), 2.4f, 1.4f, rng.range(1.4f, 2.4f), bright(kHot, 8.0f, 1.0f), bright(kFire, 3.0f, 0.0f), 1.0f);
 			p.drag = 1.1f;
 			p.fall = 14.0f;
 			add(Sprite::Puff, e.pos + rng.inSphere() * 6.0f, (a ? a->vel * 0.4f : Vec3()) + rng.inSphere() * 24.0f, 3.0f, 16.0f, rng.range(1.0f, 2.0f), lit(hexColor(0xE6E2DA), 0.45f), lit(hexColor(0xE6E2DA), 0.0f)).drag = 1.3f;
@@ -527,14 +527,18 @@ void Effects::build(const World& w, const CameraView& cam) {
 		if (p.age < 0.0f) continue;
 		const float t = saturate(p.age / p.life), grow = 1.0f - (1.0f - t) * (1.0f - t);
 		const float size = lerpf(p.size0, p.size1, grow);
-		const Color c = lerp(p.c0, p.c1, t);
+		Color c = lerp(p.c0, p.c1, t);
+		const float away = distance(p.pos, cam.pos);
+		if (p.shape != Sprite::Streak) c.a *= smoothstep(1.0f, p.shape == Sprite::Dot ? 6.0f : 2.6f, away / std::max(size, 0.5f)); // fire and smoke open up before they reach the lens
+		else c.a *= p.stretch > 0.0f ? smoothstep(8.0f, 30.0f, away) : smoothstep(1.5f, 9.0f, away);
+		const float thin = std::max(away * 0.005f, 0.012f); // sparks beside the lens stay sparks
 		if (p.stretch > 0.0f) {
-			const float width = std::max(size, distance(p.pos, cam.pos) * 0.0008f);
+			const float width = std::max(std::min(size, thin), away * 0.0008f);
 			line(cam, p.pos - p.vel * p.stretch, p.pos, width, c, Sprite::Streak, p.add);
 			continue;
 		}
 		if (p.shape == Sprite::Streak) {
-			line(cam, p.pos - p.ray, p.pos + p.ray, size, c, Sprite::Streak, p.add);
+			line(cam, p.pos - p.ray, p.pos + p.ray, std::min(size, thin), c, Sprite::Streak, p.add);
 			continue;
 		}
 		const float cs = std::cos(p.rot), sn = std::sin(p.rot);
@@ -551,7 +555,10 @@ void Effects::build(const World& w, const CameraView& cam) {
 	for (const Bullet& b : w.bullets) {
 		const float d = distance(b.pos, cam.pos);
 		if (d > 6000.0f) continue;
-		line(cam, b.pos - b.vel * 0.022f, b.pos, std::max(0.20f, d * 0.0011f), bright(b.team == Team::Lantern ? kFriend : kEnemy, 5.0f, 1.0f), Sprite::Streak, 1.0f);
+		// The nearest point of the streak: rounds that pass beside the lens must not fill the picture.
+		const Vec3 tail = b.vel * -0.022f, to = cam.pos - b.pos;
+		const float near = distance(tail * saturate(dot(to, tail) / std::max(dot(tail, tail), 1e-3f)), to);
+		line(cam, b.pos + tail, b.pos, clampf(near * 0.012f, std::max(0.05f, d * 0.0011f), std::max(0.20f, d * 0.0011f)), bright(b.team == Team::Lantern ? kFriend : kEnemy, 5.0f, smoothstep(1.5f, 14.0f, near)), Sprite::Streak, 1.0f);
 	}
 	for (const Missile& m : w.missiles) {
 		const float d = distance(m.pos, cam.pos);

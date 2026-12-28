@@ -238,6 +238,10 @@ void Game::update(float dt, const RawInput& raw, float aspect) {
 	else if (showWorld) {
 		gather();
 		fx.build(world, view);
+		if (rig.seated() && !demo && world.hasPlayer() && world.player().alive) { // daylight that the walls throw back, and the flood lamps at night
+			if (fx.lights.size() > 3) fx.lights.resize(3);
+			fx.lights.push_back({view.pos + world.player().rot.rotate({-0.05f, 0.0f, 0.20f}), hexColor(0xFFF0DC), 2.4f, 0.10f + 0.75f * saturate(world.env.sunPower)});
+		}
 	}
 
 	drawScreen(dt);

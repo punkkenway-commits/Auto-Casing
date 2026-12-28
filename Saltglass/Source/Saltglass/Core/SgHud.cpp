@@ -533,9 +533,9 @@ struct Hud {
 	void hurt() const {
 		const float k = w.kit.hurtFlash;
 		if (k > 0.01f)
-			for (int i = 0; i < 6; ++i) {
-				const float t = 16.0f * static_cast<float>(i + 1);
-				const Color col = vermilion.alpha(0.10f * k);
+			for (int i = 0; i < 24; ++i) { // fine steps: a smooth edge
+				const float t = 5.0f * static_cast<float>(i + 1);
+				const Color col = vermilion.alpha(0.022f * k);
 				d.rect(0.0f, 0.0f, d.width, t, col);
 				d.rect(0.0f, d.height - t, d.width, t, col);
 				d.rect(0.0f, 0.0f, t, d.height, col);

@@ -36,7 +36,7 @@ Fourteen real aircraft, modelled by the game's own code from published figures. 
 | Su-34 | | 23.34, 14.7, 6.09 | R-73, Kh-31 |
 
 - The makers of the Su-57 and the S-70 have not given official sizes, so those two rest on estimates. Published sizes of the Su-34 differ between sources by about half a metre.
-- Each aircraft has between about 54,000 (S-70) and 181,000 triangles (Tu-95MS), cockpit included, and 14,000 to 48,000 more in the parts that move. Hatches, screws, vents, hinges, sensors and aerials are geometry, and each type has its own. The far-away version of each aircraft is much simpler.
+- Each aircraft has between about 54,000 (S-70) and 190,000 triangles (Tu-95MS), cockpit included, and 14,000 to 48,000 more in the parts that move. Hatches, screws, vents, hinges, sensors and aerials are geometry, and each type has its own. The far-away version of each aircraft is much simpler.
 - Elevators, rudders, ailerons, foreplanes, propellers and engine nozzles move with the controls. Press G below cruising speed to lower the wheels. The wings of the F-14D fold back with speed.
 - On the F-22A, the Su-57, the S-70 and the B-2A the weapon bay doors open before a shot, and missiles drop clear before their motors light.
 - Press B to sit in the cockpit, and hold X there to look at the instruments. In the hangar, the view PILOT SEAT shows the same place.
@@ -164,7 +164,7 @@ All rules, menus, drawing decisions and sound live in a C++17 core that knows no
 - The game is heavy without a graphics card. If the browser build is slow, choose LOW under OPTIONS > GRAPHICS.
 - The radio is text only; there is no voice acting.
 - Key bindings are fixed.
-- Speed in Unreal at 1600x900 on an RTX 4060 with 8 GB: 110 to 137 frames per second in the nine sorties and 86 to 97 in the hangar, with single frames of up to 0.11 s. In the browser it has not been measured on a real graphics card.
+- Speed in Unreal at 1600x900 on an RTX 4060 with 8 GB: usually 105 to 137 frames per second in the nine sorties and 86 to 97 in the hangar, with single frames of up to 0.14 s. For about twenty minutes one day the same views ran at 59 to 85; the cause is not known, and the next run was normal again. In the browser it has not been measured on a real graphics card.
 - The browser keeps progress on that device only.
 
 ## Before you release it

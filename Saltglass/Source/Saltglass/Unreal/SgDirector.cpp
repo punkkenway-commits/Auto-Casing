@@ -1024,10 +1024,13 @@ void ASgDirector::ApplyLamps()
 		Lamp->SetVisibility(true);
 		Lamp->SetWorldLocation(SgConvert::Point(Light.pos));
 		Lamp->SetLightColor(SgConvert::Colour(Light.c));
-		// As bright as in the preview a third of the radius away; the falloff there is a little gentler.
-		Lamp->SetIntensity(0.28f * Light.power * Light.radius * Light.radius);
+		// Flashes and flares outdoors fall off gently, as in the preview: an inverse square would burn out what is beside them.
+		const bool bOutdoors = Game->outdoors;
+		Lamp->SetUseInverseSquaredFalloff(!bOutdoors);
+		Lamp->SetLightFalloffExponent(8.0f);
+		Lamp->SetIntensity(bOutdoors ? 5.0f * Light.power : 0.28f * Light.power * Light.radius * Light.radius);
 		Lamp->SetCastShadows(!Game->outdoors); // the lamps of the hangar
-		Lamp->SetAttenuationRadius(Light.radius * 3.0f * static_cast<float>(SgConvert::UnitsPerMetre));
+		Lamp->SetAttenuationRadius(Light.radius * (bOutdoors ? 1.5f : 3.0f) * static_cast<float>(SgConvert::UnitsPerMetre));
 	}
 }
 

@@ -1,6 +1,7 @@
 #include "Unreal/SSgHud.h"
 
 #include "Core/SgGame.h"
+#include "Fonts/CompositeFont.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Misc/Paths.h"
@@ -283,7 +284,7 @@ void SSgHud::Construct(const FArguments& InArgs, TSharedPtr<sg::Game> InGame)
 	};
 	for (int32 Index = 0; Index < FontCount; ++Index)
 	{
-		Fonts[Index] = FSlateFontInfo(Folder / Files[Index], 16);
+		Fonts[Index] = FSlateFontInfo(MakeShared<FStandaloneCompositeFont>(NAME_None, Folder / Files[Index], EFontHinting::Default, EFontLoadingPolicy::LazyLoad), 16.0f);
 	}
 	// The picture changes every frame.
 	ForceVolatile(true);

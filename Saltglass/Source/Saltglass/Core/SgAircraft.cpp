@@ -166,6 +166,9 @@ struct Canopy {
 	float sillFrame = 0.45f;     // width of the frame along the sill, in rib points of the canopy
 	Color tint = hexColor(0x9FB0B4);
 	Paint frame;
+	float mirrorZ = 0.0f;        // height of the mirrors on the first frame; 0: none
+	bool topMirror = false;      // and two smaller ones above
+	float mirrorSize = 0.85f;
 };
 
 Skin canopySkin(const Skin& hull, const Canopy& c) {
@@ -242,6 +245,34 @@ void canopy(Craft& k, const Skin& hull, const Canopy& c) {
 			}
 			for (int i = 0; i < 24; ++i) strip(w.x, w.y, 0.25f * static_cast<float>(i), 0.25f * static_cast<float>(i + 1), false);
 		}
+		if (c.mirrorZ > 0.0f && !c.bows.empty()) { // hung on the inside of the first frame, turned a little inwards
+			const float x = -c.bows[0].y;
+			float u = 0.5f;
+			while (u < 5.5f && s.spot(x, u).z > c.mirrorZ) u += 0.05f;
+			auto mirror = [&](const Vec3& at, float turn, float hw, float hh) {
+				const Vec3 n = normalize({-1.0f, turn, 0.06f}), right = normalize(cross(n, {0.0f, 0.0f, 1.0f})), up = cross(right, n);
+				const Paint shell = dull(hexColor(0x17191B), 0.6f), glass{hexColor(0x8C969A), 1.0f, 0.10f};
+				Vec3 f[4], r[4];
+				for (int i = 0; i < 4; ++i) {
+					const float a = i == 0 || i == 3 ? -1.0f : 1.0f, e = i < 2 ? -1.0f : 1.0f;
+					f[i] = at + right * (a * hw) + up * (e * hh);
+					r[i] = at - n * 0.022f + right * (a * hw * 0.8f) + up * (e * hh * 0.7f);
+				}
+				b.quad(f[0], f[1], f[2], f[3], n, shell);
+				b.quad(r[0], r[1], r[2], r[3], -n, shell);
+				for (int i = 0; i < 4; ++i) { const int j = (i + 1) % 4; b.quad(f[i], f[j], r[j], r[i], normalize((f[i] + f[j]) * 0.5f - at), shell); }
+				const float k0 = 1.0f - 0.005f / hw, k1 = 1.0f - 0.005f / hh;
+				b.quad(at + n * 0.001f - right * (hw * k0) - up * (hh * k1), at + n * 0.001f + right * (hw * k0) - up * (hh * k1), at + n * 0.001f + right * (hw * k0) + up * (hh * k1), at + n * 0.001f - right * (hw * k0) + up * (hh * k1), n, glass);
+			};
+			const Vec3 frame = s.spot(x, u) - s.normal(x, u) * 0.042f, at = frame - s.normal(x, u) * 0.035f - Vec3(0.045f, 0.0f, 0.0f);
+			b.tube(frame, at + Vec3(0.02f, 0.0f, 0.0f), 0.006f, 0.005f, 8, dull(hexColor(0x17191B), 0.6f));
+			mirror(at, at.y > 0.0f ? -0.22f : 0.22f, 0.046f * c.mirrorSize, 0.028f * c.mirrorSize);
+			if (c.topMirror) {
+				const Vec3 top = s.spot(x, 1.1f) - s.normal(x, 1.1f) * 0.060f - Vec3(0.045f, 0.0f, 0.0f);
+				b.tube(s.spot(x, 1.1f) - s.normal(x, 1.1f) * 0.04f, top + Vec3(0.02f, 0.0f, 0.0f), 0.006f, 0.005f, 8, dull(hexColor(0x17191B), 0.6f));
+				mirror(top, at.y > 0.0f ? -0.12f : 0.12f, 0.042f * c.mirrorSize, 0.020f * c.mirrorSize);
+			}
+		}
 		const int n = 32;
 		for (int i = 0; i < n; ++i) {
 			const float a = lerpf(front + 0.05f, back - 0.05f, static_cast<float>(i) / static_cast<float>(n)), d = lerpf(front + 0.05f, back - 0.05f, static_cast<float>(i + 1) / static_cast<float>(n));
@@ -284,8 +315,11 @@ void hand(MeshBuilder& b, const Vec3& grip, const Vec3& elbow, float side) {
 	b.tube(grip + Vec3(-0.018f, side * 0.018f, 0.030f), grip + Vec3(0.010f, -side * 0.018f, 0.052f), 0.013f, 0.010f, 8, glove); // thumb
 }
 
+// How the seat is fired: a striped loop between the knees, a striped handle on either side, two red loops, or no such seat.
+enum class Pull : uint8_t { Loop, Sides, Twin, None };
+
 // A pilot in an ejection seat. `eye` is the place of the eyes; the hands lie on the stick and the throttle.
-void pilot(Craft& k, const Vec3& eye, float floorZ, const Color& helmet, const Vec3& stickAt, const Vec3& leverAt, bool visible, bool guest) {
+void pilot(Craft& k, const Vec3& eye, float floorZ, const Color& helmet, const Vec3& stickAt, const Vec3& leverAt, bool visible, bool guest, Pull pull) {
 	MeshBuilder& b = k.body;
 	const Color suit = hexColor(0x4C5240), vest = hexColor(0x33382D), seat = hexColor(0x25282B), cushion = hexColor(0x3B4034), strap = hexColor(0x6E6B55);
 	const Vec3 head = eye + Vec3(-0.10f, 0.0f, 0.03f);
@@ -302,7 +336,18 @@ void pilot(Craft& k, const Vec3& eye, float floorZ, const Color& helmet, const V
 		b.tube(head + Vec3(-0.44f, y * 0.7f, 0.10f), head + Vec3(-0.44f, y * 0.7f, 0.27f), 0.035f, 0.035f, 10, steelPaint(hexColor(0x6A6E70)));
 		b.box({head.x + 0.05f, y * 0.96f, hip - 0.08f}, {0.22f, 0.018f, 0.09f}, dull(seat, 0.55f));
 	}
-	for (int i = 0; i < 10; ++i) { // the ejection handle, a striped loop between the knees
+	const Paint pullRed = dull(hexColor(0xB8241A), 0.45f), pullBlack = dull(hexColor(0x141618), 0.7f);
+	if (pull == Pull::Twin) {
+		b.box({head.x + 0.27f, 0.0f, hip - 0.03f}, {0.030f, 0.060f, 0.022f}, pullBlack);
+		for (const float y : {-0.026f, 0.026f}) b.ring({head.x + 0.285f, y, hip + 0.02f}, {1.0f, 0.0f, 0.45f}, 0.040f, 0.0075f, 20, 8, pullRed);
+	}
+	if (pull == Pull::Sides)
+		for (const float y : {-0.235f, 0.235f})
+			for (int i = 0; i < 8; ++i) { // a flat loop that lies along the edge of the seat
+				auto way = [&](int q) { const float a = kPi * static_cast<float>(q) / 8.0f; return Vec3(head.x + 0.18f + std::cos(a) * 0.065f, y, hip + 0.015f + std::sin(a) * 0.055f); };
+				b.tube(way(i), way(i + 1), 0.0095f, 0.0095f, 8, dull(i % 2 ? hexColor(0xE0B020) : hexColor(0x141414), 0.6f), false, false);
+			}
+	if (pull == Pull::Loop) for (int i = 0; i < 10; ++i) { // the ejection handle, a striped loop between the knees
 		const float a0 = kPi * static_cast<float>(i) / 10.0f, a1 = kPi * static_cast<float>(i + 1) / 10.0f;
 		const Vec3 c(head.x + 0.27f, 0.0f, hip - 0.02f);
 		b.tube(c + Vec3(0.0f, std::cos(a0) * 0.05f, std::sin(a0) * 0.07f), c + Vec3(0.0f, std::cos(a1) * 0.05f, std::sin(a1) * 0.07f), 0.010f, 0.010f, 8, dull(i % 2 ? hexColor(0xE0B020) : hexColor(0x141414), 0.6f), false, false);
@@ -812,6 +857,115 @@ struct Pit {
 };
 
 // The room under the canopy. Every switch is geometry; the displays are drawn live by the materials.
+Pull pullOf(Office who) {
+	switch (who) {
+	case Office::F15: case Office::F22: case Office::B2: return Pull::Sides;
+	case Office::F16: case Office::F14: case Office::Typhoon: return Pull::Loop;
+	case Office::Tu95: return Pull::None;
+	default: return Pull::Twin;
+	}
+}
+
+// What stands on the hood, hangs on the walls and is particular to the type.
+void outfit(MeshBuilder& b, const Pit& c, const Seat& seat, const Board& desk, float top, bool first) {
+	const Paint plate = dull(hexColor(0x1C1F21), 0.55f), black = dull(hexColor(0x141618), 0.88f), metal = steelPaint(hexColor(0x8D9294), 0.35f), white = dull(hexColor(0xC9CCC4), 0.5f), grey = dull(hexColor(0x6A7276), 0.55f);
+	const Paint yellow = dull(hexColor(0xD8A81C), 0.5f), red = dull(hexColor(0xB8241A), 0.45f);
+	const bool east = c.office == Office::Su57 || c.office == Office::MiG29 || c.office == Office::Su35 || c.office == Office::Su25 || c.office == Office::MiG31 || c.office == Office::Tu95 || c.office == Office::Su34;
+	const float w = c.halfWidth, high = seat.z - 0.62f, panel = seat.s - 0.74f;
+	auto wallAt = [&](float s) { return w * lerpf(0.72f, 1.0f, (s - c.front) / (c.back - c.front)) - 0.012f; };
+	// A box on a wall, with its lid towards the pilot, screws in the corners and a plate with its name
+	auto box = [&](float y, float s, float z, float hs, float hz, float deep, const Paint& p) {
+		const float at = y * (wallAt(s) - deep * 0.5f), face = y * (wallAt(s) - deep - 0.001f);
+		b.box(st(s, at, z), {hs, deep * 0.5f, hz}, p);
+		for (const float a : {-1.0f, 1.0f}) for (const float e : {-1.0f, 1.0f}) b.tube(st(s + a * (hs - 0.010f), face, z + e * (hz - 0.010f)), st(s + a * (hs - 0.010f), face - y * 0.0025f, z + e * (hz - 0.010f)), 0.0042f, 0.0035f, 6, metal, false, true);
+		b.quad(st(s - hs * 0.45f, face - y * 0.0004f, z + hz * 0.62f), st(s + hs * 0.45f, face - y * 0.0004f, z + hz * 0.62f), st(s + hs * 0.45f, face - y * 0.0004f, z + hz * 0.42f), st(s - hs * 0.45f, face - y * 0.0004f, z + hz * 0.42f), {0.0f, -y, 0.0f}, white);
+	};
+	const float mid = (c.sill - 0.035f + high) * 0.5f, tall = std::clamp((c.sill - 0.035f - high) * 0.42f, 0.025f, 0.075f);
+	const Paint lid = dull(lerp(c.wall, hexColor(0x202426), 0.35f), 0.55f);
+	for (const float y : {-1.0f, 1.0f}) {
+		for (int i = 0; i < 3; ++i) { // equipment on the walls
+			const float s = panel + 0.20f + 0.19f * static_cast<float>(i);
+			box(y, s, mid, 0.075f, tall, 0.022f + 0.008f * latticeHash(i, y > 0.0f ? 1 : 2, 81), i == 1 ? plate : lid);
+			const float face = y * (wallAt(s) - 0.034f);
+			if (i == 2) // circuit breakers: rows of black buttons in pale collars
+				for (int q = 0; q < 10; ++q) {
+					const Vec3 at = st(s - 0.054f + 0.027f * static_cast<float>(q % 5), face, mid - tall * 0.05f - tall * 0.55f * static_cast<float>(q / 5));
+					b.tube(at, at + Vec3(0.0f, -y * 0.004f, 0.0f), 0.0085f, 0.0080f, 10, metal, false, true);
+					b.tube(at, at + Vec3(0.0f, -y * 0.012f, 0.0f), 0.0055f, 0.0050f, 8, q % 7 == 3 ? white : black, false, true);
+				}
+			else if (i == 1)
+				for (int q = 0; q < 4; ++q) {
+					const Vec3 at = st(s - 0.045f + 0.030f * static_cast<float>(q), face, mid - tall * 0.2f);
+					b.tube(at, at + Vec3(0.0f, -y * 0.006f, 0.0f), 0.0065f, 0.0055f, 8, metal, false, true);
+					b.tube(at, at + Vec3(0.0f, -y * 0.022f, q % 2 ? 0.010f : -0.010f), 0.0025f, 0.0040f, 7, metal);
+				}
+		}
+		for (const float s : {panel + 0.12f, seat.s + 0.10f}) { // vents that turn in their sockets
+			const Vec3 at = st(s, y * (wallAt(s) - 0.010f), c.sill - 0.055f), out = normalize({-0.4f, -y, 0.2f});
+			turned(b, at, out, {{0.0f, 0.026f}, {0.012f, 0.025f}, {0.016f, 0.020f}, {0.012f, 0.014f}, {0.004f, 0.0005f}}, 16, [&](size_t q) { return q < 2 ? grey : black; });
+		}
+		// a small lamp on a bent neck
+		const Vec3 foot = st(seat.s - 0.16f, y * (wallAt(seat.s - 0.16f) - 0.004f), c.sill - 0.03f), bend = foot + Vec3(0.02f, -y * 0.030f, 0.035f), tip = bend + Vec3(0.05f, -y * 0.020f, -0.004f);
+		b.tube(foot, bend, 0.0045f, 0.0045f, 8, black, false, false);
+		b.tube(bend, tip, 0.0045f, 0.0045f, 8, black, false, false);
+		b.tube(tip, tip + Vec3(0.024f, -y * 0.006f, -0.010f), 0.008f, 0.012f, 12, plate);
+	}
+	{ // the ribbed hose of the oxygen mask, and the plug of the pressure suit, on the left
+		const Vec3 p[5] = {st(seat.s + 0.02f, -(wallAt(seat.s) - 0.05f), high + 0.03f), st(seat.s - 0.04f, -(wallAt(seat.s) - 0.09f), high + 0.10f), st(seat.s - 0.03f, -0.21f, high + 0.13f), st(seat.s + 0.02f, -0.14f, high + 0.15f), st(seat.s + 0.04f, -0.08f, high + 0.20f)};
+		for (int i = 0; i < 4; ++i) for (int q = 0; q < 6; ++q) {
+			const Vec3 a = lerp(p[i], p[i + 1], static_cast<float>(q) / 6.0f), e = lerp(p[i], p[i + 1], static_cast<float>(q + 1) / 6.0f);
+			b.tube(a, e, 0.017f, 0.013f, 10, dull(hexColor(0x3A4036), 0.8f), false, false);
+		}
+		b.tube(p[0] - Vec3(0.0f, 0.0f, 0.03f), p[0] + Vec3(0.0f, 0.0f, 0.012f), 0.022f, 0.019f, 14, metal);
+	}
+	{ // the lever that locks the canopy on the right sill, and on the left the one that throws it off
+		const Vec3 lock = st(seat.s - 0.34f, wallAt(seat.s - 0.34f) - 0.012f, c.sill - 0.045f), off = st(seat.s - 0.36f, -(wallAt(seat.s - 0.36f) - 0.012f), c.sill - 0.045f);
+		b.tube(lock, lock + Vec3(0.0f, -0.018f, 0.0f), 0.012f, 0.012f, 12, metal);
+		b.tube(lock + Vec3(0.0f, -0.018f, 0.0f), lock + Vec3(0.085f, -0.022f, 0.012f), 0.0065f, 0.0085f, 10, east ? red : grey);
+		for (int i = 0; i < 6; ++i) b.tube(off + Vec3(0.016f * static_cast<float>(i), -0.0f, 0.0f) + Vec3(0.0f, 0.020f, 0.0f), off + Vec3(0.016f * static_cast<float>(i + 1), 0.0f, 0.0f) + Vec3(0.0f, 0.020f, 0.0f), 0.0080f, 0.0080f, 8, i % 2 ? (east ? white : yellow) : (east ? red : black), false, i == 5);
+		b.tube(off, off + Vec3(0.0f, 0.020f, 0.0f), 0.007f, 0.007f, 8, metal);
+	}
+	if (!first) return;
+	// ---- On the hood
+	auto standby = [&](float y) { // the small compass that needs no current
+		desk.block(y, -0.105f, 0.026f, 0.024f, -0.05f, 0.012f, plate, 0.003f);
+		desk.dial(y, -0.105f, 0.020f, show::Compass, true, 0.012f);
+	};
+	auto indexer = [&](float y, const uint32_t (&lit)[3]) { // three lamps beside the glass: approach too slow, right, too fast
+		desk.block(y, -0.115f, 0.013f, 0.034f, 0.0f, 0.030f, plate, 0.002f);
+		for (int i = 0; i < 3; ++i) desk.block(y, -0.137f + 0.022f * static_cast<float>(i), 0.0085f, 0.0085f, 0.030f, 0.033f, lamp_(i == 1 ? hexColor(lit[i]) : lerp(hexColor(lit[i]), hexColor(0x0C0D0E), 0.78f), i == 1 ? 0.45f : 0.02f), 0.002f);
+	};
+	const float beside = c.glass + 0.036f;
+	switch (c.office) {
+	case Office::F16: indexer(-beside, {0xFF4020, 0x40E070, 0xFFB040}); indexer(beside, {0x50A0FF, 0x40E070, 0xFFB040}); break;
+	case Office::F14: indexer(-beside, {0x40E070, 0xFFB040, 0xFF4020}); standby(beside + 0.012f); break;
+	case Office::F15: standby(beside + 0.012f); break;
+	case Office::Typhoon: case Office::F22: break;
+	case Office::MiG29: case Office::MiG31: case Office::Su25: standby(beside + 0.012f); indexer(-beside, {0xFF4020, 0x40E070, 0xFFB040}); break; // the angle-of-attack lamps
+	case Office::Tu95: standby(0.0f); break;
+	default: break;
+	}
+	if (east && c.office != Office::Su35 && c.office != Office::Su57) { // a small fan in its cage, for the pilot's face
+		const Vec3 hub = st(seat.s - 0.50f, wallAt(seat.s - 0.50f) - 0.055f, c.sill + 0.035f), n = normalize({-1.0f, -0.55f, 0.1f}), u = normalize(cross(n, {0.0f, 0.0f, 1.0f})), v = cross(u, n);
+		b.tube(st(seat.s - 0.50f, wallAt(seat.s - 0.50f) - 0.02f, c.sill - 0.03f), hub - n * 0.03f, 0.006f, 0.006f, 8, black);
+		b.tube(hub - n * 0.040f, hub, 0.016f, 0.013f, 14, black);
+		for (const float r : {0.026f, 0.044f}) b.ring(hub + n * 0.004f, n, r, 0.0014f, 24, 5, metal);
+		for (int i = 0; i < 3; ++i) {
+			const float a = kTau * static_cast<float>(i) / 3.0f, e = a + 0.9f;
+			b.quad(hub, hub + (u * std::cos(a) + v * std::sin(a)) * 0.040f + n * 0.004f, hub + (u * std::cos((a + e) * 0.5f) + v * std::sin((a + e) * 0.5f)) * 0.042f, hub + (u * std::cos(e) + v * std::sin(e)) * 0.036f - n * 0.004f, n, dull(hexColor(0x17191B), 0.5f));
+			for (int q = 0; q < 3; ++q) { const float t = a + kTau * static_cast<float>(q) / 9.0f; b.tube(hub, hub + (u * std::cos(t) + v * std::sin(t)) * 0.044f + n * 0.006f, 0.0011f, 0.0011f, 5, metal, false, false); }
+		}
+	}
+	// ---- Handles at the foot of the board: stores away in an emergency, and the wheel brake for standing
+	const float low = top - (seat.z - 0.86f);
+	for (const float y : {-1.0f, 1.0f}) {
+		const float at = y * w * 0.62f, d = low - 0.065f;
+		desk.block(at, d, 0.030f, 0.020f, 0.0f, 0.006f, plate, 0.002f);
+		b.tube(desk.on(at, d, 0.0f), desk.on(at, d, 0.034f), 0.005f, 0.005f, 8, metal);
+		for (int i = 0; i < 4; ++i) b.tube(desk.on(at + (static_cast<float>(i) - 2.0f) * 0.012f, d, 0.036f), desk.on(at + (static_cast<float>(i) - 1.0f) * 0.012f, d, 0.036f), 0.0070f, 0.0070f, 8, y < 0.0f ? (i % 2 ? yellow : black) : (east ? red : grey), i == 0, i == 3);
+	}
+}
+
 void pit(Craft& k, const Pit& c) {
 	if (k.distant) return;
 	MeshBuilder& b = k.body;
@@ -837,7 +991,7 @@ void pit(Craft& k, const Pit& c) {
 		const Seat& seat = c.seats[i];
 		const float panel = seat.s - 0.74f, top = i == 0 ? c.panelTop : seat.z - 0.24f, half = w * 0.84f, low = seat.z - 0.86f;
 		const Vec3 stickAt = c.sideStick ? st(seat.s - 0.46f, 0.29f, seat.z - 0.45f) : st(seat.s - 0.43f, 0.0f, seat.z - 0.46f), leverAt = st(seat.s - 0.42f, -0.29f, seat.z - 0.47f), wheelAt = st(seat.s - 0.47f, 0.150f, seat.z - 0.40f);
-		pilot(k, st(seat.s, 0.0f, seat.z), c.floor, c.helmet, c.yoke ? wheelAt : stickAt, c.yoke ? st(seat.s - 0.47f, -0.150f, seat.z - 0.40f) : leverAt, i == 0, c.guest);
+		pilot(k, st(seat.s, 0.0f, seat.z), c.floor, c.helmet, c.yoke ? wheelAt : stickAt, c.yoke ? st(seat.s - 0.47f, -0.150f, seat.z - 0.40f) : leverAt, i == 0, c.guest, pullOf(c.office));
 
 		const Board desk{b, panel, top, low, board};
 		// The hood over the instruments: a across it from left to right, t from its front to its lip
@@ -856,6 +1010,7 @@ void pit(Craft& k, const Pit& c) {
 			}
 		}
 		furnish(desk, c.office, i > 0, half);
+		outfit(b, c, seat, desk, top, i == 0);
 
 		// ---- Glare shield: a hood with a rounded lip, in matt cloth
 		if (i == 0) {
@@ -914,10 +1069,7 @@ void pit(Craft& k, const Pit& c) {
 				s += len;
 			}
 		}
-		if (c.office == Office::Su35) { // the red loop between the knees that fires the seat, on its black block; mirrors on the bow
-			const Paint red = dull(hexColor(0xB8241A), 0.45f);
-			b.box(st(seat.s - 0.27f, 0.0f, seat.z - 0.655f), {0.030f, 0.060f, 0.022f}, black);
-			for (const float y : {-0.026f, 0.026f}) b.ring(st(seat.s - 0.285f, y, seat.z - 0.605f), {1.0f, 0.0f, 0.45f}, 0.040f, 0.0075f, 20, 8, red);
+		if (c.office == Office::Su35) { // mirrors on the bow
 			for (const float y : {-1.0f, 1.0f}) {
 				const Vec3 at = st(5.315f, y * 0.300f, seat.z - 0.005f);
 				b.box(at, {0.010f, 0.046f, 0.030f}, black);
@@ -932,7 +1084,7 @@ void pit(Craft& k, const Pit& c) {
 		if (c.yoke) { // a wheel on a column that comes up between the knees
 			const Vec3 hub = st(seat.s - 0.47f, 0.0f, seat.z - 0.44f), base = st(seat.s - 0.52f, 0.0f, c.floor + 0.05f);
 			k.moving(Drive::Stick, base, {0.0f, 1.0f, 0.0f}, 1.0f, 0.13f, 0.0f, 0.0f, [&](MeshBuilder& m) {
-				m.tube(base, hub + Vec3(0.02f, 0.0f, -0.02f), 0.026f, 0.022f, 14, metal);
+				m.tube(base, hub + Vec3(0.02f, 0.0f, -0.02f), 0.026f, 0.022f, 14, dull(hexColor(0x2A2E30), 0.5f));
 				m.tube(hub + Vec3(0.05f, 0.0f, 0.0f), hub + Vec3(-0.03f, 0.0f, 0.0f), 0.030f, 0.034f, 18, black);
 				for (const float y : {-1.0f, 1.0f}) { // two horns, open at the top
 					const Vec3 line[4] = {hub, hub + Vec3(0.0f, y * 0.115f, -0.030f), hub + Vec3(0.0f, y * 0.155f, 0.010f), hub + Vec3(-0.006f, y * 0.150f, 0.105f)};
@@ -946,7 +1098,7 @@ void pit(Craft& k, const Pit& c) {
 			});
 		} else
 		k.moving(Drive::Stick, foot, {0.0f, 1.0f, 0.0f}, 1.0f, play, play, 0.0f, [&](MeshBuilder& m) {
-			m.tube(foot, stickAt - Vec3(0.0f, 0.0f, 0.055f), 0.016f, 0.014f, 12, metal);
+			m.tube(foot, stickAt - Vec3(0.0f, 0.0f, 0.055f), 0.016f, 0.014f, 12, dull(hexColor(0x2A2E30), 0.5f));
 			turned(m, foot, {0.0f, 0.0f, 1.0f}, {{0.0f, 0.045f}, {0.02f, 0.040f}, {0.03f, 0.030f}, {0.05f, 0.026f}, {0.06f, 0.018f}}, 14, [&](size_t) { return black; });
 			turned(m, stickAt - Vec3(0.0f, 0.0f, 0.06f), {0.10f, 0.0f, 1.0f}, {{0.0f, 0.027f}, {0.012f, 0.022f}, {0.05f, 0.018f}, {0.09f, 0.020f}, {0.115f, 0.026f}, {0.128f, 0.022f}, {0.130f, 0.001f}}, 16, [&](size_t) { return grip; });
 			m.ellipsoid(stickAt + Vec3(-0.012f, 0.0f, 0.072f), {0.008f, 0.008f, 0.007f}, 8, plain(dull(hexColor(0xA02418), 0.4f)));
@@ -2177,6 +2329,7 @@ void buildTyphoon(Craft& k) {
 	Canopy c;
 	c.crown = {{2.86f, 0.48f}, {3.2f, 0.73f}, {3.65f, 0.97f}, {4.2f, 1.15f}, {4.8f, 1.225f}, {5.5f, 1.17f}, {6.33f, 0.99f}};
 	c.bows = {{3.95f, 4.03f}, {5.75f, 5.83f}};
+	c.mirrorZ = 0.96f; c.topMirror = true;
 	c.sillFrame = 0.34f;
 	c.tint = hexColor(0x8E9C9C);
 	c.frame = skinPaint(top);
@@ -2317,6 +2470,7 @@ void buildF15(Craft& k) {
 	Canopy c;
 	c.crown = {{3.61f, 0.505f}, {4.0f, 0.86f}, {4.4f, 1.16f}, {4.9f, 1.38f}, {5.6f, 1.50f}, {6.4f, 1.50f}, {7.1f, 1.36f}, {7.83f, 1.095f}};
 	c.bows = {{4.64f, 4.74f}, {5.72f, 5.80f}, {7.35f, 7.45f}};
+	c.mirrorZ = 1.17f; c.topMirror = true;
 	c.sillFrame = 0.30f;
 	c.tint = hexColor(0x86948F);
 	c.frame = skinPaint(dark);
@@ -2684,6 +2838,7 @@ void buildSu57(Craft& k) {
 	Canopy c;
 	c.crown = {{3.86f, 0.555f}, {4.2f, 0.80f}, {4.6f, 1.05f}, {5.1f, 1.25f}, {5.7f, 1.32f}, {6.4f, 1.22f}, {7.08f, 1.035f}};
 	c.bows = {{4.84f, 4.94f}, {6.35f, 6.45f}};
+	c.mirrorZ = 1.03f;
 	c.sillFrame = 0.34f;
 	c.tint = hexColor(0xA08C58);
 	c.frame = skinPaint(dark);
@@ -2824,6 +2979,7 @@ void buildMig29(Craft& k) {
 	Canopy c;
 	c.crown = {{4.0f, 0.445f}, {4.3f, 0.75f}, {4.65f, 1.00f}, {5.0f, 1.11f}, {5.5f, 1.15f}, {6.1f, 1.08f}, {6.63f, 0.99f}};
 	c.bows = {{4.70f, 4.745f}, {6.02f, 6.10f}};
+	c.mirrorZ = 0.88f; c.topMirror = true;
 	c.sillFrame = 0.38f;
 	c.tint = hexColor(0x8C9C9A);
 	c.frame = skinPaint(two, 0.5f);
@@ -3014,6 +3170,7 @@ void buildSu25(Craft& k) {
 	Canopy c;
 	c.crown = {{2.36f, 0.225f}, {2.58f, 0.52f}, {2.84f, 0.84f}, {3.15f, 1.00f}, {3.52f, 1.05f}, {3.90f, 1.01f}, {4.19f, 0.91f}};
 	c.bows = {{2.90f, 2.945f}, {3.76f, 4.185f}};
+	c.mirrorZ = 0.76f; c.mirrorSize = 0.55f;
 	c.sillFrame = 0.55f;
 	c.shape = 2.3f;
 	c.tint = hexColor(0x8C9C9A);
@@ -3313,6 +3470,7 @@ void buildMig31(Craft& k) {
 	Canopy c;
 	c.crown = {{4.3f, 0.505f}, {4.7f, 0.85f}, {5.1f, 1.07f}, {5.6f, 1.15f}, {6.4f, 1.13f}, {7.3f, 1.09f}, {8.0f, 1.03f}, {8.59f, 0.97f}};
 	c.bows = {{5.10f, 5.145f}, {6.42f, 6.72f}, {7.75f, 8.58f}};
+	c.mirrorZ = 0.90f;
 	c.sillFrame = 0.72f;
 	c.tint = hexColor(0x84928E);
 	c.frame = skinPaint(grey);
@@ -3814,6 +3972,7 @@ void buildF14(Craft& k) {
 	Canopy c;
 	c.crown = {{3.61f, 0.485f}, {4.0f, 0.80f}, {4.45f, 1.10f}, {5.0f, 1.34f}, {5.7f, 1.46f}, {6.45f, 1.45f}, {7.15f, 1.31f}, {7.83f, 1.075f}};
 	c.bows = {{4.60f, 4.70f}, {5.82f, 5.89f}, {7.35f, 7.45f}};
+	c.mirrorZ = 1.13f; c.topMirror = true;
 	c.sillFrame = 0.30f;
 	c.tint = hexColor(0x8C9A95);
 	c.frame = skinPaint(dark);

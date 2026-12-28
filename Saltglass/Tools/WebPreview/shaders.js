@@ -115,7 +115,7 @@ vec3 light(vec3 base, float metal, float rough, float shine, vec3 n, vec3 rel, f
 	for (int i = 0; i < 4; ++i) {
 		vec3 q = uLightA[i].xyz - rel;
 		float r2 = dot(q, q), fall = 1.0 / (1.0 + 9.0 * r2 / (uLightA[i].w * uLightA[i].w));
-		c += (base + metal * 0.2) * uLightB[i].rgb * uLightB[i].w * fall * (0.3 + 0.7 * max(dot(n, normalize(q)), 0.0)) * 1.6;
+		c += (base + metal * 0.2) * smoothstep(0.08, 0.30, rough) * uLightB[i].rgb * uLightB[i].w * fall * (0.3 + 0.7 * max(dot(n, normalize(q)), 0.0)) * 1.6;
 	}
 	return c;
 }`;
