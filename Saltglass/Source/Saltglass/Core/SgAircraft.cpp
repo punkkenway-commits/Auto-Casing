@@ -6,7 +6,7 @@
 
 namespace sg {
 
-using namespace palette;
+using palette::ivory, palette::saffron, palette::teal, palette::vermilion, palette::lamp, palette::leaf; // not all of it: "black" and "sand" mean something else here
 
 namespace {
 

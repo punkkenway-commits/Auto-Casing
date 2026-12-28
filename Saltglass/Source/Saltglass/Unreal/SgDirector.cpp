@@ -469,13 +469,13 @@ void ASgDirector::BuildLand()
 	ShowLand(true);
 
 	// What the ground is made of: four materials, and the map that running water left.
-	const sg::GroundLayer* Layers = Scenery.terrain.layers();
+	const sg::GroundLayer* Strata = Scenery.terrain.layers();
 	for (int32 Index = 0; Index < sg::kLayers; ++Index)
 	{
-		FLinearColor First = SgConvert::Colour(Layers[Index].a);
-		FLinearColor Second = SgConvert::Colour(Layers[Index].b);
-		First.A = Layers[Index].rough;
-		Second.A = static_cast<float>(Layers[Index].style);
+		FLinearColor First = SgConvert::Colour(Strata[Index].a);
+		FLinearColor Second = SgConvert::Colour(Strata[Index].b);
+		First.A = Strata[Index].rough;
+		Second.A = static_cast<float>(Strata[Index].style);
 		GroundPaint->SetVectorParameterValue(*FString::Printf(TEXT("LayerA%d"), Index), First);
 		GroundPaint->SetVectorParameterValue(*FString::Printf(TEXT("LayerB%d"), Index), Second);
 	}
