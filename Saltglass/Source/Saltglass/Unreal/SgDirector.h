@@ -5,6 +5,7 @@
 #include "SgDirector.generated.h"
 
 class ASgPlayerController;
+class FSgTour;
 class SSgHud;
 class UCameraComponent;
 class UDirectionalLightComponent;
@@ -141,6 +142,9 @@ private:
 
 	TSharedPtr<sg::Game> Game;
 	TSharedPtr<SSgHud> Hud;
+#if !UE_BUILD_SHIPPING
+	TSharedPtr<FSgTour> Tour;
+#endif
 	TMap<uint32, FSgCopy> Copies; // by sg::Instance::key
 	TArray<FSgCopy> Spare;
 	int32 SparkQuads[SparkSections] = {}; // quads last drawn in each section

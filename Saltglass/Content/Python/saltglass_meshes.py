@@ -2,7 +2,7 @@
 
 Runs by itself when the editor opens the project and the assets are missing or older than the models.
 By hand: Tools > Execute Python Script, or
-	UnrealEditor-Cmd Saltglass.uproject -run=pythonscript -script=Content/Python/saltglass_meshes.py
+	UnrealEditor-Cmd Saltglass.uproject -run=pythonscript -script=Content/Python/saltglass_meshes.py -AllowCommandletRendering
 The game also runs without these assets. It then generates the models while it runs, without Nanite.
 """
 import unreal

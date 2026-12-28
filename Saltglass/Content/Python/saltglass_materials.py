@@ -3,7 +3,7 @@
 The editor runs this by itself when the materials are missing or older than this file (init_unreal.py).
 By hand: Tools > Execute Python Script, or, without opening the editor,
 
-    UnrealEditor-Cmd Saltglass.uproject -run=pythonscript -script="saltglass_materials.py"
+    UnrealEditor-Cmd Saltglass.uproject -run=pythonscript -script="saltglass_materials.py" -AllowCommandletRendering
 
 Every surface is one Custom node of shader code between plain inputs and the material's outputs.
 Source/Saltglass/Unreal/SgMeshSection.h lists what the vertices carry; SgDirector.cpp sets the parameters.
@@ -408,7 +408,8 @@ Displays.Contact[5] = float4(Contact5, Contact5W);
 Displays.Contact[6] = float4(Contact6, Contact6W);
 Displays.Contact[7] = float4(Contact7, Contact7W);
 '''
-SCREEN_CODE = '''float2 Place = Paint.rg * Paint.rg, Right = ddx(Place), Down = ddy(Place);
+SCREEN_CODE = '''Shine = 0.0; // the colour of a display holds places, not light
+	float2 Place = Paint.rg * Paint.rg, Right = ddx(Place), Down = ddy(Place);
 	for (int Look = 0; Look < 4; ++Look) // four looks at each pixel keep the small letters readable
 	{
 		Shine += Displays.Show(Place + Right * (float(Look) * 0.25 - 0.375) + Down * (float((Look * 2) % 4 + Look / 2) * 0.25 - 0.375), (int)(Paint.b * Paint.b * 32.0 + 0.5));

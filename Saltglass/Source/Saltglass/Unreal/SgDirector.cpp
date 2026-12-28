@@ -30,6 +30,7 @@
 #include "Unreal/SgPlayerController.h"
 #include "Unreal/SgSaveGame.h"
 #include "Unreal/SgSynthComponent.h"
+#include "Unreal/SgTour.h"
 #include "Unreal/SSgHud.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogSaltglass, Log, All);
@@ -199,6 +200,9 @@ void ASgDirector::BeginPlay()
 	}
 	Game->start(Progress);
 	Voice->Listen(Game);
+#if !UE_BUILD_SHIPPING
+	Tour = FSgTour::FromCommandLine();
+#endif
 
 	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
 	{
@@ -264,8 +268,21 @@ void ASgDirector::Tick(float DeltaSeconds)
 #else
 	Game->displayHeight = static_cast<float>(ViewSize.Y);
 #endif
+	bool bTouring = false;
+#if !UE_BUILD_SHIPPING
+	if (Tour.IsValid())
+	{
+		bTouring = true;
+		if (!Tour->Step(*Game, Raw, DeltaSeconds))
+		{
+			Tour.Reset();
+			UKismetSystemLibrary::QuitGame(this, Player, EQuitPreference::Quit, false);
+			return;
+		}
+	}
+#endif
 	Game->update(DeltaSeconds, Raw, Aspect);
-	if (!FSlateApplication::Get().IsActive())
+	if (!bTouring && !FSlateApplication::Get().IsActive())
 	{
 		Game->suspend();
 	}
@@ -295,7 +312,10 @@ void ASgDirector::Tick(float DeltaSeconds)
 	if (Game->saveWanted)
 	{
 		Game->saveWanted = false;
-		KeepProgress();
+		if (!bTouring)
+		{
+			KeepProgress();
+		}
 	}
 	if (Game->quitWanted)
 	{

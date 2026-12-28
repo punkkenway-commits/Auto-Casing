@@ -17,6 +17,7 @@ def _build_when_ready(_seconds):
 			unreal.log_error('SALTGLASS: the {} could not be built: {}'.format(what, problem))
 
 
-# Commandlets (cooking, or running the script by hand) have no user interface to wait for.
-if '-run=' not in unreal.SystemLibrary.get_command_line().lower():
+# Commandlets (cooking, or running the script by hand) have no user interface to wait for, and the game alone has no editor.
+_asked = unreal.SystemLibrary.get_command_line().lower()
+if '-run=' not in _asked and '-game' not in _asked.split():
 	_waiting = unreal.register_slate_post_tick_callback(_build_when_ready)
