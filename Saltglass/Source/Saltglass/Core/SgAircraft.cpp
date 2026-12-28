@@ -3996,7 +3996,6 @@ void buildSu34(Craft& k) {
 		blade(b, 5.0f, 0.0f, -1.0f, 0.26f, 0.16f, hexColor(0xD0D4D2));
 		beacon(b, st(8.0f, 0.0f, 1.68f), hexColor(0xFF3020));
 		beacon(b, st(11.2f, 0.0f, -0.62f), hexColor(0xFF3020));
-		for (const float s : {22.02f, 21.4f}) b.ring(st(s, 0.0f, s > 22.0f ? 0.235f : 0.24f), {1.0f, 0.0f, 0.0f}, s > 22.0f ? 0.335f : 0.385f, 0.007f, 32, 6, steelPaint(hexColor(0x7C8386)));
 		b.tube(st(3.9f, -1.12f, 0.36f), st(3.0f, -1.10f, 0.36f), 0.05f, 0.035f, 14, skinPaint(two)); // refuelling probe, folded beside the cabin
 		b.ellipsoid(st(2.98f, -1.10f, 0.36f), {0.09f, 0.05f, 0.05f}, 14, plain(steelPaint(hexColor(0xA7A9A8))));
 	}

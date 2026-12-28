@@ -7,12 +7,14 @@
 #include "Components/PointLightComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/VolumetricCloudComponent.h"
 #include "Core/SgGame.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/TextureCube.h"
+#include "Engine/VolumeTexture.h"
 #include "Engine/World.h"
 #include "Framework/Application/NavigationConfig.h"
 #include "Framework/Application/SlateApplication.h"
@@ -26,6 +28,7 @@
 #include "Math/SHMath.h"
 #include "ProceduralMeshComponent.h"
 #include "TextureResource.h"
+#include "Unreal/SgCloudShape.h"
 #include "Unreal/SgConvert.h"
 #include "Unreal/SgMeshSection.h"
 #include "Unreal/SgMeshShelf.h"
@@ -175,7 +178,9 @@ ASgDirector::ASgDirector()
 	Sun->DynamicShadowDistanceMovableLight = 400000.0f;
 	Sun->DynamicShadowCascades = 4;
 	Sun->CascadeDistributionExponent = 4.0f;
-	Sun->bAtmosphereSunLight = true; // the fog glows in the direction of this light
+	Sun->bAtmosphereSunLight = true; // the fog and the clouds glow in the direction of this light
+	Sun->bCastCloudShadows = true;
+	Sun->CloudShadowExtent = 40.0f;
 	// Shafts of light: bright sky smeared away from the sun, and gaps in the haze behind what stands in front of it.
 	Sun->bEnableLightShaftBloom = true;
 	Sun->BloomScale = 0.0f;
@@ -188,6 +193,12 @@ ASgDirector::ASgDirector()
 	SkyLight->SetMobility(EComponentMobility::Movable);
 	SkyLight->bRealTimeCapture = false;
 	SkyLight->bLowerHemisphereIsBlack = false; // the sky given in ApplySky holds the ground too
+
+	Billows = CreateDefaultSubobject<UVolumetricCloudComponent>(TEXT("Billows"));
+	Billows->SetupAttachment(Stage);
+	Billows->SetVisibility(false);
+	Billows->TracingMaxDistance = 60.0f;
+	Billows->Material.Reset(); // set in BuildPaints
 
 	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Fog"));
 	Fog->SetupAttachment(Stage);
@@ -421,6 +432,13 @@ void ASgDirector::LoadPaint()
 	}
 	SkyPaint = MakePaint(TEXT("M_SgSky"), Dome);
 	CloudPaint = MakePaint(TEXT("M_SgClouds"), CloudDeck);
+	if (UMaterialInterface* BillowBase = Find(TEXT("M_SgBillows")))
+	{
+		CloudShape = SgCloudShape::Make();
+		BillowPaint = UMaterialInstanceDynamic::Create(BillowBase, this);
+		BillowPaint->SetTextureParameterValue(TEXT("Shape3"), CloudShape);
+		Billows->SetMaterial(BillowPaint);
+	}
 	SeaPaint = MakePaint(TEXT("M_SgWater"), Sea);
 	SparkPaint = MakePaint(TEXT("M_SgEffects"), Sparks);
 }
@@ -702,8 +720,23 @@ void ASgDirector::ApplyLight()
 	SeaPaint->SetVectorParameterValue(TEXT("Water"), SgConvert::Colour(Env.water));
 	SparkPaint->SetScalarParameterValue(TEXT("Haze"), FMath::Max(Env.haze, 200.0f)); // these do their own fogging
 
-	// A solid layer of cloud. A thinner cover is made of single clouds, which come with the effects.
+	// A solid layer of cloud. A thinner cover is made of single clouds: volumes, or sprites at the LOW setting.
 	const bool bDeck = Game->outdoors && Env.cloudCover > 0.93f;
+	const bool bBillows = Game->outdoors && !bDeck && Env.cloudCover > 0.02f && BillowPaint && GraphicsInUse != 3;
+	Game->fx.cloudSprites = !bBillows;
+	Billows->SetVisibility(bBillows);
+	if (bBillows)
+	{
+		Billows->SetLayerBottomAltitude(Env.cloudBase * 0.001f);
+		Billows->SetLayerHeight(FMath::Max(Env.cloudTop - Env.cloudBase, 200.0f) * 0.001f);
+		const sg::Atmosphere& Air = Game->sky();
+		const FLinearColor Strike = FLinearColor(0.6f, 0.7f, 0.95f) * (0.6f * Flash);
+		BillowPaint->SetVectorParameterValue(TEXT("Above"), SgConvert::Colour(Air.ambient(sg::Vec3(0.0f, 0.0f, 1.0f))) + Strike);
+		BillowPaint->SetVectorParameterValue(TEXT("Beneath"), SgConvert::Colour(Air.ambient(sg::Vec3(0.0f, 0.0f, -1.0f))) + Strike);
+		BillowPaint->SetScalarParameterValue(TEXT("Cover"), Env.cloudCover);
+		BillowPaint->SetScalarParameterValue(TEXT("CloudBase"), Env.cloudBase);
+		BillowPaint->SetScalarParameterValue(TEXT("CloudTop"), Env.cloudTop);
+	}
 	CloudDeck->SetVisibility(bDeck);
 	if (bDeck)
 	{

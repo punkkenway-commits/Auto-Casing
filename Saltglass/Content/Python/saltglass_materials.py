@@ -131,22 +131,39 @@ else if (Detail == 3) // painted aircraft skin
 	float2 Cell = floor(float2(Along, Across)), F = frac(float2(Along, Across));
 	float2 Gap = min(F, 1.0 - F) * float2(Len, 0.80), Edge = 1.0 - smoothstep(0.004, 0.010 + Wide * 1.1, Gap);
 	Edge *= saturate(0.012 / Wide); // seams fade before they get thinner than a pixel
-	float Seam = max(Edge.x, Edge.y), Close = 1.0 - smoothstep(0.004, 0.012, max(Wide.x, Wide.y));
-	if (Close > 0.0) // fasteners beside the seams
+	float Pixel = max(Wide.x, Wide.y), Seam = max(Edge.x, Edge.y), Close = 1.0 - smoothstep(0.004, 0.016, Pixel);
+	float Rivets = 0.0;
+	if (Close > 0.0) // fasteners: a row on each side of every seam, and rows along the frames and stringers beneath
 	{
-		float2 Row = abs(Gap - 0.035), Dot = abs(frac(U.yx / 0.055) - 0.5) * 0.055;
-		Seam = max(Seam, Close * 0.55 * max(step(length(float2(Row.x, Dot.x)), 0.006), step(length(float2(Row.y, Dot.y)), 0.006)));
+		// A head smaller than a pixel darkens that pixel by its share.
+		float Head = 0.0065, Soft = max(Head, Pixel * 0.75), Share = min(Head * Head / (Pixel * Pixel) * 1.4, 1.0);
+		float2 Rib = abs(frac(float2(U.x / 0.52, U.y / 0.40 + 0.5)) - 0.5) * float2(0.52, 0.40);
+		float2 Row = min(abs(Gap - 0.030), Stealth ? 9.0 : 0.5 * float2(0.52, 0.40) - Rib), Dot = abs(frac(U.yx / 0.045) - 0.5) * 0.045;
+		float2 Off = float2(length(float2(Row.x, Dot.x)), length(float2(Row.y, Dot.y)));
+		Rivets = Close * Share * (1.0 - smoothstep(Soft * 0.6, Soft * 1.3, min(Off.x, Off.y))) * (Stealth ? 0.35 : 1.0);
 	}
 	if (Rooms.Hash(Cell + 57.0) > 0.70) // a hatch with rounded corners and fasteners around it
 	{
 		float2 Q = abs((F - 0.5) * float2(Len, 0.80)) - float2(min(Len * 0.25, 0.30), 0.17);
 		Q.x += Stealth ? abs(frac(U.y / 0.17) - 0.5) * 0.07 : 0.0;
-		float Rim = length(max(Q, 0.0)) + min(max(Q.x, Q.y), 0.0) - 0.045, Pixel = max(Wide.x, Wide.y);
+		float Rim = length(max(Q, 0.0)) + min(max(Q.x, Q.y), 0.0) - 0.045;
 		Seam = max(Seam, (1.0 - smoothstep(0.003, 0.007 + Pixel, abs(Rim))) * min(0.008 / Pixel, 1.0) * 0.85);
 		Seam = max(Seam, Close * 0.5 * step(abs(Rim + 0.022), 0.005) * step(frac((U.x + U.y) / 0.06), 0.2));
 	}
 	float Tone = Rooms.Hash(Cell + 31.0), Dirt = Texture2DSample(Noise, NoiseSampler, float2(L.x * 0.05, U.y * 0.9)).r, Spot = Texture2DSample(Noise, NoiseSampler, U * 0.35).g;
-	Base *= (1.0 - 0.34 * Seam) * (0.975 + 0.05 * Tone) * (0.90 + 0.20 * Dirt);
+	Base *= (1.0 - 0.45 * Seam) * (1.0 - 0.38 * Rivets) * ((Stealth ? 0.955 : 0.93) + (Stealth ? 0.09 : 0.14) * Tone) * (0.88 + 0.24 * Dirt);
+	// Oil and soot leave the seams and are drawn out by the wind; hands, boots and tools leave their marks.
+	float Behind = frac(Along) * Len, Streak = Texture2DSample(Noise, NoiseSampler, float2(U.x * 0.09, U.y * 2.7)).g;
+	float Smear = smoothstep(0.52, 0.80, Streak) * exp(-min(Behind, Len - Behind) * 2.2);
+	Base *= lerp(1.0, float3(0.66, 0.63, 0.58), Smear * 0.75);
+	float2 Turned = float2(U.x * 0.94 + U.y * 0.34, U.y * 0.94 - U.x * 0.34);
+	float Scratch = Close * smoothstep(0.74, 0.86, Texture2DSample(Noise, NoiseSampler, Turned * float2(0.7, 19.0)).r) * smoothstep(0.50, 0.72, Texture2DSample(Noise, NoiseSampler, U * 0.61 + 0.3).g);
+	// Paint chips at the edges of panels and bare metal looks through.
+	float Chip = Stealth ? 0.0 : smoothstep(0.60, 0.70, Texture2DSample(Noise, NoiseSampler, U * 5.3).a) * (1.0 - smoothstep(0.004, 0.030, min(Gap.x, Gap.y))) * step(0.55, Rooms.Hash(Cell + 23.0)) * Close;
+	Base = lerp(Base, 0.42, Chip * 0.75);
+	Metal = lerp(Metal, 0.85, Chip * 0.75);
+	Base *= 1.0 + 0.16 * Scratch;
+	Rough += 0.14 * Smear - 0.10 * Scratch - 0.15 * Chip;
 	if (Stealth) // the coating is laid on in sheets, each catching the light a little differently
 	{
 		float Grain = Texture2DSample(Noise, NoiseSampler, U * 3.1).a - 0.5;
@@ -155,7 +172,7 @@ else if (Detail == 3) // painted aircraft skin
 		Base *= 1.0 + 0.05 * Grain * Close;
 	}
 	// Seams lie a little deeper than the skin: the slope of that height, measured on the screen, tilts the normal.
-	float Height = -0.0035 * Seam + 0.0012 * (Tone - 0.5) + 0.0010 * (Spot - 0.5) * Close;
+	float Height = -0.0045 * Seam + 0.0016 * Rivets - 0.0004 * Scratch + 0.0012 * (Tone - 0.5) + 0.0016 * (Texture2DSample(Noise, NoiseSampler, U * 1.1).r - 0.5) * Close + 0.0010 * (Spot - 0.5) * Close;
 	float3 Dx = ddx(World) * 0.01, Dy = ddy(World) * 0.01, Rx = cross(Dy, Normal), Ry = cross(Normal, Dx);
 	float Area = dot(Dx, Rx);
 	float3 Tilted = abs(Area) * Normal - sign(Area) * (ddx(Height) * Rx + ddy(Height) * Ry);
@@ -534,8 +551,10 @@ float Lanes = clamp(0.5 + (G.x + E.y) * 1.6, 0.0, 1.0); // streaks of wind
 float Crest = smoothstep(0.80 - 0.20 * Storm, 1.0, Texture2DSample(Noise, NoiseSampler, P / 53.0 + A * 0.3).r) * smoothstep(0.35, 0.8, Lanes + 0.4 * Storm) * (1.0 - Wide);
 float Foam = saturate(Crest * (0.45 + 0.6 * Storm));
 OutNormal = normalize(float3((A * 0.46 * exp(-Dist / 520.0) + B * 0.42 * exp(-Dist / 1500.0) + C * 0.20 * exp(-Dist / 2600.0)) * Chop, 1.0));
-OutRough = lerp(lerp(0.22, 0.44, Wide), 0.8, Foam);
-return lerp(Water * 0.55 * (0.75 + 0.55 * Lanes), float3(0.62, 0.66, 0.66), Foam);
+OutRough = lerp(lerp(0.10, 0.30, Wide), 0.8, Foam);
+// Clear water has hardly a surface colour: what is seen is light that comes back out of the deep.
+OutShine = Water * (0.75 + 0.55 * Lanes) * (0.35 + 0.9 * SunPower) * (1.0 - Foam);
+return lerp(0.004, float3(0.62, 0.66, 0.66), Foam);
 '''
 
 SKY_DOME_CODE = SKY_CODE + '''
@@ -655,6 +674,48 @@ OutOpacity = saturate(A * (1.0 - Add));
 return C * A;
 '''
 
+# Where clouds stand, and how thick they are there. The same rules as in the browser preview.
+BILLOW_MAP = '''
+struct FSgWeather
+{
+	float Map(Texture2D Tex, SamplerState TexSampler, float2 W, float Cover, float T)
+	{
+		W += float2(9.0, 4.0) * T;
+		float N = Texture2DSampleLevel(Tex, TexSampler, W / 23000.0, 0.0).g * 0.58 + Texture2DSampleLevel(Tex, TexSampler, W.yx / 7900.0 + 0.37, 0.0).r * 0.42, Edge = lerp(0.80, 0.18, Cover);
+		return smoothstep(Edge, Edge + 0.20, N);
+	}
+};
+FSgWeather Weather;
+float3 P = World * 0.01;
+float Stand = Weather.Map(Noise, NoiseSampler, P.xy, Cover, Seconds);
+'''
+BILLOW_SKIP_CODE = BILLOW_MAP + '''
+return float4(Stand, 0.0, 0.0, 0.0);
+'''
+BILLOW_CODE = BILLOW_MAP + '''
+float H = (P.z - CloudBase) / max(CloudTop - CloudBase, 1.0);
+OutExtinction = 0.0;
+OutGlow = 0.0;
+// The map says how much cloud may stand here; the billows decide where it does. Thin clouds stay low.
+float Tall = lerp(0.35, 1.0, Stand * Stand), Room = Stand * smoothstep(0.0, 0.07, H) * (1.0 - smoothstep(Tall * 0.35, Tall, H));
+if (H > 0.0 && H < 1.0 && Room > 0.02)
+{
+	float3 Q = P + float3(9.0, 4.0, -1.5) * Seconds;
+	float4 N = Texture3DSampleLevel(Shape3, Shape3Sampler, Q / float3(3100.0, 3100.0, 2300.0), 0.0);
+	float Billow = saturate((N.r - 0.44) * 2.1), D = saturate((Billow - 1.0 + Room) / (0.35 + 0.65 * Room) * 1.7);
+	if (D > 0.0)
+	{
+		float4 E = Texture3DSampleLevel(Shape3, Shape3Sampler, Q / 640.0 + 0.3, 0.0), Small = Texture3DSampleLevel(Shape3, Shape3Sampler, Q / 170.0 + 0.7, 0.0);
+		D = saturate(D - (1.0 - D) * ((E.g * 0.45 + E.b * 0.32 + E.a * 0.23) * 0.50 + (Small.g * 0.6 + Small.b * 0.4) * 0.14));
+	}
+	OutExtinction = D * 0.030;
+	// Light of the sky from above and of the land from below. The engine adds the sun.
+	float3 Low = lerp(Beneath, Above, 0.45);
+	OutGlow = OutExtinction * lerp(Low, Above, H) * lerp(0.42, 0.18, D);
+}
+return 0.98;
+'''
+
 FLAME_CODE = '''
 float3 L = Local * 0.01;
 float N = Texture2DSampleLevel(Noise, NoiseSampler, float2(L.x * 0.7 + Seconds * 3.0, L.y + L.z), 0.0).r;
@@ -707,8 +768,8 @@ class Builder:
 		return self.fetched[name]
 
 	def make(self, name):
-		scalar = {'Glow': 1.0, 'Flash': 0.0, 'Night': 0.0, 'Storm': 0.0, 'Lightning': 0.0, 'SunPower': 1.0, 'Clear': 1.0, 'Outdoors': 1.0, 'Swell': 520.0, 'Below': 0.0, 'Cover': 1.0, 'Haze': 30000.0, 'Shore': -1000000.0}
-		vector = {'SunDir': (0.5, 0.3, 0.8), 'Sun': (1.0, 0.9, 0.75), 'Zenith': (0.1, 0.25, 0.5), 'Horizon': (0.6, 0.7, 0.8), 'Fog': (0.6, 0.65, 0.7), 'Water': (0.02, 0.09, 0.11), 'Daylight': (0.1, 0.1, 0.1), 'ReliefBox': (1.0e9, 1.0e9, 1.0, 1.0)}
+		scalar = {'Glow': 1.0, 'Flash': 0.0, 'Night': 0.0, 'Storm': 0.0, 'Lightning': 0.0, 'SunPower': 1.0, 'Clear': 1.0, 'Outdoors': 1.0, 'Swell': 520.0, 'Below': 0.0, 'Cover': 1.0, 'CloudBase': 2400.0, 'CloudTop': 3400.0, 'Haze': 30000.0, 'Shore': -1000000.0}
+		vector = {'Above': (0.3, 0.4, 0.6), 'Beneath': (0.1, 0.1, 0.1), 'SunDir': (0.5, 0.3, 0.8), 'Sun': (1.0, 0.9, 0.75), 'Zenith': (0.1, 0.25, 0.5), 'Horizon': (0.6, 0.7, 0.8), 'Fog': (0.6, 0.65, 0.7), 'Water': (0.02, 0.09, 0.11), 'Daylight': (0.1, 0.1, 0.1), 'ReliefBox': (1.0e9, 1.0e9, 1.0, 1.0)}
 		for k in range(8):
 			vector['Contact%d' % k] = (0.0, 0.0, 0.0)
 		for k in range(4):
@@ -786,6 +847,18 @@ class Builder:
 			if not unreal.MaterialEditingLibrary.connect_material_property(node, output, target):
 				raise RuntimeError('{}: could not connect output {}'.format(self.name, output or 'number one'))
 
+	def loose(self, description, text, inputs, kind, target, pin):
+		"""A Custom node that feeds a pin of another node."""
+		pins = []
+		for name in inputs:
+			item = unreal.CustomInput()
+			item.set_editor_property('input_name', name)
+			pins.append(item)
+		node = self.node(unreal.MaterialExpressionCustom, 3, description=description, code=text.strip() + '\n', output_type=kind, inputs=pins)
+		for name in inputs:
+			self.wire(self.fetch(name), node, name)
+		self.wire((node, ''), target, pin)
+
 	def finish(self, stamp):
 		assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
 		unreal.MaterialEditingLibrary.recompile_material(self.material)
@@ -825,7 +898,7 @@ def build():
 	one, three = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3
 	to = unreal.MaterialProperty
 	unlit, lit = unreal.MaterialShadingModel.MSM_UNLIT, unreal.MaterialShadingModel.MSM_DEFAULT_LIT
-	with unreal.ScopedSlowTask(9, 'Building the materials of SALTGLASS') as work:
+	with unreal.ScopedSlowTask(10, 'Building the materials of SALTGLASS') as work:
 		work.make_dialog()
 
 		work.enter_progress_frame(1)
@@ -860,8 +933,8 @@ def build():
 
 		work.enter_progress_frame(1)
 		m = Builder('M_SgWater', plain, shading_model=lit, tangent_space_normal=False)
-		m.code('Sea', WATER_CODE, ['World', 'Eye', 'Seconds', 'Storm', 'Water', 'Noise'],
-			(to.MP_BASE_COLOR, three), [('OutRough', to.MP_ROUGHNESS, one), ('OutNormal', to.MP_NORMAL, three)])
+		m.code('Sea', WATER_CODE, ['World', 'Eye', 'Seconds', 'Storm', 'SunPower', 'Water', 'Noise'],
+			(to.MP_BASE_COLOR, three), [('OutShine', to.MP_EMISSIVE_COLOR, three), ('OutRough', to.MP_ROUGHNESS, one), ('OutNormal', to.MP_NORMAL, three)])
 		quarter = m.node(unreal.MaterialExpressionConstant, 3, r=0.25)  # water reflects 2 %, half of what plastic does
 		if not unreal.MaterialEditingLibrary.connect_material_property(quarter, '', to.MP_SPECULAR):
 			raise RuntimeError('M_SgWater: could not connect the specular level')
@@ -880,6 +953,16 @@ def build():
 		m.finish(mark)
 
 		work.enter_progress_frame(1)
+		shape = unreal.load_asset('/Engine/EngineSky/VolumetricClouds/T_VolumeNoiseShape64')  # the game puts its own in its place
+		m = Builder('M_SgBillows', dict(plain, Shape3=shape), blend_mode=unreal.BlendMode.BLEND_ADDITIVE, material_domain=unreal.MaterialDomain.MD_VOLUME, used_with_volumetric_cloud=True)
+		m.code('Clouds', BILLOW_CODE, ['World', 'Seconds', 'Cover', 'CloudBase', 'CloudTop', 'Above', 'Beneath', 'Noise', 'Shape3'],
+			(to.MP_BASE_COLOR, three), [('OutExtinction', to.MP_SUBSURFACE_COLOR, three), ('OutGlow', to.MP_EMISSIVE_COLOR, three)])
+		lobes = m.node(unreal.MaterialExpressionVolumetricAdvancedMaterialOutput, 4, const_phase_g=0.78, const_phase_g2=-0.25, const_phase_blend=0.45,
+			multi_scattering_approximation_octave_count=1, const_multi_scattering_contribution=0.55, const_multi_scattering_occlusion=0.28, const_multi_scattering_eccentricity=0.4)
+		m.loose('Empty sky', BILLOW_SKIP_CODE, ['World', 'Seconds', 'Cover', 'Noise'], unreal.CustomMaterialOutputType.CMOT_FLOAT4, lobes, 'ConservativeDensity')
+		m.finish(mark)
+
+		work.enter_progress_frame(1)
 		m = Builder('M_SgEffects', plain, shading_model=unlit, two_sided=True, blend_mode=unreal.BlendMode.BLEND_ALPHA_COMPOSITE, use_translucency_vertex_fog=False, enable_responsive_aa=True)
 		m.code('Sprites', EFFECT_CODE, ['World', 'Eye', 'At', 'RedGreen', 'BlueCover', 'Shape', 'SunDir', 'Fog', 'Haze', 'Behind', 'Here', 'Noise'],
 			(to.MP_EMISSIVE_COLOR, three), [('OutOpacity', to.MP_OPACITY, one)])
@@ -895,7 +978,7 @@ def build():
 def outdated():
 	assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
 	mark = stamp()
-	for name in ('M_SgSurface', 'M_SgCockpit', 'M_SgGlass', 'M_SgGround', 'M_SgWater', 'M_SgSky', 'M_SgClouds', 'M_SgEffects', 'M_SgFlame'):
+	for name in ('M_SgSurface', 'M_SgCockpit', 'M_SgGlass', 'M_SgGround', 'M_SgWater', 'M_SgSky', 'M_SgClouds', 'M_SgBillows', 'M_SgEffects', 'M_SgFlame'):
 		path = '{}/{}'.format(FOLDER, name)
 		if not assets.does_asset_exist(path) or assets.get_metadata_tag(assets.load_asset(path), STAMP) != mark:
 			return True

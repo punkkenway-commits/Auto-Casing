@@ -17,6 +17,8 @@ class UPrimitiveComponent;
 class UProceduralMeshComponent;
 class USgSynthComponent;
 class USkyLightComponent;
+class UVolumeTexture;
+class UVolumetricCloudComponent;
 class UTexture2D;
 
 namespace sg
@@ -67,6 +69,8 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<USkyLightComponent> SkyLight;
+	UPROPERTY()
+	TObjectPtr<UVolumetricCloudComponent> Billows; // single clouds, as real volumes
 
 	UPROPERTY()
 	TObjectPtr<UExponentialHeightFogComponent> Fog;
@@ -110,6 +114,10 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> CloudPaint;
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> BillowPaint; // none without its material
+	UPROPERTY()
+	TObjectPtr<UVolumeTexture> CloudShape;
 
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> SeaPaint;

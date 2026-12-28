@@ -65,7 +65,7 @@ The browser build uses a renderer of its own on WebGL 2. These parts are not all
 
 | Part | Browser | Unreal |
 | --- | --- | --- |
-| Clouds | volumetric, lit through their depth | flat sprites and a cloud layer, **not volumetric** |
+| Clouds | volumetric, lit through their depth | volumetric for single clouds; flat sprites at LOW, and a flat layer when the sky is closed |
 | Sea | waves, reflections of what is on screen, the bed near a shore | waves and the engine's own reflections |
 | Shadows | one sharp map near the aircraft, one wide map for the land | the engine's |
 | Ambient occlusion, bloom, anti-aliasing (FXAA), motion blur, ACES tones | yes | the engine's |
