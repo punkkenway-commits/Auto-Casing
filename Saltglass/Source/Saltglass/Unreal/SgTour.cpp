@@ -47,6 +47,7 @@ namespace
 		{ TEXT("look_seat"), -1, -1, TEXT("CCC"), 6.0f, false },
 		{ TEXT("look_underside"), -1, -1, TEXT("CCCC"), 6.0f, false },
 		{ TEXT("look_engines"), -1, -1, TEXT("CCCCC"), 6.0f, false },
+		{ TEXT("look_flight"), 3, -1, TEXT("B"), 10.0f, false },
 	};
 
 	constexpr float MeasureFor = 3.0f;
@@ -98,7 +99,7 @@ bool FSgTour::Next(sg::Game& Game)
 	else
 	{
 		Game.autoFly = true;
-		Game.launch(static_cast<sg::MissionId>(Here.Sortie), Here.Frame);
+		Game.launch(static_cast<sg::MissionId>(Here.Sortie), Here.Frame < 0 ? Looked : Here.Frame);
 		Game.world.playerImmortal = true;
 	}
 	return true;

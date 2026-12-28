@@ -54,6 +54,7 @@ void Game::launch(MissionId id, int frame, int stage) {
 	leaving = false;
 	switching = 0;
 	fade = 0.0f;
+	outdoors = true; // also when it starts from the hangar
 	startMission(id, frame, stage);
 }
 

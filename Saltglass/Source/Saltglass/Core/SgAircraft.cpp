@@ -4076,7 +4076,7 @@ void buildSu34(Craft& k) {
 		buildStore(b, Store::Fab500, st(d + 13.4f, 0.30f, -0.70f));
 		trimmings(k, b, wing, 1.7f, side);
 		if (!k.distant) {
-			noseNumber(b, hull, "07", 2.62f, 4.55f, side, 0.42f, vermilion, hexColor(0xE8ECEA));
+			noseNumber(b, hull, "38", 2.62f, 4.55f, side, 0.42f, vermilion, hexColor(0xE8ECEA));
 			badge(b, onFoil(wing, 1.05f, 0.42f, 1.0f), {0.0f, 0.0f, 1.0f}, 0.50f, false, vermilion);
 			badge(b, onFoil(fin, 0.55f, 0.36f, 1.0f, -side), {0.0f, 1.0f, 0.0f}, 0.34f, false, hexColor(0xC9D0D2));
 			hatches(b, hull, section, {{2.5f, 3.2f, 0.6f, 2.2f}, {2.5f, 3.2f, 4.9f, 6.2f}, {3.5f, 4.6f, 2.5f, 3.4f}, {3.6f, 4.7f, 5.0f, 6.3f}, {4.9f, 5.9f, 5.0f, 6.3f}, {5.9f, 7.0f, 2.6f, 3.4f}, {7.6f, 8.6f, 0.6f, 1.7f}, {7.6f, 8.5f, 2.3f, 3.2f}, {8.9f, 10.1f, 0.6f, 1.7f}, {10.5f, 11.9f, 0.5f, 1.7f}, {10.9f, 12.1f, 2.2f, 3.2f}, {12.3f, 13.6f, 0.5f, 1.7f}, {12.6f, 13.8f, 2.15f, 3.2f}, {14.0f, 15.2f, 0.5f, 1.7f}, {14.4f, 15.7f, 2.15f, 3.0f}, {15.7f, 16.9f, 0.5f, 1.7f}, {16.2f, 17.4f, 2.0f, 2.9f}, {18.7f, 19.5f, 0.5f, 1.7f}, {20.0f, 21.3f, 1.0f, 3.0f}, {21.0f, 21.8f, 4.6f, 6.6f}});

@@ -12,7 +12,7 @@ It belongs to the same genre as the console air-combat games of the 1990s, but i
 | --- | --- |
 | Game core (`Source/Saltglass/Core`) | 109 automated checks pass, also with memory and undefined-behaviour checking. A bot wins every sortie and every branch at all three difficulties. |
 | Browser build (`Tools/WebPreview`) | Played through by scripts in Chromium with keyboard, mouse, gamepad and touch input. Nobody has listened to the sound yet; it was only checked as numbers. |
-| Unreal layer (`Source/Saltglass/Unreal`, `Content/Python`) | **Not yet compiled or run in Unreal Engine.** No engine was available where it was written. The C++ was type-checked against stand-ins for the engine's headers, and the shader code compiles with Microsoft's shader compiler. Expect a short round of fixes on the first build. |
+| Unreal layer (`Source/Saltglass/Unreal`, `Content/Python`) | Built and run in Unreal Engine 5.9 on Windows. A camera tour (`-game -SgTour`, or `-SgTour=look5` for one aircraft from every side) flew all nine sorties on autopilot; its pictures were looked at. Nobody has played it by hand there yet, and no packaged build has been made. |
 
 ## The aircraft
 
@@ -164,7 +164,7 @@ All rules, menus, drawing decisions and sound live in a C++17 core that knows no
 - The game is heavy without a graphics card. If the browser build is slow, choose LOW under OPTIONS > GRAPHICS.
 - The radio is text only; there is no voice acting.
 - Key bindings are fixed.
-- Speed on a real graphics card has not been measured, in Unreal or in the browser.
+- Speed in Unreal at 1600x900 on an RTX 4060 with 8 GB: 110 to 137 frames per second in the nine sorties and 86 to 97 in the hangar, with single frames of up to 0.11 s. In the browser it has not been measured on a real graphics card.
 - The browser keeps progress on that device only.
 
 ## Before you release it
