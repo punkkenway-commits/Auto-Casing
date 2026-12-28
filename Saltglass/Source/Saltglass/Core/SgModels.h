@@ -11,7 +11,7 @@ namespace sg {
 enum class ModelId : uint16_t {
 	None = 0,
 	// Aircraft
-	F16C, Typhoon, F15E, F22A, Su57, S70, MiG29, MiG31, Tu95, Su35, Su25,
+	F16C, Typhoon, F15E, F22A, Su57, S70, MiG29, MiG31, Tu95, Su35, Su25, B2, F14, Su34,
 	// Lantern Flight
 	Perennial,
 	// Corridor Authority
@@ -20,7 +20,7 @@ enum class ModelId : uint16_t {
 	Corvette, Cruiser, Tanker,
 	ClampTower, Crane, TollSpire, JammerMast, RelayTower, FuelTank, VaultTower, Governor, Searchlight,
 	// Ordnance and shared pieces
-	Aim9, Aim120, Meteor, R73, R77, R33, Gbu31, R60, Fab500, Kab500, Kh101, MissileWrit, Flame, HangarFloor, Lighthouse,
+	Aim9, Aim120, Meteor, R73, R77, R33, Gbu31, R60, Fab500, Kab500, Kh101, Aim54, Kh31, MissileWrit, Flame, HangarFloor, Lighthouse,
 	Count
 };
 
@@ -31,13 +31,14 @@ enum class Drive : uint8_t {
 	BayDoor,                  // the main weapon bay
 	SideDoor, SideWell,       // small bays for short-range missiles
 	Nozzle, Stick, Lever,     // exhaust, control stick, throttle
+	Sweep,                    // a wing that swings back at speed
 	Head                      // of a pilot
 };
 struct ModelPart {
 	Vec3 hinge, axis;
 	Drive drive = Drive::Flap;
 	float pitch = 0.0f, roll = 0.0f, yaw = 0.0f; // radians of turn for full stick; a propeller has its speed in `roll`
-	float swing = 0.0f;                          // radians of turn when a leg is folded, a door open, a nozzle wide or a throttle pushed
+	float swing = 0.0f;                          // radians of turn when a leg is folded, a door open, a nozzle wide, a throttle pushed or a wing swept back
 	float grow = 0.0f;                           // how much wider a round nozzle gets
 	ModelId model = ModelId::None;
 };
@@ -48,6 +49,7 @@ struct Pose {
 	float bay = 0.0f, side = 0.0f;            // 0 closed, 1 open
 	float throttle = 0.0f;                    // -1..1
 	float turn = 0.0f;                        // seconds, for propellers
+	float sweep = 0.0f;                       // 0 wings spread, 1 swept back
 	// Position, rotation and size of a part relative to the aircraft. False while the part cannot be seen.
 	bool place(const ModelPart& p, Vec3& pos, Quat& rot, Vec3& scale) const;
 };
@@ -68,9 +70,12 @@ struct ModelInfo {
 	ModelId distant = ModelId::None; // one light mesh for a distant aircraft
 };
 
-constexpr int kAircraftModels = 11, kPartsEach = 40;
+constexpr int kAircraftModels = 14, kPartsEach = 40;
 constexpr int kModelTotal = static_cast<int>(ModelId::Count) + kAircraftModels * (kPartsEach + 1);
-constexpr bool isAircraft(ModelId id) { return id >= ModelId::F16C && id <= ModelId::Su25; }
+constexpr bool isAircraft(ModelId id) { return id >= ModelId::F16C && id <= ModelId::Su34; }
+
+// How far swing wings are swept back at a speed in m/s.
+inline float sweepAt(float speed) { return smoothstep(215.0f, 400.0f, speed); }
 
 const char* modelName(ModelId id);
 void buildModel(ModelId id, MeshData& out);

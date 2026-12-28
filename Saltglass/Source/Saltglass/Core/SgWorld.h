@@ -60,7 +60,7 @@ struct AirframeSpec {
 	float stealth;          // 0..1, slows enemy lock-on
 	int barSpeed, barAgility, barArmour, barStrike; // hangar bars, 1..10
 };
-constexpr int kAirframeCount = 11;
+constexpr int kAirframeCount = 14;
 const AirframeSpec& airframe(int index);
 const char* specialHint(Special s);
 

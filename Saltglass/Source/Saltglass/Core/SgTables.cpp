@@ -69,6 +69,12 @@ const AirframeSpec& airframe(int index) {
 			ModelId::S70, ModelId::R73, ModelId::Kab500, "R-73", "KAB-500S", Special::Hammer, 24, 1, 64, 4, 85.0f, 76.0f, 205.0f, 320.0f, 46.0f, 68.0f, 1.04f, 3.2f, 0.22f, 0.6f, 4, 5, 3, 9},
 		{"SU-25", "Ground attack", "Straight wings, a titanium bathtub around the pilot and a pylon for every occasion. Slow, stubborn, and very hard to discourage.",
 			ModelId::Su25, ModelId::R60, ModelId::Fab500, "R-60", "FAB-500", Special::Hammer, 38, 1, 72, 8, 200.0f, 68.0f, 185.0f, 290.0f, 42.0f, 86.0f, 1.10f, 3.1f, 0.28f, 0.0f, 3, 6, 10, 10},
+		{"B-2A", "Stealth bomber", "One enormous wing and nothing else. Radar sees a bird; the ground sees two open doors, and then not much. Do not ask it to hurry.",
+			ModelId::B2, ModelId::Aim9, ModelId::Gbu31, "AIM-9X", "GBU-31", Special::Hammer, 56, 1, 64, 8, 300.0f, 80.0f, 200.0f, 285.0f, 34.0f, 48.0f, 0.74f, 1.6f, 0.20f, 0.75f, 2, 2, 8, 10},
+		{"F-14D", "Fleet defence fighter", "Two seats, two engines set far apart, and wings that fold themselves back when you push the throttle. Its missiles were built to reach for bombers.",
+			ModelId::F14, ModelId::Aim9, ModelId::Aim54, "AIM-9M", "AIM-54C", Special::Lance, 26, 4, 68, 6, 130.0f, 78.0f, 240.0f, 590.0f, 70.0f, 86.0f, 1.10f, 3.3f, 0.28f, 0.0f, 9, 7, 7, 8},
+		{"SU-34", "Fighter bomber", "The crew sits side by side in an armoured cabin behind a nose like a duck's bill. It arrives with everything and leaves with nothing.",
+			ModelId::Su34, ModelId::R73, ModelId::Kh31, "R-73", "KH-31", Special::Lance, 34, 2, 72, 6, 180.0f, 86.0f, 232.0f, 510.0f, 56.0f, 72.0f, 1.02f, 3.0f, 0.24f, 0.0f, 7, 5, 9, 10},
 	};
 	return table[std::max(0, std::min(index, kAirframeCount - 1))];
 }

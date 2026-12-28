@@ -450,6 +450,7 @@ void Game::gather() {
 			Pose pose = me ? show : Pose();
 			pose.stick = Vec3(clampf(stick.x, -1.0f, 1.0f), clampf(stick.y, -1.0f, 1.0f), clampf(stick.z, -1.0f, 1.0f));
 			pose.turn = uiTime;
+			pose.sweep = sweepAt(u.speed);
 			if (!me) pose.throttle = clampf(u.throttle, -1.0f, 1.0f);
 			jet = u.rot * axisAngle({0.0f, 1.0f, 0.0f}, info.vectoring * pose.stick.x);
 			addAircraft(i, pose, !i.inside && dist * view.fov > info.radius * 24.0f);
@@ -555,6 +556,7 @@ void Game::gatherHangar(float dt) {
 	pose.throttle = 0.5f - 0.5f * std::cos(uiTime * 0.35f);
 	pose.bay = smoothstep(0.25f, 0.55f, std::sin(uiTime * 0.30f));
 	pose.side = smoothstep(0.25f, 0.55f, std::sin(uiTime * 0.30f - 0.7f));
+	pose.sweep = smoothstep(-0.35f, 0.35f, std::sin(uiTime * 0.36f - 0.5f));
 	addAircraft(craft, pose, false);
 	// Five places to look from. The first stands still in the hall, the others turn with the aircraft.
 	const float r = info.radius * 2.45f + 6.0f, z = -info.ground, tail = info.nozzles.empty() ? -info.radius : info.nozzles.front().x, nose = info.radius * 0.93f;
@@ -567,6 +569,11 @@ void Game::gatherHangar(float dt) {
 	case 4:
 		if (info.nozzleRadius <= 0.0f && !info.nozzles.empty()) { // propellers are looked at from the front
 			from = info.nozzles.front() + Vec3(16.0f, 6.0f, z + 1.5f), at = info.nozzles.front() + Vec3(5.0f, 2.5f, z + 0.3f), fov = 0.72f;
+			break;
+		}
+		if (info.nozzles.size() == 2 && std::fabs(info.nozzles.front().y) > 3.0f && !info.reheat) { // slots on top of a wide wing are looked down at
+			const Vec3 slot(info.nozzles.front().x, std::fabs(info.nozzles.front().y), info.nozzles.front().z);
+			from = slot + Vec3(-6.6f, 3.4f, z + 2.9f), at = slot + Vec3(1.4f, -1.0f, z + 0.1f), fov = 0.70f;
 			break;
 		}
 		from = Vec3(tail - 5.4f, 4.4f, z + 1.1f), at = Vec3(tail + 1.6f, 0.0f, z + 0.1f), fov = 0.66f; break;

@@ -58,6 +58,7 @@ struct Section {
 	float shape = 2.0f;                 // 2 = ellipse, larger = boxier
 	float rake = 0.0f, skew = 0.0f;     // how far the plane of the section leans forward per metre of height, or of width
 	float curl = 0.0f;                  // how far the sides are higher than the middle
+	float saw = 0.0f;                   // depth of two teeth cut into the outline, seen from above
 	Vec3 at(float angle) const;         // a point of the outline; 0 is right, a quarter turn is up
 };
 

@@ -202,7 +202,7 @@ void models() {
 		CHECK(!m.nozzles.empty() && !m.wingtips.empty() && !m.rails.empty());
 	}
 	// The aircraft measure what the real ones do, and all their pieces are there.
-	for (int i = static_cast<int>(ModelId::F16C); i <= static_cast<int>(ModelId::Su25); ++i) {
+	for (int i = static_cast<int>(ModelId::F16C); i <= static_cast<int>(ModelId::Su34); ++i) {
 		const ModelId id = static_cast<ModelId>(i);
 		context = modelName(id);
 		const AircraftFacts real = aircraftFacts(id);
@@ -238,7 +238,7 @@ void models() {
 			if (p.drive == Drive::LegDoor || p.drive == Drive::BayDoor) CHECK(std::fabs(turned.w) < 0.9f);
 		}
 		CHECK(wheels >= 3 && doors == 6);
-		CHECK(bays == (id == ModelId::F22A || id == ModelId::Su57 || id == ModelId::S70 ? 2 : 0) && (bays == 0) == m.racks.empty());
+		CHECK(bays == (id == ModelId::F22A || id == ModelId::Su57 || id == ModelId::S70 || id == ModelId::B2 ? 2 : 0) && (bays == 0) == m.racks.empty());
 		CHECK(std::fabs(low.z - m.ground) < 0.12f); // the wheels touch the ground
 		CHECK(std::fabs((high.x - low.x) / real.length - 1.0f) < 0.025f);
 		CHECK(std::fabs((high.y - low.y) / real.span - 1.0f) < (id == ModelId::F16C ? 0.09f : 0.025f)); // published without its wing-tip missiles

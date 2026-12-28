@@ -795,11 +795,11 @@ void Game::drawHangar() {
 	const float cy = h - 104.0f, cx = std::min(w * 0.62f, w - 700.0f); // clear of the launch button on narrow screens
 	int dir = controls.menu.right ? 1 : (controls.menu.left ? -1 : 0);
 	for (int i = 0; i < kAirframeCount; ++i) {
-		const Vec2 p(cx - 32.0f + (static_cast<float>(i) - 0.5f * static_cast<float>(kAirframeCount - 1)) * 44.0f, cy);
+		const Vec2 p(cx - 32.0f + (static_cast<float>(i) - 0.5f * static_cast<float>(kAirframeCount - 1)) * 36.0f, cy);
 		const bool on = i == hangarAt;
-		ui.disc(p, on ? 13.0f : 8.0f, on ? saffron : ivory.alpha(0.75f), 20);
-		if (on) ui.circle(p, 19.0f, saffron, 2.2f);
-		if (controls.menu.click && std::fabs(controls.menu.pointer.x - p.x) < 22.0f && std::fabs(controls.menu.pointer.y - p.y) < 34.0f && !on) { hangarAt = i; screenTime = 0.0f; audio.play(Sfx::Move, 0.9f); }
+		ui.disc(p, on ? 12.0f : 7.5f, on ? saffron : ivory.alpha(0.75f), 20);
+		if (on) ui.circle(p, 17.0f, saffron, 2.2f);
+		if (controls.menu.click && std::fabs(controls.menu.pointer.x - p.x) < 18.0f && std::fabs(controls.menu.pointer.y - p.y) < 34.0f && !on) { hangarAt = i; screenTime = 0.0f; audio.play(Sfx::Move, 0.9f); }
 	}
 	if (button("<", cx - 350.0f, cy - 32.0f, 64.0f, 64.0f, ivory, saffron, false)) dir = -1;
 	if (button(">", cx + 222.0f, cy - 32.0f, 64.0f, 64.0f, ivory, saffron, false)) dir = 1;

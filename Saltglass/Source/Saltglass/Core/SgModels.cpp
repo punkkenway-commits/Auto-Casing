@@ -731,6 +731,8 @@ CacheEntry& entry(ModelId id) {
 	case ModelId::Fab500: buildStore(b, Store::Fab500, {}); break;
 	case ModelId::Kab500: buildStore(b, Store::Kab500, {}); break;
 	case ModelId::Kh101: buildStore(b, Store::Kh101, {}); break;
+	case ModelId::Aim54: buildStore(b, Store::Aim54, {}); break;
+	case ModelId::Kh31: buildStore(b, Store::Kh31, {}); break;
 	case ModelId::MissileWrit: smallMissile(b, {1.8f, 0.0f, 0.0f}, 3.6f, 0.12f, hexColor(0xB9BCC0), vermilion); break;
 	case ModelId::Flame: buildFlame(b, m); break;
 	case ModelId::HangarFloor: buildHangarFloor(b, e->mesh); break;
@@ -771,6 +773,7 @@ bool Pose::place(const ModelPart& p, Vec3& pos, Quat& rot, Vec3& scale) const {
 	}
 	case Drive::Stick: rot = axisAngle({0.0f, 1.0f, 0.0f}, -p.pitch * stick.x) * axisAngle({1.0f, 0.0f, 0.0f}, p.roll * stick.y); return true;
 	case Drive::Lever: angle = p.swing * throttle; break;
+	case Drive::Sweep: angle = p.swing * sweep; break;
 	default: break;
 	}
 	rot = axisAngle(p.axis, angle);
@@ -778,9 +781,9 @@ bool Pose::place(const ModelPart& p, Vec3& pos, Quat& rot, Vec3& scale) const {
 }
 
 const char* modelName(ModelId id) {
-	static const char* names[] = {"None", "F16C", "Typhoon", "F15E", "F22A", "Su57", "S70", "MiG29", "MiG31", "Tu95", "Su35", "Su25", "Perennial", "Ledger", "LedgerEngine", "LedgerCore",
+	static const char* names[] = {"None", "F16C", "Typhoon", "F15E", "F22A", "Su57", "S70", "MiG29", "MiG31", "Tu95", "Su35", "Su25", "B2", "F14", "Su34", "Perennial", "Ledger", "LedgerEngine", "LedgerCore",
 		"Turret", "FlakGun", "SamTruck", "RadarDish", "Crawler", "TrainEngine", "TrainCar", "SiegeCar", "Corvette", "Cruiser", "Tanker", "ClampTower", "Crane", "TollSpire", "JammerMast",
-		"RelayTower", "FuelTank", "VaultTower", "Governor", "Searchlight", "Aim9", "Aim120", "Meteor", "R73", "R77", "R33", "Gbu31", "R60", "Fab500", "Kab500", "Kh101", "MissileWrit", "Flame", "HangarFloor", "Lighthouse"};
+		"RelayTower", "FuelTank", "VaultTower", "Governor", "Searchlight", "Aim9", "Aim120", "Meteor", "R73", "R77", "R33", "Gbu31", "R60", "Fab500", "Kab500", "Kh101", "Aim54", "Kh31", "MissileWrit", "Flame", "HangarFloor", "Lighthouse"};
 	static_assert(sizeof(names) / sizeof(names[0]) == static_cast<size_t>(ModelId::Count), "one name per model");
 	return id < ModelId::Count ? names[static_cast<size_t>(id)] : "Part of an aircraft";
 }

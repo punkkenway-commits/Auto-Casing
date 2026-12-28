@@ -207,7 +207,8 @@ void MeshBuilder::prism(const std::vector<Vec2>& o, float z0, float z1, float ts
 Vec3 Section::at(float angle) const {
 	const float c = std::cos(angle), sn = std::sin(angle), e = 2.0f / shape;
 	const float py = w * signf(c) * std::pow(std::fabs(c), e), pz = (sn > 0.0f ? top : bottom) * signf(sn) * std::pow(std::fabs(sn), e);
-	return {x + rake * pz + skew * py, y + py, z + pz + curl * std::fabs(c) * std::fabs(c)};
+	const float tooth = 1.0f - std::fabs(2.0f * std::fmod(py / w + 1.0f, 1.0f) - 1.0f);
+	return {x + rake * pz + skew * py + saw * tooth, y + py, z + pz + curl * std::fabs(c) * std::fabs(c)};
 }
 
 void MeshBuilder::loft(const std::vector<Section>& s, int subdiv, int segs, const PaintFn& paint, bool capStart, bool capEnd) {
@@ -229,6 +230,7 @@ void MeshBuilder::loft(const std::vector<Section>& s, int subdiv, int segs, cons
 			r.rake = lerpf(b.rake, c.rake, t);
 			r.skew = lerpf(b.skew, c.skew, t);
 			r.curl = lerpf(b.curl, c.curl, t);
+			r.saw = lerpf(b.saw, c.saw, t);
 			rows.push_back(r);
 		}
 	}

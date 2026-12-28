@@ -284,7 +284,12 @@ void Effects::step(float dt, const World& w, const CameraView& cam) {
 		const bool aircraft = u.flying();
 		if (u.alive && aircraft && dist < 4200.0f) {
 			// Lantern pilots carry lamps on their wingtips; collectors carry red ones. Hard turns draw them out.
-			const std::vector<Vec3>& tips = modelInfo(u.id == w.playerId ? w.spec().model : u.def().model).wingtips;
+			const ModelInfo& info = modelInfo(u.id == w.playerId ? w.spec().model : u.def().model);
+			std::vector<Vec3> tips = info.wingtips;
+			for (const ModelPart& part : info.parts) // the tips of swing wings move
+				if (part.drive == Drive::Sweep)
+					for (Vec3& tip : tips)
+						if (tip.y * part.hinge.y > 0.0f) tip = part.hinge + axisAngle(part.axis, part.swing * sweepAt(u.speed)).rotate(tip - part.hinge);
 			const float pull = u.id == w.playerId ? saturate((u.load - 2.2f) / 3.5f) : saturate(length(u.turnVel) * 1.7f);
 			const float strength = 0.10f + 0.90f * pull;
 			const Color c = u.team == Team::Lantern ? bright(kFriend, 1.2f, 0.42f) : bright(kEnemy, 1.6f, 0.55f);
