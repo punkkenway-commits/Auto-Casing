@@ -36,6 +36,46 @@ std::vector<WaveTile> cityTiles(CityStyle style) {
 	add(kPassage, kRoad, kWall, kRoad, kWall, 0.05f, 0.3f); // a street that runs through a row
 	return t;
 }
+
+// One lump of leaves: an uneven ball, darker below.
+void crownOf(MeshBuilder& b, const Vec3& at, float wide, float high, const Color& c, Rng& r) {
+	constexpr int n = 6;
+	const float z[4] = {0.0f, 0.34f, 0.74f, 1.0f}, w[4] = {0.45f, 1.0f, 0.72f, 0.0f}, tone[4] = {0.55f, 0.82f, 1.08f, 1.22f};
+	Vec3 p[4][n];
+	const float turn = r.range(0.0f, kTau);
+	for (int j = 0; j < 4; ++j)
+		for (int i = 0; i < n; ++i) {
+			const Vec2 d = dirFromAngle(turn + kTau * static_cast<float>(i) / static_cast<float>(n) + 0.3f * static_cast<float>(j)) * (wide * w[j] * r.range(0.78f, 1.18f));
+			p[j][i] = at + Vec3(d.x, d.y, high * (z[j] + (j == 1 || j == 2 ? r.range(-0.07f, 0.07f) : 0.0f)));
+		}
+	const Vec3 mid = at + Vec3(0.0f, 0.0f, high * 0.42f);
+	auto out = [&](const Vec3& q) { const Vec3 k = q - mid; return normalize(Vec3(k.x / wide, k.y / wide, k.z / high * 1.6f), Vec3(0.0f, 0.0f, 1.0f)); };
+	auto paint = [&](int j) { return matteP(c * tone[j], 0.95f); };
+	for (int j = 0; j < 3; ++j)
+		for (int i = 0; i < n; ++i) {
+			const int k = (i + 1) % n;
+			const Vec3 pos[4] = {p[j][i], p[j][k], p[j + 1][k], p[j + 1][i]}, nrm[4] = {out(pos[0]), out(pos[1]), out(pos[2]), out(pos[3])};
+			const Paint q[4] = {paint(j), paint(j), paint(j + 1), paint(j + 1)};
+			b.patch(pos, nrm, q);
+		}
+}
+void plantTree(MeshBuilder& b, const Vec3& p, float h, float w, const Color& c, Rng& r) {
+	const Paint bark = matteP(hexColor(0x4A3A2B), 0.95f);
+	if (r.chance(0.30f)) { // a conifer: skirts of branches above each other
+		b.tube(p, p + Vec3(0.0f, 0.0f, h * 0.3f), h * 0.025f, h * 0.02f, 4, bark, false, false);
+		for (int k = 0; k < 3; ++k) {
+			const float z = h * (0.16f + 0.25f * static_cast<float>(k)), wide = w * (0.95f - 0.26f * static_cast<float>(k));
+			b.tube(p + Vec3(0.0f, 0.0f, z), p + Vec3(0.0f, 0.0f, z + h * (k == 2 ? 0.34f : 0.40f)), wide, 0.0f, 6, matteP(Color(c.r * 0.62f, c.g * 0.74f, c.b * 0.80f) * (0.8f + 0.16f * static_cast<float>(k)), 0.95f), false, false);
+		}
+		return;
+	}
+	b.tube(p, p + Vec3(0.0f, 0.0f, h * 0.42f), h * 0.035f, h * 0.022f, 4, bark, false, false);
+	crownOf(b, p + Vec3(0.0f, 0.0f, h * 0.26f), w, h * 0.74f, c, r);
+	if (r.chance(0.55f)) {
+		const Vec2 d = dirFromAngle(r.range(0.0f, kTau)) * (w * 0.7f);
+		crownOf(b, p + Vec3(d.x, d.y, h * 0.20f), w * 0.62f, h * 0.46f, c * 0.92f, r);
+	}
+}
 } // namespace
 
 void Scenery::city(const Vec2& ctr, float radius, float maxHeight, uint32_t seed, CityStyle style) {
@@ -121,6 +161,24 @@ void Scenery::city(const Vec2& ctr, float radius, float maxHeight, uint32_t seed
 				b.boxTapered(base + Vec3(bx, by, g + 0.5f * (low + to)), {hx, hy, 0.5f * (to - low)}, taper, taper, side, top);
 				boxes.push_back({x + bx, y + by, hx, hy, g + to});
 			};
+			// What stands on a flat roof: a low wall, machines, the head of the stairs, a tank.
+			auto roofKit = [&](float bx, float by, float hx, float hy, float z) {
+				if (std::min(hx, hy) < 3.0f) return;
+				const Vec3 o = base + Vec3(bx, by, g + z);
+				const Paint edge2 = matteP(wall * 0.88f, 0.85f), tin(hexColor(0x8D9396), 0.5f, 0.5f);
+				for (float e : {-1.0f, 1.0f}) {
+					b.box(o + Vec3(0.0f, e * (hy - 0.25f), 0.5f), {hx, 0.25f, 0.5f}, edge2);
+					b.box(o + Vec3(e * (hx - 0.25f), 0.0f, 0.5f), {0.25f, hy - 0.5f, 0.5f}, edge2);
+				}
+				const float ux = hx - 2.2f, uy = hy - 2.2f;
+				b.box(o + Vec3(ux * r.range(-0.8f, 0.8f), uy * r.range(-0.8f, 0.8f), 1.3f), {1.6f, 2.0f, 1.3f}, edge2);
+				for (int q = r.irange(1, d < 0.7f ? 4 : 2); q > 0; --q) b.box(o + Vec3(ux * r.range(-0.95f, 0.95f), uy * r.range(-0.95f, 0.95f), 0.8f), {r.range(0.8f, 1.8f), r.range(0.7f, 1.3f), 0.8f}, tin);
+				if (style == CityStyle::Harbour && r.chance(0.3f)) {
+					const Vec3 q = o + Vec3(ux * r.range(-0.7f, 0.7f), uy * r.range(-0.7f, 0.7f), 0.0f);
+					b.tube(q + Vec3(0.0f, 0.0f, 1.0f), q + Vec3(0.0f, 0.0f, 3.4f), 1.3f, 1.3f, 8, matteP(hexColor(0x6B4A34), 0.9f), false, false);
+					b.tube(q + Vec3(0.0f, 0.0f, 3.4f), q + Vec3(0.0f, 0.0f, 4.3f), 1.5f, 0.1f, 8, tin, false, false);
+				}
+			};
 			auto pitched = [&](float bx, float by, float hx, float hy, float from, float rise) { // a hipped roof
 				b.boxTapered(base + Vec3(bx, by, g + from + 0.5f * rise), {hx * 1.06f, hy * 1.06f, 0.5f * rise}, hx > hy ? 1.0f - hy / hx * 0.9f : 0.12f, hy > hx ? 1.0f - hx / hy * 0.9f : 0.12f, top, top);
 			};
@@ -131,9 +189,7 @@ void Scenery::city(const Vec2& ctr, float radius, float maxHeight, uint32_t seed
 			auto tree = [&](float tx, float ty) {
 				const float h = r.range(6.0f, 12.0f) * (village ? 0.8f : 1.0f), w = h * r.range(0.24f, 0.34f);
 				const Vec3 p = base + Vec3(tx, ty, terrain.height(x + tx, y + ty) - 0.5f);
-				const Paint leaves = matteP(crown[r.irange(0, 1)] * r.range(0.8f, 1.15f), 0.95f);
-				b.tube(p, p + Vec3(0.0f, 0.0f, h * 0.6f), w * 0.8f, w, 5, leaves, false, false);
-				b.tube(p + Vec3(0.0f, 0.0f, h * 0.6f), p + Vec3(0.0f, 0.0f, h), w, 0.0f, 5, leaves, false, false);
+				plantTree(b, p, h, w, crown[r.irange(0, 1)] * r.range(0.8f, 1.15f), r);
 			};
 			auto lampPost = [&](float tx, float ty) { b.box(base + Vec3(tx, ty, g + 6.4f), {0.8f, 0.8f, 0.35f}, Paint(lamp, 0.0f, 0.5f, 3.2f)); };
 
@@ -158,6 +214,35 @@ void Scenery::city(const Vec2& ctr, float radius, float maxHeight, uint32_t seed
 					const Vec2 k = ways[s];
 					streets.push_back({{x, y, g}, {x + k.x * half, y + k.y * half, terrain.height(x + k.x * half, y + k.y * half)}});
 					if (r.chance(village ? 0.35f : 0.8f)) lampPost(k.x * half * 0.6f + k.y * (w + 1.5f), k.y * half * 0.6f - k.x * (w + 1.5f));
+					// Lane marks, crossings and traffic.
+					const float lift = 0.95f, along = half - (s % 2 == 0 ? wy : wx);
+					auto spot = [&](float u, float v) { return Vec2(k.x * (half - u) - k.y * v, k.y * (half - u) + k.x * v); }; // u: from the edge of the plot inwards
+					auto mark = [&](float u0, float u1, float v, float hv, const Paint& p) {
+						const Vec2 a = spot(u0, v), e = spot(u1, v);
+						slab(0.5f * (a.x + e.x), 0.5f * (a.y + e.y), std::max(0.5f * std::fabs(a.x - e.x), std::fabs(k.y) * hv), std::max(0.5f * std::fabs(a.y - e.y), std::fabs(k.x) * hv), lift, p);
+					};
+					const Paint chalk = matteP(hexColor(0xC9C6BA), 0.8f);
+					if (!village) {
+						if (wide) for (float v : {-0.35f, 0.35f}) mark(0.0f, along - 5.0f, v, 0.14f, matteP(hexColor(0xC79A24), 0.8f));
+						for (float u = 2.0f; u < along - 8.0f; u += 9.0f)
+							for (float v : {-w * 0.5f, 0.0f, w * 0.5f})
+								if (wide ? v != 0.0f : v == 0.0f) mark(u, u + 4.0f, v, 0.14f, chalk);
+						if (d < 0.75f && t.side[(s + 1) % 4] == kRoad)
+							for (float v = -w + 1.2f; v < w - 0.6f; v += 1.9f) mark(along - 4.0f, along - 1.2f, v, 0.45f, chalk);
+					}
+					const float traffic = village ? 0.12f : (wide ? 1.7f : 0.7f) * (0.35f + 0.65f * core);
+					for (int q = static_cast<int>(traffic + r.unit()); q > 0; --q) {
+						const float side2 = r.chance(0.5f) ? 1.0f : -1.0f, u = r.range(2.0f, std::max(along - 7.0f, 3.0f));
+						const Vec2 c = spot(u, side2 * w * (wide && r.chance(0.5f) ? 0.75f : 0.40f)), way = k * side2; // keeps to the right
+						const bool lorry = r.chance(0.14f);
+						const float l = lorry ? 4.2f : 2.1f, wd = lorry ? 1.2f : 0.9f, ht = lorry ? 2.7f : 0.75f, z = terrain.height(x + c.x, y + c.y) + 0.95f;
+						const Color bodies[6] = {hexColor(0xD8D6D0), hexColor(0x23262A), hexColor(0x7D8287), hexColor(0x8C2F22), hexColor(0x2E4A66), hexColor(0xB9A98A)};
+						const Paint coat(bodies[r.irange(0, 5)], 0.3f, 0.35f);
+						const float ax = std::fabs(way.x), ay = std::fabs(way.y);
+						b.box(base + Vec3(c.x, c.y, z + 0.35f + ht * 0.5f), {ax * l + ay * wd, ay * l + ax * wd, ht * 0.5f}, coat);
+						if (!lorry) b.boxTapered(base + Vec3(c.x - way.x * 0.2f, c.y - way.y * 0.2f, z + 0.35f + ht + 0.3f), {ax * 1.15f + ay * 0.8f, ay * 1.15f + ax * 0.8f, 0.3f}, 0.8f, 0.8f, Paint(hexColor(0x11181C), 0.0f, 0.12f), coat);
+						for (float e : {-1.0f, 1.0f}) b.box(base + Vec3(c.x + e * way.x * l, c.y + e * way.y * l, z + 0.75f), {ax * 0.08f + ay * wd * 0.85f, ay * 0.08f + ax * wd * 0.85f, 0.14f}, Paint(e > 0.0f ? hexColor(0xFFF1CF) : hexColor(0xFF2A1A), 0.0f, 0.4f, 1.6f));
+					}
 					if (wide && r.chance(0.6f)) tree(k.x * half * 0.8f - k.y * (w + 6.0f), k.y * half * 0.8f + k.x * (w + 6.0f));
 				}
 			} else if (!village) patch4(-half, -half, half, half, yard);
@@ -176,6 +261,7 @@ void Scenery::city(const Vec2& ctr, float radius, float maxHeight, uint32_t seed
 				const float h = std::min(tall, 24.0f) * (village ? 1.0f : 0.8f);
 				block(ox, oy, hx, hy, 0.0f, h, 1.0f);
 				if (h < 14.0f && style != CityStyle::Authority) pitched(ox, oy, hx, hy, h, std::min(hx, hy) * 0.55f);
+				else roofKit(ox, oy, hx, hy, h);
 				if (r.chance(0.5f)) tree(ox + (hx + 5.0f) * (r.chance(0.5f) ? 1.0f : -1.0f), oy);
 				break;
 			}
@@ -186,7 +272,14 @@ void Scenery::city(const Vec2& ctr, float radius, float maxHeight, uint32_t seed
 				const float body = stepped ? storey * std::floor(tall * 0.62f / storey) : tall;
 				block(0.0f, 0.0f, hx, hy, foot, std::max(body, foot + storey), 1.0f);
 				if (stepped) block(0.0f, 0.0f, hx * 0.68f, hy * 0.68f, body, tall, 0.92f);
-				else b.box(base + Vec3(hx * 0.3f, -hy * 0.2f, g + std::max(body, foot + storey) + 1.6f), {hx * 0.3f, hy * 0.25f, 1.6f}, matteP(roof * 0.8f));
+				else if (r.chance(0.35f)) { // a crown that leans back, with a lit band below it
+					const float z = std::max(body, foot + storey);
+					b.box(base + Vec3(0.0f, 0.0f, g + z + 0.5f), {hx * 1.02f, hy * 1.02f, 0.5f}, Paint(lamp, 0.0f, 0.5f, 1.2f));
+					b.boxTapered(base + Vec3(0.0f, 0.0f, g + z + 1.0f + hx * 0.35f), {hx, hy, hx * 0.35f}, 0.45f, 0.55f, matteP(wall * 0.8f, 0.4f), top);
+				} else roofKit(0.0f, 0.0f, hx, hy, std::max(body, foot + storey));
+				if (tall > 70.0f)
+					for (float e : {-1.0f, 1.0f}) // piers that run up the shaft
+						for (float f : {-1.0f, 1.0f}) b.box(base + Vec3(e * hx, f * hy, g + 0.5f * (foot + body)), {0.9f, 0.9f, 0.5f * (body - foot)}, matteP(wall * 0.72f, 0.6f));
 				if (tall > 90.0f && r.chance(0.5f)) b.box(base + Vec3(0.0f, 0.0f, g + tall + 9.0f), {0.5f, 0.5f, 9.0f}, Paint(vermilion, 0.0f, 0.5f, 1.5f));
 				break;
 			}
@@ -212,7 +305,8 @@ void Scenery::city(const Vec2& ctr, float radius, float maxHeight, uint32_t seed
 						if (t.side[3] == kWall) block(0.0f, -0.5f * (deep + half), deep, 0.5f * (half - deep), 0.0f, tall, 1.0f);
 					}
 				}
-				if (r.chance(0.4f)) b.box(base + Vec3(0.0f, 0.0f, g + std::max(tall, gate + storey) + 1.2f), {deep * 0.35f, deep * 0.35f, 1.2f}, matteP(roof * 0.8f));
+				if (alongX != alongY && !village) roofKit(0.0f, 0.0f, alongX ? half * 0.8f : deep, alongX ? deep : half * 0.8f, std::max(tall, gate + storey));
+				else if (r.chance(0.4f)) b.box(base + Vec3(0.0f, 0.0f, g + std::max(tall, gate + storey) + 1.2f), {deep * 0.35f, deep * 0.35f, 1.2f}, matteP(roof * 0.8f));
 				break;
 			}
 			default: break;
@@ -231,13 +325,14 @@ void Scenery::trees(const Vec2& ctr, float radius, int count, uint32_t seed, flo
 		const float a = r.range(0.0f, kTau), d = radius * std::sqrt(r.unit());
 		const float x = ctr.x + std::cos(a) * d, y = ctr.y + std::sin(a) * d;
 		if (fbm2(x / 380.0f, y / 380.0f, 3, seed) < -0.05f) continue; // clearings
+		bool taken = false;
+		for (const BoxCollider& q : yards) taken = taken || (std::fabs(x - q.x) < q.hx && std::fabs(y - q.y) < q.hy);
+		if (taken) continue;
 		const float g = terrain.height(x, y);
 		if (g < terrain.waterLevel() + 4.0f || terrain.normal(x, y).z < 0.86f) continue;
 		const float hgt = size * r.range(9.0f, 19.0f), w = hgt * r.range(0.26f, 0.42f);
 		const Vec3 p = Vec3(x, y, g - 1.0f) - ch.origin;
-		const Paint leafP = matteP(tones[r.irange(0, 2)] * r.range(0.75f, 1.2f), 0.95f);
-		b.tube(p, p + Vec3(0.0f, 0.0f, hgt * 0.62f), w, w * 0.72f, 5, leafP, false, false);
-		b.tube(p + Vec3(0.0f, 0.0f, hgt * 0.62f), p + Vec3(0.0f, 0.0f, hgt), w * 0.72f, 0.0f, 5, leafP, false, false);
+		plantTree(b, p, hgt, w, tones[r.irange(0, 2)] * r.range(0.75f, 1.2f), r);
 	}
 }
 
@@ -253,18 +348,6 @@ void Scenery::rocks(const Vec2& ctr, float radius, int count, uint32_t seed, flo
 		b.ellipsoid({}, {s * r.range(0.7f, 1.3f), s * r.range(0.5f, 1.0f), s * r.range(0.4f, 0.9f)}, 6, [&](const Vec3&, const Vec3& n) { return matteP(c * (0.75f + 0.3f * n.z), 0.95f); });
 	}
 	b.place({});
-}
-
-void Scenery::runway(const Vec2& ctr, float yaw, float len, float width) {
-	const float g = terrain.height(ctr.x, ctr.y);
-	StaticChunk& ch = chunk({ctr.x, ctr.y, g});
-	MeshBuilder b(ch.mesh);
-	b.place({}, yawRotation(yaw));
-	b.box({0.0f, 0.0f, 0.3f}, {len * 0.5f, width * 0.5f, 0.5f}, matteP(hexColor(0x34353A), 0.7f));
-	for (float x = -len * 0.5f + 40.0f; x < len * 0.5f - 40.0f; x += 60.0f) b.box({x, 0.0f, 0.86f}, {14.0f, 0.7f, 0.06f}, matteP(ivory, 0.6f));
-	for (float x = -len * 0.5f; x <= len * 0.5f; x += 50.0f)
-		for (float s : {-1.0f, 1.0f}) b.box({x, s * width * 0.52f, 1.0f}, {0.8f, 0.8f, 0.5f}, Paint(lamp, 0.0f, 0.5f, 4.0f));
-	for (int i = 0; i < 6; ++i) b.boxTapered({-len * 0.32f + 95.0f * static_cast<float>(i), width * 0.5f + 90.0f, 9.0f}, {36.0f, 26.0f, 10.0f}, 0.95f, 0.6f, matteP(i % 2 ? canvas : hexColor(0x7F9A92)), matteP(slate));
 }
 
 void Scenery::pier(const Vec2& a, const Vec2& b2, float width, float top) {

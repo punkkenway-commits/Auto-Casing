@@ -472,7 +472,7 @@ float Flow = smoothstep(0.35, 0.85, Marks.z) * Worn;
 float4 Near = Ground.Pattern(Patterns, PatternsSampler, P.xy, Wall, Cliff, 17.0), Mid = Ground.Pattern(Patterns, PatternsSampler, P.xy, Wall, Cliff, 83.0), Far = Ground.Pattern(Patterns, PatternsSampler, P.yx, Wall, Cliff, 410.0);
 float4 B = Texture2DSample(Noise, NoiseSampler, P.xy / 730.0), Big = Texture2DSample(Noise, NoiseSampler, P.yx / 5300.0);
 float K0 = 1.0 - smoothstep(60.0, 500.0, Dist), K1 = 1.0 - smoothstep(400.0, 3500.0, Dist);
-float4 Grain = 0.5 + (Near - 0.5) * 0.45 * K0 + (Mid - 0.5) * float4(0.45, 0.7, 0.8, 0.8) * K1 + (Far - 0.5) * float4(0.25, 0.4, 0.5, 0.4);
+float4 Grain = 0.5 + (Near - 0.5) * 0.45 * K0 + (Mid - 0.5) * float4(0.45, 0.32, 0.8, 0.8) * K1 + (Far - 0.5) * float4(0.25, 0.4, 0.5, 0.4);
 
 // Where two materials meet, the one that stands higher here shows.
 float4 Tall = 0.0, Used = 0.0, Pick[4];
@@ -499,6 +499,24 @@ All = max(All, 0.0001);
 Base /= All; Rough /= All; Used /= All; Rock /= All; Salt /= All;
 Base *= 0.80 + 0.40 * B.g;
 
+// Farmland on low, level ground: crops in rows, bare earth, hedges between the fields.
+float Farm = Used.g * smoothstep(0.970, 0.990, N.z) * smoothstep(Shore + 3.0, Shore + 8.0, P.z) * (1.0 - smoothstep(110.0, 190.0, P.z)) * smoothstep(0.44, 0.52, Big.r + (B.g - 0.5) * 0.25);
+if (Farm > 0.01)
+{
+	float2 T = float2(P.x * 0.913 + P.y * 0.407, P.y * 0.913 - P.x * 0.407);
+	float Row = floor(T.y / 170.0);
+	T.x += 310.0 * frac(sin(Row * 78.233) * 437.585);
+	float2 Field = float2(floor(T.x / 250.0), Row), Side = (0.5 - abs(frac(T / float2(250.0, 170.0)) - 0.5)) * float2(250.0, 170.0);
+	float H = frac(sin(dot(Field, float2(12.9898, 78.233))) * 43758.5453), Edge = min(Side.x, Side.y);
+	float3 Crop = H < 0.45 ? lerp(float3(0.055, 0.105, 0.026), float3(0.115, 0.165, 0.050), H * 2.2) : (H < 0.75 ? lerp(float3(0.36, 0.27, 0.10), float3(0.25, 0.21, 0.09), (H - 0.45) * 3.3) : float3(0.155, 0.100, 0.062));
+	Crop *= (0.80 + 0.40 * Mid.g) * (1.0 + 0.22 * sin((H * 7.0 - floor(H * 7.0) > 0.5 ? T.x : T.y) * 1.9) * K0);
+	Crop = lerp(Crop, float3(0.030, 0.055, 0.018) * (0.7 + 0.6 * Near.g), 1.0 - smoothstep(2.5, 5.0, Edge + (Near.r - 0.5) * 3.0));
+	Base = lerp(Base, Crop, Farm * 0.88);
+}
+// Close to the ground its grain shows.
+float4 Dust = Texture2DSample(Patterns, PatternsSampler, P.xy / 3.1);
+Base *= 1.0 + (dot(Used, Dust) - 0.5) * 0.55 * (1.0 - smoothstep(20.0, 160.0, Dist)) * (1.0 - Salt * 0.6);
+
 // Bedding planes bend gently; warm rock shows them most.
 float Warm = clamp((Base.r - Base.b) * 4.0, 0.15, 1.0), Bed = P.z + (Texture2DSample(Noise, NoiseSampler, P.xy / 3100.0).g - 0.5) * 160.0 + (B.r - 0.5) * 22.0;
 float Strata = Texture2DSample(Noise, NoiseSampler, float2(0.31, Bed / 420.0)).r * 0.6 + Texture2DSample(Noise, NoiseSampler, float2(0.77 + Run / 90000.0, Bed / 130.0)).r * 0.4;
@@ -509,7 +527,7 @@ Base *= 1.0 - 0.28 * Flow * (1.0 - Salt); // damp beds of streams
 float2 AlongX = float2(1.2, 0.0), AlongY = float2(0.0, 1.2);
 float BumpX = dot(Used, Ground.Pattern(Patterns, PatternsSampler, P.xy + AlongX, Wall + AlongX, Cliff, 83.0) - Mid), BumpY = dot(Used, Ground.Pattern(Patterns, PatternsSampler, P.xy + AlongY, Wall + AlongY, Cliff, 83.0) - Mid);
 float3 Sideways = normalize(lerp(float3(1.0, 0.0, 0.0), float3(0.7, -0.7, 0.0), Cliff)), Upwards = lerp(float3(0.0, 1.0, 0.0), float3(0.0, 0.0, 1.0), Cliff);
-N = normalize(N - (Sideways * BumpX + Upwards * BumpY) * (1.9 - 1.1 * Used.r - 1.6 * Salt) * K1);
+N = normalize(N - (Sideways * BumpX + Upwards * BumpY) * (1.9 - 1.1 * Used.r - 1.45 * Used.g - 1.6 * Salt) * K1);
 
 // Salt pans: plates with raised edges, and brine that mirrors the sky.
 float Ridge = smoothstep(0.55, 0.75, Mid.a), Brine = smoothstep(0.38, 0.60, Big.g + (B.r - 0.5) * 0.35) * (1.0 - 0.8 * Ridge * K1);
@@ -620,11 +638,12 @@ float Seed = frac(Shape.x), Add = Shape.y, R = length(At), A = 0.0;
 float3 C = float3(RedGreen, BlueCover.x);
 if (Sprite == 0) // smoke
 {
-	float N = Texture2DSampleLevel(Noise, NoiseSampler, At * 0.16 + Seed * 9.7, 0.0).r * 0.7 + Texture2DSampleLevel(Noise, NoiseSampler, At * 0.42 + Seed * 5.1, 0.0).g * 0.4;
-	A = smoothstep(1.0, 0.30, R + (N - 0.55) * 1.0) * (1.0 - smoothstep(0.86, 1.0, R));
+	float2 W = Texture2DSampleLevel(Noise, NoiseSampler, At * 0.10 + Seed * 3.3, 0.0).rg - 0.5;
+	float N = Texture2DSampleLevel(Noise, NoiseSampler, At * 0.16 + Seed * 9.7 + W * 0.12, 0.0).r * 0.56 + Texture2DSampleLevel(Noise, NoiseSampler, At * 0.42 + Seed * 5.1 + W * 0.20, 0.0).g * 0.34 + Texture2DSampleLevel(Noise, NoiseSampler, At * 1.10 + Seed * 2.7 + W * 0.30, 0.0).r * 0.20;
+	A = smoothstep(1.0, 0.36, R + (N - 0.55) * 1.35 + 0.20 * (1.0 - saturate(BlueCover.y))) * (1.0 - smoothstep(0.86, 1.0, R)); // thinning smoke breaks up from its edge
 	// Fire is brightest in its folds and reddens where it cools.
 	float Burn = pow(clamp(N * 1.65, 0.0, 1.7), 2.6);
-	float3 Fire = Burn * max(C.r, max(C.g, C.b)) * lerp(float3(1.0, 0.13, 0.012), float3(1.0, 0.56, 0.20), saturate(Burn * 0.55));
+	float3 Fire = Burn * max(C.r, max(C.g, C.b)) * lerp(lerp(float3(1.0, 0.11, 0.010), float3(1.0, 0.50, 0.15), saturate(Burn * 0.60)), float3(1.0, 0.80, 0.48), saturate(Burn * 0.55 - 0.65));
 	// Smoke is round: the side towards the sun is lit.
 	float2 E = float2(dot(ddx(At), At), dot(ddy(At), At));
 	E = E / max(length(E), 1.0e-6) * min(R, 0.95);
@@ -720,7 +739,22 @@ FLAME_CODE = '''
 float3 L = Local * 0.01;
 float N = Texture2DSampleLevel(Noise, NoiseSampler, float2(L.x * 0.7 + Seconds * 3.0, L.y + L.z), 0.0).r;
 float Rim = pow(max(abs(dot(normalize(WorldNormal), normalize(ToEye))), 0.0001), 0.8);
-return Paint * Paint * Kind.x * Cover * Glow * Rim * (0.75 + 0.5 * N);
+float Burn = smoothstep(0.75, 1.2, Glow), U = saturate(-L.x);
+float Knots = lerp(1.0, 0.55 + 1.9 * pow(0.5 + 0.5 * cos((U * 7.5 - 0.35) * 6.2832), 5.0) * (1.0 - U), Burn); // shock diamonds in the reheated jet
+float3 C = lerp(Paint * Paint, float3(1.0, 0.62, 0.42), 0.25) + float3(0.10, 0.18, 0.55) * Burn * smoothstep(0.35, 0.0, U);
+return C * Kind.x * Cover * Glow * Rim * Knots * (0.75 + 0.5 * N);
+'''
+
+# Hot air bends the light: how far the picture behind is shifted. At: along the plume and across it.
+HEAT_CODE = '''
+float R = length(At), Seed = frac(Shape.x) * 7.0, Far = max(Here * 0.01, 1.0);
+float2 Q = At * 0.17 + float2(-Seconds * 0.55, Seed), Fine = At * 0.45 + float2(-Seconds * 1.10, Seed * 1.7);
+float2 Wave = (Texture2DSampleLevel(Noise, NoiseSampler, Q, 0.0).rg - 0.5) + 0.6 * (Texture2DSampleLevel(Noise, NoiseSampler, Fine, 0.0).gr - 0.5);
+float Fade = (1.0 - smoothstep(0.35, 1.0, R)) * saturate((Behind - Here) * 0.01 / 2.0) * saturate((Far - 2.0) / 4.0) * BlueCover.y;
+float2 Shift = clamp(Wave * RedGreen.x * 14.0 / Far, -0.02, 0.02) * Fade;
+OutOpacity = 0.0;
+OutBend = float3(Shift, 0.0);
+return 0.0;
 '''
 
 
@@ -898,7 +932,7 @@ def build():
 	one, three = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3
 	to = unreal.MaterialProperty
 	unlit, lit = unreal.MaterialShadingModel.MSM_UNLIT, unreal.MaterialShadingModel.MSM_DEFAULT_LIT
-	with unreal.ScopedSlowTask(10, 'Building the materials of SALTGLASS') as work:
+	with unreal.ScopedSlowTask(11, 'Building the materials of SALTGLASS') as work:
 		work.make_dialog()
 
 		work.enter_progress_frame(1)
@@ -969,6 +1003,12 @@ def build():
 		m.finish(mark)
 
 		work.enter_progress_frame(1)
+		m = Builder('M_SgHeat', plain, shading_model=unlit, two_sided=True, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, use_translucency_vertex_fog=False, enable_responsive_aa=True, refraction_method=unreal.RefractionMode.RM_2D_OFFSET)
+		m.code('Hot air', HEAT_CODE, ['At', 'RedGreen', 'BlueCover', 'Shape', 'Seconds', 'Behind', 'Here', 'Noise'],
+			(to.MP_EMISSIVE_COLOR, three), [('OutOpacity', to.MP_OPACITY, one), ('OutBend', to.MP_REFRACTION, three)])
+		m.finish(mark)
+
+		work.enter_progress_frame(1)
 		m = Builder('M_SgFlame', plain, shading_model=unlit, two_sided=True, blend_mode=unreal.BlendMode.BLEND_ADDITIVE)
 		m.code('Exhaust', FLAME_CODE, ['Local', 'WorldNormal', 'ToEye', 'Paint', ('Cover', 'Coverage'), 'Kind', 'Glow', 'Seconds', 'Noise'], (to.MP_EMISSIVE_COLOR, three))
 		m.finish(mark)
@@ -978,7 +1018,7 @@ def build():
 def outdated():
 	assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
 	mark = stamp()
-	for name in ('M_SgSurface', 'M_SgCockpit', 'M_SgGlass', 'M_SgGround', 'M_SgWater', 'M_SgSky', 'M_SgClouds', 'M_SgBillows', 'M_SgEffects', 'M_SgFlame'):
+	for name in ('M_SgSurface', 'M_SgCockpit', 'M_SgGlass', 'M_SgGround', 'M_SgWater', 'M_SgSky', 'M_SgClouds', 'M_SgBillows', 'M_SgEffects', 'M_SgHeat', 'M_SgFlame'):
 		path = '{}/{}'.format(FOLDER, name)
 		if not assets.does_asset_exist(path) or assets.get_metadata_tag(assets.load_asset(path), STAMP) != mark:
 			return True

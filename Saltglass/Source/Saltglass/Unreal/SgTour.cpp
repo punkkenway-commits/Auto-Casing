@@ -21,6 +21,9 @@ namespace
 		const TCHAR* Taps;  // keys pressed one after the other: C next view, B cockpit
 		float Wait;         // seconds before measuring
 		bool bLookDown;     // keeps X pressed: the instruments
+		float From[5] = {}; // a camera that stands still: place in metres, yaw, pitch
+		float Bang[4] = {}; // an explosion: how long before the picture, then its place
+		bool bJet = false;  // an engine runs in front of the camera: hot air
 	};
 
 	const FSgStop Stops[] =
@@ -47,6 +50,15 @@ namespace
 		{ TEXT("look_seat"), -1, -1, TEXT("CCC"), 6.0f, false },
 		{ TEXT("look_underside"), -1, -1, TEXT("CCCC"), 6.0f, false },
 		{ TEXT("look_engines"), -1, -1, TEXT("CCCCC"), 6.0f, false },
+		{ TEXT("place_base1"), 0, 3, TEXT(""), 5.0f, false, { 4200.0f, 2350.0f, 330.0f, 0.35f, -0.28f } },
+		{ TEXT("place_base3"), 2, 3, TEXT(""), 5.0f, false, { 4440.0f, 5235.0f, 16.0f, 0.65f, -0.10f } },
+		{ TEXT("place_tower"), 2, 3, TEXT(""), 5.0f, false, { 3850.0f, 5230.0f, 30.0f, 0.55f, -0.08f } },
+		{ TEXT("place_runway"), 2, 3, TEXT(""), 5.0f, false, { 3330.0f, 5100.0f, 26.0f, 0.0f, -0.12f } },
+		{ TEXT("place_heat"), 2, 3, TEXT(""), 5.0f, false, { 3330.0f, 5100.0f, 26.0f, 0.0f, -0.12f }, {}, true },
+		{ TEXT("place_city1"), 0, 3, TEXT(""), 5.0f, false, { 150.0f, 820.0f, 120.0f, 1.3f, -0.35f } },
+		{ TEXT("place_city6"), 5, 3, TEXT(""), 5.0f, false, { -300.0f, 1500.0f, 170.0f, 1.2f, -0.25f } },
+		{ TEXT("place_blast"), 2, 3, TEXT(""), 5.0f, false, { 4300.0f, 4700.0f, 28.0f, 0.75f, 0.08f }, { 0.5f, 4460.0f, 4860.0f, 3.0f } },
+		{ TEXT("place_fire"), 2, 3, TEXT(""), 8.0f, false, { 4300.0f, 4700.0f, 28.0f, 0.75f, 0.12f }, { 9.0f, 4460.0f, 4860.0f, 3.0f } },
 		{ TEXT("look_flight"), 3, -1, TEXT("B"), 10.0f, false },
 	};
 
@@ -89,6 +101,11 @@ bool FSgTour::Next(sg::Game& Game)
 	Longest = 0.0f;
 	Frames = 0;
 	bShot = false;
+	bBang = false;
+	Game.stand = Here.From[2] > 0.0f;
+	Game.standJet = Here.bJet;
+	Game.standAt = sg::Vec3(Here.From[0], Here.From[1], Here.From[2]);
+	Game.standRot = sg::bodyRotation(Here.From[4], 0.0f, Here.From[3]);
 	Game.rig.change(sg::ViewMode::Chase);
 	if (Here.Sortie < 0)
 	{
@@ -131,6 +148,11 @@ bool FSgTour::Step(sg::Game& Game, sg::RawInput& Raw, float DeltaSeconds)
 	}
 	Raw.down[static_cast<size_t>(sg::Key::X)] = Here.bLookDown && Time > FirstTap + 2.0f;
 
+	if (!bBang && Here.Bang[0] > 0.0f && Time > Here.Wait + MeasureFor - Here.Bang[0])
+	{
+		bBang = true;
+		Game.burst(sg::Ev::BigBoom, sg::Vec3(Here.Bang[1], Here.Bang[2], Here.Bang[3]));
+	}
 	if (Time > Here.Wait && Time <= Here.Wait + MeasureFor)
 	{
 		Spent += DeltaSeconds;

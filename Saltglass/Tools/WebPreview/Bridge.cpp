@@ -73,10 +73,6 @@ struct FrameOut {
 } out;
 static_assert(sizeof(Gauges) == 48 * sizeof(float), "read as numbers");
 
-bool lookOn = false; // screenshots: a camera of their own
-Vec3 lookFrom;
-float lookYaw = 0.0f, lookPitch = 0.0f;
-
 RawInput readInput() {
 	RawInput r;
 	for (size_t i = 0; i < kKeyCount; ++i) r.down[i] = inputs[i] > 0.5f;
@@ -112,7 +108,6 @@ SG_EXPORT(sg_frame) const FrameOut* sg_frame(float dt, float aspect, float heigh
 	Game& g = *game;
 	g.displayHeight = height;
 	g.update(dt, readInput(), aspect);
-	if (lookOn) { g.view.pos = lookFrom; g.view.rot = bodyRotation(lookPitch, 0.0f, lookYaw); }
 	const Environment& e = g.light;
 	put(out.eye, g.view.pos);
 	out.rot[0] = g.view.rot.x; out.rot[1] = g.view.rot.y; out.rot[2] = g.view.rot.z; out.rot[3] = g.view.rot.w;
@@ -271,11 +266,11 @@ SG_EXPORT(sg_test_unlock) void sg_test_unlock(int next) {
 	game->camp.next = next;
 }
 SG_EXPORT(sg_test_look) void sg_test_look(float x, float y, float z, float yaw, float pitch) {
-	lookOn = true;
-	lookFrom = Vec3(x, y, z);
-	lookYaw = yaw;
-	lookPitch = pitch;
+	game->stand = true;
+	game->standAt = Vec3(x, y, z);
+	game->standRot = bodyRotation(pitch, 0.0f, yaw);
 }
+SG_EXPORT(sg_test_burst) void sg_test_burst(int type, float x, float y, float z) { game->burst(static_cast<Ev>(type), {x, y, z}); }
 SG_EXPORT(sg_test_event) void sg_test_event(int type, float ahead, float side, float up) { // something happens beside the player
 	const Unit& p = game->world.player();
 	SimEvent e;

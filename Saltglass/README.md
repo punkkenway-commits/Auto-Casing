@@ -12,7 +12,7 @@ It belongs to the same genre as the console air-combat games of the 1990s, but i
 | --- | --- |
 | Game core (`Source/Saltglass/Core`) | 109 automated checks pass, also with memory and undefined-behaviour checking. A bot wins every sortie and every branch at all three difficulties. |
 | Browser build (`Tools/WebPreview`) | Played through by scripts in Chromium with keyboard, mouse, gamepad and touch input. Nobody has listened to the sound yet; it was only checked as numbers. |
-| Unreal layer (`Source/Saltglass/Unreal`, `Content/Python`) | Built and run in Unreal Engine 5.9 on Windows. A camera tour (`-game -SgTour`, or `-SgTour=look5` for one aircraft from every side) flew all nine sorties on autopilot; its pictures were looked at. Nobody has played it by hand there yet, and no packaged build has been made. |
+| Unreal layer (`Source/Saltglass/Unreal`, `Content/Python`) | Built and run in Unreal Engine 5.9 on Windows. A camera tour (`-game -SgTour`, or `-SgTour=look5` for one aircraft from every side, `-SgTour=place` for air bases, cities, explosions and hot air from a standing camera) flew all nine sorties on autopilot; its pictures were looked at. Nobody has played it by hand there yet, and no packaged build has been made. |
 
 ## The aircraft
 

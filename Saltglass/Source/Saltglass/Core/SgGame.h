@@ -58,6 +58,11 @@ public:
 	const Atmosphere& sky() const { return outdoors ? outside : inside; } // the colour of that sky, and light from it
 	const Clipmap& ground() { land.follow(world.scenery.terrain, world.scenery.terrain.serial(), view.pos); return land; } // the land around the camera
 	CameraView view;
+	bool stand = false;            // for pictures: the camera stays at `standAt`
+	Vec3 standAt;
+	Quat standRot;
+	bool standJet = false;         // and an engine runs in front of it
+	void burst(Ev type, const Vec3& at); // for pictures: something blows up there
 	Gauges gauges;
 	bool showWorld = true;         // false: the UI covers the whole screen
 	bool outdoors = true;          // false: indoors, without sky or terrain

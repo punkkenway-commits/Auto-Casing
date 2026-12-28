@@ -550,6 +550,17 @@ void main() {
 	}
 	base /= all; rough /= all; used /= all; rock /= all; salt /= all;
 	base *= 0.80 + 0.40 * b.g;
+	// Farmland on low, level ground: crops in rows, bare earth, hedges between the fields.
+	float farm = used.g * smoothstep(0.970, 0.990, n.z) * smoothstep(uShore + 3.0, uShore + 8.0, world.z) * (1.0 - smoothstep(110.0, 190.0, world.z)) * smoothstep(0.44, 0.52, big.r + (b.g - 0.5) * 0.25);
+	if (farm > 0.01) {
+		vec2 t = vec2(world.x * 0.913 + world.y * 0.407, world.y * 0.913 - world.x * 0.407); float row = floor(t.y / 170.0); t.x += 310.0 * fract(sin(row * 78.233) * 437.585);
+		vec2 field = vec2(floor(t.x / 250.0), row), side = (0.5 - abs(fract(t / vec2(250.0, 170.0)) - 0.5)) * vec2(250.0, 170.0);
+		float h = fract(sin(dot(field, vec2(12.9898, 78.233))) * 43758.5453), hedge = min(side.x, side.y);
+		vec3 crop = h < 0.45 ? mix(vec3(0.055, 0.105, 0.026), vec3(0.115, 0.165, 0.050), h * 2.2) : (h < 0.75 ? mix(vec3(0.36, 0.27, 0.10), vec3(0.25, 0.21, 0.09), (h - 0.45) * 3.3) : vec3(0.155, 0.100, 0.062));
+		crop *= (0.80 + 0.40 * mid.g) * (1.0 + 0.22 * sin((fract(h * 7.0) > 0.5 ? t.x : t.y) * 1.9) * k0);
+		crop = mix(crop, vec3(0.030, 0.055, 0.018), 1.0 - smoothstep(2.5, 5.0, hedge));
+		base = mix(base, crop, farm * 0.88);
+	}
 
 	// Bedding planes bend gently; warm rock shows them most.
 	if (rock > 0.01) {
@@ -705,11 +716,12 @@ const FX_FS = COMMON + `
 in vec3 vRel; in vec2 vUv; in vec4 vC; in vec2 vS; out vec4 o; uniform sampler2D uDepth, uClouds, uCloudDist; uniform vec2 uPixel; uniform float uVeil;
 void main() {
 	int kind = int(vS.x + 0.001); float seed = fract(vS.x), r = length(vUv), a = 0.0; vec3 c = vC.rgb;
-	if (kind == 0) { float n = texture(uNoise, vUv * 0.16 + seed * 9.7).r * 0.7 + texture(uNoise, vUv * 0.42 + seed * 5.1).g * 0.4; a = smoothstep(1.0, 0.30, r + (n - 0.55) * 1.0) * (1.0 - smoothstep(0.86, 1.0, r)); c *= 0.75 + 0.5 * n;
+	if (kind == 0) { vec2 w = texture(uNoise, vUv * 0.10 + seed * 3.3).rg - 0.5; float n = texture(uNoise, vUv * 0.16 + seed * 9.7 + w * 0.12).r * 0.56 + texture(uNoise, vUv * 0.42 + seed * 5.1 + w * 0.20).g * 0.34 + texture(uNoise, vUv * 1.10 + seed * 2.7 + w * 0.30).r * 0.20;
+		a = smoothstep(1.0, 0.36, r + (n - 0.55) * 1.35 + 0.20 * (1.0 - clamp(vC.a, 0.0, 1.0))) * (1.0 - smoothstep(0.86, 1.0, r)); // thinning smoke breaks up from its edge c *= 0.75 + 0.5 * n;
 		// Smoke is round: the side towards the sun is lit. Fire is brightest in its folds.
 		vec2 e = vec2(dot(dFdx(vUv), vUv), dot(dFdy(vUv), vUv)); e = e / max(length(e), 1e-6) * min(r, 0.95);
 		vec3 N = uRight * e.x + uUp * e.y - uFwd * sqrt(1.0 - dot(e, e)); float l = dot(N, uSunDir) * 0.5 + 0.5; float burn = pow(clamp(n * 1.65, 0.0, 1.7), 2.6);
-		c = mix(c * (0.45 + 0.95 * l * (0.6 + 0.8 * n)), burn * max(c.r, max(c.g, c.b)) * mix(vec3(1.0, 0.13, 0.012), vec3(1.0, 0.56, 0.20), clamp(burn * 0.55, 0.0, 1.0)), smoothstep(0.1, 0.5, vS.y)); }
+		c = mix(c * (0.45 + 0.95 * l * (0.6 + 0.8 * n)), burn * max(c.r, max(c.g, c.b)) * mix(mix(vec3(1.0, 0.11, 0.010), vec3(1.0, 0.50, 0.15), clamp(burn * 0.60, 0.0, 1.0)), vec3(1.0, 0.80, 0.48), clamp(burn * 0.55 - 0.65, 0.0, 1.0)), smoothstep(0.1, 0.5, vS.y)); }
 	else if (kind == 1) a = exp(-r * r * 5.0) * (1.0 - smoothstep(0.75, 1.0, r));
 	else if (kind == 2) a = exp(-pow((r - 0.84) * 13.0, 2.0));
 	else if (kind == 3) { a = 1.0 - vUv.y * vUv.y; a *= a; }

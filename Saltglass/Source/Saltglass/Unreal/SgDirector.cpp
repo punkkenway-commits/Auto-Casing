@@ -232,6 +232,11 @@ ASgDirector::ASgDirector()
 	Prepare(*Sparks, false);
 	Sparks->TranslucencySortPriority = 10; // over the cloud deck
 
+	HotAir = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("HotAir"));
+	HotAir->SetupAttachment(Stage);
+	Prepare(*HotAir, false);
+	HotAir->TranslucencySortPriority = 9;
+
 	Voice = CreateDefaultSubobject<USgSynthComponent>(TEXT("Voice"));
 	Voice->SetupAttachment(Stage);
 
@@ -384,6 +389,7 @@ void ASgDirector::Tick(float DeltaSeconds)
 	ApplyOptions();
 	ApplyCopies();
 	ApplySparks();
+	ApplyHeat();
 	ApplyLamps();
 
 	if (Game->saveWanted)
@@ -441,6 +447,7 @@ void ASgDirector::LoadPaint()
 	}
 	SeaPaint = MakePaint(TEXT("M_SgWater"), Sea);
 	SparkPaint = MakePaint(TEXT("M_SgEffects"), Sparks);
+	HeatPaint = Find(TEXT("M_SgHeat")); // without it the air stays still
 }
 
 void ASgDirector::ApplyMood(UMaterialInstanceDynamic& Paint) const
@@ -934,6 +941,57 @@ void ASgDirector::ApplyCopies()
 			Spare.Add(It.Value());
 			It.RemoveCurrent();
 		}
+	}
+}
+
+void ASgDirector::ApplyHeat()
+{
+	const std::vector<sg::FxVertex>& Verts = Game->fx.heat;
+	constexpr int32 Quads = static_cast<int32>(sg::Effects::kMaxHeat);
+	const int32 Used = Game->showWorld && HeatPaint && GraphicsInUse != 3 ? FMath::Min(static_cast<int32>(Verts.size()), Quads * 4) : 0;
+	HotAir->SetVisibility(Used > 0);
+	if (Used == 0)
+	{
+		return;
+	}
+	HotAir->SetWorldLocation(SgConvert::Point(Game->view.pos));
+	TArray<FVector> Positions;
+	TArray<FVector> Normals;
+	TArray<FVector2D> UV0;
+	TArray<FVector2D> UV1;
+	TArray<FVector2D> UV2;
+	TArray<FVector2D> UV3;
+	TArray<FLinearColor> Colours;
+	Positions.SetNumZeroed(Quads * 4);
+	Normals.Init(FVector::UpVector, Quads * 4);
+	UV0.SetNumZeroed(Quads * 4);
+	UV1.SetNumZeroed(Quads * 4);
+	UV2.SetNumZeroed(Quads * 4);
+	UV3.SetNumZeroed(Quads * 4);
+	Colours.Init(FLinearColor::White, Quads * 4);
+	for (int32 Index = 0; Index < Used; ++Index)
+	{
+		const sg::FxVertex& Vertex = Verts[static_cast<size_t>(Index)];
+		Positions[Index] = SgConvert::Point(Vertex.p);
+		UV0[Index] = FVector2D(Vertex.u, Vertex.v);
+		UV1[Index] = FVector2D(Vertex.c.r, Vertex.c.g);
+		UV2[Index] = FVector2D(Vertex.c.b, Vertex.c.a);
+		UV3[Index] = FVector2D(Vertex.shape, Vertex.add);
+	}
+	if (HotAir->GetProcMeshSection(0) == nullptr)
+	{
+		TArray<int32> Triangles;
+		for (int32 Quad = 0; Quad < Quads; ++Quad)
+		{
+			const int32 A = Quad * 4;
+			Triangles.Append({ A, A + 1, A + 2, A, A + 2, A + 3 });
+		}
+		HotAir->CreateMeshSection_LinearColor(0, Positions, Triangles, Normals, UV0, UV1, UV2, UV3, Colours, TArray<FProcMeshTangent>(), false, false);
+		HotAir->SetMaterial(0, HeatPaint);
+	}
+	else
+	{
+		HotAir->UpdateMeshSection_LinearColor(0, Positions, Normals, UV0, UV1, UV2, UV3, Colours, TArray<FProcMeshTangent>(), false);
 	}
 }
 

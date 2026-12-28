@@ -233,6 +233,7 @@ void Game::update(float dt, const RawInput& raw, float aspect) {
 	fx.softFlashes = camp.softFlashes;
 	rig.view.aspect = aspect;
 	view = rig.view;
+	if (stand) { view.pos = standAt; view.rot = standRot; }
 	light = world.env;
 	if (screen == Screen::Hangar) gatherHangar(dt);
 	else if (showWorld) {
@@ -287,7 +288,7 @@ void Game::advance(float dt, const PilotInput& in) {
 	moveParts(dt);
 	hud.instruments = rig.atInstruments();
 	hud.seated = rig.seated();
-	fx.step(dt, world, rig.view);
+	fx.step(dt, world, stand ? view : rig.view);
 	if (!mission) return;
 
 	// Radio clicks and finished objectives
@@ -409,8 +410,17 @@ void Game::moveParts(float dt) {
 	show.turn = uiTime;
 }
 
+void Game::burst(Ev type, const Vec3& at) {
+	SimEvent e;
+	e.type = type;
+	e.pos = e.to = at;
+	fx.event(e, world, view);
+}
+
 void Game::gather() {
 	instances.clear();
+	fx.jets.clear();
+	if (stand && standJet) fx.jets.push_back({standAt + standRot.rotate({22.0f, -6.0f, 0.0f}), standRot.rotate({0.0f, 1.0f, 0.0f}), 0.6f, 1.0f});
 	readGauges();
 	const Vec3 eye = view.pos;
 	const bool nose = rig.seated() && !demo && world.hasPlayer() && world.player().alive;
@@ -423,6 +433,7 @@ void Game::gather() {
 		f.glow = glow;
 		f.key = key;
 		instances.push_back(f);
+		fx.jets.push_back({at, rot.forward() * -1.0f, r, saturate(0.45f * glow)});
 	};
 	for (const Unit& u : world.units) {
 		if (u.gone) continue;

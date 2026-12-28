@@ -28,14 +28,16 @@ public:
 	std::vector<BoxCollider> boxes;
 	struct Street { Vec3 a, b; };
 	std::vector<Street> streets; // middle lines, for lamps and checks
+	std::vector<BoxCollider> yards; // ground that belongs to an air base; nothing grows there
 
-	void reset(const TerrainDesc& d) { terrain.setup(d); chunks.clear(); boxes.clear(); streets.clear(); lots = Lots(); }
+	void reset(const TerrainDesc& d) { terrain.setup(d); chunks.clear(); boxes.clear(); streets.clear(); yards.clear(); lots = Lots(); }
 
 	// Streets, rows, yards and towers, fitted together by wave function collapse.
 	void city(const Vec2& centre, float radius, float maxHeight, uint32_t seed, CityStyle style);
 	void trees(const Vec2& centre, float radius, int count, uint32_t seed, float size = 1.0f);
 	void rocks(const Vec2& centre, float radius, int count, uint32_t seed, float size, const Color& c);
-	void runway(const Vec2& centre, float yaw, float len, float width);
+	// Runway, apron, hangars and tower on level ground; the runway lies east to west, or north to south.
+	void airbase(const Vec2& centre, bool north, float len, const std::vector<ModelId>& fleet, uint32_t seed);
 	void pier(const Vec2& a, const Vec2& b, float width, float top);
 	void platform(const Vec2& centre, float radius, float top);
 	void wreck(const Vec2& pos, float yaw, float roll, float sink, float scale, uint32_t seed);

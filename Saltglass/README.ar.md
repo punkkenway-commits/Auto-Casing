@@ -14,7 +14,7 @@
 | --- | --- |
 | نواة اللعبة <code dir="ltr">Source/Saltglass/Core</code> | نجحت 109 فحوص آلية، ونجحت أيضاً مع فحص أخطاء الذاكرة. لاعب آلي يفوز بكل طلعة وبكل فرع من القصة على مستويات الصعوبة الثلاثة. |
 | نسخة المتصفح <code dir="ltr">Tools/WebPreview</code> | لُعبت آلياً في Chromium بلوحة المفاتيح والماوس ويد التحكم واللمس. الصوت فُحص كأرقام فقط ولم يستمع إليه أحد بعد. |
-| طبقة Unreal <code dir="ltr">Source/Saltglass/Unreal</code> و<code dir="ltr">Content/Python</code> | بُنيت وشُغّلت داخل Unreal Engine 5.9 على Windows. جولة تصوير آلية <code dir="ltr">-game -SgTour</code> (أو <code dir="ltr">-SgTour=look5</code> لطائرة واحدة من كل الجهات) طارت في الطلعات التسع وروجعت صورها. لم يلعبها أحد بيده هناك بعد، ولم تُصنع نسخة تنفيذية جاهزة. |
+| طبقة Unreal <code dir="ltr">Source/Saltglass/Unreal</code> و<code dir="ltr">Content/Python</code> | بُنيت وشُغّلت داخل Unreal Engine 5.9 على Windows. جولة تصوير آلية <code dir="ltr">-game -SgTour</code> (أو <code dir="ltr">-SgTour=look5</code> لطائرة واحدة من كل الجهات، و<code dir="ltr">-SgTour=place</code> للقواعد الجوية والمدن والانفجارات وتموّج الحرارة من كاميرا ثابتة) طارت في الطلعات التسع وروجعت صورها. لم يلعبها أحد بيده هناك بعد، ولم تُصنع نسخة تنفيذية جاهزة. |
 
 ## الطائرات
 

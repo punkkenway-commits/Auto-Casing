@@ -19,7 +19,7 @@ class CastOff final : public Mission {
 		TerrainDesc d;
 		d.biome = Biome::Coast;
 		d.seed = 11;
-		d.flats = {{{0.0f, 1500.0f}, 2300.0f, 900.0f, 9.0f}};
+		d.flats = {{{0.0f, 1500.0f}, 2300.0f, 900.0f, 9.0f}, {{5400.0f, 2900.0f}, 1450.0f, 900.0f, 24.0f}};
 		Scenery& s = w->scenery;
 		s.reset(d);
 		s.city({0.0f, 1650.0f}, 2200.0f, 120.0f, 5, CityStyle::Harbour);
@@ -33,6 +33,7 @@ class CastOff final : public Mission {
 		s.model(ModelId::Tanker, {1130.0f, -420.0f, 0.0f}, kPi * 0.5f);
 		s.model(ModelId::Corvette, {-1010.0f, -260.0f, 0.0f}, -kPi * 0.5f);
 		s.model(ModelId::Lighthouse, {-1900.0f, 260.0f, s.terrain.surface(-1900.0f, 260.0f)}, 0.0f, 1.2f);
+		s.airbase({5400.0f, 2700.0f}, false, 2400.0f, {ModelId::F16C, ModelId::F15E}, 101);
 		s.trees({5200.0f, 3800.0f}, 2600.0f, 2600, 9);
 		s.trees({-4800.0f, 3600.0f}, 2400.0f, 2200, 10);
 	}
@@ -273,6 +274,7 @@ class MirrorRoad final : public Mission {
 		TerrainDesc d;
 		d.biome = Biome::SaltFlat;
 		d.seed = 31;
+		d.flats = {{{4600.0f, 5300.0f}, 1450.0f, 500.0f, 1.0f}};
 		Scenery& s = w->scenery;
 		s.reset(d);
 		s.rail({-36000.0f, 0.0f}, {36000.0f, 0.0f});
@@ -280,6 +282,7 @@ class MirrorRoad final : public Mission {
 		const float wy[9] = {1900.0f, -2500.0f, -3000.0f, -1700.0f, -6300.0f, -2400.0f, -3100.0f, 2600.0f, 3300.0f};
 		for (int i = 0; i < 9; ++i)
 			s.wreck({wx[i], wy[i]}, 0.7f * static_cast<float>(i) + 0.4f, i % 2 ? 0.32f : -0.42f, 5.0f, i % 2 ? 1.3f : 1.05f, static_cast<uint32_t>(i) + 3U);
+		s.airbase({4600.0f, 5100.0f}, false, 2400.0f, {ModelId::Su25, ModelId::MiG29}, 103);
 		s.rocks({0.0f, -2000.0f}, 9000.0f, 260, 8, 5.0f, hexColor(0xD8CDBF));
 		s.city({4300.0f, -7600.0f}, 620.0f, 14.0f, 21, CityStyle::Village);
 	}
@@ -399,9 +402,10 @@ class LowCeiling final : public Mission {
 		d.seed = 41;
 		d.canyon = {{-22000.0f, -3000.0f, 340.0f}, {-14500.0f, -1300.0f, 300.0f}, {-10800.0f, 900.0f, 300.0f}, {-7400.0f, -700.0f, 320.0f}, {-4200.0f, 700.0f, 290.0f}, {-1000.0f, -900.0f, 300.0f},
 			{2300.0f, 500.0f, 330.0f}, {5300.0f, -1200.0f, 290.0f}, {8700.0f, 300.0f, 300.0f}, {12000.0f, -800.0f, 350.0f}, {22000.0f, 200.0f, 380.0f}};
-		d.flats = {{{-7400.0f, -700.0f}, 90.0f, 140.0f, 62.0f}, {{2300.0f, 500.0f}, 90.0f, 140.0f, 62.0f}, {{12000.0f, -800.0f}, 90.0f, 140.0f, 62.0f}};
+		d.flats = {{{-7400.0f, -700.0f}, 90.0f, 140.0f, 62.0f}, {{2300.0f, 500.0f}, 90.0f, 140.0f, 62.0f}, {{12000.0f, -800.0f}, 90.0f, 140.0f, 62.0f}, {{2300.0f, -4700.0f}, 1450.0f, 700.0f, 640.0f}};
 		Scenery& s = w->scenery;
 		s.reset(d);
+		s.airbase({2300.0f, -4900.0f}, false, 2400.0f, {ModelId::Su35, ModelId::MiG31}, 105);
 		s.bridge({-2600.0f, -900.0f, 470.0f}, {-2600.0f, 750.0f, 470.0f}, 16.0f);
 		s.bridge({7000.0f, -1250.0f, 480.0f}, {7000.0f, 450.0f, 480.0f}, 16.0f);
 		for (size_t i = 1; i + 1 < d.canyon.size(); ++i) s.trees({d.canyon[i].x, d.canyon[i].y}, 520.0f, 320, 30U + static_cast<uint32_t>(i), 0.8f);
@@ -543,6 +547,7 @@ class CollectorNine final : public Mission {
 		s.pier({0.0f, 1120.0f}, {0.0f, 180.0f}, 34.0f, 7.0f);
 		for (int i = 0; i < 3; ++i) s.model(ModelId::FuelTank, {-90.0f - 60.0f * static_cast<float>(i), 1180.0f, 7.0f}, 0.0f, 0.8f);
 		s.model(ModelId::Lighthouse, {-1050.0f, 1300.0f, s.terrain.surface(-1050.0f, 1300.0f)}, 0.0f, 1.3f);
+		s.airbase({4200.0f, -1300.0f}, false, 900.0f, {ModelId::Su25}, 107);
 		s.trees({0.0f, 2100.0f}, 1700.0f, 1800, 12);
 		s.trees({4300.0f, -1200.0f}, 1200.0f, 900, 13);
 	}
@@ -696,10 +701,11 @@ class NightAudit final : public Mission {
 		TerrainDesc d;
 		d.biome = Biome::Coast;
 		d.seed = 61;
-		d.flats = {{{0.0f, 2600.0f}, 2200.0f, 900.0f, 10.0f}};
+		d.flats = {{{0.0f, 2600.0f}, 2200.0f, 900.0f, 10.0f}, {{5300.0f, 2900.0f}, 1450.0f, 900.0f, 30.0f}};
 		Scenery& s = w->scenery;
 		s.reset(d);
 		s.city({0.0f, 2700.0f}, 2100.0f, 190.0f, 71, CityStyle::Authority);
+		s.airbase({5300.0f, 2700.0f}, false, 2400.0f, {ModelId::Su57, ModelId::Su34}, 109);
 		s.platform({0.0f, -3200.0f}, 330.0f, 42.0f);
 		s.platform({1500.0f, -4400.0f}, 290.0f, 42.0f);
 		s.platform({-1450.0f, -4600.0f}, 290.0f, 42.0f);

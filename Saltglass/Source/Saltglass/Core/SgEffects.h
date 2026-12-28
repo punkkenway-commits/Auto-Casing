@@ -8,7 +8,7 @@
 
 namespace sg {
 
-enum class Sprite : uint8_t { Puff = 0, Dot = 1, Ring = 2, Ribbon = 3, Streak = 4, Cloud = 5, Beam = 6 };
+enum class Sprite : uint8_t { Puff = 0, Dot = 1, Ring = 2, Ribbon = 3, Streak = 4, Cloud = 5, Beam = 6, Heat = 7 };
 
 // Four consecutive vertices make a quad: triangles 0-1-2 and 0-2-3.
 struct FxVertex {
@@ -25,8 +25,15 @@ struct FxLight {
 	float radius = 100.0f, power = 0.0f;
 };
 
+// Hot gas leaving a nozzle.
+struct FxJet {
+	Vec3 pos, back;
+	float radius = 0.5f, power = 0.0f;
+};
+
 class Effects {
 public:
+	static constexpr size_t kMaxHeat = 200;
 	static constexpr size_t kMaxQuads = 7000;
 
 	bool cloudSprites = true; // off when the renderer draws its own volumetric clouds
@@ -34,6 +41,9 @@ public:
 	float skyFlash = 0.0f;    // 0..1 lightning
 	std::vector<FxVertex> verts;
 	std::vector<FxLight> lights;
+	// Air that bends light: quads like the others. Colour: r is how far it shifts what lies behind, in metres.
+	std::vector<FxVertex> heat;
+	std::vector<FxJet> jets; // filled by the game before build()
 
 	void reset();
 	void event(const SimEvent& e, const World& w, const CameraView& cam);
@@ -62,12 +72,14 @@ private:
 		float life = 0.2f, age = 0.0f, width = 1.0f;
 		Color c;
 	};
+	struct Blaze { Vec3 pos; float size = 5.0f, life = 12.0f, age = 0.0f; }; // what goes on burning on the ground
 	struct FlashLight { FxLight light; float life = 0.2f, age = 0.0f; };
 
 	std::vector<Particle> parts;
 	std::vector<Trail> trails;
 	std::vector<Bolt> bolts;
 	std::vector<FlashLight> flashes;
+	std::vector<Blaze> blazes;
 	Rng rng{77};
 	float clock = 0.0f, smokeClock = 0.0f;
 	Color shade; // light falling on smoke
@@ -82,6 +94,8 @@ private:
 	void light(const Vec3& pos, const Color& c, float radius, float power, float life);
 	void wreckage(const Vec3& pos, const Vec3& vel, float scale, int pieces, float speed);
 	void explosion(const Vec3& pos, const Vec3& vel, float scale, float detail);
+	void kindle(const SimEvent& e, const World& w, float size);
+	void buildHeat(const CameraView& cam);
 	void bolt(const Vec3& a, const Vec3& b, float jag, float width, float life, const Color& c, int forks);
 	Color lit(const Color& c, float a) const { return {c.r * shade.r, c.g * shade.g, c.b * shade.b, a}; }
 

@@ -88,6 +88,9 @@ private:
 	TObjectPtr<UProceduralMeshComponent> Sparks;
 
 	UPROPERTY()
+	TObjectPtr<UProceduralMeshComponent> HotAir;
+
+	UPROPERTY()
 	TObjectPtr<USgSynthComponent> Voice;
 
 	UPROPERTY()
@@ -124,6 +127,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> SparkPaint;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInterface> HeatPaint;
 
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> LandPaint;
@@ -188,6 +194,7 @@ private:
 	void ApplyOptions();
 	void ApplyCopies();
 	void ApplySparks();
+	void ApplyHeat();
 	void ApplyLamps();
 	void KeepProgress();
 };

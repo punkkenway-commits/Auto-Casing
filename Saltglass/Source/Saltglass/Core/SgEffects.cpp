@@ -32,6 +32,9 @@ void Effects::reset() {
 	flashes.clear();
 	lights.clear();
 	verts.clear();
+	heat.clear();
+	jets.clear();
+	blazes.clear();
 	skyFlash = 0.0f;
 }
 
@@ -123,18 +126,20 @@ void Effects::explosion(const Vec3& pos, const Vec3& vel, float s, float detail)
 	const float flash = softFlashes ? 0.35f : 1.0f;
 	add(Sprite::Dot, pos, vel, 16.0f * s, 26.0f * s, 0.14f, bright(kHot, 7.0f * flash, 1.0f), bright(kFire, 1.0f, 0.0f), 1.0f);
 	light(pos, kFire, 260.0f * s, 3.0f, 0.5f);
-	const int fire = static_cast<int>(17.0f * detail), smoke = static_cast<int>(13.0f * detail), sparks = static_cast<int>(20.0f * detail);
+	const int fire = static_cast<int>(20.0f * detail), smoke = static_cast<int>(17.0f * detail), sparks = static_cast<int>(28.0f * detail);
+	add(Sprite::Heat, pos, vel * 0.4f, 9.0f * s, 42.0f * s, 1.3f, Color(0.030f, 0.0f, 0.0f, 1.0f), Color(0.0f, 0.0f, 0.0f, 0.0f));
+	add(Sprite::Dot, pos, vel * 0.5f, 34.0f * s, 52.0f * s, 0.42f, bright(kFire, 0.9f * flash, 0.55f), bright(kFire, 0.2f, 0.0f), 1.0f); // the glow in the air around it
 	add(Sprite::Ring, pos, vel * 0.6f, 5.0f * s, 46.0f * s, 0.26f, bright(kHot, 0.9f * flash, 0.42f), bright(kHot, 0.3f, 0.0f), 0.9f); // the shock running outwards
 	wreckage(pos, vel * 0.8f, std::sqrt(s), static_cast<int>((s > 0.8f ? 7.0f : 3.0f) * detail), 62.0f * std::sqrt(s));
-	for (int i = 0; i < static_cast<int>(7.0f * detail); ++i) { // what goes on burning after the flash rolls upwards
+	for (int i = 0; i < static_cast<int>(10.0f * detail); ++i) { // what goes on burning after the flash rolls upwards
 		const Vec3 d = rng.inSphere();
-		Particle& p = add(Sprite::Puff, pos + d * (4.0f * s), vel * 0.4f + d * (9.0f * s) + Vec3(0.0f, 0.0f, 5.0f * s), 5.0f * s, rng.range(11.0f, 16.0f) * s, rng.range(0.9f, 1.7f), bright(kFire, rng.range(1.8f, 3.0f), 0.9f), lit(hexColor(0x2A2624), 0.0f), 0.30f);
+		Particle& p = add(Sprite::Puff, pos + d * (4.0f * s), vel * 0.4f + d * (9.0f * s) + Vec3(0.0f, 0.0f, 5.0f * s), 5.0f * s, rng.range(11.0f, 16.0f) * s, rng.range(1.0f, 2.3f), bright(kFire, rng.range(2.0f, 3.6f), 0.95f), lit(hexColor(0x2A2624), 0.0f), 0.30f);
 		p.drag = 1.6f;
 		p.age = -rng.range(0.05f, 0.3f);
 	}
 	for (int i = 0; i < smoke; ++i) {
 		const Vec3 d = rng.inSphere();
-		Particle& p = add(Sprite::Puff, pos + d * (3.0f * s), vel * 0.35f + d * (15.0f * s), 7.0f * s, rng.range(18.0f, 30.0f) * s, rng.range(2.2f, 4.6f), lit(hexColor(0x4A4540), 0.80f), lit(hexColor(0x8E8A84), 0.0f));
+		Particle& p = add(Sprite::Puff, pos + d * (3.0f * s), vel * 0.35f + d * (15.0f * s), 7.0f * s, rng.range(18.0f, 34.0f) * s, rng.range(2.8f, 6.8f), lit(hexColor(0x3B3632), 0.88f), lit(hexColor(0x8E8A84), 0.0f));
 		p.drag = 1.4f;
 		p.fall = -3.0f;
 		p.age = -rng.range(0.05f, 0.2f); // appears behind the fire
@@ -149,6 +154,26 @@ void Effects::explosion(const Vec3& pos, const Vec3& vel, float s, float detail)
 		p.fall = 26.0f;
 		p.stretch = 0.045f;
 		p.drag = 0.6f;
+	}
+}
+
+// Something was destroyed on the ground or on a ship: it goes on burning below a column of smoke.
+void Effects::kindle(const SimEvent& e, const World& w, float size) {
+	const Unit* a = w.get(e.a);
+	const bool rests = a && !a->flying();
+	const Terrain& land = w.scenery.terrain;
+	if (!rests && (e.pos.z - w.scenery.obstacle(e.pos.x, e.pos.y) > 12.0f || (land.hasWater() && land.height(e.pos.x, e.pos.y) < land.waterLevel()))) return;
+	for (const Blaze& b : blazes)
+		if (distance(b.pos, e.pos) < b.size * 3.0f) return;
+	if (blazes.size() >= 10) blazes.erase(blazes.begin());
+	Blaze b;
+	b.pos = e.pos;
+	b.size = size;
+	b.life = rng.range(14.0f, 22.0f);
+	blazes.push_back(b);
+	for (int i = 0; i < 14; ++i) { // dust driven outwards along the ground
+		const Vec2 out = dirFromAngle(kTau * static_cast<float>(i) / 14.0f);
+		add(Sprite::Puff, e.pos + Vec3(out.x, out.y, 0.1f) * size, Vec3(out.x, out.y, 0.08f) * (size * 7.0f), size * 0.7f, size * 3.0f, rng.range(1.4f, 2.8f), lit(hexColor(0xA8998A), 0.50f), lit(hexColor(0xB7A58D), 0.0f)).drag = 1.9f;
 	}
 }
 
@@ -186,11 +211,15 @@ void Effects::event(const SimEvent& e, const World& w, const CameraView& cam) {
 	case Ev::ShellShot:
 		add(Sprite::Dot, e.pos, Vec3(), 7.0f, 11.0f, 0.09f, bright(kHot, 5.0f, 1.0f), bright(kFire, 1.0f, 0.0f), 1.0f);
 		break;
-	case Ev::Boom: explosion(e.pos, vel, e.value > 0.0f ? 0.75f * e.value + 0.2f : 1.15f, detail); break;
+	case Ev::Boom:
+		explosion(e.pos, vel, e.value > 0.0f ? 0.75f * e.value + 0.2f : 1.15f, detail);
+		kindle(e, w, 5.0f);
+		break;
 	case Ev::BigBoom:
 		explosion(e.pos, vel * 0.5f, e.value > 0.0f ? 1.6f : 2.3f, detail);
 		add(Sprite::Ring, e.pos, Vec3(), 12.0f, 130.0f, 0.5f, bright(kHot, 1.0f, 0.24f), bright(kFire, 0.5f, 0.0f), 1.0f);
 		wreckage(e.pos, vel * 0.5f, 1.6f, static_cast<int>(12.0f * detail), 95.0f);
+		kindle(e, w, 11.0f);
 		break;
 	case Ev::HugeBoom:
 		for (int i = 0; i < 7; ++i) explosion(e.pos + mul(rng.inSphere(), Vec3(150.0f, 150.0f, 40.0f)), Vec3(0.0f, 0.0f, 20.0f), rng.range(4.0f, 8.0f), detail);
@@ -325,6 +354,20 @@ void Effects::step(float dt, const World& w, const CameraView& cam) {
 			p.drag = 1.0f;
 		}
 	}
+	for (size_t i = 0; i < blazes.size(); ++i) {
+		blazes[i].age += dt;
+		const Blaze b = blazes[i];
+		if (!puffTime || distance(b.pos, cam.pos) > 9000.0f) continue;
+		const float k = 1.0f - smoothstep(0.55f, 1.0f, b.age / b.life);
+		if (rng.chance(0.75f * k)) add(Sprite::Puff, b.pos + Vec3(rng.bipolar(), rng.bipolar(), 0.2f) * (b.size * 0.8f), Vec3(rng.bipolar() * 2.0f, rng.bipolar() * 2.0f, rng.range(6.0f, 13.0f)), b.size * 0.8f, b.size * rng.range(0.3f, 0.9f), rng.range(0.5f, 1.0f), bright(kFire, rng.range(2.0f, 3.8f), 0.9f), bright(hexColor(0x6B1E08), 0.8f, 0.0f), 0.55f);
+		if (rng.chance(0.42f * k)) { // the column leans with the wind
+			Particle& p = add(Sprite::Puff, b.pos + Vec3(rng.bipolar(), rng.bipolar(), 1.2f) * (b.size * 0.6f), Vec3(5.0f, 2.0f, rng.range(10.0f, 17.0f)), b.size * 0.9f, b.size * rng.range(4.5f, 7.0f), rng.range(4.5f, 8.0f), lit(hexColor(0x2E2A27), 0.72f * k), lit(hexColor(0x6B6660), 0.0f));
+			p.drag = 0.10f;
+		}
+		if (rng.chance(0.10f)) add(Sprite::Heat, b.pos + Vec3(0.0f, 0.0f, b.size * 1.5f), Vec3(0.0f, 0.0f, 7.0f), b.size, b.size * 2.4f, 1.6f, Color(0.022f * k, 0.0f, 0.0f, 1.0f), Color(0.0f, 0.0f, 0.0f, 0.0f));
+		if (b.age > 0.5f && b.age < 5.0f && rng.chance(0.022f)) explosion(b.pos + Vec3(rng.bipolar(), rng.bipolar(), 0.4f) * b.size, Vec3(), b.size * 0.09f, 0.45f); // fuel and ammunition
+	}
+	blazes.erase(std::remove_if(blazes.begin(), blazes.end(), [](const Blaze& b) { return b.age >= b.life; }), blazes.end());
 	for (const Missile& m : w.missiles) {
 		if (m.kind == Ordnance::Shell || m.drop > 0.0f || distance(m.pos, cam.pos) > 9000.0f) continue;
 		const bool ours = m.team == Team::Lantern, bomb = m.kind == Ordnance::Hammer;
@@ -515,6 +558,40 @@ void Effects::buildWind(const World& w, const CameraView& cam) {
 	}
 }
 
+void Effects::buildHeat(const CameraView& cam) {
+	heat.clear();
+	auto put = [&](const Vec3& at, const Vec3& su, const Vec3& sv, float shift, float cover, float seed) {
+		const Vec3 rel = at - cam.pos;
+		if (heat.size() >= kMaxHeat * 4 || dot(rel, cam.rot.forward()) < 1.5f) return;
+		const float u[4] = {-1.0f, 1.0f, 1.0f, -1.0f}, v[4] = {-1.0f, -1.0f, 1.0f, 1.0f};
+		for (int k = 0; k < 4; ++k) {
+			FxVertex x;
+			x.p = rel + su * u[k] + sv * v[k];
+			x.u = u[k];
+			x.v = v[k];
+			x.c = Color(shift, 0.0f, 0.0f, cover);
+			x.shape = static_cast<float>(Sprite::Heat) + seed;
+			heat.push_back(x);
+		}
+	};
+	for (const FxJet& j : jets) {
+		const float d = distance(j.pos, cam.pos);
+		if (d > 900.0f || j.power <= 0.02f) continue;
+		const Vec3 look = normalize(j.pos - cam.pos), flat = j.back - look * dot(j.back, look);
+		const Vec3 along = length(flat) > 0.05f ? normalize(flat) : cam.rot.right(), side = normalize(cross(along, look));
+		constexpr int n = 6;
+		for (int k = 0; k < n; ++k) { // the plume widens and cools
+			const float f = static_cast<float>(k), half = j.radius * (1.5f + 0.75f * f);
+			put(j.pos + j.back * (j.radius * (2.2f + 3.4f * f)), along * (half * 1.3f), side * half, 0.085f * j.power * j.radius * (1.0f - f / (static_cast<float>(n) + 1.0f)), 1.0f - smoothstep(500.0f, 900.0f, d), 0.13f * f);
+		}
+	}
+	for (const Particle& p : parts) {
+		if (p.shape != Sprite::Heat || p.age < 0.0f) continue;
+		const float t = saturate(p.age / p.life), size = lerpf(p.size0, p.size1, 1.0f - (1.0f - t) * (1.0f - t));
+		put(p.pos, cam.rot.right() * size, cam.rot.up() * size, lerpf(p.c0.r, p.c1.r, t) * size, smoothstep(0.6f, 1.6f, distance(p.pos, cam.pos) / size), p.seed);
+	}
+}
+
 void Effects::build(const World& w, const CameraView& cam) {
 	raw.clear();
 	order.clear();
@@ -524,7 +601,7 @@ void Effects::build(const World& w, const CameraView& cam) {
 
 	const Vec3 right = cam.rot.right(), up = cam.rot.up();
 	for (const Particle& p : parts) {
-		if (p.age < 0.0f) continue;
+		if (p.age < 0.0f || p.shape == Sprite::Heat) continue;
 		const float t = saturate(p.age / p.life), grow = 1.0f - (1.0f - t) * (1.0f - t);
 		const float size = lerpf(p.size0, p.size1, grow);
 		Color c = lerp(p.c0, p.c1, t);
@@ -585,6 +662,8 @@ void Effects::build(const World& w, const CameraView& cam) {
 		const Vec3 mid = from + dir * 650.0f, side = normalize(cross(dir, mid - cam.pos));
 		quad(cam, mid, dir * 650.0f, side * 74.0f, bright(hexColor(0xFFF1CF), 1.0f, 0.42f), static_cast<float>(Sprite::Beam), 1.0f);
 	}
+
+	buildHeat(cam);
 
 	// Keep the nearest quads when over budget, then draw away to near.
 	std::sort(order.begin(), order.end(), [](const SortKey& a, const SortKey& b) { return a.depth > b.depth; });
