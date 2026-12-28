@@ -80,7 +80,7 @@
 
 ## فتح المشروع في Unreal
 
-1. ثبّت Unreal Engine 5.9 وأدوات C++. على Windows هي Visual Studio 2022 مع الخيار <span dir="ltr">"Game development with C++"</span>، ومعه Windows 11 SDK و.NET Framework 4.8 SDK. الكود مكتوب للإصدار 5.4 وما بعده. لاستعمال إصدار آخر اضغط بالزر الأيمن على <code dir="ltr">Saltglass.uproject</code> واختر **Switch Unreal Engine version**.
+1. ثبّت Unreal Engine 5.9 وأدوات C++. على Windows هي Visual Studio 2022 مع الخيار <span dir="ltr">"Game development with C++"</span>، ومعه Windows 11 SDK و.NET Framework 4.8 SDK. ضوء السماء يحتاج الإصدار 5.9 أو أحدث. لاستعمال إصدار آخر اضغط بالزر الأيمن على <code dir="ltr">Saltglass.uproject</code> واختر **Switch Unreal Engine version**.
 2. افتح <code dir="ltr">Saltglass.uproject</code> بنقرتين، واختر **Yes** عندما يعرض المحرر بناء الـ modules الناقصة. إذا فشل البناء، أنشئ ملفات المشروع من نفس قائمة الزر الأيمن ثم ابنِه من Visual Studio حتى ترى رسائل الخطأ.
 3. عند أول تشغيل يصنع المحرر المواد (materials) بنفسه داخل <code dir="ltr">Content/Materials</code>. لصنعها يدوياً: **Tools > Execute Python Script** ثم اختر <code dir="ltr">Content/Python/saltglass_materials.py</code>.
 4. بعدها يحوّل المحرر 445 مجسماً وجزءاً متحركاً إلى Static Mesh مع Nanite داخل <code dir="ltr">Content/Meshes</code>، وتظهر نافذة تبيّن التقدم. لا يتكرر هذا إلا للمجسمات التي تتغير. لعمله يدوياً: من نفس القائمة اختر <code dir="ltr">Content/Python/saltglass_meshes.py</code>.

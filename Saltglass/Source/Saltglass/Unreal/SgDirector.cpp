@@ -12,6 +12,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "Engine/TextureCube.h"
 #include "Engine/World.h"
 #include "Framework/Application/NavigationConfig.h"
 #include "Framework/Application/SlateApplication.h"
@@ -22,6 +23,7 @@
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Math/Float16Color.h"
+#include "Math/SHMath.h"
 #include "ProceduralMeshComponent.h"
 #include "TextureResource.h"
 #include "Unreal/SgConvert.h"
@@ -72,6 +74,70 @@ namespace
 		Texture->UpdateResource();
 		return Texture;
 	}
+
+	/**
+	 * The sky as the sky light wants it: a cube whose smaller and smaller pictures are what rougher and rougher surfaces
+	 * mirror, and the light that arrives at a matt surface from every side.
+	 */
+	UTextureCube* MakeSkyCube(const sg::Atmosphere& Air, int32 Size, FSHVectorRGB3& OutLight, float& OutBrightness)
+	{
+		UTextureCube* Cube = UTextureCube::CreateTransient(Size, Size, PF_FloatRGBA);
+		if (!Cube)
+		{
+			return nullptr;
+		}
+		Cube->SRGB = false;
+		Cube->Filter = TF_Trilinear;
+		Cube->NeverStream = true;
+		const int32 Levels = FMath::CeilLogTwo(Size) + 1;
+		double Sum = 0.0, Solid = 0.0;
+		for (int32 Level = 0; Level < Levels; ++Level)
+		{
+			const int32 Edge = FMath::Max(Size >> Level, 1);
+			if (Level > 0)
+			{
+				Cube->GetPlatformData()->Mips.Add(new FTexture2DMipMap(Edge, Edge, 1));
+			}
+			// The roughness that ReflectionEnvironmentShared.ush reads from this level.
+			const float Rough = Level == 0 ? 0.0f : FMath::Min(FMath::Pow(2.0f, (1.0f - static_cast<float>(Levels - 2 - Level)) / 1.2f), 1.0f);
+			const bool bMeasure = Edge == 32 || (Size < 32 && Level == 0);
+			TArray<FFloat16Color> Pixels;
+			Pixels.Reserve(Edge * Edge * 6);
+			for (int32 Face = 0; Face < 6; ++Face)
+			{
+				for (int32 Row = 0; Row < Edge; ++Row)
+				{
+					for (int32 Column = 0; Column < Edge; ++Column)
+					{
+						const float U = (static_cast<float>(Column) + 0.5f) * 2.0f / static_cast<float>(Edge) - 1.0f;
+						const float V = (static_cast<float>(Row) + 0.5f) * 2.0f / static_cast<float>(Edge) - 1.0f;
+						const sg::Vec3 Sides[6] = { { 1.0f, -V, -U }, { -1.0f, -V, U }, { U, 1.0f, V }, { U, -1.0f, -V }, { U, -V, 1.0f }, { -U, -V, -1.0f } };
+						const sg::Vec3 Way = sg::normalize(Sides[Face]);
+						Pixels.Add(FFloat16Color(SgConvert::Colour(Air.look(Way, Rough))));
+						if (bMeasure)
+						{
+							const FLinearColor Light = SgConvert::Colour(Air.look(Way));
+							const float Weight = 4.0f / (static_cast<float>(Edge * Edge) * FMath::Pow(1.0f + U * U + V * V, 1.5f));
+							const FSHVector3 Basis = FSHVector3::SHBasisFunction(SgConvert::Direction(Way));
+							OutLight.R += Basis * (Light.R * Weight);
+							OutLight.G += Basis * (Light.G * Weight);
+							OutLight.B += Basis * (Light.B * Weight);
+							Sum += static_cast<double>(Light.GetLuminance() * Weight);
+							Solid += static_cast<double>(Weight);
+						}
+					}
+				}
+			}
+			FTexture2DMipMap& Mip = Cube->GetPlatformData()->Mips[Level];
+			const int64 Bytes = static_cast<int64>(Pixels.Num()) * static_cast<int64>(sizeof(FFloat16Color));
+			Mip.BulkData.Lock(LOCK_READ_WRITE);
+			FMemory::Memcpy(Mip.BulkData.Realloc(Bytes), Pixels.GetData(), Bytes);
+			Mip.BulkData.Unlock();
+		}
+		OutBrightness = Solid > 0.0 ? static_cast<float>(Sum / Solid) : 1.0f;
+		Cube->UpdateResource();
+		return Cube;
+	}
 }
 
 ASgDirector::ASgDirector()
@@ -120,8 +186,8 @@ ASgDirector::ASgDirector()
 	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight"));
 	SkyLight->SetupAttachment(Stage);
 	SkyLight->SetMobility(EComponentMobility::Movable);
-	SkyLight->bRealTimeCapture = true;
-	SkyLight->bLowerHemisphereIsBlack = true; // that is, one plain colour, set in ApplyLight
+	SkyLight->bRealTimeCapture = false;
+	SkyLight->bLowerHemisphereIsBlack = false; // the sky given in ApplySky holds the ground too
 
 	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Fog"));
 	Fog->SetupAttachment(Stage);
@@ -571,8 +637,7 @@ void ASgDirector::ApplySky()
 	}
 	SkySerial = Serial;
 
-	// The table goes to the sky dome; the sky light captures the dome, filters it for every roughness and
-	// lights the world with it.
+	// The table goes to the sky dome, and to the sky light, which lights the world with it.
 	TArray<FFloat16Color> Pixels;
 	Pixels.Reserve(static_cast<int32>(Air.table().size()));
 	for (const sg::Color& Texel : Air.table())
@@ -581,7 +646,12 @@ void ASgDirector::ApplySky()
 	}
 	SkyMap = MakeTexture(sg::Atmosphere::kWide, sg::Atmosphere::kTall * sg::Atmosphere::kSlices, PF_FloatRGBA, Pixels.GetData(), Pixels.Num() * sizeof(FFloat16Color));
 	SkyPaint->SetTextureParameterValue(TEXT("SkyMap"), SkyMap);
-	SkyLight->SetLowerHemisphereColor(SgConvert::Colour(Air.below()));
+	FSHVectorRGB3 Around;
+	float Brightness = 1.0f;
+	if (UTextureCube* Cube = MakeSkyCube(Air, SkyLight->CubemapResolution, Around, Brightness))
+	{
+		SkyLight->SetPreFilteredSky(Cube, Around, Brightness);
+	}
 
 	// Haze takes the colour of the sky just above the horizon, beside the sun and towards it.
 	const sg::Environment& Env = Game->light;

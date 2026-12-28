@@ -78,7 +78,7 @@ The browser build uses a renderer of its own on WebGL 2. These parts are not all
 
 ## Open it in Unreal
 
-1. Install Unreal Engine 5.9 and a C++ toolchain. On Windows that is Visual Studio 2022 with the workload "Game development with C++", a Windows 11 SDK and the .NET Framework 4.8 SDK. The code is written for 5.4 or newer; to use another version, right-click `Saltglass.uproject` and choose **Switch Unreal Engine version**.
+1. Install Unreal Engine 5.9 and a C++ toolchain. On Windows that is Visual Studio 2022 with the workload "Game development with C++", a Windows 11 SDK and the .NET Framework 4.8 SDK. The sky light needs 5.9 or newer; to use another version, right-click `Saltglass.uproject` and choose **Switch Unreal Engine version**.
 2. Double-click `Saltglass.uproject` and answer **Yes** when the editor offers to build the missing modules. If that build fails, generate the project files from the same right-click menu and build from Visual Studio to see the messages.
 3. On its first start the editor makes the materials in `Content/Materials` by itself. To do it by hand: **Tools > Execute Python Script**, then `Content/Python/saltglass_materials.py`.
 4. Next it turns the 445 models and moving parts into Static Meshes with Nanite in `Content/Meshes`. A window shows the progress. This happens again only for models that change. By hand: the same menu, then `Content/Python/saltglass_meshes.py`.
