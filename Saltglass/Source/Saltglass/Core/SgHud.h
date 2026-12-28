@@ -26,6 +26,7 @@ struct HudState {
 	Vec3 hurtFrom;             // where the last damage came from
 	float hurtTime = 0.0f;
 	float titleTime = 0.0f;    // mission title card
+	bool instruments = false;  // the pilot looks down at the panel: no scales in front of it
 	void step(float dt);
 	void message(const std::string& s, const Color& c, float seconds = 1.8f) { feed = s; feedColor = c; feedTime = seconds; }
 };

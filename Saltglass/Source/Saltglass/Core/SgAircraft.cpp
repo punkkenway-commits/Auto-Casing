@@ -19,7 +19,7 @@ Paint dull(const Color& c, float rough = 0.8f) { return {c, 0.0f, rough}; }
 Paint steelPaint(const Color& c, float rough = 0.35f) { return {c, 0.85f, rough}; }
 Paint lamp_(const Color& c, float power) { return {c, 0.0f, 0.5f, power}; }
 Paint pane(const Color& c) { return {c, 0.0f, 0.05f, 0.0f, Detail::Glass}; }
-Paint display(float u, float v, int kind) { return {Color(u, v, static_cast<float>(kind) / 16.0f), 0.0f, 0.12f, 1.0f, Detail::Screen}; }
+Paint display(float u, float v, int kind) { return {Color(u, v, static_cast<float>(kind) / 32.0f), 0.0f, 0.12f, 1.0f, Detail::Screen}; }
 Paint hole() { return {Color(), 0.0f, 1.0f, 0.0f, Detail::Hole}; }
 SkinFn all(const Paint& p) { return [p](const SkinSpot&) { return p; }; }
 PaintFn plain(const Paint& p) { return [p](const Vec3&, const Vec3&) { return p; }; }
@@ -217,7 +217,7 @@ void canopy(Craft& k, const Skin& hull, const Canopy& c) {
 	});
 	// The same frames as the pilot sees them.
 	k.both([&](MeshBuilder& b, float) {
-		auto strip = [&](float s0, float s1, float u0, float u1) {
+		auto strip = [&](float s0, float s1, float u0, float u1, bool sill) {
 			const Vec3 e[4] = {s.spot(-s0, u0), s.spot(-s0, u1), s.spot(-s1, u1), s.spot(-s1, u0)};
 			Vec3 in[4];
 			for (int i = 0; i < 4; ++i) {
@@ -225,15 +225,19 @@ void canopy(Craft& k, const Skin& hull, const Canopy& c) {
 				in[i] = e[i] - s.normal(x, u) * 0.022f;
 			}
 			b.quad(in[0], in[1], in[2], in[3], normalize(Vec3(0.0f, 0.0f, 0.3f) - (in[0] + in[2]) * 0.5f + Vec3((in[0].x + in[2].x) * 0.5f, 0.0f, 0.0f), Vec3(0.0f, 0.0f, -1.0f)), dull(kDark, 0.7f));
+			if (sill) { // only its upper edge shows
+				b.quad(e[0], e[3], in[3], in[0], {0.0f, 0.0f, 1.0f}, dull(kDark, 0.7f));
+				return;
+			}
 			b.quad(e[0], e[1], in[1], in[0], {1.0f, 0.0f, 0.0f}, dull(kDark, 0.7f));
 			b.quad(e[3], e[2], in[2], in[3], {-1.0f, 0.0f, 0.0f}, dull(kDark, 0.7f));
 		};
 		for (const Vec2& w : c.bows)
-			for (int i = 0; i < 24; ++i) strip(w.x, w.y, 0.25f * static_cast<float>(i), 0.25f * static_cast<float>(i + 1));
-		const int n = 16;
+			for (int i = 0; i < 24; ++i) strip(w.x, w.y, 0.25f * static_cast<float>(i), 0.25f * static_cast<float>(i + 1), false);
+		const int n = 32;
 		for (int i = 0; i < n; ++i) {
 			const float a = lerpf(front + 0.05f, back - 0.05f, static_cast<float>(i) / static_cast<float>(n)), d = lerpf(front + 0.05f, back - 0.05f, static_cast<float>(i + 1) / static_cast<float>(n));
-			strip(a, d, 6.0f - c.sillFrame, 6.0f);
+			strip(a, d, 6.0f - c.sillFrame, 6.0f, true);
 		}
 	});
 }
@@ -334,16 +338,422 @@ void pilot(Craft& k, const Vec3& eye, float floorZ, const Color& helmet, const V
 	else k.moving(Drive::Head, head + Vec3(-0.02f, 0.0f, -0.12f), {0.0f, 0.0f, 1.0f}, 1.0f, 0.0f, 0.30f, 0.35f, [&](MeshBuilder& m) { helm(m, 1.0f); });
 }
 
+// ---- Instruments -----------------------------------------------------------------------------------
+// What a glass or a dial shows. The renderers draw them all from sg::Gauges, by these numbers.
+namespace show {
+constexpr int Radar = 0, Flight = 1, Engines = 2, Stores = 3, Readout = 4, Ball = 5, Director = 6, Compass = 7, Airspeed = 8, Altimeter = 9, Climb = 10, Rpm = 11,
+	Heat = 12, Pressure = 13, Load = 14, Warner = 15, WarnerEast = 16, Tapes = 17, Captions = 18, Clock = 19, Repeater = 20, Panorama = 21, Lines = 22, Scope = 23;
+}
+
+// Whose instruments they are. Layouts follow the arrangement of the real types; what is shown is the game's own.
+enum class Office : uint8_t { F16, Typhoon, F15, F22, Su57, MiG29, Su35, Su25, MiG31, Tu95, B2, F14, Su34 };
+
+// An instrument panel that leans away from the pilot. Places on it: y to the right, d downwards from its top, `out` towards the pilot.
+struct Board {
+	MeshBuilder& b;
+	float panel, top, low;
+	Paint face, plate = dull(hexColor(0x1C1F21), 0.55f), key = dull(hexColor(0x2C3033), 0.5f);
+	Paint white = dull(hexColor(0xC9CCC4), 0.5f), metal = steelPaint(hexColor(0x8D9294), 0.35f), black = dull(hexColor(0x141618), 0.88f);
+
+	Vec3 on(float y, float d, float out) const { return st(panel - 0.10f * (d / std::max(top - low, 0.1f)) + out, y, top - 0.058f - d); }
+	// A block standing out of the panel: centre, half sizes, from one height to another, with a bevelled face
+	void block(float y, float d, float hw, float hh, float from, float to, const Paint& p, float bevel = 0.0f) const {
+		const Vec3 f[4] = {on(y - hw + bevel, d - hh + bevel, to), on(y + hw - bevel, d - hh + bevel, to), on(y + hw - bevel, d + hh - bevel, to), on(y - hw + bevel, d + hh - bevel, to)};
+		const Vec3 r[4] = {on(y - hw, d - hh, from), on(y + hw, d - hh, from), on(y + hw, d + hh, from), on(y - hw, d + hh, from)};
+		b.quad(f[0], f[1], f[2], f[3], {-1.0f, 0.0f, 0.1f}, p);
+		b.quad(r[0], r[1], f[1], f[0], {-bevel * 40.0f, 0.0f, 1.0f}, p);
+		b.quad(r[3], r[2], f[2], f[3], {-bevel * 40.0f, 0.0f, -1.0f}, p);
+		b.quad(r[0], r[3], f[3], f[0], {-bevel * 40.0f, -1.0f, 0.0f}, p);
+		b.quad(r[1], r[2], f[2], f[1], {-bevel * 40.0f, 1.0f, 0.0f}, p);
+	}
+	void screw(float y, float d, float from) const { const Vec3 at = on(y, d, from); b.tube(at, at + Vec3(-0.0025f, 0.0f, 0.0f), 0.0035f, 0.003f, 6, metal, false, true); }
+	void knob(float y, float d, float r, float from = 0.0f) const {
+		const Vec3 at = on(y, d, from);
+		turned(b, at, {-1.0f, 0.0f, 0.0f}, {{0.0f, r * 1.15f}, {0.005f, r * 1.1f}, {0.006f, r * 0.9f}, {0.018f, r * 0.8f}, {0.020f, r * 0.65f}, {0.020f, 0.0005f}}, 14, [&](size_t) { return key; });
+		b.quad(at + Vec3(-0.0205f, -0.0012f, 0.0f), at + Vec3(-0.0205f, 0.0012f, 0.0f), at + Vec3(-0.0205f, 0.0012f, r * 0.62f), at + Vec3(-0.0205f, -0.0012f, r * 0.62f), {-1.0f, 0.0f, 0.0f}, white);
+	}
+	void toggle(float y, float d, bool up, float from = 0.0f) const {
+		const Vec3 at = on(y, d, from);
+		b.tube(at, at + Vec3(-0.006f, 0.0f, 0.0f), 0.0065f, 0.0055f, 8, metal, false, true);
+		b.tube(at, at + Vec3(-0.024f, 0.0f, up ? 0.010f : -0.010f), 0.0025f, 0.0038f, 7, metal);
+	}
+	void toggles(float ya, float yb, float d, int n) const { for (int i = 0; i < n; ++i) toggle(n > 1 ? lerpf(ya, yb, static_cast<float>(i) / static_cast<float>(n - 1)) : ya, d, latticeHash(i, static_cast<int>(d * 999.0f), 72) > 0.4f); }
+	void glass(float y, float d, float hw, float hh, float out, int kind) const {
+		const Vec3 g[4] = {on(y - hw, d - hh, out), on(y + hw, d - hh, out), on(y + hw, d + hh, out), on(y - hw, d + hh, out)}, n = normalize(Vec3(-1.0f, 0.0f, 0.12f)), nrm[4] = {n, n, n, n};
+		const Paint pic[4] = {display(0.0f, 0.0f, kind), display(1.0f, 0.0f, kind), display(1.0f, 1.0f, kind), display(0.0f, 1.0f, kind)};
+		b.patch(g, nrm, pic);
+	}
+	// A display in its frame: sunk glass, a bevelled bezel, keys on four sides
+	void screen(float y, float d, float hw, float hh, int kind, bool keys, float out = 0.0f) const {
+		const float rim = keys ? 0.022f : 0.008f, lip = out + 0.022f;
+		glass(y, d, hw, hh, out + 0.010f, kind);
+		struct Bar { float y0, y1, d0, d1; };
+		const Bar bars[4] = {{y - hw - rim, y + hw + rim, d - hh - rim, d - hh}, {y - hw - rim, y + hw + rim, d + hh, d + hh + rim}, {y - hw - rim, y - hw, d - hh, d + hh}, {y + hw, y + hw + rim, d - hh, d + hh}};
+		for (const Bar& r : bars) block((r.y0 + r.y1) * 0.5f, (r.d0 + r.d1) * 0.5f, (r.y1 - r.y0) * 0.5f, (r.d1 - r.d0) * 0.5f, out, lip, plate);
+		const Vec3 g[4] = {on(y - hw, d - hh, out + 0.010f), on(y + hw, d - hh, out + 0.010f), on(y + hw, d + hh, out + 0.010f), on(y - hw, d + hh, out + 0.010f)};
+		const Vec3 l[4] = {on(y - hw, d - hh, lip), on(y + hw, d - hh, lip), on(y + hw, d + hh, lip), on(y - hw, d + hh, lip)};
+		const Vec3 way[4] = {{-0.3f, 0.0f, -1.0f}, {-0.3f, -1.0f, 0.0f}, {-0.3f, 0.0f, 1.0f}, {-0.3f, 1.0f, 0.0f}};
+		for (int i = 0; i < 4; ++i) b.quad(l[i], l[(i + 1) % 4], g[(i + 1) % 4], g[i], way[i], black); // the slopes down to the glass
+		if (!keys) return;
+		const int across = std::max(5, static_cast<int>(hw / 0.017f)), down = std::max(5, static_cast<int>(hh / 0.017f));
+		const float e = rim * 0.5f;
+		for (int q = 0; q < across; ++q) for (const float o : {-1.0f, 1.0f}) block(y + ((static_cast<float>(q) + 0.5f) / static_cast<float>(across) * 2.0f - 1.0f) * hw * 0.9f, d + o * (hh + e), 0.0070f, 0.0055f, lip, lip + 0.006f, key, 0.0015f);
+		for (int q = 0; q < down; ++q) for (const float o : {-1.0f, 1.0f}) block(y + o * (hw + e), d + ((static_cast<float>(q) + 0.5f) / static_cast<float>(down) * 2.0f - 1.0f) * hh * 0.9f, 0.0055f, 0.0070f, lip, lip + 0.006f, key, 0.0015f);
+		for (const float oy : {-1.0f, 1.0f}) for (const float od : {-1.0f, 1.0f}) screw(y + oy * (hw + rim * 0.55f), d + od * (hh + rim * 0.55f), lip);
+	}
+	// A round instrument: glass behind a turned rim, on a square flange with four screws or, `east`, held by a clamp
+	void dial(float y, float d, float r, int kind, bool east = false, float out = 0.0f) const {
+		constexpr int n = 28;
+		const Vec3 up = normalize(Vec3(-1.0f, 0.0f, 0.12f)), nrm[4] = {up, up, up, up}, mid = on(y, d, out + 0.007f);
+		for (int i = 0; i < n; ++i) {
+			auto rim = [&](int q) { const float a = kTau * static_cast<float>(q) / n; return Vec2(std::cos(a), std::sin(a)); };
+			const Vec2 u = rim(i), v = rim(i + 1);
+			const Vec3 pos[4] = {mid, on(y + u.x * r, d + u.y * r, out + 0.007f), on(y + v.x * r, d + v.y * r, out + 0.007f), mid};
+			const Paint pic[4] = {display(0.5f, 0.5f, kind), display(0.5f + 0.5f * u.x, 0.5f + 0.5f * u.y, kind), display(0.5f + 0.5f * v.x, 0.5f + 0.5f * v.y, kind), display(0.5f, 0.5f, kind)};
+			b.patch(pos, nrm, pic);
+		}
+		const float e = r * 1.13f;
+		if (!east) block(y, d, e, e, out, out + 0.004f, plate, 0.001f);
+		turned(b, on(y, d, out), {-1.0f, 0.0f, 0.0f}, {{0.0f, r * 1.12f}, {0.012f, r * 1.12f}, {0.015f, r * 1.07f}, {0.013f, r * 1.01f}, {0.007f, r * 0.985f}}, n, [&](size_t) { return east ? black : plate; });
+		if (east) for (int i = 0; i < 3; ++i) { const float a = kPi * (0.5f + static_cast<float>(i) * 2.0f / 3.0f); screw(y + std::cos(a) * r * 1.22f, d + std::sin(a) * r * 1.22f, out); }
+		else for (const float oy : {-1.0f, 1.0f}) for (const float od : {-1.0f, 1.0f}) screw(y + oy * e * 0.86f, d + od * e * 0.86f, out + 0.004f);
+		if (r > 0.032f) knob(y - e * 0.80f, d + e * 0.80f, 0.0045f, out + 0.004f); // to set it
+	}
+	// Lamps under coloured caps: green, amber or red
+	void lamps(float ya, float yb, float d, int n, uint32_t color, float power = 0.5f, float out = 0.0f) const {
+		for (int i = 0; i < n; ++i) {
+			const float y = n > 1 ? lerpf(ya, yb, static_cast<float>(i) / static_cast<float>(n - 1)) : ya;
+			block(y, d, 0.0095f, 0.0062f, out, out + 0.005f, plate, 0.001f);
+			block(y, d, 0.0078f, 0.0046f, out + 0.005f, out + 0.0075f, lamp_(hexColor(color), latticeHash(i, static_cast<int>(d * 977.0f), 66) > 0.55f ? power : power * 0.08f), 0.001f);
+		}
+	}
+	void keypad(float y, float d, int cols, int rows, float stepY, float stepD, float out, bool pale = false) const {
+		for (int i = 0; i < cols * rows; ++i) block(y + (static_cast<float>(i % cols) - 0.5f * static_cast<float>(cols - 1)) * stepY, d + (static_cast<float>(i / cols) - 0.5f * static_cast<float>(rows - 1)) * stepD, stepY * 0.38f, stepD * 0.36f, out, out + 0.006f, pale || i % 7 == 6 ? white : key, 0.0015f);
+	}
+	void gearHandle(float y, float d) const { // the lever with a small wheel on its end, and its three lamps
+		block(y, d + 0.02f, 0.012f, 0.050f, 0.0f, 0.004f, black);
+		b.tube(on(y, d, 0.0f), on(y, d - 0.006f, 0.050f), 0.005f, 0.005f, 8, metal);
+		turned(b, on(y - 0.009f, d - 0.006f, 0.052f), {0.0f, 1.0f, 0.0f}, {{0.0f, 0.0005f}, {0.0f, 0.012f}, {0.004f, 0.017f}, {0.014f, 0.017f}, {0.018f, 0.012f}, {0.018f, 0.0005f}}, 18, [&](size_t) { return dull(hexColor(0xD8DAD4), 0.4f); });
+		for (int i = 0; i < 3; ++i) block(y + (static_cast<float>(i) - 1.0f) * 0.016f, d + (i == 1 ? 0.078f : 0.090f), 0.006f, 0.005f, 0.0f, 0.004f, lamp_(hexColor(0x30E070), 0.25f), 0.001f);
+	}
+	void strip(float ya, float d0, float yb, float d1, float w, const Paint& p) const { // a painted line
+		const float ly = yb - ya, ld = d1 - d0, l = std::max(std::sqrt(ly * ly + ld * ld), 1e-4f), oy = -ld / l * w, od = ly / l * w;
+		b.quad(on(ya - oy, d0 - od, 0.0008f), on(ya + oy, d0 + od, 0.0008f), on(yb + oy, d1 + od, 0.0008f), on(yb - oy, d1 - od, 0.0008f), {-1.0f, 0.0f, 0.1f}, p);
+	}
+};
+
+// The front of each type's cockpit, and the back seat where there is one. h: half the width of the board.
+void furnish(const Board& p, Office who, bool rear, float h) {
+	using namespace show;
+	auto shield = [&](float hw, uint32_t color) { for (const float y : {-1.0f, 1.0f}) p.lamps(y * hw - 0.022f, y * hw + 0.022f, -0.008f, 3, color, 0.7f, 0.006f); }; // warning lamps below the hood
+	switch (who) {
+	case Office::F16: {
+		// A narrow pedestal of round dials between the knees, a small display on each side, a column of engine gauges on the right.
+		shield(0.27f, 0xFF4020);
+		p.block(0.0f, 0.035f, 0.078f, 0.056f, 0.0f, 0.045f, p.plate, 0.005f); // integrated control panel
+		p.keypad(-0.016f, 0.046f, 4, 3, 0.022f, 0.020f, 0.045f);
+		p.keypad(0.0f, 0.002f, 6, 1, 0.022f, 0.014f, 0.045f, true);
+		p.knob(0.058f, 0.030f, 0.010f, 0.045f);
+		p.knob(0.058f, 0.062f, 0.010f, 0.045f);
+		p.screen(0.160f, 0.030f, 0.062f, 0.026f, Lines, false);
+		p.dial(-0.160f, 0.034f, 0.034f, Warner);
+		p.toggles(-0.235f, -0.215f, 0.034f, 2);
+		for (const float y : {-1.0f, 1.0f}) p.screen(y * 0.172f, 0.150f, 0.051f, 0.051f, y < 0.0f ? Radar : Stores, true);
+		p.block(0.0f, 0.245f, 0.092f, 0.135f, 0.0f, 0.010f, p.face, 0.004f); // the pedestal
+		p.dial(-0.046f, 0.142f, 0.034f, Airspeed, false, 0.010f);
+		p.dial(0.046f, 0.142f, 0.034f, Altimeter, false, 0.010f);
+		p.dial(0.0f, 0.228f, 0.041f, Ball, false, 0.010f);
+		p.screen(-0.070f, 0.228f, 0.010f, 0.038f, Tapes, false, 0.010f);
+		p.screen(0.070f, 0.228f, 0.010f, 0.038f, Tapes, false, 0.010f);
+		p.dial(0.0f, 0.326f, 0.045f, Compass, false, 0.010f);
+		for (int i = 0; i < 4; ++i) p.dial(h - 0.055f, 0.066f + 0.070f * static_cast<float>(i), 0.027f, i == 0 ? Pressure : (i == 1 ? Pressure : (i == 2 ? Rpm : Heat)));
+		p.dial(0.195f, 0.275f, 0.028f, Pressure);
+		p.dial(0.195f, 0.345f, 0.024f, Clock);
+		p.gearHandle(-h + 0.050f, 0.090f);
+		p.toggles(-h + 0.02f, -h + 0.08f, 0.225f, 4);
+		p.toggles(-0.235f, -0.115f, 0.262f, 6);
+		p.keypad(-0.175f, 0.315f, 4, 2, 0.026f, 0.026f, 0.004f);
+		p.lamps(-0.14f, 0.14f, 0.425f, 4, 0xFFB040, 0.4f);
+		break;
+	}
+	case Office::F15:
+		if (!rear) {
+			shield(0.30f, 0xFF4020);
+			p.block(0.0f, 0.062f, 0.088f, 0.080f, 0.0f, 0.036f, p.plate, 0.005f); // up-front control: six lines over a keypad
+			p.glass(0.0f, 0.024f, 0.066f, 0.034f, 0.0372f, Lines);
+			p.keypad(0.0f, 0.100f, 6, 3, 0.022f, 0.020f, 0.036f);
+			for (const float y : {-1.0f, 1.0f}) p.screen(y * 0.200f, 0.122f, 0.076f, 0.076f, y < 0.0f ? Flight : Radar, true);
+			p.screen(0.0f, 0.258f, 0.064f, 0.064f, Stores, true);
+			p.dial(-0.262f, 0.272f, 0.032f, Airspeed);
+			p.dial(-0.180f, 0.272f, 0.032f, Ball);
+			p.dial(-0.138f, 0.350f, 0.030f, Altimeter);
+			p.dial(-0.220f, 0.350f, 0.030f, Climb);
+			p.dial(0.140f, 0.350f, 0.026f, Clock);
+			p.screen(0.178f, 0.268f, 0.042f, 0.036f, Engines, false);
+			p.dial(0.272f, 0.272f, 0.032f, Pressure);
+			p.screen(h - 0.052f, 0.055f, 0.030f, 0.050f, Captions, false);
+			p.dial(h - 0.052f, 0.168f, 0.026f, Pressure);
+			p.dial(0.215f, 0.350f, 0.026f, Pressure);
+			p.gearHandle(-h + 0.045f, 0.060f);
+			p.toggles(-0.30f, -0.12f, 0.425f, 8);
+			p.toggles(0.12f, 0.30f, 0.425f, 8);
+		} else {
+			// Four displays side by side
+			for (const float y : {-1.0f, 1.0f}) {
+				p.screen(y * 0.098f, 0.135f, 0.072f, 0.076f, y < 0.0f ? Radar : Flight, true);
+				p.screen(y * 0.272f, 0.140f, 0.056f, 0.062f, y < 0.0f ? Stores : Engines, true);
+			}
+			p.block(0.0f, 0.300f, 0.088f, 0.058f, 0.0f, 0.030f, p.plate, 0.005f);
+			p.glass(0.0f, 0.268f, 0.066f, 0.022f, 0.0312f, Lines);
+			p.keypad(0.0f, 0.322f, 6, 2, 0.022f, 0.020f, 0.030f);
+			p.dial(-0.235f, 0.290f, 0.030f, Airspeed);
+			p.dial(-0.150f, 0.290f, 0.030f, Ball);
+			p.dial(0.150f, 0.290f, 0.030f, Altimeter);
+			p.dial(0.235f, 0.290f, 0.030f, Climb);
+			p.toggles(-0.2f, 0.2f, 0.410f, 12);
+		}
+		break;
+	case Office::F22: {
+		// One large display, three smaller ones around it, two more beside the control panel. Not a single dial.
+		p.block(0.0f, 0.036f, 0.072f, 0.056f, 0.0f, 0.038f, p.plate, 0.006f);
+		p.glass(0.0f, 0.004f, 0.052f, 0.016f, 0.0392f, Readout);
+		p.keypad(0.0f, 0.052f, 5, 3, 0.024f, 0.018f, 0.038f);
+		p.screen(-0.142f, 0.032f, 0.050f, 0.038f, Captions, false);
+		p.screen(0.142f, 0.032f, 0.050f, 0.038f, Ball, false);
+		p.screen(0.0f, 0.220f, 0.102f, 0.102f, Radar, true);
+		p.screen(-0.228f, 0.190f, 0.078f, 0.078f, Flight, true);
+		p.screen(0.228f, 0.190f, 0.078f, 0.078f, Stores, true);
+		p.screen(0.0f, 0.428f, 0.074f, 0.070f, Engines, true);
+		p.gearHandle(-h + 0.040f, 0.020f);
+		p.toggles(-0.30f, -0.16f, 0.330f, 5);
+		p.toggles(0.16f, 0.30f, 0.330f, 5);
+		p.keypad(-0.225f, 0.385f, 5, 2, 0.026f, 0.024f, 0.004f);
+		p.keypad(0.225f, 0.385f, 5, 2, 0.026f, 0.024f, 0.004f);
+		break;
+	}
+	case Office::Typhoon: {
+		// Three equal colour displays in a row; keys on the left of the coaming, warnings on the right.
+		p.block(0.0f, 0.018f, 0.088f, 0.042f, 0.0f, 0.036f, p.plate, 0.005f);
+		p.glass(0.0f, 0.000f, 0.070f, 0.014f, 0.0372f, Readout);
+		p.keypad(0.0f, 0.034f, 7, 1, 0.022f, 0.022f, 0.036f);
+		p.block(-0.220f, 0.022f, 0.110f, 0.038f, 0.0f, 0.030f, p.plate, 0.005f);
+		p.keypad(-0.250f, 0.022f, 4, 3, 0.023f, 0.020f, 0.030f);
+		p.glass(-0.158f, 0.014f, 0.036f, 0.016f, 0.0312f, Lines);
+		p.keypad(-0.158f, 0.045f, 3, 1, 0.023f, 0.016f, 0.030f, true);
+		p.block(0.220f, 0.022f, 0.110f, 0.038f, 0.0f, 0.030f, p.plate, 0.005f);
+		p.dial(0.142f, 0.022f, 0.021f, Ball, false, 0.030f);
+		p.dial(0.195f, 0.022f, 0.021f, Altimeter, false, 0.030f);
+		p.glass(0.278f, 0.022f, 0.046f, 0.030f, 0.0312f, Captions);
+		p.screen(-0.226f, 0.165f, 0.076f, 0.080f, Radar, true);
+		p.screen(0.0f, 0.180f, 0.076f, 0.080f, Flight, true);
+		p.screen(0.226f, 0.165f, 0.076f, 0.080f, Engines, true);
+		p.block(0.0f, 0.355f, 0.090f, 0.055f, 0.0f, 0.012f, p.plate, 0.004f);
+		p.toggles(-0.06f, 0.06f, 0.340f, 4);
+		p.lamps(-0.05f, 0.05f, 0.380f, 4, 0x40E070, 0.4f, 0.012f);
+		p.gearHandle(-0.255f, 0.315f);
+		p.keypad(0.235f, 0.330f, 4, 3, 0.026f, 0.026f, 0.004f);
+		break;
+	}
+	case Office::Su57: case Office::Su35: {
+		// Two displays of 15 inches fill the board from side to side.
+		const bool su57 = who == Office::Su57;
+		p.block(0.0f, 0.006f, 0.100f, 0.028f, 0.0f, 0.034f, p.plate, 0.005f);
+		p.glass(0.0f, -0.002f, 0.060f, 0.012f, 0.0352f, Readout);
+		p.keypad(0.0f, 0.022f, 8, 1, 0.022f, 0.014f, 0.034f);
+		shield(0.235f, 0xFF4020);
+		for (const float y : {-1.0f, 1.0f}) {
+			p.screen(y * 0.1785f, 0.170f, 0.1505f, 0.112f, y < 0.0f ? Panorama : (su57 ? Panorama : Flight), false);
+			for (int i = 0; i < 11; ++i) p.block(y * 0.1785f + (static_cast<float>(i) - 5.0f) * 0.026f, 0.299f, 0.0095f, 0.0060f, 0.0f, 0.012f, p.key, 0.0015f);
+		}
+		if (su57) {
+			p.screen(0.205f, 0.385f, 0.070f, 0.052f, Engines, true); // a third display low on the right
+			p.screen(-0.075f, 0.385f, 0.040f, 0.040f, Ball, false);
+			p.keypad(-0.205f, 0.380f, 5, 3, 0.026f, 0.026f, 0.004f);
+		} else {
+			p.dial(0.0f, 0.375f, 0.040f, Director, true);
+			p.dial(-0.105f, 0.372f, 0.033f, Airspeed, true);
+			p.dial(0.105f, 0.372f, 0.033f, Altimeter, true);
+			p.toggles(0.18f, 0.32f, 0.350f, 6);
+			p.toggles(0.18f, 0.32f, 0.400f, 6);
+		}
+		p.gearHandle(-0.312f, 0.345f);
+		break;
+	}
+	case Office::MiG29: case Office::Su25: case Office::MiG31: {
+		// Round dials on a blue-green board, and a white line down its middle: with the stick held against it a spin stops.
+		const bool mig29 = who == Office::MiG29, su25 = who == Office::Su25;
+		if (who == Office::MiG31 && rear) { // the operator's place: three displays around the picture of the big radar
+			p.screen(0.0f, 0.150f, 0.092f, 0.092f, Scope, true);
+			p.screen(-0.215f, 0.120f, 0.066f, 0.066f, Radar, true);
+			p.screen(0.215f, 0.120f, 0.066f, 0.066f, Stores, true);
+			p.dial(-0.270f, 0.265f, 0.034f, Airspeed, true);
+			p.dial(-0.180f, 0.265f, 0.034f, Altimeter, true);
+			p.dial(0.180f, 0.265f, 0.034f, Compass, true);
+			p.dial(0.270f, 0.265f, 0.030f, Clock, true);
+			p.keypad(0.0f, 0.320f, 7, 3, 0.026f, 0.024f, 0.004f);
+			p.lamps(-0.30f, -0.16f, 0.335f, 5, 0xFFB040);
+			p.lamps(0.16f, 0.30f, 0.335f, 5, 0x40E070);
+			p.toggles(-0.3f, 0.3f, 0.410f, 14);
+			break;
+		}
+		p.strip(0.0f, 0.0f, 0.0f, 0.50f, 0.0065f, p.white);
+		shield(0.24f, 0xFF4020);
+		p.dial(0.0f, 0.090f, 0.056f, Director, true);
+		p.dial(0.0f, 0.222f, 0.056f, Compass, true);
+		p.dial(-0.112f, 0.062f, 0.039f, Airspeed, true);
+		p.dial(-0.112f, 0.158f, 0.039f, Altimeter, true);
+		p.dial(-0.112f, 0.252f, 0.036f, Pressure, true);
+		p.dial(0.112f, 0.168f, 0.038f, Climb, true);
+		p.dial(-0.200f, 0.075f, 0.036f, Load, true);
+		if (mig29) {
+			p.screen(0.196f, 0.072f, 0.058f, 0.054f, Repeater, false); // repeats the head-up display
+			p.dial(0.198f, 0.186f, 0.036f, Rpm, true);
+			p.dial(0.282f, 0.186f, 0.032f, Heat, true);
+			p.dial(0.112f, 0.262f, 0.032f, Heat, true);
+			p.screen(0.200f, 0.282f, 0.026f, 0.040f, Tapes, false);
+			p.screen(0.292f, 0.305f, 0.050f, 0.050f, WarnerEast, false);
+			p.dial(-0.200f, 0.170f, 0.032f, Clock, true);
+			p.lamps(0.275f, 0.325f, 0.050f, 3, 0xFFB040);
+		} else if (su25) {
+			p.dial(0.112f, 0.062f, 0.037f, Rpm, true);
+			p.dial(0.192f, 0.062f, 0.031f, Heat, true);
+			p.dial(0.262f, 0.062f, 0.031f, Heat, true);
+			p.dial(0.200f, 0.150f, 0.034f, Pressure, true);
+			p.dial(0.112f, 0.262f, 0.030f, Pressure, true);
+			p.screen(0.225f, 0.258f, 0.052f, 0.050f, WarnerEast, false);
+			p.dial(-0.200f, 0.165f, 0.030f, Clock, true);
+			p.block(-0.205f, 0.300f, 0.075f, 0.045f, 0.0f, 0.014f, p.plate, 0.003f); // which pylons are loaded
+			p.lamps(-0.265f, -0.145f, 0.282f, 5, 0x40E070, 0.6f, 0.014f);
+			p.lamps(-0.265f, -0.145f, 0.300f, 5, 0xFFB040, 0.4f, 0.014f);
+			for (int i = 0; i < 3; ++i) p.knob(-0.255f + 0.05f * static_cast<float>(i), 0.326f, 0.009f, 0.014f);
+		} else {
+			p.screen(0.196f, 0.075f, 0.058f, 0.058f, Radar, true); // the display of the modernised type
+			p.dial(0.190f, 0.200f, 0.036f, Rpm, true);
+			p.dial(0.275f, 0.200f, 0.036f, Rpm, true);
+			p.dial(0.112f, 0.262f, 0.032f, Heat, true);
+			p.dial(0.190f, 0.290f, 0.032f, Heat, true);
+			p.dial(0.275f, 0.290f, 0.032f, Pressure, true);
+			p.dial(-0.200f, 0.172f, 0.034f, Airspeed, true);
+			p.dial(-0.200f, 0.262f, 0.030f, Clock, true);
+		}
+		p.gearHandle(-h + 0.050f, 0.060f);
+		p.lamps(-h + 0.025f, -h + 0.075f, 0.205f, 3, 0x40E070, 0.6f);
+		p.toggles(-0.31f, -0.05f, 0.385f, 9);
+		p.toggles(0.05f, 0.31f, 0.385f, 9);
+		p.lamps(-0.30f, -0.05f, 0.425f, 8, 0xFFB040, 0.4f);
+		p.lamps(0.05f, 0.30f, 0.425f, 8, 0x40E070, 0.4f);
+		break;
+	}
+	case Office::Tu95: {
+		// Two rows of flight instruments, the same in front of both pilots.
+		p.dial(-0.105f, 0.060f, 0.044f, Airspeed, true);
+		p.dial(0.0f, 0.062f, 0.053f, Director, true);
+		p.dial(0.105f, 0.060f, 0.044f, Altimeter, true);
+		p.dial(-0.105f, 0.165f, 0.044f, Pressure, true);
+		p.dial(0.0f, 0.180f, 0.053f, Compass, true);
+		p.dial(0.105f, 0.165f, 0.044f, Climb, true);
+		p.dial(-0.200f, 0.060f, 0.036f, Load, true);
+		p.dial(-0.200f, 0.150f, 0.036f, Clock, true);
+		p.dial(0.200f, 0.060f, 0.036f, Compass, true);
+		p.dial(0.200f, 0.150f, 0.036f, Pressure, true);
+		p.dial(-0.285f, 0.100f, 0.032f, Pressure, true);
+		p.dial(0.285f, 0.100f, 0.032f, Pressure, true);
+		p.lamps(-0.31f, 0.31f, 0.0f, 12, 0xFFB040, 0.4f);
+		p.lamps(-0.30f, 0.30f, 0.255f, 14, 0x40E070, 0.4f);
+		p.toggles(-0.30f, 0.30f, 0.300f, 16);
+		break;
+	}
+	case Office::B2: {
+		// Four square displays for each of the two
+		p.screen(-0.206f, 0.105f, 0.076f, 0.076f, Radar, true);
+		p.screen(0.0f, 0.105f, 0.076f, 0.076f, Flight, true);
+		p.screen(0.206f, 0.105f, 0.076f, 0.076f, Stores, true);
+		p.screen(0.0f, 0.310f, 0.076f, 0.076f, Engines, true);
+		p.keypad(-0.215f, 0.290f, 6, 4, 0.026f, 0.026f, 0.004f);
+		p.block(0.215f, 0.285f, 0.085f, 0.060f, 0.0f, 0.012f, p.plate, 0.004f);
+		p.glass(0.215f, 0.258f, 0.065f, 0.018f, 0.0132f, Readout);
+		p.keypad(0.215f, 0.310f, 6, 2, 0.024f, 0.022f, 0.012f);
+		p.toggles(-0.30f, 0.30f, 0.420f, 14);
+		break;
+	}
+	case Office::F14:
+		if (!rear) {
+			// Displays in the middle and to the right of it, engine tapes and small dials on the left.
+			shield(0.29f, 0xFF4020);
+			p.block(0.0f, 0.034f, 0.090f, 0.050f, 0.0f, 0.030f, p.plate, 0.005f); // switches for a dogfight, under the glass
+			p.toggles(-0.068f, 0.068f, 0.012f, 5);
+			p.lamps(-0.068f, 0.068f, 0.040f, 6, 0xFFB040, 0.5f, 0.030f);
+			p.keypad(0.0f, 0.064f, 6, 1, 0.024f, 0.018f, 0.030f);
+			p.screen(0.0f, 0.176f, 0.066f, 0.066f, Flight, true);
+			p.screen(0.186f, 0.150f, 0.064f, 0.064f, Radar, true);
+			p.screen(0.0f, 0.350f, 0.062f, 0.062f, Stores, true);
+			p.dial(-0.128f, 0.058f, 0.032f, Altimeter);
+			p.dial(-0.212f, 0.058f, 0.032f, Airspeed);
+			p.dial(-0.212f, 0.142f, 0.032f, Climb);
+			p.dial(-0.128f, 0.142f, 0.032f, Load);
+			p.screen(-0.170f, 0.262f, 0.066f, 0.066f, Tapes, false); // three pairs of tapes: speed, heat, fuel flow
+			p.dial(-0.288f, 0.262f, 0.028f, Pressure);
+			p.dial(-0.288f, 0.335f, 0.028f, Pressure);
+			p.dial(0.302f, 0.062f, 0.034f, Warner);
+			p.dial(0.302f, 0.148f, 0.034f, Ball);
+			p.dial(0.302f, 0.232f, 0.030f, Compass);
+			p.dial(0.150f, 0.274f, 0.028f, Clock);
+			p.dial(0.222f, 0.274f, 0.028f, Pressure);
+			p.screen(0.225f, 0.360f, 0.070f, 0.036f, Captions, false);
+			p.gearHandle(-h + 0.045f, 0.080f);
+		} else {
+			// The radar officer: a large round picture of the sky low in the middle, the raw radar above it.
+			p.screen(0.0f, 0.052f, 0.070f, 0.046f, Repeater, true);
+			p.block(0.0f, 0.270f, 0.142f, 0.142f, 0.0f, 0.020f, p.plate, 0.010f);
+			p.dial(0.0f, 0.270f, 0.114f, Scope, true, 0.020f);
+			p.screen(0.225f, 0.075f, 0.060f, 0.060f, Radar, true);
+			p.dial(-0.150f, 0.050f, 0.030f, Airspeed);
+			p.dial(-0.225f, 0.050f, 0.030f, Altimeter);
+			p.dial(-0.225f, 0.130f, 0.030f, Ball);
+			p.dial(-0.300f, 0.090f, 0.030f, Compass);
+			p.dial(0.235f, 0.215f, 0.032f, Warner);
+			p.keypad(-0.235f, 0.300f, 4, 5, 0.026f, 0.026f, 0.004f);
+			p.keypad(0.235f, 0.325f, 4, 4, 0.026f, 0.026f, 0.004f);
+		}
+		break;
+	case Office::Su34: {
+		// Two tall colour displays in front of each of the two, a fifth one between them (see the middle board).
+		p.block(0.0f, 0.012f, 0.100f, 0.030f, 0.0f, 0.030f, p.plate, 0.005f);
+		p.glass(0.0f, 0.004f, 0.060f, 0.012f, 0.0312f, Readout);
+		p.keypad(0.0f, 0.030f, 8, 1, 0.022f, 0.014f, 0.030f);
+		shield(0.245f, 0xFF4020);
+		p.screen(-0.108f, 0.180f, 0.078f, 0.100f, Radar, true);
+		p.screen(0.108f, 0.180f, 0.078f, 0.100f, Flight, true);
+		p.dial(-0.270f, 0.080f, 0.036f, Airspeed, true);
+		p.dial(-0.270f, 0.170f, 0.036f, Director, true);
+		p.dial(-0.270f, 0.260f, 0.036f, Altimeter, true);
+		p.dial(0.270f, 0.080f, 0.034f, Climb, true);
+		p.dial(0.270f, 0.165f, 0.032f, Clock, true);
+		p.screen(0.274f, 0.258f, 0.040f, 0.040f, WarnerEast, false);
+		p.toggles(-0.30f, 0.30f, 0.365f, 14);
+		p.lamps(-0.30f, 0.30f, 0.410f, 14, 0x40E070, 0.4f);
+		break;
+	}
+	}
+	for (const float y : {-h * 0.985f, h * 0.985f}) for (int q = 0; q < 5; ++q) p.screw(y, 0.02f + 0.1f * static_cast<float>(q), 0.0f);
+}
+
+void middleBoard(MeshBuilder& b, float seat, float eye, float half, Office who, const Color& color);
+
 struct Seat { float s, z; };                   // place of the eyes
 struct Pit {
 	float front, back;         // stations of the tub
 	float halfWidth, sill, floor;
 	std::vector<Seat> seats;
+	Office office = Office::F16;
 	bool sideStick = false;
-	Color helmet = hexColor(0xC9CCC8), wall = hexColor(0x3A3F43);
+	Color helmet = hexColor(0xC9CCC8), wall = hexColor(0x4A5054), board = hexColor(0x2B2F32);
 	float panelTop = 0.0f;     // height of the top of the instrument panel
-	bool wide = false;         // one large display in the middle instead of keys over a small one
 	bool sight = true;         // with a head-up display
+	float glass = 0.088f;      // half the width of its glass
+	float posts = 0.0035f;     // thickness of the posts that hold it
+	bool yoke = false;         // a wheel on a column instead of a stick
+	int levers = 2;            // of the throttle
 	bool guest = false;        // for the second pilot, whose head stays when the camera takes the place of the first
 	float aside = 0.0f;        // to the right of the middle
 };
@@ -354,7 +764,7 @@ void pit(Craft& k, const Pit& c) {
 	MeshBuilder& b = k.body;
 	k.aside = c.aside;
 	b.parent({0.0f, c.aside, 0.0f});
-	const Paint wall = dull(c.wall, 0.72f), black = dull(hexColor(0x141618), 0.88f), board = dull(c.wall * 0.72f, 0.6f), plate = dull(hexColor(0x1C1F21), 0.55f), key = dull(hexColor(0x2C3033), 0.5f), white = dull(hexColor(0xC9CCC4), 0.5f), metal = steelPaint(hexColor(0x8D9294), 0.35f);
+	const Paint wall = dull(c.wall, 0.72f), black = dull(hexColor(0x141618), 0.88f), board = dull(c.board, 0.6f), plate = dull(hexColor(0x1C1F21), 0.55f), key = dull(hexColor(0x2C3033), 0.5f), metal = steelPaint(hexColor(0x8D9294), 0.35f);
 	const Color legend = hexColor(0x8FE0B0);
 	const float w = c.halfWidth;
 	// Tub: walls with frames, floor, rear wall, a rail along the sill
@@ -369,108 +779,34 @@ void pit(Craft& k, const Pit& c) {
 	}
 	b.quad(st(c.front, -w, c.floor), st(c.back, -w, c.floor), st(c.back, w, c.floor), st(c.front, w, c.floor), {0.0f, 0.0f, 1.0f}, black);
 	b.quad(st(c.back, -w, c.floor), st(c.back, w, c.floor), st(c.back, w, c.sill), st(c.back, -w, c.sill), {1.0f, 0.0f, 0.0f}, wall);
+	b.quad(st(c.front, -w * 0.74f, c.floor), st(c.front, w * 0.74f, c.floor), st(c.front, w * 0.74f, c.sill), st(c.front, -w * 0.74f, c.sill), {-1.0f, 0.0f, 0.0f}, black); // the bulkhead beyond the pedals
 	for (size_t i = 0; i < c.seats.size(); ++i) {
 		const Seat& seat = c.seats[i];
 		const float panel = seat.s - 0.74f, top = i == 0 ? c.panelTop : seat.z - 0.24f, half = w * 0.84f, low = seat.z - 0.86f;
-		const Vec3 stickAt = c.sideStick ? st(seat.s - 0.46f, 0.29f, seat.z - 0.45f) : st(seat.s - 0.43f, 0.0f, seat.z - 0.46f), leverAt = st(seat.s - 0.42f, -0.29f, seat.z - 0.47f);
-		pilot(k, st(seat.s, 0.0f, seat.z), c.floor, c.helmet, stickAt, leverAt, i == 0, c.guest);
+		const Vec3 stickAt = c.sideStick ? st(seat.s - 0.46f, 0.29f, seat.z - 0.45f) : st(seat.s - 0.43f, 0.0f, seat.z - 0.46f), leverAt = st(seat.s - 0.42f, -0.29f, seat.z - 0.47f), wheelAt = st(seat.s - 0.47f, 0.150f, seat.z - 0.40f);
+		pilot(k, st(seat.s, 0.0f, seat.z), c.floor, c.helmet, c.yoke ? wheelAt : stickAt, c.yoke ? st(seat.s - 0.47f, -0.150f, seat.z - 0.40f) : leverAt, i == 0, c.guest);
 
-		// ---- Instrument panel, leaning away from the pilot
-		auto onPanel = [&](float y, float d, float out) { return st(panel - 0.10f * (d / std::max(top - low, 0.1f)) + out, y, top - 0.03f - d); };
-		// A block standing out of the panel: centre, half sizes, from one depth to another, with a bevelled face
-		auto block = [&](float y, float d, float hw, float hh, float from, float to, const Paint& p, float bevel = 0.0f) {
-			const Vec3 f[4] = {onPanel(y - hw + bevel, d - hh + bevel, to), onPanel(y + hw - bevel, d - hh + bevel, to), onPanel(y + hw - bevel, d + hh - bevel, to), onPanel(y - hw + bevel, d + hh - bevel, to)};
-			const Vec3 r[4] = {onPanel(y - hw, d - hh, from), onPanel(y + hw, d - hh, from), onPanel(y + hw, d + hh, from), onPanel(y - hw, d + hh, from)};
-			b.quad(f[0], f[1], f[2], f[3], {-1.0f, 0.0f, 0.1f}, p);
-			b.quad(r[0], r[1], f[1], f[0], {-bevel * 40.0f, 0.0f, 1.0f}, p);
-			b.quad(r[3], r[2], f[2], f[3], {-bevel * 40.0f, 0.0f, -1.0f}, p);
-			b.quad(r[0], r[3], f[3], f[0], {-bevel * 40.0f, -1.0f, 0.0f}, p);
-			b.quad(r[1], r[2], f[2], f[1], {-bevel * 40.0f, 1.0f, 0.0f}, p);
+		const Board desk{b, panel, top, low, board};
+		// The hood over the instruments: a across it from left to right, t from its front to its lip
+		auto hood = [&](float a, float t) {
+			const float y = lerpf(-1.0f, 1.0f, a), f = smooth01(t), wide = lerpf(w * 0.40f, half * 1.03f, std::pow(t, 0.75f)), arch = 1.0f - y * y * (0.55f + 0.45f * y * y);
+			const float base = lerpf(c.sill + 0.005f, top - 0.018f, f), crown = lerpf(c.sill + 0.03f, top + 0.012f, f);
+			return st(lerpf(c.front - 0.02f, panel + 0.085f, t), y * wide, lerpf(base, crown, arch));
 		};
-		auto screw = [&](float y, float d, float from) { const Vec3 at = onPanel(y, d, from); b.tube(at, at + Vec3(-0.0025f, 0.0f, 0.0f), 0.0035f, 0.003f, 6, metal, false, true); };
-		auto knob = [&](float y, float d, float r, float from) {
-			const Vec3 at = onPanel(y, d, from);
-			turned(b, at, {-1.0f, 0.0f, 0.0f}, {{0.0f, r * 1.15f}, {0.005f, r * 1.1f}, {0.006f, r * 0.9f}, {0.018f, r * 0.8f}, {0.020f, r * 0.65f}, {0.020f, 0.0005f}}, 14, [&](size_t) { return key; });
-			b.quad(at + Vec3(-0.0205f, -0.0012f, 0.0f), at + Vec3(-0.0205f, 0.0012f, 0.0f), at + Vec3(-0.0205f, 0.0012f, r * 0.62f), at + Vec3(-0.0205f, -0.0012f, r * 0.62f), {-1.0f, 0.0f, 0.0f}, white);
-		};
-		// A display in its frame: sunk glass, a bevelled bezel, five keys on each side
-		auto screen = [&](float y, float d, float hw, float hh, int kind, bool keys) {
-			const float rim = keys ? 0.024f : 0.008f, face = 0.022f;
-			const Vec3 g[4] = {onPanel(y - hw, d - hh, 0.010f), onPanel(y + hw, d - hh, 0.010f), onPanel(y + hw, d + hh, 0.010f), onPanel(y - hw, d + hh, 0.010f)}, n = normalize(Vec3(-1.0f, 0.0f, 0.12f)), nrm[4] = {n, n, n, n};
-			const Paint pic[4] = {display(0.0f, 0.0f, kind), display(1.0f, 0.0f, kind), display(1.0f, 1.0f, kind), display(0.0f, 1.0f, kind)};
-			b.patch(g, nrm, pic);
-			struct Bar { float yLow, yHigh, d0, d1; };
-			const Bar bars[4] = {{y - hw - rim, y + hw + rim, d - hh - rim, d - hh}, {y - hw - rim, y + hw + rim, d + hh, d + hh + rim}, {y - hw - rim, y - hw, d - hh, d + hh}, {y + hw, y + hw + rim, d - hh, d + hh}};
-			for (const Bar& r : bars) block((r.yLow + r.yHigh) * 0.5f, (r.d0 + r.d1) * 0.5f, (r.yHigh - r.yLow) * 0.5f, (r.d1 - r.d0) * 0.5f, 0.0f, face, plate);
-			// The slopes from the bezel down to the glass
-			b.quad(onPanel(y - hw, d - hh, face), onPanel(y + hw, d - hh, face), g[1], g[0], {-0.3f, 0.0f, -1.0f}, black);
-			b.quad(onPanel(y - hw, d + hh, face), onPanel(y + hw, d + hh, face), g[2], g[3], {-0.3f, 0.0f, 1.0f}, black);
-			b.quad(onPanel(y - hw, d - hh, face), onPanel(y - hw, d + hh, face), g[3], g[0], {-0.3f, 1.0f, 0.0f}, black);
-			b.quad(onPanel(y + hw, d - hh, face), onPanel(y + hw, d + hh, face), g[2], g[1], {-0.3f, -1.0f, 0.0f}, black);
-			if (!keys) return;
-			for (int q = 0; q < 5; ++q) {
-				const float t = (static_cast<float>(q) - 2.0f) * 0.36f, e = rim * 0.5f;
-				for (const float o : {-1.0f, 1.0f}) {
-					block(y + t * hw, d + o * (hh + e), 0.0075f, 0.0055f, face, face + 0.006f, key, 0.0015f);
-					block(y + o * (hw + e), d + t * hh, 0.0055f, 0.0075f, face, face + 0.006f, key, 0.0015f);
-				}
-			}
-			for (const float oy : {-1.0f, 1.0f}) for (const float od : {-1.0f, 1.0f}) screw(y + oy * (hw + rim * 0.55f), d + od * (hh + rim * 0.55f), face);
-		};
-		{ // the board itself, with rounded shoulders
+		{ // the board itself, up to the underside of the hood
 			const int n = 14;
+			const float t = (panel - c.front + 0.02f) / (panel + 0.105f - c.front), wide = lerpf(w * 0.40f, half * 1.03f, std::pow(t, 0.75f));
+			auto edge = [&](float y) { return i > 0 ? -0.05f : std::max(-0.05f, top - 0.058f + 0.006f - hood(clampf(0.5f + 0.5f * y / wide, 0.0f, 1.0f), t).z); };
 			for (int q = 0; q < n; ++q) {
-				const float yLow = lerpf(-half, half, static_cast<float>(q) / n), yHigh = lerpf(-half, half, static_cast<float>(q + 1) / n);
-				b.quad(onPanel(yLow, -0.02f, 0.0f), onPanel(yHigh, -0.02f, 0.0f), onPanel(yHigh, top - low, 0.0f), onPanel(yLow, top - low, 0.0f), {-1.0f, 0.0f, 0.1f}, board);
+				const float ya = lerpf(-half, half, static_cast<float>(q) / n), yb = lerpf(-half, half, static_cast<float>(q + 1) / n);
+				b.quad(desk.on(ya, edge(ya), 0.0f), desk.on(yb, edge(yb), 0.0f), desk.on(yb, top - low, 0.0f), desk.on(ya, top - low, 0.0f), {-1.0f, 0.0f, 0.1f}, board);
 			}
 		}
-		const float mw = std::min(half * 0.265f, 0.092f), mid = half - mw - 0.034f;
-		if (c.wide && i == 0) {
-			screen(-mid, 0.105f, mw, mw, 0, true);
-			screen(mid, 0.105f, mw, mw, 2, true);
-			block(0.0f, 0.055f, mid - mw - 0.034f, 0.045f, 0.0f, 0.030f, plate, 0.004f);
-			screen(-0.045f, 0.045f, 0.034f, 0.022f, 4, false);
-			screen(0.045f, 0.045f, 0.034f, 0.022f, 5, false);
-			for (int q = 0; q < 6; ++q) block((static_cast<float>(q) - 2.5f) * 0.024f, 0.086f, 0.008f, 0.006f, 0.030f, 0.036f, key, 0.0015f);
-			screen(0.0f, 0.225f, mw * 1.12f, mw * 1.05f, 1, true);
-			screen(-mid, 0.32f, mw * 0.72f, mw * 0.62f, 3, true);
-			screen(mid, 0.32f, mw * 0.72f, mw * 0.62f, 1, true);
-		} else {
-			screen(-mid, 0.105f, mw, mw, 0, true);
-			screen(mid, 0.105f, mw, mw, 1, true);
-			// Up-front controls: a read-out, a keypad, two knobs
-			const float uw = mid - mw - 0.036f;
-			block(0.0f, 0.062f, uw, 0.074f, 0.0f, 0.034f, plate, 0.004f);
-			auto front = [&](float y, float d, float hw, float hh, const Paint& p) { block(y, d, hw, hh, 0.034f, 0.040f, p, 0.0015f); };
-			const Vec3 g[4] = {onPanel(-uw * 0.62f, 0.002f, 0.0352f), onPanel(uw * 0.62f, 0.002f, 0.0352f), onPanel(uw * 0.62f, 0.038f, 0.0352f), onPanel(-uw * 0.62f, 0.038f, 0.0352f)}, n = normalize(Vec3(-1.0f, 0.0f, 0.12f)), nrm[4] = {n, n, n, n};
-			const Paint pic[4] = {display(0.0f, 0.0f, 4), display(1.0f, 0.0f, 4), display(1.0f, 1.0f, 4), display(0.0f, 1.0f, 4)};
-			b.patch(g, nrm, pic);
-			for (int q = 0; q < 12; ++q) front((static_cast<float>(q % 4) - 1.5f) * uw * 0.36f, 0.058f + 0.024f * static_cast<float>(q / 4), uw * 0.13f, 0.0085f, q % 5 == 4 ? white : key);
-			knob(-uw * 0.84f, 0.022f, 0.010f, 0.034f);
-			knob(uw * 0.84f, 0.022f, 0.010f, 0.034f);
-			screen(0.0f, 0.245f, mw * 0.95f, mw * 0.95f, i == 0 ? 2 : 3, true);
-			screen(-mid, 0.31f, mw * 0.62f, mw * 0.55f, 3, false);
-			screen(mid, 0.31f, mw * 0.62f, mw * 0.55f, 5, false);
-		}
-		// Rows of small things between and below the displays
-		for (int q = 0; q < 14; ++q) {
-			const float y = lerpf(-half * 0.94f, half * 0.94f, static_cast<float>(q) / 13.0f), d = 0.425f;
-			if (latticeHash(q, static_cast<int>(i), 71) > 0.45f) {
-				const Vec3 at = onPanel(y, d, 0.0f);
-				b.tube(at, at + Vec3(-0.006f, 0.0f, 0.0f), 0.0065f, 0.0055f, 8, metal, false, true);
-				b.tube(at, at + Vec3(-0.024f, 0.0f, latticeHash(q, 4, 72) > 0.5f ? 0.010f : -0.010f), 0.0025f, 0.0038f, 7, metal);
-			} else knob(y, d, 0.008f, 0.0f);
-		}
-		for (const float y : {-half * 0.985f, half * 0.985f}) for (int q = 0; q < 5; ++q) screw(y, 0.02f + 0.1f * static_cast<float>(q), 0.0f);
+		furnish(desk, c.office, i > 0, half);
 
 		// ---- Glare shield: a hood with a rounded lip, in matt cloth
 		if (i == 0) {
 			constexpr int na = 18, nt = 8;
-			auto hood = [&](float a, float t) {
-				const float y = lerpf(-1.0f, 1.0f, a), f = smooth01(t), wide = lerpf(w * 0.40f, half * 1.03f, std::pow(t, 0.75f)), arch = 1.0f - y * y * (0.55f + 0.45f * y * y);
-				const float base = lerpf(c.sill + 0.005f, top - 0.018f, f), crown = lerpf(c.sill + 0.03f, top + 0.012f, f);
-				return st(lerpf(c.front - 0.02f, panel + 0.085f, t), y * wide, lerpf(base, crown, arch));
-			};
 			for (int p = 0; p < na; ++p)
 				for (int q = 0; q < nt; ++q) {
 					const float a[2] = {static_cast<float>(p) / na, static_cast<float>(p + 1) / na}, t[2] = {static_cast<float>(q) / nt, static_cast<float>(q + 1) / nt};
@@ -488,9 +824,10 @@ void pit(Craft& k, const Pit& c) {
 				b.tube(u + drop * 0.5f, v + drop * 0.5f, 0.011f, 0.011f, 8, black, false, false);
 				b.quad(u + drop, v + drop, v + in, u + in, {0.0f, 0.0f, -1.0f}, dull(hexColor(0x08090A), 0.95f));
 			}
+			const float side = std::max(w * lerpf(0.72f, 1.0f, (panel + 0.085f - c.front) / (c.back - c.front)), half * 0.9f);
 			for (const float y : {-1.0f, 1.0f}) { // shelves beside the hood, down to the sill
-				b.quad(st(c.front - 0.02f, y * w * 0.40f, c.sill + 0.005f), st(panel + 0.085f, y * half * 1.03f, top - 0.018f), st(panel + 0.085f, y * w, c.sill - 0.02f), st(c.front, y * w * 0.72f, c.sill - 0.01f), {0.0f, y * 0.4f, 1.0f}, black);
-				b.quad(st(panel + 0.085f, y * half * 1.0f, top - 0.018f), st(panel + 0.085f, y * w, c.sill - 0.02f), st(panel, y * w, low), st(panel, y * half, low), {-1.0f, 0.0f, 0.0f}, board);
+				b.quad(st(c.front - 0.02f, y * w * 0.40f, c.sill + 0.005f), st(panel + 0.085f, y * half * 1.03f, top - 0.018f), st(panel + 0.085f, y * side, c.sill - 0.02f), st(c.front, y * w * 0.72f, c.sill - 0.01f), {0.0f, y * 0.4f, 1.0f}, black);
+				b.quad(st(panel + 0.085f, y * half * 1.0f, top - 0.018f), st(panel + 0.085f, y * side, c.sill - 0.02f), st(panel, y * side, low), st(panel, y * half, low), {-1.0f, 0.0f, 0.0f}, black);
 			}
 			for (const float y : {-1.0f, 1.0f}) { // grab handles on the hood
 				const Vec3 a = hood(0.5f + y * 0.36f, 0.86f), e = hood(0.5f + y * 0.36f, 0.52f), u(0.0f, 0.0f, 0.035f);
@@ -528,6 +865,22 @@ void pit(Craft& k, const Pit& c) {
 		const Paint grip = dull(hexColor(0x17191B), 0.45f);
 		const Vec3 foot = c.sideStick ? stickAt - Vec3(0.02f, 0.0f, 0.14f) : st(seat.s - 0.36f, 0.0f, c.floor + 0.05f);
 		const float play = c.sideStick ? 0.10f : 0.16f;
+		if (c.yoke) { // a wheel on a column that comes up between the knees
+			const Vec3 hub = st(seat.s - 0.47f, 0.0f, seat.z - 0.44f), base = st(seat.s - 0.52f, 0.0f, c.floor + 0.05f);
+			k.moving(Drive::Stick, base, {0.0f, 1.0f, 0.0f}, 1.0f, 0.13f, 0.0f, 0.0f, [&](MeshBuilder& m) {
+				m.tube(base, hub + Vec3(0.02f, 0.0f, -0.02f), 0.026f, 0.022f, 14, metal);
+				m.tube(hub + Vec3(0.05f, 0.0f, 0.0f), hub + Vec3(-0.03f, 0.0f, 0.0f), 0.030f, 0.034f, 18, black);
+				for (const float y : {-1.0f, 1.0f}) { // two horns, open at the top
+					const Vec3 line[4] = {hub, hub + Vec3(0.0f, y * 0.115f, -0.030f), hub + Vec3(0.0f, y * 0.155f, 0.010f), hub + Vec3(-0.006f, y * 0.150f, 0.105f)};
+					for (int q = 0; q < 3; ++q) m.tube(line[q], line[q + 1], q == 2 ? 0.017f : 0.014f, q == 2 ? 0.015f : 0.014f, 12, grip);
+					m.ellipsoid(line[1], {0.0145f, 0.0145f, 0.0145f}, 10, plain(grip));
+					m.ellipsoid(line[2], {0.0165f, 0.0165f, 0.0165f}, 10, plain(grip));
+					m.ellipsoid(line[3], {0.0165f, 0.0165f, 0.012f}, 10, plain(grip));
+					m.tube(line[3] + Vec3(-0.004f, 0.0f, 0.006f), line[3] + Vec3(-0.008f, 0.0f, 0.016f), 0.006f, 0.005f, 8, dull(hexColor(0xA02418), 0.4f));
+				}
+				m.box(hub + Vec3(-0.032f, 0.0f, 0.0f), {0.003f, 0.018f, 0.018f}, dull(hexColor(0x5A2A20), 0.5f));
+			});
+		} else
 		k.moving(Drive::Stick, foot, {0.0f, 1.0f, 0.0f}, 1.0f, play, play, 0.0f, [&](MeshBuilder& m) {
 			m.tube(foot, stickAt - Vec3(0.0f, 0.0f, 0.055f), 0.016f, 0.014f, 12, metal);
 			turned(m, foot, {0.0f, 0.0f, 1.0f}, {{0.0f, 0.045f}, {0.02f, 0.040f}, {0.03f, 0.030f}, {0.05f, 0.026f}, {0.06f, 0.018f}}, 14, [&](size_t) { return black; });
@@ -537,9 +890,10 @@ void pit(Craft& k, const Pit& c) {
 			m.box(stickAt + Vec3(0.026f, 0.0f, 0.030f), {0.005f, 0.005f, 0.014f}, dull(hexColor(0x6A6E70), 0.4f)); // trigger
 		});
 		k.moving(Drive::Lever, leverAt - Vec3(0.0f, 0.0f, 0.16f), {0.0f, 1.0f, 0.0f}, 1.0f, 0.0f, 0.0f, 0.0f, [&](MeshBuilder& m) {
-			for (const float y : {-0.017f, 0.017f}) {
+			for (int q = 0; q < c.levers; ++q) {
+				const float y = c.levers > 1 ? (static_cast<float>(q) - 0.5f * static_cast<float>(c.levers - 1)) * 0.034f : 0.0f;
 				m.tube(leverAt + Vec3(0.0f, y, -0.16f), leverAt + Vec3(0.0f, y, -0.02f), 0.007f, 0.007f, 8, metal);
-				m.boxTapered(leverAt + Vec3(0.0f, y, 0.0f), {0.040f, 0.016f, 0.024f}, 0.85f, 0.85f, grip, grip);
+				m.boxTapered(leverAt + Vec3(0.0f, y, 0.0f), {0.040f, c.levers > 1 ? 0.016f : 0.027f, 0.024f}, 0.85f, 0.85f, grip, grip);
 				m.ellipsoid(leverAt + Vec3(0.030f, y, 0.022f), {0.007f, 0.007f, 0.006f}, 8, plain(metal));
 			}
 		}, 0.20f);
@@ -551,17 +905,17 @@ void pit(Craft& k, const Pit& c) {
 		if (i > 0 || !c.sight) continue;
 		// ---- Head-up display: projector, side plates, a slanted combiner glass and its camera
 		const float hudTop = seat.z + 0.05f;
-		b.boxTapered(st(panel - 0.035f, 0.0f, top + 0.014f), {0.085f, 0.098f, 0.028f}, 0.86f, 0.92f, plate, plate);
+		b.boxTapered(st(panel - 0.035f, 0.0f, top + 0.014f), {0.085f, c.glass + 0.010f, 0.028f}, 0.86f, 0.92f, plate, plate);
 		b.tube(st(panel - 0.01f, 0.0f, top + 0.040f), st(panel - 0.01f, 0.0f, top + 0.046f), 0.062f, 0.058f, 24, black);
 		b.tube(st(panel - 0.01f, 0.0f, top + 0.0455f), st(panel - 0.01f, 0.0f, top + 0.0470f), 0.052f, 0.052f, 24, {hexColor(0x122018), 0.6f, 0.04f});
 		const Vec3 a = st(panel + 0.03f, 0.0f, top + 0.05f), e = st(panel - 0.10f, 0.0f, hudTop);
 		for (const float y : {-1.0f, 1.0f}) {
-			b.tube(a + Vec3(0.0f, y * 0.088f, 0.0f), e + Vec3(0.0f, y * 0.088f, 0.0f), 0.0035f, 0.0025f, 8, black);
-			b.tube(st(panel - 0.09f, y * 0.088f, top + 0.045f), lerp(a, e, 0.45f) + Vec3(0.0f, y * 0.088f, 0.0f), 0.0035f, 0.0030f, 8, black);
+			b.tube(a + Vec3(0.0f, y * c.glass, 0.0f), e + Vec3(0.0f, y * c.glass, 0.0f), c.posts, c.posts * 0.75f, 8, black);
+			b.tube(st(panel - 0.09f, y * c.glass, top + 0.045f), lerp(a, e, 0.45f) + Vec3(0.0f, y * c.glass, 0.0f), c.posts, c.posts * 0.85f, 8, black);
 		}
-		b.tube(e + Vec3(0.0f, -0.088f, 0.0f), e + Vec3(0.0f, 0.088f, 0.0f), 0.0025f, 0.0025f, 8, black);
+		b.tube(e + Vec3(0.0f, -c.glass, 0.0f), e + Vec3(0.0f, c.glass, 0.0f), c.posts * 0.75f, c.posts * 0.75f, 8, black);
 		const Paint clear = pane(hexColor(0x7FA08C));
-		for (const float s : {-1.0f, 1.0f}) b.quad(a + Vec3(0.0f, -0.085f, 0.0f), a + Vec3(0.0f, 0.085f, 0.0f), e + Vec3(0.0f, 0.085f, 0.0f), e + Vec3(0.0f, -0.085f, 0.0f), Vec3(s, 0.0f, s * 0.6f), clear);
+		for (const float s : {-1.0f, 1.0f}) b.quad(a + Vec3(0.0f, -c.glass - 0.003f, 0.0f), a + Vec3(0.0f, c.glass - 0.003f, 0.0f), e + Vec3(0.0f, c.glass - 0.003f, 0.0f), e + Vec3(0.0f, -c.glass - 0.003f, 0.0f), Vec3(s, 0.0f, s * 0.6f), clear);
 	}
 	k.aside = 0.0f;
 	b.parent({});
@@ -1424,7 +1778,7 @@ void buildF16(Craft& k) {
 		const float s = -q.p.x;
 		if (s > pitHole.x && s < pitHole.y && q.u < 2.0f) return hole();
 		if (s < 2.65f) return skinPaint(nose, 0.52f);
-		if (s < 3.9f && q.u < 2.6f) return dull(hexColor(0x2E3336), 0.7f);
+		if (s < 3.9f && q.u < 2.6f) return dull(hexColor(0x4C5357), 0.7f);
 		return skinPaint(grey(q.p, q.n));
 	};
 	const auto section = [=](const Vec3& p, const Vec3& n) { return skinPaint(grey(p, n)); };
@@ -1532,6 +1886,8 @@ void buildF16(Craft& k) {
 	p.panelTop = 0.63f;
 	p.seats = {{4.98f, 0.95f}};
 	p.sideStick = true;
+	p.office = Office::F16; p.levers = 1; p.glass = 0.094f;
+	p.wall = hexColor(0x5B6266); p.board = hexColor(0x565D61);
 	pit(k, p);
 	b.tube(st(0.0f, 0.0f, 0.0f), st(0.56f, 0.0f, 0.0f), 0.008f, 0.018f, 8, steelPaint(hexColor(0x8E9498)));
 	if (!k.distant) {
@@ -1661,7 +2017,7 @@ void buildTyphoon(Craft& k) {
 			louvres(b, onSkin(hull, 11.42f, 11.68f, 0.7f, 1.7f), 5, section);
 			if (side > 0.0f) muzzle(b, hull.spot(-6.55f, 3.55f), hull.normal(-6.55f, 3.55f), 0.055f, 0.75f, 1);
 			cells(b, onWing(wing, 1.02f, 1.10f, 0.52f, 0.68f, -1.0f), 4, 5);
-			for (const float s : {10.95f, 14.42f}) b.ellipsoid(st(s, 5.36f, -0.35f), {0.05f, 0.045f, 0.045f}, 12, plain(dull(hexColor(0x33383B), 0.4f)));
+			for (const float s : {10.95f, 14.42f}) b.ellipsoid(st(s, 5.36f, -0.35f), {0.05f, 0.045f, 0.045f}, 12, plain(dull(hexColor(0x4A5054), 0.4f)));
 		}
 		gear(k, side, st(10.05f, 1.25f, -0.40f), st(10.15f, 1.75f, -1.68f), 0.36f, 0.24f, false, under);
 	});
@@ -1690,6 +2046,8 @@ void buildTyphoon(Craft& k) {
 	p.front = 3.0f; p.back = 5.7f; p.halfWidth = 0.43f; p.sill = 0.49f; p.floor = -0.36f;
 	p.panelTop = 0.62f;
 	p.seats = {{4.72f, 0.94f}};
+	p.office = Office::Typhoon; p.glass = 0.118f; p.posts = 0.0045f;
+	p.wall = hexColor(0x4A4F52); p.board = hexColor(0x4A5054);
 	pit(k, p);
 	if (!k.distant) {
 		b.ellipsoid(st(2.72f, -0.24f, 0.45f), {0.15f, 0.11f, 0.13f}, 12, plain({hexColor(0x14181C), 0.3f, 0.06f})); // infrared sensor
@@ -1830,6 +2188,8 @@ void buildF15(Craft& k) {
 	p.front = 3.75f; p.back = 7.35f; p.halfWidth = 0.46f; p.sill = 0.55f; p.floor = -0.40f;
 	p.panelTop = 0.87f;
 	p.seats = {{5.25f, 1.17f}, {6.75f, 1.23f}};
+	p.office = Office::F15; p.glass = 0.112f; p.posts = 0.0045f;
+	p.wall = hexColor(0x5B6266); p.board = hexColor(0x50575B);
 	pit(k, p);
 	if (!k.distant) {
 		b.tube(st(-0.35f, 0.0f, -0.26f), st(0.05f, 0.0f, -0.26f), 0.006f, 0.014f, 6, steelPaint(hexColor(0x8E9498)));
@@ -2072,7 +2432,8 @@ void buildF22(Craft& k) {
 	p.panelTop = 0.67f;
 	p.seats = {{5.42f, 0.96f}};
 	p.sideStick = true;
-	p.wide = true;
+	p.office = Office::F22; p.glass = 0.112f; p.posts = 0.0022f;
+	p.wall = hexColor(0x43484B); p.board = hexColor(0x3A4044);
 	pit(k, p);
 	nozzles(k, 17.1f, 0.67f, 0.04f, 0.36f);
 	k.info.wingtips = {k.at(13.2f, 6.75f, 0.0f), k.at(13.2f, -6.75f, 0.0f)};
@@ -2192,6 +2553,8 @@ void buildSu57(Craft& k) {
 	p.front = 4.0f; p.back = 6.4f; p.halfWidth = 0.44f; p.sill = 0.56f; p.floor = -0.32f;
 	p.panelTop = 0.70f;
 	p.seats = {{5.46f, 1.02f}};
+	p.office = Office::Su57; p.glass = 0.122f; p.posts = 0.0040f;
+	p.wall = hexColor(0x3D4346); p.board = hexColor(0x3A3F42);
 	pit(k, p);
 	if (!k.distant) {
 		b.ellipsoid(st(3.55f, 0.20f, 0.52f), {0.13f, 0.12f, 0.14f}, 12, plain({hexColor(0x15191D), 0.3f, 0.06f}));
@@ -2330,6 +2693,8 @@ void buildMig29(Craft& k) {
 	p.panelTop = 0.58f;
 	p.seats = {{5.28f, 0.86f}};
 	p.helmet = hexColor(0xE2E4E0);
+	p.office = Office::MiG29; p.glass = 0.080f; p.posts = 0.0060f;
+	p.wall = hexColor(0x47787C); p.board = hexColor(0x4E8086);
 	pit(k, p);
 	b.tube(st(0.0f, 0.0f, -0.20f), st(0.95f, 0.0f, -0.20f), 0.008f, 0.03f, 8, steelPaint(hexColor(0x8E9498)));
 	if (!k.distant) {
@@ -2520,6 +2885,8 @@ void buildSu25(Craft& k) {
 	p.seats = {{3.28f, 0.70f}};
 	p.helmet = hexColor(0xE2E4E0);
 	p.wall = hexColor(0x3E5A5C); // the blue-green of the type's cockpits
+	p.office = Office::Su25; p.glass = 0.066f; p.posts = 0.0075f;
+	p.board = hexColor(0x4A7472);
 	pit(k, p);
 	// Two booms with probes for the air data
 	for (const float y : {-0.115f, 0.115f}) {
@@ -2669,6 +3036,8 @@ void buildSu35(Craft& k) {
 	p.panelTop = 0.70f;
 	p.seats = {{5.90f, 1.08f}};
 	p.helmet = hexColor(0xE2E4E0);
+	p.office = Office::Su35; p.glass = 0.122f; p.posts = 0.0050f;
+	p.wall = hexColor(0x3A4A50); p.board = hexColor(0x384044);
 	pit(k, p);
 	if (!k.distant) {
 		b.ellipsoid(st(4.12f, 0.20f, 0.48f), {0.14f, 0.13f, 0.15f}, 12, plain({hexColor(0x15191D), 0.3f, 0.06f}));
@@ -2803,6 +3172,8 @@ void buildMig31(Craft& k) {
 	p.panelTop = 0.66f;
 	p.seats = {{5.72f, 0.88f}, {7.32f, 0.86f}};
 	p.helmet = hexColor(0xE2E4E0);
+	p.office = Office::MiG31; p.glass = 0.084f; p.posts = 0.0060f;
+	p.wall = hexColor(0x47787C); p.board = hexColor(0x4E8086);
 	pit(k, p);
 	b.tube(st(-0.0f, 0.0f, -0.24f), st(0.2f, 0.0f, -0.24f), 0.01f, 0.03f, 6, steelPaint(hexColor(0x8E9498)));
 	if (!k.distant) {
@@ -3055,8 +3426,10 @@ void buildTu95(Craft& k) {
 			p.sight = false;
 			p.guest = y > 0.0f;
 			p.aside = y;
+			p.office = Office::Tu95; p.yoke = true; p.board = hexColor(0x4E625E);
 			pit(k, p);
 		}
+		middleBoard(b, 4.14f, 1.27f, 0.112f, Office::Tu95, hexColor(0x4E625E));
 	}
 	if (!k.distant) {
 		b.tube(st(-0.0f, 0.0f, 0.62f), st(2.6f, 0.0f, 0.92f), 0.055f, 0.14f, 12, skinPaint(under)); // refuelling probe
@@ -3299,6 +3672,8 @@ void buildF14(Craft& k) {
 	p.front = 3.75f; p.back = 7.35f; p.halfWidth = 0.46f; p.sill = 0.53f; p.floor = -0.42f;
 	p.panelTop = 0.84f;
 	p.seats = {{5.25f, 1.13f}, {6.80f, 1.18f}};
+	p.office = Office::F14; p.glass = 0.100f; p.posts = 0.0016f;
+	p.wall = hexColor(0x5B6266); p.board = hexColor(0x4C5357);
 	pit(k, p);
 	b.tube(st(0.0f, 0.0f, -0.34f), st(0.55f, 0.0f, -0.34f), 0.007f, 0.030f, 10, steelPaint(hexColor(0x8E9498)));
 	// The camera and the infrared eye below the nose
@@ -3392,6 +3767,28 @@ void glasshouse(Craft& k, const Glasshouse& g) {
 	});
 }
 
+// The part of the instrument panel between two pilots.
+void middleBoard(MeshBuilder& b, float seat, float eye, float half, Office who, const Color& color) {
+	const Board p{b, seat - 0.74f, eye - 0.22f, eye - 0.86f, dull(color, 0.6f)};
+	b.quad(p.on(-half - 0.01f, -0.05f, -0.002f), p.on(half + 0.01f, -0.05f, -0.002f), p.on(half + 0.01f, 0.50f, -0.002f), p.on(-half - 0.01f, 0.50f, -0.002f), {-1.0f, 0.0f, 0.1f}, p.face);
+	b.boxTapered(st(p.panel + 0.02f, 0.0f, p.top - 0.006f), {0.10f, half + 0.02f, 0.012f}, 0.96f, 1.0f, p.black, p.black); // the hood goes on across it
+	if (who == Office::Tu95) { // four engines: a column of dials for each
+		for (int i = 0; i < 16; ++i) p.dial((static_cast<float>(i % 4) - 1.5f) * 0.054f, 0.045f + 0.062f * static_cast<float>(i / 4), 0.0225f, i < 4 ? show::Rpm : (i < 8 ? show::Heat : show::Pressure), true);
+		p.lamps(-0.081f, 0.081f, 0.290f, 4, 0xFF4020, 0.5f);
+	} else if (who == Office::B2) {
+		p.dial(-0.050f, 0.050f, 0.034f, show::Ball);
+		p.dial(0.050f, 0.050f, 0.034f, show::Altimeter);
+		p.dial(-0.050f, 0.135f, 0.034f, show::Airspeed);
+		p.dial(0.050f, 0.135f, 0.034f, show::Compass);
+		p.gearHandle(-0.050f, 0.215f);
+		p.screen(0.045f, 0.245f, 0.042f, 0.050f, show::Captions, false);
+	} else {
+		p.screen(0.0f, 0.120f, 0.078f, 0.100f, show::Engines, true);
+		for (int i = 0; i < 3; ++i) p.dial((static_cast<float>(i) - 1.0f) * 0.072f, 0.285f, 0.027f, i == 0 ? show::Rpm : (i == 1 ? show::Heat : show::Pressure), true);
+		p.lamps(-0.08f, 0.08f, 0.335f, 5, 0xFFB040, 0.5f);
+	}
+}
+
 // The room for two next to each other: bulkhead, shelves, a pedestal with the throttles, two places.
 struct Cabin {
 	float front, back;     // stations
@@ -3401,6 +3798,8 @@ struct Cabin {
 	Color wall, helmet;
 	bool sight = false;    // head-up display for the pilot
 	int engines = 2;
+	Office office = Office::Su34;
+	Color board = hexColor(0x4C5E63);
 };
 void cabin(Craft& k, const Cabin& c) {
 	if (k.distant) return;
@@ -3435,8 +3834,12 @@ void cabin(Craft& k, const Cabin& c) {
 		p.sight = c.sight && y < 0.0f;
 		p.guest = y > 0.0f;
 		p.aside = y;
+		p.office = c.office;
+		p.board = c.board;
+		p.glass = 0.112f; p.posts = 0.0050f;
 		pit(k, p);
 	}
+	middleBoard(b, c.seat, c.eye, 0.112f, c.office, c.board);
 }
 
 // ---- Su-34 ----------------------------------------------------------------------------------------
@@ -3742,6 +4145,7 @@ void buildB2(Craft& k) {
 	in.half = 1.12f; in.top = 2.04f; in.shelf = 1.17f;
 	in.wall = hexColor(0x4A5154); in.helmet = hexColor(0xC9CCC8);
 	in.engines = 4;
+	in.office = Office::B2; in.board = hexColor(0x454C50);
 	cabin(k, in);
 	if (k.distant) k.info.eye = k.at(in.seat, -0.47f, in.eye);
 	if (!k.distant) {

@@ -60,7 +60,7 @@ void CameraRig::keepAboveGround(const World& w) {
 	if (view.pos.z < g) view.pos.z = g;
 }
 
-void CameraRig::follow(const World& w, float dt, int lookTarget, const Vec2& glance) {
+void CameraRig::follow(const World& w, float dt, int lookTarget, const Vec2& glance, bool down) {
 	if (!w.hasPlayer()) return;
 	const Unit& p = w.player();
 	const AirframeSpec& a = w.spec();
@@ -97,6 +97,8 @@ void CameraRig::follow(const World& w, float dt, int lookTarget, const Vec2& gla
 		const Quat lean = yawRotation(clampf(rate.y * 0.035f + rate.z * 0.10f, -0.10f, 0.10f)) * bodyRotation(clampf(rate.x * 0.05f, -0.03f, 0.05f), clampf(rate.y * -0.012f, -0.04f, 0.04f), 0.0f);
 		headRot = dt > 0.0f ? slerp(headRot, lean, 1.0f - std::exp(-4.0f * dt)) : lean;
 		view.rot = normalize((look > 0.001f || std::fabs(glance.x) + std::fabs(glance.y) > 0.02f ? aimRot : p.rot) * headRot);
+		lowered = damp(lowered, down ? 1.0f : 0.0f, 9.0f, dt); // eyes down to the instruments
+		if (lowered > 0.001f) view.rot = normalize(view.rot * bodyRotation(-0.60f * lowered, 0.0f, 0.0f));
 		view.fov = lerpf(1.18f, 1.28f, zoom);
 	} else if (mode == ViewMode::Wing) { // alongside; the look-around stick walks round the aircraft
 		const Quat around = lag * yawRotation(glance.x * 2.8f);

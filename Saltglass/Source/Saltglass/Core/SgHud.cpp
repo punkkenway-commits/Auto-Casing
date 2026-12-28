@@ -80,6 +80,7 @@ struct Hud {
 	}
 
 	void dial() const {
+		if (st.instruments) return;
 		const float r = 236.0f;
 		const float ground = p.pos.z - w.scenery.terrain.surface(p.pos.x, p.pos.y);
 		scale(r, kPi, 1.0f, p.speed * 3.6f, 50.0f, 200.0f, 5.2f * kDeg, 0.0f, "KM/H");

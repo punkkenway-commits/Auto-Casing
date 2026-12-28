@@ -54,6 +54,7 @@ public:
 	MenuInput menu;
 	Vec2 look;               // look around, -1..1
 	bool lookTarget = false; // held
+	bool lookDown = false;   // held: at the instruments, from the pilot's seat
 	bool cycleView = false;  // pressed this frame
 	bool swapView = false;   // pressed this frame: into the cockpit, or out of it
 	bool wheels = false;     // pressed this frame: landing gear up or down

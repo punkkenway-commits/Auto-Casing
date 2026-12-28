@@ -335,12 +335,12 @@ function turn(q, v) { const [x, y, z, w] = q, t = [2 * (y * v[2] - z * v[1]), 2 
 function draw() {
 	if (scene && fresh().u32[(frame >> 2) + 41]) moveLand(); // may make the memory grow, so it comes first
 	const m = fresh(), f = m.f32.subarray(frame >> 2, (frame >> 2) + 138), u = m.u32.subarray(frame >> 2, (frame >> 2) + 138);
-	const eye = f.slice(0, 3), rot = f.slice(3, 7), fov = f[7], outdoors = u[41], nose = u[45], time = f[37];
+	const eye = f.slice(0, 3), rot = f.slice(3, 7), fov = f[7], outdoors = u[41], nose = u[45] === 1, seat = u[45] === 2 /* the pilot's, in the hangar */, time = f[37];
 	const fwd = turn(rot, [1, 0, 0]), right = turn(rot, [0, 1, 0]), up = turn(rot, [0, 0, 1]);
-	const ys = 1 / Math.tan(fov / 2), xs = ys * view.height / view.width, n = nose ? 1.0 : (outdoors ? 1.6 : 0.4), far = outdoors ? 150000 : 600;
+	const ys = 1 / Math.tan(fov / 2), xs = ys * view.height / view.width, n = nose ? 1.0 : (outdoors ? 1.6 : seat ? 0.07 : 0.4), far = outdoors ? 150000 : 600;
 	const proj = [xs, ys, (far + n) / (far - n), -2 * far * n / (far - n)];
 	const [cover, base, top] = [f[19], f[23], f[27]];
-	const sun = f.slice(8, 11), half = nose ? 2.3 : (outdoors ? 46 : 27), centre = fwd.map(v => v * (nose ? 0 : (outdoors ? 24 : 21)));
+	const sun = f.slice(8, 11), half = nose || seat ? 2.3 : (outdoors ? 46 : 27), centre = fwd.map(v => v * (nose || seat ? 0 : (outdoors ? 24 : 21)));
 	let sx = [-sun[1], sun[0], 0]; const l = Math.hypot(...sx) || 1; sx = sx.map(v => v / l);
 	const sy = [sun[1] * sx[2] - sun[2] * sx[1], sun[2] * sx[0] - sun[0] * sx[2], sun[0] * sx[1] - sun[1] * sx[0]];
 	const lightAt = core.sg_sky() >> 2, light = fresh().f32.slice(lightAt, lightAt + 29);
@@ -369,8 +369,8 @@ function draw() {
 		for (let i = 0; i < 4; ++i) { a.set(f.subarray(56 + i * 8, 60 + i * 8), i * 4); b.set(f.subarray(60 + i * 8, 64 + i * 8), i * 4); }
 		gl.uniform4fv(q.uLightA, a); gl.uniform4fv(q.uLightB, b);
 		gl.uniform1i(q.uNoise, 0); gl.uniform1i(q.uShadow, 1); gl.uniform1i(q.uDepth, 2); gl.uniform1i(q.uSky, 3); gl.uniform3fv(q.uSH, light.subarray(2));
-		gl.uniform3fv(q.uShadowC, centre); gl.uniform3fv(q.uShadowX, sx.map(v => v / half)); gl.uniform3fv(q.uShadowY, sy.map(v => v / half)); gl.uniform4f(q.uShadowZ, sun[0], sun[1], sun[2], nose ? 1 / 9 : 1 / 160);
-		gl.uniform3fv(q.uFarC, farC); gl.uniform4f(q.uFarK, half / WIDE, 1 / DEEP, city ? 1 : 0, nose ? 0.012 : (outdoors ? 0.12 : 0.05)); gl.uniform1i(q.uFarShadow, 6);
+		gl.uniform3fv(q.uShadowC, centre); gl.uniform3fv(q.uShadowX, sx.map(v => v / half)); gl.uniform3fv(q.uShadowY, sy.map(v => v / half)); gl.uniform4f(q.uShadowZ, sun[0], sun[1], sun[2], nose || seat ? 1 / 9 : 1 / 160);
+		gl.uniform3fv(q.uFarC, farC); gl.uniform4f(q.uFarK, half / WIDE, 1 / DEEP, city ? 1 : 0, nose || seat ? 0.012 : (outdoors ? 0.12 : 0.05)); gl.uniform1i(q.uFarShadow, 6);
 		gl.uniform2f(q.uPixel, 1 / view.width, 1 / view.height); gl.uniform1i(q.uMirror, 7); gl.uniform1i(q.uScene, 7);
 		if (q.uGauge) { gl.uniform4fv(q.uGauge, f.subarray(88, 104)); gl.uniform4fv(q.uContact, f.subarray(104, 136)); }
 		return q;
@@ -643,7 +643,7 @@ function draw() {
 		gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, G.depth);
 		gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, G.color);
 		gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, nose ? G.seatDepth : G.nothing);
-		gl.uniform1i(q.uSrc, 4); gl.uniform1i(q.uSeat, 5); gl.uniform1f(q.uBlur, smear); gl.uniform1f(q.uNear, nose ? 0 : Math.max(42, f[102] + 25)); gl.uniform4fv(q.uJet, J); gl.uniform4fv(q.uJetK, K);
+		gl.uniform1i(q.uSrc, 4); gl.uniform1i(q.uSeat, 5); gl.uniform1f(q.uBlur, smear); gl.uniform1f(q.uNear, nose ? 0 : Math.max(42, f[103] + 25)); gl.uniform4fv(q.uJet, J); gl.uniform4fv(q.uJetK, K);
 		if (past) lensAt(q);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 		for (const k of [gl.TEXTURE2, gl.TEXTURE4, gl.TEXTURE5]) { gl.activeTexture(k); gl.bindTexture(gl.TEXTURE_2D, null); }

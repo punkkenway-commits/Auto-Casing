@@ -315,7 +315,7 @@ void Game::drawKeys(float x, float y) {
 	static const Row rows[] = {
 		{"Steer", "Mouse, or arrow keys", "Left stick"}, {"Faster / slower", "W / S", "RT / LT"}, {"Hard turn", "W and S together", "RT and LT together"}, {"Rudder", "A / D", "LB / RB"},
 		{"Gun", "Left mouse, or Space", "A"}, {"Missile", "Right mouse, or E", "B"}, {"Special weapon", "Middle mouse, or Q", "X"}, {"Flares", "R", "D-pad down"},
-		{"Next target", "Tab", "Y"}, {"Look at target", "Hold F", "Hold D-pad up"}, {"Look around", "", "Right stick"}, {"Next view", "C", "View"}, {"Cockpit in / out", "B", ""}, {"Landing gear", "G", "L3"}, {"Pause", "Esc, or P", "Menu"},
+		{"Next target", "Tab", "Y"}, {"Look at target", "Hold F", "Hold D-pad up"}, {"Look around", "", "Right stick"}, {"Next view", "C", "View"}, {"Cockpit in / out", "B", ""}, {"See the instruments", "Hold X", "Right stick"}, {"Landing gear", "G", "L3"}, {"Pause", "Esc, or P", "Menu"},
 	};
 	const float step = screen == Screen::Title ? 36.0f : 42.0f, size = 23.0f;
 	label(ui, x + 330.0f, y, "KEYBOARD AND MOUSE", Font::DataBold, 20.0f, saffron);
@@ -778,7 +778,7 @@ void Game::drawHangar() {
 	}
 
 	// Where to look from
-	static const char* places[kInspections] = {"OVERVIEW", "NOSE", "COCKPIT", "UNDERSIDE", "ENGINES"};
+	static const char* places[kInspections] = {"OVERVIEW", "NOSE", "COCKPIT", "PILOT SEAT", "UNDERSIDE", "ENGINES"};
 	const float cw = 142.0f, vx = w - 70.0f - cw * static_cast<float>(kInspections);
 	if (controls.cycleView && !busy()) { inspect = (inspect + 1) % kInspections; audio.play(Sfx::Move, 0.8f); }
 	for (int i = 0; i < kInspections; ++i) {

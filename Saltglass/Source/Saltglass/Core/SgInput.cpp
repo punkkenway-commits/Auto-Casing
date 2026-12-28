@@ -69,7 +69,7 @@ void Controls::update(const RawInput& raw, const Campaign& options, const Vec2& 
 	// ---- Flight
 	pilot = PilotInput();
 	look = Vec2(curve(raw.padRX), curve(raw.padRY));
-	lookTarget = false;
+	lookTarget = lookDown = false;
 	cycleView = hit(Key::C) || hit(Key::PadView);
 	swapView = hit(Key::B);
 	wheels = hit(Key::G) || hit(Key::PadL3);
@@ -101,13 +101,14 @@ void Controls::update(const RawInput& raw, const Campaign& options, const Vec2& 
 		pilot.flare = is(Key::R) || is(Key::PadDown);
 		pilot.nextTarget = is(Key::Tab) || is(Key::T) || is(Key::PadY);
 		lookTarget = is(Key::F) || is(Key::V) || is(Key::PadUp) || is(Key::PadR3);
+		lookDown = is(Key::X);
 		look = Vec2(curve(raw.padRX), curve(raw.padRY));
 
 		if (device == Device::Touch) {
 			const float w = canvas.x, h = canvas.y;
 			buttons = {{"GUN", {w - 130.0f, h - 130.0f}, 84.0f, false}, {"MISSILE", {w - 316.0f, h - 104.0f}, 68.0f, false}, {"SPECIAL", {w - 270.0f, h - 262.0f}, 58.0f, false},
 				{"FLARE", {w - 118.0f, h - 300.0f}, 48.0f, false}, {"TARGET", {w - 462.0f, h - 92.0f}, 50.0f, false}, {"LOOK", {w - 424.0f, h - 214.0f}, 44.0f, false},
-				{"FAST", {w - 78.0f, h - 424.0f}, 48.0f, false}, {"SLOW", {w - 196.0f, h - 404.0f}, 48.0f, false}, {"PAUSE", {66.0f, 236.0f}, 36.0f, false}, {"VIEW", {158.0f, 236.0f}, 36.0f, false}, {"COCKPIT", {250.0f, 236.0f}, 36.0f, false}};
+				{"FAST", {w - 78.0f, h - 424.0f}, 48.0f, false}, {"SLOW", {w - 196.0f, h - 404.0f}, 48.0f, false}, {"PAUSE", {66.0f, 236.0f}, 36.0f, false}, {"VIEW", {158.0f, 236.0f}, 36.0f, false}, {"COCKPIT", {250.0f, 236.0f}, 36.0f, false}, {"PANEL", {342.0f, 236.0f}, 36.0f, false}};
 			bool steerAlive = false;
 			for (const TouchPoint& t : raw.touches) {
 				const Vec2 at(t.at.x * w, t.at.y * h);
@@ -133,6 +134,7 @@ void Controls::update(const RawInput& raw, const Campaign& options, const Vec2& 
 			pilot.flare = pilot.flare || buttons[3].held;
 			pilot.nextTarget = pilot.nextTarget || buttons[4].held;
 			lookTarget = lookTarget || buttons[5].held;
+			lookDown = lookDown || buttons[11].held;
 			if (buttons[6].held) pilot.accelerate = 1.0f;
 			if (buttons[7].held) pilot.brake = 1.0f;
 			menu.pause = menu.pause || (buttons[8].held && !pauseHeld);

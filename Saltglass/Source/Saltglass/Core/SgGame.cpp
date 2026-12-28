@@ -277,9 +277,10 @@ void Game::advance(float dt, const PilotInput& in) {
 		}
 		if (world.units.size() >= 200) startDemo();
 		rig.showreel(world, dt);
-	} else if (world.player().alive) rig.follow(world, dt, controls.lookTarget ? world.kit.target : -1, controls.look);
+	} else if (world.player().alive) rig.follow(world, dt, controls.lookTarget ? world.kit.target : -1, controls.look, controls.lookDown);
 	else rig.orbit(world.player().pos + Vec3(0.0f, 0.0f, 10.0f), 210.0f, 70.0f, dt, 0.22f);
 	moveParts(dt);
+	hud.instruments = rig.atInstruments();
 	fx.step(dt, world, rig.view);
 	if (!mission) return;
 
@@ -369,7 +370,7 @@ void Game::addAircraft(const Instance& whole, const Pose& pose, bool distant) {
 	uint32_t number = 0;
 	for (const ModelPart& p : info.parts) {
 		++number;
-		if (p.drive == Drive::Head && whole.inside) continue; // the eye is in its place
+		if (p.drive == Drive::Head && (whole.inside || inPilotSeat())) continue; // the eye is in its place
 		Vec3 at;
 		Quat turned;
 		if (!pose.place(p, at, turned, i.scale)) continue;
@@ -495,6 +496,7 @@ void Game::readGauges() {
 	gauges.flares = static_cast<float>(world.kit.flares);
 	gauges.warning = world.kit.incoming > 0 ? 1.0f : 0.0f;
 	gauges.doors = std::max(show.bay, show.side);
+	gauges.load = p.load;
 	gauges.away = distance(rig.view.pos, p.pos);
 	constexpr float kRange = 6000.0f;
 	const Vec2 ahead = dirFromAngle(yaw), right(-ahead.y, ahead.x);
@@ -523,6 +525,28 @@ ModelId Game::missileModel(const Missile& m) const {
 	case ModelId::MiG31: return ModelId::R33;
 	case ModelId::F16C: return ModelId::Aim9;
 	default: return ModelId::MissileWrit;
+	}
+}
+
+// In the hangar the instruments run through a test.
+void Game::tryGauges() {
+	const float t = uiTime;
+	gauges = Gauges();
+	gauges.pitch = 0.16f * std::sin(t * 0.50f);
+	gauges.roll = 0.55f * std::sin(t * 0.37f);
+	gauges.heading = wrapPi(t * 0.12f);
+	gauges.speed = 900.0f + 700.0f * std::sin(t * 0.30f);
+	gauges.altitude = 3200.0f + 2600.0f * std::sin(t * 0.21f);
+	gauges.power = 0.5f - 0.5f * std::cos(t * 0.35f);
+	gauges.gear = 1.0f;
+	gauges.hull = 1.0f;
+	gauges.darts = static_cast<float>(airframe(hangarAt).darts);
+	gauges.special = static_cast<float>(airframe(hangarAt).specialAmmo);
+	gauges.flares = static_cast<float>(airframe(hangarAt).flares);
+	gauges.load = 3.5f + 3.0f * std::sin(t * 0.44f);
+	for (size_t i = 0; i < 4; ++i) {
+		const float k = static_cast<float>(i), turn = t * (0.05f + 0.02f * k) + k * 1.9f, far = 0.35f + 0.14f * k;
+		gauges.contacts[i] = {far * std::sin(turn), far * std::cos(turn), i == 0 ? 3.0f : (i == 3 ? 2.0f : 1.0f), turn + 1.6f};
 	}
 }
 
@@ -558,15 +582,20 @@ void Game::gatherHangar(float dt) {
 	pose.side = smoothstep(0.25f, 0.55f, std::sin(uiTime * 0.30f - 0.7f));
 	pose.sweep = smoothstep(-0.35f, 0.35f, std::sin(uiTime * 0.36f - 0.5f));
 	addAircraft(craft, pose, false);
-	// Five places to look from. The first stands still in the hall, the others turn with the aircraft.
+	tryGauges();
+	// Six places to look from. The first stands still in the hall, the others turn with the aircraft.
 	const float r = info.radius * 2.45f + 6.0f, z = -info.ground, tail = info.nozzles.empty() ? -info.radius : info.nozzles.front().x, nose = info.radius * 0.93f;
 	Vec3 from(-r * 0.86f, -r * 0.42f, 4.2f), at(0.0f, 0.0f, 2.1f);
 	float fov = 0.72f;
 	switch (inspect) {
 	case 1: from = Vec3(nose + 5.2f, 4.6f, 1.9f), at = Vec3(nose * 0.45f, 0.0f, z + 0.1f), fov = 0.66f; break;
 	case 2: from = info.eye + Vec3(2.7f, 2.9f, z + 1.35f), at = info.eye + Vec3(-0.1f, 0.0f, z - 0.25f), fov = 0.60f; break;
-	case 3: from = Vec3(3.6f, 5.6f, 0.75f), at = Vec3(-0.6f, 0.2f, 1.35f), fov = 0.80f; break;
-	case 4:
+	case kSeat: // where the pilot sits; without one, the camera in the nose
+		if (a.model == ModelId::S70) from = info.eye + Vec3(1.5f, 1.3f, z + 0.35f), at = info.eye + Vec3(-0.3f, 0.0f, z), fov = 0.62f;
+		else from = info.eye + Vec3(-0.05f, 0.0f, z + 0.02f), at = from + Vec3(0.78f, 0.0f, -0.40f), fov = 1.12f;
+		break;
+	case 4: from = Vec3(3.6f, 5.6f, 0.75f), at = Vec3(-0.6f, 0.2f, 1.35f), fov = 0.80f; break;
+	case 5:
 		if (info.nozzleRadius <= 0.0f && !info.nozzles.empty()) { // propellers are looked at from the front
 			from = info.nozzles.front() + Vec3(16.0f, 6.0f, z + 1.5f), at = info.nozzles.front() + Vec3(5.0f, 2.5f, z + 0.3f), fov = 0.72f;
 			break;
@@ -590,7 +619,7 @@ void Game::gatherHangar(float dt) {
 	lens = lerp(lens, from, k);
 	lensAt = lerp(lensAt, at, k);
 	lensFov = lerpf(lensFov, fov, k);
-	view.pos = lens + Vec3(0.05f * std::sin(uiTime * 0.31f), 0.05f * std::sin(uiTime * 0.23f), 0.04f * std::sin(uiTime * 0.41f)); // held by hand
+	view.pos = lens + Vec3(0.05f * std::sin(uiTime * 0.31f), 0.05f * std::sin(uiTime * 0.23f), 0.04f * std::sin(uiTime * 0.41f)) * (inspect == kSeat ? 0.08f : 1.0f); // held by hand
 	// Aim beside the aircraft, so that it sits to the right of the text.
 	view.rot = lookRotation(lensAt - view.pos) * yawRotation(lensFov * -0.26f);
 	view.fov = lensFov;
@@ -601,6 +630,7 @@ void Game::gatherHangar(float dt) {
 	fx.lights.push_back({Vec3(12.0f, 11.0f, 10.5f), hexColor(0xFFE2BC), 44.0f, 1.0f});
 	fx.lights.push_back({Vec3(36.0f, 0.0f, 6.0f), hexColor(0x9CC8E8), 52.0f, 1.3f});
 	fx.lights.push_back({Vec3(-24.0f, 15.0f, 8.0f), hexColor(0xFFB56A), 34.0f, 0.8f});
+	if (inPilotSeat()) fx.lights[3] = {craft.pos + craft.rot.rotate((info.eye + Vec3(0.02f, -0.22f, 0.10f)) * fit), hexColor(0xFFF0DC), 2.4f, 0.55f}; // a lamp by the head rest
 	fx.skyFlash = 0.0f;
 }
 

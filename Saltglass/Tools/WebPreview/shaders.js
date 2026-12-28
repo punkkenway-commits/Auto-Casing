@@ -156,7 +156,134 @@ vec3 horizon_(vec2 p, float span) { // attitude: sky, ground and a ladder. p fro
 	float step_ = 0.1745, near_ = abs(fract(up_ / step_ + 0.5) - 0.5) * step_ / span;
 	return k + vec3(0.7) * smoothstep(0.008, 0.003, near_) * step(abs(q.x), 0.11) * step(0.05, abs(up_));
 }
+#define float2 vec2
+#define float3 vec3
+#define float4 vec4
+#define int4 ivec4
+#define lerp mix
+#define frac fract
+#define atan2 atan
+#define Gauge uGauge
+#define Contact uContact
+#define Time uTime
+#define Letter sign_
+#define Number number
+#define Words words
+#define Ring ring
+#define Bar bar
+#define Outline frame_
+#define Block full_
+#define Horizon horizon_
+
+// ---- Round instruments and the special displays of single types. The same text serves the browser and Unreal.
+	float Mark(float2 M, float From, float Span, int N, float R0, float R1, float Wide) { // N + 1 strokes on a round scale
+		float A = atan2(M.x, -M.y), L = length(M), T = (A - From) / Span * float(N);
+		if (Span < 6.2 && T < -0.3) T += 6.2832 / Span * float(N);
+		if (Span < 6.2 && T > float(N) + 0.4) T -= 6.2832 / Span * float(N);
+		if (T < -0.4 || T > float(N) + 0.4) return 0.0;
+		return smoothstep(Wide, Wide * 0.4, abs(frac(T + 0.5) - 0.5) / float(N) * Span * L) * step(R0, L) * step(L, R1);
+	}
+	float Hand(float2 M, float A, float Long, float Wide) { float2 D = float2(sin(A), -cos(A)); return Bar(M, D * -0.09, D * Long, Wide); }
+	float3 Dial(float2 M, float V, int N, int Less, int Step, float From, float Span, int First) { // numbers First, First + Step ... and a white hand
+		const float3 W = float3(0.80, 0.84, 0.82);
+		float3 Col = float3(0.010, 0.011, 0.012) + W * (Mark(M, From, Span, N, 0.375, 0.465, 0.009) + 0.7 * Mark(M, From, Span, N * Less, 0.425, 0.465, 0.005));
+		for (int I = 0; I <= N; ++I) {
+			if (Span > 6.2 && I == N) continue;
+			float A = From + Span * float(I) / float(N); int K = First + I * Step, Digits = K > 9 ? 2 : 1;
+			Col += W * Number(M, float2(sin(A), -cos(A)) * 0.300 - float2(Digits > 1 ? 0.056 : 0.026, 0.0), 0.085, float(K), Digits);
+		}
+		float A = From + Span * clamp(V, 0.0, 1.02), H = Hand(M, A, 0.36, 0.016);
+		return lerp(Col, W * 1.15, H) * (1.0 - smoothstep(0.052, 0.046, length(M)) * 0.9);
+	}
+	float3 Special(float2 P, int Kind) {
+		const float3 G = float3(0.20, 0.95, 0.48), C = float3(0.28, 0.78, 0.98), A = float3(1.0, 0.66, 0.18), R = float3(1.0, 0.18, 0.12), W = float3(0.80, 0.84, 0.82);
+		float3 Col = float3(0.008, 0.009, 0.010); float2 M = P - 0.5; float L = length(M), Turn = 6.2832, Rpm = 0.72 + 0.28 * Gauge[1].y;
+		float Course = Gauge[0].z, Degrees = frac(Course / Turn + 1.0) * 360.0, Rise = Gauge[0].w / 3.6 * sin(Gauge[0].x);
+		if (Kind == 6) { // eastern attitude director: the ball moves with pitch alone, a small aircraft on it banks
+			float Up = Gauge[0].x - M.y * 1.7, Rung = abs(frac(Up / 0.1745 + 0.5) - 0.5) * 0.1745 / 1.7;
+			Col = Up > 0.0 ? float3(0.10, 0.30, 0.46) : float3(0.26, 0.15, 0.07);
+			Col += W * (smoothstep(0.012, 0.004, abs(Up) / 1.7) + 0.6 * smoothstep(0.007, 0.003, Rung) * step(abs(M.x), 0.09));
+			float Co = cos(Gauge[0].y), Si = sin(Gauge[0].y); float2 Q = float2(Co * M.x + Si * M.y, -Si * M.x + Co * M.y);
+			float Plane = max(Bar(Q, float2(-0.27, 0.0), float2(0.27, 0.0), 0.016), max(Bar(Q, float2(0.0, 0.0), float2(0.0, -0.075), 0.014), smoothstep(0.040, 0.030, length(Q))));
+			Col = lerp(Col, A, Plane);
+			Col = lerp(Col, float3(0.012, 0.013, 0.014), smoothstep(0.365, 0.375, L));
+			Col += W * Mark(M, 0.7854, 4.7124, 18, 0.385, 0.440, 0.007);
+		} else if (Kind == 7) { // compass card that turns under a fixed line, with a needle to the target
+			float2 Q = float2(cos(Course) * M.x - sin(Course) * M.y, sin(Course) * M.x + cos(Course) * M.y);
+			Col += W * (Mark(Q, 0.0, Turn, 12, 0.36, 0.44, 0.009) + 0.6 * Mark(Q, 0.0, Turn, 72, 0.405, 0.44, 0.005));
+			for (int I = 0; I < 12; ++I) { float Z = float(I) * 0.5236 - Course; float2 At = float2(sin(Z), -cos(Z)) * 0.295; Col += W * Number(M, At - float2(I * 3 > 9 ? 0.050 : 0.024, 0.0), 0.075, float(I * 3), I * 3 > 9 ? 2 : 1); }
+			for (int I = 0; I < 8; ++I) if (Contact[I].z > 2.5 && Contact[I].z < 3.5) Col = lerp(Col, G, Hand(M, atan2(Contact[I].x, Contact[I].y), 0.24, 0.014));
+			Col = lerp(Col, A, max(Bar(M, float2(0.0, -0.10), float2(0.0, 0.10), 0.014), max(Bar(M, float2(-0.08, -0.01), float2(0.08, -0.01), 0.012), smoothstep(0.030, 0.018, length(M - float2(0.0, -0.465))))));
+		} else if (Kind == 8) { Col = Dial(M, Gauge[0].w / 2500.0, 5, 5, 5, -2.4, 4.8, 0); // hundreds of km/h
+		} else if (Kind == 9) { // altitude: hundreds of metres on the scale, a short hand for thousands, a counter
+			Col = Dial(M, frac(Gauge[1].x / 1000.0), 10, 5, 1, 0.0, Turn, 0);
+			Col = lerp(Col, float3(0.01, 0.01, 0.01), Block(P, float2(0.5, 0.67), float2(0.155, 0.055))) + W * Number(P, float2(0.365, 0.67), 0.075, Gauge[1].x, 5);
+			Col = lerp(Col, W, Hand(M, frac(Gauge[1].x / 10000.0) * Turn, 0.21, 0.024));
+		} else if (Kind == 10) { // climb: zero on the left
+			Col += W * (Mark(M, -4.2708, 5.4, 6, 0.375, 0.465, 0.009) + 0.7 * Mark(M, -4.2708, 5.4, 30, 0.425, 0.465, 0.005));
+			for (int I = -3; I <= 3; ++I) { float Z = -1.5708 + 0.9 * float(I); Col += W * Number(M, float2(sin(Z), -cos(Z)) * 0.300 - float2(0.026, 0.0), 0.085, float(I), 1); }
+			Col = lerp(Col, W * 1.15, Hand(M, -1.5708 + clamp(Rise / 300.0, -1.0, 1.0) * 2.7, 0.36, 0.016));
+		} else if (Kind == 11) { Col = Dial(M, Rpm / 1.1, 11, 2, 1, -2.4, 4.8, 0); Col = lerp(Col, A, Hand(M, -2.4 + 4.8 * (Rpm / 1.1 - 0.012 + 0.003 * sin(Time * 3.0)), 0.33, 0.009)); Col += R * 0.8 * step(abs(L - 0.478), 0.012) * step(1.8, atan2(M.x, -M.y)) * step(atan2(M.x, -M.y), 2.4);
+		} else if (Kind == 12) { Col = Dial(M, 0.42 + 0.40 * Gauge[1].y, 5, 4, 2, -2.4, 4.8, 0); Col += R * 0.8 * step(abs(L - 0.478), 0.012) * step(1.7, atan2(M.x, -M.y)) * step(atan2(M.x, -M.y), 2.4);
+		} else if (Kind == 13) { Col = Dial(M, 0.52 + 0.10 * Gauge[1].y + 0.004 * sin(Time * 2.3 + P.x), 4, 5, 1, -2.2, 4.4, 0); Col += G * 0.7 * step(abs(L - 0.478), 0.012) * step(abs(atan2(M.x, -M.y) - 0.3), 0.7);
+		} else if (Kind == 14) { Col = Dial(M, (Gauge[3].z + 1.0) / 11.0, 11, 2, 1, -2.4, 4.8, -1); // load in g
+		} else if (Kind == 15) { // western radar warner: who is near, on a green tube
+			Col = float3(0.002, 0.012, 0.006) + G * (0.35 * Ring(M, 0.20, 0.008) + 0.35 * Ring(M, 0.44, 0.008) + 0.5 * Mark(M, 0.0, Turn, 12, 0.40, 0.44, 0.008) + 0.4 * (Bar(M, float2(-0.04, 0.0), float2(0.04, 0.0), 0.007) + Bar(M, float2(0.0, -0.04), float2(0.0, 0.04), 0.007)));
+			for (int I = 0; I < 8; ++I) { float4 T = Contact[I]; if (T.z < 0.5 || (T.z > 1.5 && T.z < 2.5)) continue; float2 D = M - normalize(T.xy + 0.0001) * float2(1.0, -1.0) * clamp(length(T.xy) * 0.55 + 0.06, 0.08, 0.40); Col += G * (T.z > 3.5 ? step(0.4, frac(Time * 4.0)) * (Letter(D / 0.10 + 0.5, 22) + Ring(D, 0.075, 0.010)) : Letter(D / 0.10 + 0.5, 11 + I)); }
+		} else if (Kind == 16) { // eastern radar warner: the outline of the aircraft, and a lamp in each direction
+			float2 Q = float2(abs(M.x), M.y); float Shape = max(Bar(Q, float2(0.0, -0.22), float2(0.0, 0.18), 0.030), max(Bar(Q, float2(0.0, -0.02), float2(0.17, 0.08), 0.022), Bar(Q, float2(0.0, 0.16), float2(0.08, 0.20), 0.018)));
+			Col += W * 0.28 * Shape;
+			for (int I = 0; I < 10; ++I) { float Z = (float(I) + 0.5) * 0.62832; float2 D = M - float2(sin(Z), -cos(Z)) * 0.37; float On = 0.0; for (int J = 0; J < 8; ++J) if (Contact[J].z > 0.5 && !(Contact[J].z > 1.5 && Contact[J].z < 2.5) && cos(atan2(Contact[J].x, Contact[J].y) - Z) > 0.95) On = max(On, Contact[J].z > 3.5 ? 2.0 : 1.0); float Spot = smoothstep(0.042, 0.032, length(D)); Col = lerp(Col, On > 1.5 ? R * 1.4 * step(0.4, frac(Time * 5.0)) : (On > 0.5 ? A * 1.2 : A * 0.05), Spot); }
+			for (int I = 0; I < 6; ++I) Col += (float(I) < 6.0 * Gauge[3].x ? R : G * 0.10) * Block(P, float2(0.20 + 0.12 * float(I), 0.955), float2(0.045, 0.018));
+		} else if (Kind == 17) { // engine tapes: speed, heat and flow for two engines
+			float2 Q = float2(P.x * 3.0, P.y); int I = int(floor(Q.x)); float X = frac(Q.x), V = I == 0 ? Rpm : (I == 1 ? 0.42 + 0.40 * Gauge[1].y : 0.12 + 0.75 * Gauge[1].y * Gauge[1].y), Y = (0.92 - Q.y) / 0.78;
+			Col += W * (0.8 * step(abs(X - 0.5), 0.05 + 0.05 * step(frac(Y * 5.0 + 0.02), 0.04)) * step(frac(Y * 10.0 + 0.04), 0.08) * step(0.0, Y) * step(Y, 1.01));
+			float Pair = max(step(abs(X - 0.30), 0.07), step(abs(X - 0.70), 0.07)) * step(0.0, Y) * step(Y, 1.0); Col += Pair * (Y < V ? W * 0.85 : float3(0.03, 0.03, 0.03));
+			Col += C * 0.6 * Words(float2(X, P.y * 3.0), float2(0.16, 0.20), 0.24, I == 0 ? int4(27, 25, 22, -1) : (I == 1 ? int4(14, 16, 29, -1) : int4(15, 15, -1, -1)));
+		} else if (Kind == 18) { // captions that light up when something is wrong
+			float2 Q = P * float2(2.0, 6.0); int I = int(floor(Q.x)) + 2 * int(floor(Q.y)); float2 F = frac(Q);
+			float On = I == 0 ? step(Gauge[1].w, 0.25) : (I == 1 ? Gauge[3].x : (I == 2 ? step(Gauge[1].w, 0.5) : (I == 3 ? step(0.02, Gauge[3].y) : (I == 4 ? step(0.02, Gauge[1].z) * step(Gauge[1].z, 0.98) : (I == 5 ? step(Gauge[1].w, 0.75) : (I == 6 ? step(Gauge[2].z, 0.5) : (I == 7 ? step(Gauge[2].x, 0.5) : 0.0)))))));
+			int4 T = I == 0 ? int4(15, 18, 27, 14) : (I == 1 ? int4(22, 28, 21, -1) : (I == 2 ? int4(17, 34, 13, -1) : (I == 3 ? int4(11, 10, 34, -1) : (I == 4 ? int4(16, 14, 10, 27) : (I == 5 ? int4(14, 21, 14, 12) : (I == 6 ? int4(15, 21, 27, -1) : (I == 7 ? int4(16, 30, 23, -1) : (I == 8 ? int4(15, 30, 14, 21) : (I == 9 ? int4(24, 18, 21, -1) : (I == 10 ? int4(16, 14, 23, -1) : int4(24, 33, 34, -1)))))))))));
+			float3 K = I < 2 ? R : A; float In = Block(F, float2(0.5, 0.5), float2(0.46, 0.42));
+			Col = In * (K * On * 0.55 + float3(0.012, 0.013, 0.014)) + (On > 0.5 ? float3(0.0, 0.0, 0.0) - K * 0.5 : W * 0.16) * Words(F * float2(2.4, 1.0), float2(0.42, 0.5), 0.52, T);
+		} else if (Kind == 19) { // clock
+			Col = Dial(M, 0.0, 12, 5, 1, 0.0, Turn, 0); Col = lerp(Col, W, max(Hand(M, Time / 3600.0 * Turn + 2.1, 0.33, 0.012), Hand(M, Time / 43200.0 * Turn + 4.4, 0.21, 0.018))); Col = lerp(Col, A, Hand(M, floor(Time) / 60.0 * Turn, 0.36, 0.006));
+		} else if (Kind == 20) { // a green tube that repeats the head-up display
+			float Co = cos(Gauge[0].y), Si = sin(Gauge[0].y); float2 Q = float2(Co * M.x + Si * M.y, -Si * M.x + Co * M.y); Q.y -= clamp(Gauge[0].x * 0.6, -0.30, 0.30);
+			float On = Bar(float2(abs(Q.x), Q.y), float2(0.09, 0.0), float2(0.30, 0.0), 0.007) + Ring(M, 0.035, 0.007) + Bar(float2(abs(M.x), M.y), float2(0.035, 0.0), float2(0.085, 0.0), 0.007) + Number(P, float2(0.06, 0.13), 0.085, Gauge[0].w, 4) + Number(P, float2(0.66, 0.13), 0.085, Gauge[1].x, 5) + Number(P, float2(0.42, 0.07), 0.065, Degrees, 3);
+			for (int I = 0; I < 8; ++I) { float4 T = Contact[I]; if (T.z < 0.5 || T.y < 0.05 || (T.z > 1.5 && T.z < 2.5)) continue; float2 D = M - float2(clamp(T.x / max(T.y, 0.05) * 0.4, -0.42, 0.42), 0.36 - 0.55 * length(T.xy)); On += Outline(D, float2(0.0, 0.0), float2(0.022, 0.022), 0.007); }
+			Col = float3(0.004, 0.022, 0.010) + G * min(On, 1.0) + G * 0.02 * step(0.5, frac(P.y * 60.0));
+		} else if (Kind == 21) { // a wide display: the picture of the sky on two thirds of it, flight and engines beside that
+			float2 Q = float2((P.x - 0.33) / 0.62, P.y - 0.5) * float2(1.30 * 0.62, 1.0); Col = float3(0.010, 0.028, 0.040);
+			if (P.x < 0.66) {
+				float2 Land = Q * 3.0 + float2(sin(Course), -cos(Course)) * 0.7; Col += float3(0.03, 0.05, 0.035) * smoothstep(0.1, 0.2, sin(Land.x * 2.3 + 1.7 * sin(Land.y * 1.9)) * 0.5 + 0.3 * sin(Land.y * 4.1));
+				Q.y -= 0.12; for (int I = 1; I < 4; ++I) Col += C * 0.25 * Ring(Q, 0.15 * float(I), 0.004);
+				Col += C * 0.22 * Bar(float2(abs(Q.x), Q.y), float2(0.0, 0.0), float2(0.34, -0.42), 0.004) + C * 0.45 * Mark(Q, -Course, Turn, 12, 0.435, 0.465, 0.005);
+				Col += W * max(Bar(Q, float2(0.0, -0.028), float2(0.0, 0.026), 0.007), Bar(Q, float2(-0.024, 0.006), float2(0.024, 0.006), 0.007));
+				for (int I = 0; I < 8; ++I) { float4 T = Contact[I]; if (T.z < 0.5) continue; float2 D = Q - T.xy * float2(0.46, -0.46), Way = float2(sin(T.w), -cos(T.w)); float3 K = T.z > 3.5 ? A : (T.z > 1.5 && T.z < 2.5 ? G : R); Col += K * (smoothstep(0.017, 0.010, abs(D.x) + abs(D.y)) + Bar(D, float2(0.0, 0.0), Way * 0.045, 0.004)) + W * Outline(D, float2(0.0, 0.0), float2(0.032, 0.032), 0.005) * step(2.5, T.z) * step(T.z, 3.5); }
+				Col += W * Number(P, float2(0.29, 0.06), 0.055, Degrees, 3);
+			} else {
+				float2 S = float2((P.x - 0.66) / 0.34, P.y); Col = float3(0.006, 0.012, 0.016);
+				if (S.y < 0.42) { float2 B = float2(S.x - 0.5, (S.y - 0.21) * 1.0); Col = Horizon(B * float2(1.0, 1.0), 2.2) * 0.8; Col = lerp(Col, A, max(Bar(float2(abs(B.x), B.y), float2(0.08, 0.0), float2(0.24, 0.0), 0.012), smoothstep(0.02, 0.01, length(B)))); }
+				else for (int I = 0; I < 2; ++I) { float X = 0.28 + 0.44 * float(I), Y = (0.90 - S.y) / 0.36; Col += step(abs(S.x - X), 0.07) * step(0.0, Y) * step(Y, 1.0) * (Y < Rpm ? (Y > 0.94 ? A : G) * 0.7 : float3(0.02, 0.03, 0.03)); Col += W * Number(float2(S.x, S.y * 2.2), float2(X - 0.13, 0.48 * 2.2), 0.12, Rpm * 100.0, 3); }
+				Col += C * 0.5 * (step(S.x, 0.012) + step(abs(S.y - 0.425), 0.004));
+			}
+		} else if (Kind == 22) { // lines of green text: heading and altitude, speed and load, weapons
+			float2 Q = P * float2(2.6, 1.0);
+			Col = float3(0.004, 0.014, 0.008) + G * (Words(Q, float2(0.10, 0.18), 0.21, int4(17, 13, 16, -1)) + Number(Q, float2(0.72, 0.18), 0.21, Degrees, 3) + Words(Q, float2(1.42, 0.18), 0.21, int4(10, 21, 29, -1)) + Number(Q, float2(1.98, 0.18), 0.21, Gauge[1].x / 100.0, 3)
+				+ Words(Q, float2(0.10, 0.50), 0.21, int4(28, 25, 13, -1)) + Number(Q, float2(0.72, 0.50), 0.21, Gauge[0].w, 4) + Words(Q, float2(1.62, 0.50), 0.21, int4(16, -1, -1, -1)) + Number(Q, float2(1.98, 0.50), 0.21, max(Gauge[3].z, 0.0), 1)
+				+ Words(Q, float2(0.10, 0.82), 0.21, int4(22, 28, 21, -1)) + Number(Q, float2(0.72, 0.82), 0.21, Gauge[2].x, 2) + Words(Q, float2(1.42, 0.82), 0.21, int4(15, 21, 27, -1)) + Number(Q, float2(1.98, 0.82), 0.21, Gauge[2].z, 2));
+		} else { // the big round tube of a radar officer
+			float2 Q = M - float2(0.0, 0.20); float Beam = abs(atan2(Q.x, -Q.y) - 1.05 * sin(Time * 1.3));
+			Col = float3(0.004, 0.026, 0.014) + G * (0.28 * step(length(Q), 0.62) * smoothstep(0.10, 0.0, Beam) + 0.4 * Bar(float2(abs(Q.x), Q.y), float2(0.0, 0.0), float2(0.40, -0.23), 0.005) + 0.3 * (Ring(Q, 0.22, 0.005) + Ring(Q, 0.44, 0.005)) * step(Q.y, -abs(Q.x) * 0.57));
+			Col += G * max(Bar(Q, float2(0.0, -0.02), float2(0.0, 0.02), 0.007), Bar(Q, float2(-0.02, 0.0), float2(0.02, 0.0), 0.007));
+			for (int I = 0; I < 8; ++I) { float4 T = Contact[I]; if (T.z < 0.5) continue; float2 D = Q - T.xy * float2(0.62, -0.62), Way = float2(sin(T.w), -cos(T.w)); bool Friend = T.z > 1.5 && T.z < 2.5; Col += G * 1.3 * ((Friend ? Ring(D, 0.022, 0.006) * step(D.y, 0.0) : Bar(float2(abs(D.x), D.y), float2(0.0, -0.022), float2(0.022, 0.0), 0.006)) + smoothstep(0.010, 0.005, length(D)) + Bar(D, float2(0.0, 0.0), Way * 0.06, 0.004)) + G * Ring(D, 0.040, 0.006) * step(2.5, T.z) * step(T.z, 3.5); }
+			Col += G * 0.8 * (Number(M, float2(-0.05, -0.43), 0.055, Degrees, 3) + Number(M, float2(-0.08, 0.42), 0.055, Gauge[1].x, 5));
+		}
+		return Col;
+	}
 vec3 display_(vec2 p, int kind) {
+	if (kind > 5) return Special(p, kind) * 0.85;
 	const vec3 G = vec3(0.20, 0.95, 0.48), C = vec3(0.28, 0.78, 0.98), A = vec3(1.0, 0.66, 0.18), R = vec3(1.0, 0.18, 0.12), W = vec3(0.80, 0.88, 0.90);
 	vec3 c = vec3(0.004, 0.010, 0.013); vec2 m = p - 0.5;
 	if (kind == 0) { // the air around
@@ -209,7 +336,7 @@ vec3 display_(vec2 p, int kind) {
 	return c * (0.94 + 0.06 * step(0.5, fract(p.y * 120.0)));
 }`;
 // place: '' in the open, SEAT for the cockpit, INDOORS for the hangar, MIRROR for the hangar as its floor shows it
-const SURFACE_FS = place => COMMON + LIGHT + (place === 'SEAT' ? DISPLAYS : '') + (place ? '\n#define ' + place + '\n' : '') + `
+const SURFACE_FS = place => COMMON + LIGHT + (place === 'SEAT' || place === 'INDOORS' ? DISPLAYS : '') + (place ? '\n#define ' + place + '\n' : '') + `
 in vec3 vRel, vLocal, vN, vLN; in vec4 vCol, vMat; in vec2 vGlow; flat in vec3 vEyeL; out vec4 o;
 // Interior mapping: behind each pane lies a room that is not there. The line of sight is followed to the
 // wall, floor or ceiling that it meets first. p: place on the pane, d: direction (right, up, inwards).
@@ -313,13 +440,13 @@ void main() {
 		rough = clamp(rough + (t - 0.5) * 0.25, 0.12, 1.0);
 	}
 	else if (kind == 7) { // a display that is switched on
-#ifdef SEAT
-		vec2 across = dFdx(vCol.rg), down_ = dFdy(vCol.rg); int which = int(vCol.b * 16.0 + 0.5);
+#if defined(SEAT) || defined(INDOORS)
+		vec2 across = dFdx(vCol.rg), down_ = dFdy(vCol.rg); int which = int(vCol.b * 32.0 + 0.5);
 		vec3 seen = vec3(0.0); // four looks at each pixel keep the small letters readable
 		for (int i = 0; i < 4; ++i) seen += display_(vCol.rg + across * (float(i) * 0.25 - 0.375) + down_ * (float((i * 2) % 4 + i / 2) * 0.25 - 0.375), which);
 		emit = seen * 0.25 * (1.5 - 0.9 * uNight);
 #else
-		emit = vec3(0.02, 0.10, 0.09);
+		emit = int(vCol.b * 32.0 + 0.5) > 5 ? vec3(0.012) : vec3(0.02, 0.10, 0.09);
 #endif
 		base = vec3(0.006); rough = 0.10; metal = 0.0;
 	}
@@ -717,7 +844,8 @@ void main() {
 // Ambient occlusion: how much of the sky each place loses to what stands around it.
 const AO_FS = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uDepth; uniform vec4 uProj; uniform float uReach, uLimit, uTick;
-vec3 at(vec2 uv) { float z = textureLod(uDepth, uv, 0.0).r * 2.0 - 1.0, w = uProj.w / (z - uProj.z); return vec3((uv * 2.0 - 1.0) / uProj.xy, 1.0) * w; }
+// This picture is smaller than the depth, so places fall right between its pixels: take the middle of one, always the same.
+vec3 at(vec2 uv) { vec2 all = vec2(textureSize(uDepth, 0)); uv = (floor(uv * all + 0.01) + 0.5) / all; float z = textureLod(uDepth, uv, 0.0).r * 2.0 - 1.0, w = uProj.w / (z - uProj.z); return vec3((uv * 2.0 - 1.0) / uProj.xy, 1.0) * w; }
 void main() {
 	float z = textureLod(uDepth, vUv, 0.0).r;
 	if (z > 0.999999) { o = vec4(1.0); return; }
@@ -738,8 +866,8 @@ precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uSrc, uDepth; 
 float away(float z) { return uProj.w / (z * 2.0 - 1.0 - uProj.z); }
 void main() {
 	float z = texelFetch(uDepth, ivec2(gl_FragCoord.xy), 0).r; if (z > uCut) discard;
-	vec2 px = 1.0 / vec2(textureSize(uSrc, 0)); float here = away(z), sum = 0.0, all = 0.0;
-	for (int i = 0; i < 16; ++i) { vec2 uv = vUv + (vec2(float(i & 3), float(i >> 2)) - 1.5) * px; float w = 1.0 / (0.02 + abs(away(textureLod(uDepth, uv, 0.0).r) - here) / here); sum += textureLod(uSrc, uv, 0.0).r * w; all += w; }
+	vec2 px = 1.0 / vec2(textureSize(uSrc, 0)), all_ = vec2(textureSize(uDepth, 0)); float here = away(z), sum = 0.0, all = 0.0;
+	for (int i = 0; i < 16; ++i) { vec2 uv = vUv + (vec2(float(i & 3), float(i >> 2)) - 1.5) * px; float w = 1.0 / (0.02 + abs(away(textureLod(uDepth, (floor(uv * all_ + 0.01) + 0.5) / all_, 0.0).r) - here) / here); sum += textureLod(uSrc, uv, 0.0).r * w; all += w; }
 	float k = sum / all; o = vec4(mix(vec3(0.02, 0.025, 0.03), vec3(1.0), k), 1.0);
 }`;
 // The camera's own effects: streaks when it turns or rushes on, and air that shimmers behind hot nozzles.

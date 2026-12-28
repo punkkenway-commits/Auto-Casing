@@ -124,7 +124,7 @@ SG_EXPORT(sg_frame) const FrameOut* sg_frame(float dt, float aspect, float heigh
 	out.time += dt;
 	out.uiWidth = g.ui.width; out.uiHeight = g.ui.height;
 	out.showWorld = g.showWorld; out.outdoors = g.outdoors; out.sceneSerial = g.sceneSerial; out.saveWanted = g.saveWanted;
-	out.wantsMouse = g.wantsMouse(); out.nose = g.outdoors && g.rig.seated() && g.world.hasPlayer() && g.world.player().alive && g.screen == Screen::Flying; out.screen = static_cast<uint32_t>(g.screen);
+	out.wantsMouse = g.wantsMouse(); out.nose = g.outdoors && g.rig.seated() && g.world.hasPlayer() && g.world.player().alive && g.screen == Screen::Flying; out.nose = g.inPilotSeat() ? 2U : out.nose; out.screen = static_cast<uint32_t>(g.screen);
 	if (g.saveWanted) { sg_save(); g.saveWanted = false; }
 	out.gauges = g.gauges; out.graphics = static_cast<uint32_t>(g.camp.graphics); out.motionBlur = g.camp.motionBlur;
 	instanceData.clear();

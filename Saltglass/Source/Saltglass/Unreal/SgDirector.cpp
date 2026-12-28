@@ -737,7 +737,7 @@ void ASgDirector::ApplyGauges(UMaterialInstanceDynamic& Paint) const
 		FLinearColor(Now.pitch, Now.roll, Now.heading, Now.speed),
 		FLinearColor(Now.altitude, Now.power, Now.gear, Now.hull),
 		FLinearColor(Now.darts, Now.special, Now.flares, Now.reloading),
-		FLinearColor(Now.warning, Now.doors, 0.0f, 0.0f)
+		FLinearColor(Now.warning, Now.doors, Now.load, 0.0f)
 	};
 	static const FName RowNames[] = { TEXT("Gauge0"), TEXT("Gauge1"), TEXT("Gauge2"), TEXT("Gauge3") };
 	for (int32 Row = 0; Row < 4; ++Row)

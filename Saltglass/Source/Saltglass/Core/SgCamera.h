@@ -34,11 +34,12 @@ public:
 	void change(ViewMode m);                       // glides over to another view
 	void swap() { change(mode == ViewMode::Nose ? outside : ViewMode::Nose); } // into the cockpit, or back out
 	bool seated() const { return mode == ViewMode::Nose && glide <= 0.0f && intro <= 0.0f; } // the eye is in the pilot's place
+	bool atInstruments() const { return mode == ViewMode::Nose && lowered > 0.4f; }
 	void snap(const World& w);                     // jump straight behind the player
 	void swingIn(float seconds) { intro = introLength = seconds; }
 	void shake(float amount) { trauma = std::min(1.0f, trauma + amount); }
 	// lookTarget: unit to keep in view, or -1. glance: extra look-around angles (yaw right, pitch up).
-	void follow(const World& w, float dt, int lookTarget, const Vec2& glance);
+	void follow(const World& w, float dt, int lookTarget, const Vec2& glance, bool down = false);
 	// Slow orbit around a point, for wrecks and finished sorties.
 	void orbit(const Vec3& centre, float radius, float height, float dt, float speed = 0.12f);
 	// Title screen: a sequence of outside views of the player's aircraft.
@@ -55,6 +56,7 @@ private:
 	float glideFov = 1.0f;
 	bool gliding = false;
 	Quat headRot, trackRot;
+	float lowered = 0.0f;                   // 1: the pilot looks down at the instruments
 	Vec3 sway, head;                        // the camera and the pilot's head swing behind the movement of the aircraft
 	float surge = 0.0f, lastSpeed = 0.0f;
 	Quat lookRot;
