@@ -436,7 +436,7 @@ void main() {
 	} else if (kind == 4) { // metal that has been hot: straw, violet and blue bands
 		float t = texture(uNoise, vec2(vLocal.x * 0.32, atan(vLocal.z, vLocal.y) * 0.6)).r * 0.7 + 0.35 * fract(vLocal.x * 0.37);
 		vec3 tint = mix(vec3(1.0, 0.90, 0.74), mix(vec3(0.82, 0.72, 0.84), vec3(0.66, 0.78, 0.95), smoothstep(0.55, 0.8, t)), smoothstep(0.35, 0.6, t));
-		base = mix(vec3(dot(base, vec3(0.30, 0.59, 0.11))), base, 0.55) * mix(vec3(1.0), tint, 0.45) * (0.85 + 0.3 * texture(uNoise, vLocal.xy * vec2(0.5, 3.0)).g);
+		base = mix(vec3(dot(base, vec3(0.30, 0.59, 0.11))), base, 0.90) * mix(vec3(1.0), tint, 0.30) * (0.85 + 0.3 * texture(uNoise, vLocal.xy * vec2(0.5, 3.0)).g);
 		rough = clamp(rough + (t - 0.5) * 0.25, 0.12, 1.0);
 	}
 	else if (kind == 7) { // a display that is switched on

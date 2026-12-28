@@ -41,6 +41,12 @@ namespace
 		{ TEXT("fly7_chase"), 6, 2, TEXT(""), 14.0f, false },
 		{ TEXT("fly8_chase"), 7, 10, TEXT(""), 14.0f, false },
 		{ TEXT("fly9_chase"), 8, 13, TEXT(""), 14.0f, false },
+		{ TEXT("look_overview"), -1, -1, TEXT(""), 8.0f, false },
+		{ TEXT("look_nose"), -1, -1, TEXT("C"), 5.0f, false },
+		{ TEXT("look_cockpit"), -1, -1, TEXT("CC"), 5.0f, false },
+		{ TEXT("look_seat"), -1, -1, TEXT("CCC"), 6.0f, false },
+		{ TEXT("look_underside"), -1, -1, TEXT("CCCC"), 6.0f, false },
+		{ TEXT("look_engines"), -1, -1, TEXT("CCCCC"), 6.0f, false },
 	};
 
 	constexpr float MeasureFor = 3.0f;
@@ -57,6 +63,11 @@ TSharedPtr<FSgTour> FSgTour::FromCommandLine()
 	}
 	TSharedPtr<FSgTour> Tour = MakeShared<FSgTour>();
 	Tour->Filter = Wanted;
+	if (Wanted.StartsWith(TEXT("look")) && Wanted.Len() > 4)
+	{
+		Tour->Looked = FMath::Clamp(FCString::Atoi(*Wanted + 4), 0, sg::kAirframeCount - 1);
+		Tour->Filter = TEXT("look");
+	}
 	return Tour;
 }
 
@@ -66,7 +77,7 @@ bool FSgTour::Next(sg::Game& Game)
 	{
 		++Stop;
 	}
-	while (Stop < UE_ARRAY_COUNT(Stops) && !Filter.IsEmpty() && !FString(Stops[Stop].Name).Contains(Filter));
+	while (Stop < UE_ARRAY_COUNT(Stops) && ((Stops[Stop].Frame < 0 && Looked < 0) || (!Filter.IsEmpty() && !FString(Stops[Stop].Name).Contains(Filter))));
 	if (Stop >= UE_ARRAY_COUNT(Stops))
 	{
 		return false;
@@ -81,7 +92,7 @@ bool FSgTour::Next(sg::Game& Game)
 	if (Here.Sortie < 0)
 	{
 		Game.autoFly = false;
-		Game.camp.frame = Here.Frame;
+		Game.camp.frame = Here.Frame < 0 ? Looked : Here.Frame;
 		Game.go(sg::Screen::Hangar);
 	}
 	else

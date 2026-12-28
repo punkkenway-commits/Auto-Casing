@@ -222,7 +222,7 @@ void canopy(Craft& k, const Skin& hull, const Canopy& c) {
 			Vec3 in[4];
 			for (int i = 0; i < 4; ++i) {
 				const float x = i < 2 ? -s0 : -s1, u = i == 0 || i == 3 ? u0 : u1;
-				in[i] = e[i] - s.normal(x, u) * 0.022f;
+				in[i] = e[i] - s.normal(x, u) * (sill ? 0.022f : 0.042f);
 			}
 			b.quad(in[0], in[1], in[2], in[3], normalize(Vec3(0.0f, 0.0f, 0.3f) - (in[0] + in[2]) * 0.5f + Vec3((in[0].x + in[2].x) * 0.5f, 0.0f, 0.0f), Vec3(0.0f, 0.0f, -1.0f)), dull(kDark, 0.7f));
 			if (sill) { // only its upper edge shows
@@ -232,8 +232,16 @@ void canopy(Craft& k, const Skin& hull, const Canopy& c) {
 			b.quad(e[0], e[1], in[1], in[0], {1.0f, 0.0f, 0.0f}, dull(kDark, 0.7f));
 			b.quad(e[3], e[2], in[2], in[3], {-1.0f, 0.0f, 0.0f}, dull(kDark, 0.7f));
 		};
-		for (const Vec2& w : c.bows)
+		for (const Vec2& w : c.bows) {
+			const float x = -w.y;
+			for (int i = 0; i < 24; ++i) { // bolts in the face of the bow, and the seal of the glass in front of them
+				const float u0 = 0.25f * static_cast<float>(i), u1 = u0 + 0.25f;
+				auto deep = [&](float u, float by) { return s.spot(x, u) - s.normal(x, u) * by - Vec3(0.0015f, 0.0f, 0.0f); };
+				if (i % 2 == 0) b.tube(deep(u0 + 0.12f, 0.024f), deep(u0 + 0.12f, 0.024f) - Vec3(0.004f, 0.0f, 0.0f), 0.0065f, 0.0050f, 8, steelPaint(hexColor(0x9AA0A2), 0.35f), false, true);
+				b.tube(deep(u0, 0.007f), deep(u1, 0.007f), 0.0045f, 0.0045f, 6, dull(hexColor(0x3A3D3E), 0.85f), false, false);
+			}
 			for (int i = 0; i < 24; ++i) strip(w.x, w.y, 0.25f * static_cast<float>(i), 0.25f * static_cast<float>(i + 1), false);
+		}
 		const int n = 32;
 		for (int i = 0; i < n; ++i) {
 			const float a = lerpf(front + 0.05f, back - 0.05f, static_cast<float>(i) / static_cast<float>(n)), d = lerpf(front + 0.05f, back - 0.05f, static_cast<float>(i + 1) / static_cast<float>(n));
@@ -377,7 +385,7 @@ struct Board {
 		b.tube(at, at + Vec3(-0.006f, 0.0f, 0.0f), 0.0065f, 0.0055f, 8, metal, false, true);
 		b.tube(at, at + Vec3(-0.024f, 0.0f, up ? 0.010f : -0.010f), 0.0025f, 0.0038f, 7, metal);
 	}
-	void toggles(float ya, float yb, float d, int n) const { for (int i = 0; i < n; ++i) toggle(n > 1 ? lerpf(ya, yb, static_cast<float>(i) / static_cast<float>(n - 1)) : ya, d, latticeHash(i, static_cast<int>(d * 999.0f), 72) > 0.4f); }
+	void toggles(float ya, float yb, float d, int n, float from = 0.0f) const { for (int i = 0; i < n; ++i) toggle(n > 1 ? lerpf(ya, yb, static_cast<float>(i) / static_cast<float>(n - 1)) : ya, d, latticeHash(i, static_cast<int>(d * 999.0f), 72) > 0.4f, from); }
 	void glass(float y, float d, float hw, float hh, float out, int kind) const {
 		const Vec3 g[4] = {on(y - hw, d - hh, out), on(y + hw, d - hh, out), on(y + hw, d + hh, out), on(y - hw, d + hh, out)}, n = normalize(Vec3(-1.0f, 0.0f, 0.12f)), nrm[4] = {n, n, n, n};
 		const Paint pic[4] = {display(0.0f, 0.0f, kind), display(1.0f, 0.0f, kind), display(1.0f, 1.0f, kind), display(0.0f, 1.0f, kind)};
@@ -441,6 +449,34 @@ struct Board {
 		b.quad(on(ya - oy, d0 - od, 0.0008f), on(ya + oy, d0 + od, 0.0008f), on(yb + oy, d1 + od, 0.0008f), on(yb - oy, d1 - od, 0.0008f), {-1.0f, 0.0f, 0.1f}, p);
 	}
 };
+
+// A display in a keyed frame at any angle: `n` points out of the glass, `up` to its top.
+void tablet(MeshBuilder& b, const Vec3& at, const Vec3& n, const Vec3& up, float hw, float hh, int kind) {
+	const Vec3 z = normalize(n), x = normalize(cross(up, z)), y = cross(z, x);
+	const Paint plate = dull(hexColor(0x1C1F21), 0.55f), key = dull(hexColor(0x343A3E), 0.5f);
+	auto spot = [&](float u, float v, float o) { return at + x * u + y * v + z * o; };
+	auto slab = [&](float u, float v, float a, float c, float from, float to, const Paint& p) {
+		b.quad(spot(u - a, v - c, to), spot(u + a, v - c, to), spot(u + a, v + c, to), spot(u - a, v + c, to), z, p);
+		for (const float e : {-1.0f, 1.0f}) {
+			b.quad(spot(u - a, v + e * c, from), spot(u + a, v + e * c, from), spot(u + a, v + e * c, to), spot(u - a, v + e * c, to), y * e, p);
+			b.quad(spot(u + e * a, v - c, from), spot(u + e * a, v + c, from), spot(u + e * a, v + c, to), spot(u + e * a, v - c, to), x * e, p);
+		}
+	};
+	const float rim = 0.016f;
+	slab(0.0f, 0.0f, hw + rim, hh + rim, -0.030f, -0.004f, plate);
+	for (const float e : {-1.0f, 1.0f}) {
+		slab(0.0f, e * (hh + rim * 0.5f), hw + rim, rim * 0.5f, -0.004f, 0.006f, plate);
+		slab(e * (hw + rim * 0.5f), 0.0f, rim * 0.5f, hh, -0.004f, 0.006f, plate);
+		for (int i = 0; i < 5; ++i) {
+			const float t = (static_cast<float>(i) - 2.0f) * 0.40f;
+			slab(t * hw, e * (hh + rim * 0.5f), 0.0065f, 0.0048f, 0.006f, 0.010f, key);
+			slab(e * (hw + rim * 0.5f), t * hh, 0.0048f, 0.0065f, 0.006f, 0.010f, key);
+		}
+	}
+	const Vec3 g[4] = {spot(-hw, hh, 0.0f), spot(hw, hh, 0.0f), spot(hw, -hh, 0.0f), spot(-hw, -hh, 0.0f)}, nrm[4] = {z, z, z, z};
+	const Paint pic[4] = {display(0.0f, 0.0f, kind), display(1.0f, 0.0f, kind), display(1.0f, 1.0f, kind), display(0.0f, 1.0f, kind)};
+	b.patch(g, nrm, pic);
+}
 
 // The front of each type's cockpit, and the back seat where there is one. h: half the width of the board.
 void furnish(const Board& p, Office who, bool rear, float h) {
@@ -557,10 +593,24 @@ void furnish(const Board& p, Office who, bool rear, float h) {
 	case Office::Su57: case Office::Su35: {
 		// Two displays of 15 inches fill the board from side to side.
 		const bool su57 = who == Office::Su57;
-		p.block(0.0f, 0.006f, 0.100f, 0.028f, 0.0f, 0.034f, p.plate, 0.005f);
-		p.glass(0.0f, -0.002f, 0.060f, 0.012f, 0.0352f, Readout);
-		p.keypad(0.0f, 0.022f, 8, 1, 0.022f, 0.014f, 0.034f);
-		shield(0.235f, 0xFF4020);
+		if (su57) {
+			p.block(0.0f, 0.006f, 0.100f, 0.028f, 0.0f, 0.034f, p.plate, 0.005f);
+			p.glass(0.0f, -0.002f, 0.060f, 0.012f, 0.0352f, Readout);
+			p.keypad(0.0f, 0.022f, 8, 1, 0.022f, 0.014f, 0.034f);
+			shield(0.235f, 0xFF4020);
+		} else { // the control panel with a display of its own stands in front of the hood, under the head-up display
+			p.block(0.0f, -0.030f, 0.104f, 0.066f, 0.0f, 0.104f, p.plate, 0.007f);
+			p.block(0.0f, -0.050f, 0.060f, 0.037f, 0.100f, 0.107f, p.black, 0.002f);
+			p.glass(0.0f, -0.050f, 0.054f, 0.032f, 0.1075f, Lines);
+			for (const float y : {-1.0f, 1.0f}) p.keypad(y * 0.081f, -0.050f, 1, 4, 0.030f, 0.019f, 0.104f);
+			p.keypad(0.0f, 0.004f, 7, 1, 0.025f, 0.018f, 0.104f, true);
+			p.keypad(0.0f, 0.022f, 7, 1, 0.025f, 0.018f, 0.104f);
+			for (const float y : {-1.0f, 1.0f}) for (const float d : {-0.087f, 0.027f}) p.screw(y * 0.095f, d, 0.104f);
+			p.lamps(-0.215f, -0.145f, 0.016f, 4, 0xFF4020, 0.7f, 0.006f);
+			p.lamps(0.145f, 0.205f, 0.016f, 3, 0xFFB040, 0.6f, 0.006f);
+			p.screen(0.268f, 0.022f, 0.030f, 0.024f, Ball, true); // the standby display
+			p.toggles(-0.300f, -0.250f, 0.018f, 3);
+		}
 		for (const float y : {-1.0f, 1.0f}) {
 			p.screen(y * 0.1785f, 0.170f, 0.1505f, 0.112f, y < 0.0f ? Panorama : (su57 ? Panorama : Flight), false);
 			for (int i = 0; i < 11; ++i) p.block(y * 0.1785f + (static_cast<float>(i) - 5.0f) * 0.026f, 0.299f, 0.0095f, 0.0060f, 0.0f, 0.012f, p.key, 0.0015f);
@@ -570,11 +620,14 @@ void furnish(const Board& p, Office who, bool rear, float h) {
 			p.screen(-0.075f, 0.385f, 0.040f, 0.040f, Ball, false);
 			p.keypad(-0.205f, 0.380f, 5, 3, 0.026f, 0.026f, 0.004f);
 		} else {
-			p.dial(0.0f, 0.375f, 0.040f, Director, true);
-			p.dial(-0.105f, 0.372f, 0.033f, Airspeed, true);
-			p.dial(0.105f, 0.372f, 0.033f, Altimeter, true);
-			p.toggles(0.18f, 0.32f, 0.350f, 6);
-			p.toggles(0.18f, 0.32f, 0.400f, 6);
+			p.block(0.0f, 0.380f, 0.085f, 0.055f, 0.0f, 0.010f, p.plate, 0.004f);
+			p.toggles(-0.060f, 0.060f, 0.350f, 5, 0.010f);
+			p.keypad(0.0f, 0.392f, 5, 2, 0.026f, 0.024f, 0.010f);
+			p.block(0.250f, 0.372f, 0.085f, 0.045f, 0.0f, 0.008f, p.plate, 0.004f);
+			for (int i = 0; i < 3; ++i) p.knob(0.195f + 0.055f * static_cast<float>(i), 0.360f, 0.012f, 0.008f);
+			p.toggles(0.18f, 0.32f, 0.395f, 6, 0.008f);
+			p.lamps(-0.235f, -0.135f, 0.350f, 4, 0x40E070, 0.4f);
+			p.toggles(-0.235f, -0.135f, 0.395f, 5);
 		}
 		p.gearHandle(-0.312f, 0.345f);
 		break;
@@ -861,6 +914,17 @@ void pit(Craft& k, const Pit& c) {
 				s += len;
 			}
 		}
+		if (c.office == Office::Su35) { // the red loop between the knees that fires the seat, on its black block; mirrors on the bow
+			const Paint red = dull(hexColor(0xB8241A), 0.45f);
+			b.box(st(seat.s - 0.27f, 0.0f, seat.z - 0.655f), {0.030f, 0.060f, 0.022f}, black);
+			for (const float y : {-0.026f, 0.026f}) b.ring(st(seat.s - 0.285f, y, seat.z - 0.605f), {1.0f, 0.0f, 0.45f}, 0.040f, 0.0075f, 20, 8, red);
+			for (const float y : {-1.0f, 1.0f}) {
+				const Vec3 at = st(5.315f, y * 0.300f, seat.z - 0.005f);
+				b.box(at, {0.010f, 0.046f, 0.030f}, black);
+				b.quad(at + Vec3(-0.0110f, -0.041f, -0.025f), at + Vec3(-0.0110f, 0.041f, -0.025f), at + Vec3(-0.0110f, 0.041f, 0.025f), at + Vec3(-0.0110f, -0.041f, 0.025f), {-1.0f, -y * 0.25f, 0.05f}, {hexColor(0x8C969A), 1.0f, 0.10f});
+			}
+		}
+		if (c.office == Office::Su35) tablet(b, st(seat.s - 0.56f, -w * 0.80f, seat.z - 0.535f), {-0.55f, 0.42f, 0.72f}, {0.72f, 0.0f, 0.55f}, 0.050f, 0.062f, show::Stores);
 		// ---- Stick and throttle, which follow the pilot's hands
 		const Paint grip = dull(hexColor(0x17191B), 0.45f);
 		const Vec3 foot = c.sideStick ? stickAt - Vec3(0.02f, 0.0f, 0.14f) : st(seat.s - 0.36f, 0.0f, c.floor + 0.05f);
@@ -904,7 +968,8 @@ void pit(Craft& k, const Pit& c) {
 		}
 		if (i > 0 || !c.sight) continue;
 		// ---- Head-up display: projector, side plates, a slanted combiner glass and its camera
-		const float hudTop = seat.z + 0.05f;
+		const float hudTop = seat.z + (c.office == Office::Su35 ? 0.075f : 0.05f);
+		if (!c.guest) k.info.sight = {std::atan(c.glass / 0.79f), std::atan((hudTop - seat.z - 0.02f) / 0.87f)};
 		b.boxTapered(st(panel - 0.035f, 0.0f, top + 0.014f), {0.085f, c.glass + 0.010f, 0.028f}, 0.86f, 0.92f, plate, plate);
 		b.tube(st(panel - 0.01f, 0.0f, top + 0.040f), st(panel - 0.01f, 0.0f, top + 0.046f), 0.062f, 0.058f, 24, black);
 		b.tube(st(panel - 0.01f, 0.0f, top + 0.0455f), st(panel - 0.01f, 0.0f, top + 0.0470f), 0.052f, 0.052f, 24, {hexColor(0x122018), 0.6f, 0.04f});
@@ -924,10 +989,16 @@ void pit(Craft& k, const Pit& c) {
 
 // An engine nozzle made of overlapping petals, which open and close with the throttle. `c` is the centre
 // where the petals start; `vectoring` is how far the whole nozzle turns with the elevators.
-void petals(Craft& k, float side, const Vec3& c, float r0, float r1, float len, int count, const Color& tone, float glowDepth = 0.75f, float vectoring = 0.0f) {
+void petals(Craft& k, float side, const Vec3& c, float r0, float r1, float len, int count, const Color& tone, float glowDepth = 0.75f, float vectoring = 0.0f, bool tiled = false) {
+	// tiled: the nozzle of the AL-31 family, two slotted rings and then petals of plates, each coloured by its own share of heat
 	MeshBuilder& whole = k.body;
 	const bool rough = k.distant;
-	const int n = rough ? 10 : count, steps = rough ? 1 : 8;
+	const int n = rough ? 10 : (tiled ? count : count * 2), steps = rough ? 1 : (tiled ? 10 : 8);
+	auto burnt = [&](int i, int j) { // straw, tan, blue-grey or soot, plate by plate
+		static const uint32_t hues[8] = {0xC2A884, 0xA08A6E, 0x8A7E70, 0xB49C78, 0x8296A4, 0x6E6458, 0x6A8092, 0x7A6A58};
+		const Color c = hexColor(hues[static_cast<int>(latticeHash(i, j, 91) * 7.99f)]);
+		return lerp(c, tone, 0.18f) * (0.80f + 0.30f * latticeHash(i, j, 92));
+	};
 	auto ring = [&](float a, float t, float r) { return c + Vec3(-t * len, std::cos(a) * r, std::sin(a) * r); };
 	auto outer = [&](float t) { return lerpf(r0, r1, t * t * (1.7f - 0.7f * t)); };
 	k.info.vectoring = std::max(k.info.vectoring, vectoring);
@@ -939,11 +1010,28 @@ void petals(Craft& k, float side, const Vec3& c, float r0, float r1, float len, 
 				const float t0 = static_cast<float>(j) / static_cast<float>(steps), t1 = static_cast<float>(j + 1) / static_cast<float>(steps);
 				const Vec3 mid = normalize(ring(0.5f * (a0 + a1), 0.0f, 1.0f) - c);
 				auto way = [&](float a) { return Vec3(-(r1 - r0) / len, std::cos(a), std::sin(a)); };
-				const Color hue = lerp(tone, kBurnt, t0 * 0.7f) * shade;
+				const int plate = j < 2 ? j : (j < 5 ? 2 : (j < 8 ? 3 : 4));
+				const Color hue = tiled && !rough ? burnt(i, plate) * (j == 9 ? 0.75f : 1.0f) : lerp(lerp(tone, kBurnt, t0 * 0.7f) * shade, burnt(i, j / 3), rough ? 0.0f : 0.15f);
 				const Vec3 pos[4] = {ring(a0 + gap, t0, outer(t0)), ring(a1 - gap, t0, outer(t0)), ring(a1 - gap, t1, outer(t1)), ring(a0 + gap, t1, outer(t1))};
 				const Vec3 nrm[4] = {lerp(way(a0), mid, 0.4f), lerp(way(a1), mid, 0.4f), lerp(way(a1), mid, 0.4f), lerp(way(a0), mid, 0.4f)};
 				b.quadSmooth(pos, nrm, hot(hue));
-				if (!rough) { // a stiffener along the middle of every petal
+				if (tiled && !rough) {
+					const float am = 0.5f * (a0 + a1), dw = (a1 - a0);
+					auto inlay = [&](float ta, float tb, float half, float lift, const Paint& paint) {
+						b.quad(ring(am - dw * half, ta, outer(ta) + lift), ring(am + dw * half, ta, outer(ta) + lift), ring(am + dw * half, tb, outer(tb) + lift), ring(am - dw * half, tb, outer(tb) + lift), mid, paint);
+					};
+					if (j < 2) inlay(lerpf(t0, t1, 0.34f), lerpf(t0, t1, 0.66f), 0.15f, 0.0025f, hot(hexColor(0x1C1815), 0.6f)); // a slot through each plate of the two rings
+					if (j > 1 && j < 5) inlay(t0, t1, 0.27f, 0.004f, hot(hexColor(i % 2 ? 0x3A332D : (i % 4 ? 0x5F7484 : 0x7E8E98)), 0.42f)); // the actuator's guide
+					if (j == 0 || j == 2 || j == 5 || j == 8) { // the raised edge where one plate overlaps the next
+						const float h = j < 3 ? 0.014f : 0.007f;
+						const Vec3 e[4] = {ring(a0, t0, outer(t0) - 0.004f), ring(a1, t0, outer(t0) - 0.004f), ring(a1, t0, outer(t0) + h), ring(a0, t0, outer(t0) + h)};
+						const float tb = t0 + 0.022f;
+						b.quad(e[0], e[1], e[2], e[3], {1.0f, 0.0f, 0.0f}, hot(hue * 0.6f));
+						b.quad(e[3], e[2], ring(a1, tb, outer(tb) + h), ring(a0, tb, outer(tb) + h), mid, hot(hue * 1.12f));
+						b.quad(ring(a0, tb, outer(tb) + h), ring(a1, tb, outer(tb) + h), ring(a1, tb, outer(tb) - 0.004f), ring(a0, tb, outer(tb) - 0.004f), {-1.0f, 0.0f, 0.0f}, hot(hue * 0.4f));
+						for (const float x : {-0.30f, 0.0f, 0.30f}) stud(b, ring(am + dw * x, t0 + 0.011f, outer(t0 + 0.011f) + h), mid, 0.006f, steelPaint(hexColor(0x4A4744), 0.4f));
+					}
+				} else if (!rough) { // a stiffener along the middle of every petal
 					const float am = 0.5f * (a0 + a1), dw = (a1 - a0) * 0.07f, h0 = 0.012f * (1.0f - t0) + 0.004f, h1 = 0.012f * (1.0f - t1) + 0.004f;
 					b.quad(ring(am - dw, t0, outer(t0) + h0), ring(am + dw, t0, outer(t0) + h0), ring(am + dw, t1, outer(t1) + h1), ring(am - dw, t1, outer(t1) + h1), mid, hot(hue * 0.85f));
 					for (const float e : {-1.0f, 1.0f}) b.quad(ring(am + dw * e, t0, outer(t0) + h0), ring(am + dw * e, t0, outer(t0)), ring(am + dw * e, t1, outer(t1)), ring(am + dw * e, t1, outer(t1) + h1), {0.0f, -std::sin(am) * e, std::cos(am) * e}, hot(hue * 0.5f));
@@ -953,7 +1041,7 @@ void petals(Craft& k, float side, const Vec3& c, float r0, float r1, float len, 
 				// Inside, seen from behind
 				const float throat = 0.80f, in0 = lerpf(r0 * throat, r1 * 0.95f, t0), in1 = lerpf(r0 * throat, r1 * 0.95f, t1);
 				const Vec3 inPos[4] = {ring(a0, t0, in0), ring(a1, t0, in0), ring(a1, t1, in1), ring(a0, t1, in1)}, inNrm[4] = {-way(a0 + gap * 2.0f), -way(a1 - gap * 2.0f), -way(a1 - gap * 2.0f), -way(a0 + gap * 2.0f)};
-				b.quadSmooth(inPos, inNrm, hot(lerp(hexColor(0x2B2522), hexColor(0x9A8E80), t1) * shade, 0.55f));
+				b.quadSmooth(inPos, inNrm, hot(tiled ? lerp(hexColor(0x2C3854), hexColor(0xB4A99C), t1) * shade : lerp(hexColor(0x2B2522), hexColor(0x9A8E80), t1) * shade, 0.55f));
 			}
 			b.quad(ring(a0, 1.0f, r1), ring(a1, 1.0f, r1), ring(a1, 1.0f, r1 * 0.95f), ring(a0, 1.0f, r1 * 0.95f), {-1.0f, 0.0f, 0.0f}, hot(kBurnt * 0.6f));
 		}
@@ -1237,6 +1325,43 @@ void stencil(MeshBuilder& b, const std::string& text, const Sheet& on, const Vec
 	}
 }
 
+// Large painted numbers with an outline, drawn with strokes whose corners are cut.
+void numerals(MeshBuilder& b, const std::string& text, const Sheet& on, const Vec3& outward, float high, const Color& fill, const Color& rim) {
+	static const std::vector<Vec2> shapes[10] = {
+		{{0.2f, 0.0f}, {0.8f, 0.0f}, {1.0f, 0.25f}, {1.0f, 1.55f}, {0.8f, 1.8f}, {0.2f, 1.8f}, {0.0f, 1.55f}, {0.0f, 0.25f}, {0.2f, 0.0f}}, {{0.2f, 1.45f}, {0.55f, 1.8f}, {0.55f, 0.0f}},
+		{{0.0f, 1.45f}, {0.2f, 1.8f}, {0.8f, 1.8f}, {1.0f, 1.55f}, {1.0f, 1.15f}, {0.0f, 0.0f}, {1.0f, 0.0f}}, {{0.0f, 1.8f}, {1.0f, 1.8f}, {0.45f, 1.05f}, {0.8f, 1.05f}, {1.0f, 0.8f}, {1.0f, 0.25f}, {0.8f, 0.0f}, {0.0f, 0.0f}},
+		{{0.75f, 0.0f}, {0.75f, 1.8f}, {0.0f, 0.5f}, {1.05f, 0.5f}}, {{1.0f, 1.8f}, {0.05f, 1.8f}, {0.0f, 1.0f}, {0.8f, 1.0f}, {1.0f, 0.78f}, {1.0f, 0.25f}, {0.8f, 0.0f}, {0.0f, 0.0f}},
+		{{0.9f, 1.8f}, {0.2f, 1.8f}, {0.0f, 1.55f}, {0.0f, 0.25f}, {0.2f, 0.0f}, {0.8f, 0.0f}, {1.0f, 0.25f}, {1.0f, 0.8f}, {0.8f, 1.02f}, {0.0f, 1.02f}}, {{0.0f, 1.8f}, {1.0f, 1.8f}, {0.4f, 0.0f}},
+		{{0.2f, 1.0f}, {0.0f, 1.25f}, {0.0f, 1.55f}, {0.2f, 1.8f}, {0.8f, 1.8f}, {1.0f, 1.55f}, {1.0f, 1.25f}, {0.8f, 1.0f}, {0.2f, 1.0f}, {0.0f, 0.75f}, {0.0f, 0.25f}, {0.2f, 0.0f}, {0.8f, 0.0f}, {1.0f, 0.25f}, {1.0f, 0.75f}, {0.8f, 1.0f}},
+		{{0.1f, 0.0f}, {0.8f, 0.0f}, {1.0f, 0.25f}, {1.0f, 1.55f}, {0.8f, 1.8f}, {0.2f, 1.8f}, {0.0f, 1.55f}, {0.0f, 1.0f}, {0.2f, 0.78f}, {1.0f, 0.78f}}};
+	const float unit = high / 1.8f;
+	for (int layer = 0; layer < 2; ++layer) {
+		const float half = layer ? 0.115f : 0.185f, lift = layer ? 0.002f : 0.0f;
+		const Paint p = dull(layer ? fill : rim, 0.55f);
+		float x = 0.0f;
+		for (const char ch : text) {
+			if (ch < '0' || ch > '9') continue;
+			const std::vector<Vec2>& line = shapes[ch - '0'];
+			for (size_t i = 0; i + 1 < line.size(); ++i) {
+				const Vec2 d = (line[i + 1] - line[i]) * (1.0f / std::max(length(line[i + 1] - line[i]), 1e-4f)), n(-d.y, d.x);
+				const Vec2 a = line[i] - d * (half * 0.42f), e = line[i + 1] + d * (half * 0.42f);
+				const int cut = std::max(1, static_cast<int>(length(e - a) / 0.5f + 0.5f)); // short pieces follow the skin
+				auto spot = [&](const Vec2& q) { return on(x + q.x * unit, q.y * unit) + outward * lift; };
+				for (int c = 0; c < cut; ++c) {
+					const Vec2 u = lerp(a, e, static_cast<float>(c) / static_cast<float>(cut)), v = lerp(a, e, static_cast<float>(c + 1) / static_cast<float>(cut));
+					b.quad(spot(u - n * half), spot(u + n * half), spot(v + n * half), spot(v - n * half), outward, p);
+				}
+			}
+			x += unit * 1.55f;
+		}
+	}
+}
+// A sheet on a fuselage skin: `a` runs aft (forward if `way` is -1), `b` up from the line u.
+Sheet onHull(const Skin& hull, float s, float u, float way) {
+	const float per = std::max(distance(hull.spot(-s, u + 0.1f), hull.spot(-s, u - 0.1f)) / 0.2f, 0.05f);
+	return [&hull, s, u, way, per](float a, float b) { const float x = -(s + a * way), v = u - b / per; return hull.spot(x, v) + hull.normal(x, v) * 0.006f; };
+}
+
 // The badge of Lantern Flight, a lamp in a ring, or the Authority's stamped square.
 void badge(MeshBuilder& b, const Sheet& on, const Vec3& outward, float r, bool lantern, const Color& c) {
 	const Paint p = dull(c, 0.55f);
@@ -1276,6 +1401,20 @@ Sheet onFoil(const Foil& f, float v, float u, float side, float way = 1.0f) {
 using Tone = std::function<Color(const Vec3& p, const Vec3& n)>;
 PaintFn bodyPaint(const Tone& t, float rough = 0.46f, float metal = 0.0f) { return [=](const Vec3& p, const Vec3& n) { return skinPaint(t(p, n), rough, metal); }; }
 SkinFn foilPaint(const Tone& t, float rough = 0.46f, float metal = 0.0f) { return [=](const SkinSpot& q) { return skinPaint(t(q.p, q.n), rough, metal); }; }
+
+// Bare metal shells around an engine, aft of station `from`: every plate has taken the heat differently.
+PaintFn cowling(const PaintFn& ahead, float from, float y, float z, const Color& metal) {
+	return [=](const Vec3& p, const Vec3& n) {
+		if (-p.x < from) return ahead(p, n);
+		const int along = static_cast<int>(-p.x * 2.4f), around = static_cast<int>(std::atan2(p.z - z, std::fabs(p.y) - y) * 4.0f + 20.0f);
+		return hot(metal * (0.72f + 0.55f * latticeHash(along, around, 94)), 0.42f);
+	};
+}
+// The number of an aircraft on both sides of its nose; s: its forward end, u: the line of the skin below it.
+void noseNumber(MeshBuilder& b, const Skin& hull, const std::string& text, float s, float u, float side, float high, const Color& fill, const Color& rim) {
+	const float wide = high / 1.8f * (1.55f * static_cast<float>(text.size()) - 0.55f);
+	numerals(b, text, onHull(hull, side > 0.0f ? s + wide : s, u, side > 0.0f ? -1.0f : 1.0f), hull.normal(-(s + wide * 0.5f), u - 0.35f), high, fill, rim);
+}
 
 // A thin upright aerial.
 void blade(MeshBuilder& b, float s, float y, float z, float len, float high, const Color& c) {
@@ -1777,7 +1916,7 @@ void buildF16(Craft& k) {
 	const SkinFn hullPaint = [=](const SkinSpot& q) {
 		const float s = -q.p.x;
 		if (s > pitHole.x && s < pitHole.y && q.u < 2.0f) return hole();
-		if (s < 2.65f) return skinPaint(nose, 0.52f);
+		if (s < 2.65f) return dull(nose, 0.45f);
 		if (s < 3.9f && q.u < 2.6f) return dull(hexColor(0x4C5357), 0.7f);
 		return skinPaint(grey(q.p, q.n));
 	};
@@ -1949,7 +2088,7 @@ void buildTyphoon(Craft& k) {
 	const SkinFn hullPaint = [=](const SkinSpot& q) {
 		const float s = -q.p.x;
 		if (s > 2.86f && s < 6.34f && q.u < 2.0f) return hole();
-		if (s < 1.9f) return skinPaint(nose, 0.55f);
+		if (s < 1.9f) return dull(nose, 0.45f);
 		return skinPaint(tone(q.p, q.n));
 	};
 	const PaintFn section = bodyPaint(tone);
@@ -2092,7 +2231,7 @@ void buildF15(Craft& k) {
 	const SkinFn hullPaint = [=](const SkinSpot& q) {
 		const float s = -q.p.x;
 		if (s > 3.61f && s < 7.84f && q.u < 2.0f) return hole();
-		if (s < 2.2f) return skinPaint(hexColor(0x474E54), 0.55f);
+		if (s < 2.2f) return dull(hexColor(0x474E54), 0.45f);
 		if (s < 3.95f && q.u < 2.6f) return dull(hexColor(0x25292C), 0.7f);
 		return skinPaint(tone(q.p, q.n));
 	};
@@ -2113,8 +2252,7 @@ void buildF15(Craft& k) {
 		// Box intakes: the upper lip reaches far forward
 		const Section mouth{-6.72f, 1.29f, -0.12f, 0.455f, 0.62f, 0.62f, 9.0f, 0.86f};
 		const std::vector<Section> duct = {mouth, {-7.9f, 1.29f, -0.12f, 0.46f, 0.63f, 0.63f, 8.0f, 0.3f}, {-9.4f, 1.27f, -0.13f, 0.52f, 0.62f, 0.63f, 5.0f}, {-12.0f, 1.12f, -0.13f, 0.63f, 0.56f, 0.60f, 3.0f}, {-14.6f, 0.90f, -0.08f, 0.66f, 0.54f, 0.58f, 2.3f}, {-17.3f, 0.665f, 0.02f, 0.585f, 0.565f, 0.565f, 2.0f}};
-		b.loft(duct,
-			b.parts(6.0f), b.parts(32.0f), section, false, false);
+		b.loft(duct, b.parts(9.0f), b.parts(40.0f), cowling(section, 15.3f, 0.78f, -0.02f, hexColor(0x8C8780)), false, false);
 		intake(b, mouth, {-9.6f, 1.15f, -0.10f, 0.42f, 0.42f, 0.42f, 2.0f}, dark);
 		b.box(st(6.6f, 0.86f, -0.02f), {0.55f, 0.02f, 0.45f}, skinPaint(light));
 		// Conformal tanks hug the sides
@@ -2474,7 +2612,7 @@ void buildSu57(Craft& k) {
 		const float s = -q.p.x;
 		if (s > 3.86f && s < 7.09f && q.u < 2.0f) return hole();
 		if (s > bay0 && s < bay1 && q.u > 7.0f) return hole();
-		if (s < 2.4f) return skinPaint(rim, 0.55f);
+		if (s < 2.4f) return dull(rim, 0.45f);
 		return skinPaint(tone(q.p, q.n), 0.44f, 0.1f);
 	};
 	const PaintFn section = bodyPaint(tone, 0.44f, 0.1f);
@@ -2496,7 +2634,7 @@ void buildSu57(Craft& k) {
 		b.skin(hull, 0.18f, 4.8f, hullPaint);
 		const Section mouth{-7.85f, 1.42f, -0.42f, 0.52f, 0.42f, 0.46f, 8.0f, 0.55f, -0.30f};
 		const std::vector<Section> duct = {mouth, {-9.2f, 1.42f, -0.42f, 0.56f, 0.44f, 0.46f, 7.0f, 0.1f}, {-12.0f, 1.42f, -0.30f, 0.60f, 0.50f, 0.52f, 3.6f}, {-15.0f, 1.42f, -0.10f, 0.62f, 0.56f, 0.56f, 2.4f}, {-17.7f, 1.42f, 0.05f, 0.56f, 0.55f, 0.55f, 2.0f}};
-		b.loft(duct, b.parts(6.0f), b.parts(32.0f), section, false, false);
+		b.loft(duct, b.parts(9.0f), b.parts(40.0f), cowling(section, 16.5f, 1.42f, 0.05f, hexColor(0x5E6A78)), false, false);
 		intake(b, mouth, {-10.6f, 1.42f, -0.25f, 0.44f, 0.44f, 0.44f, 2.0f}, rim);
 		b.foil(wing, 0.0f, 0.10f, 0.0f, 1.0f, 3.0f, 18.0f, wingPaint);
 		slatted(k, b, wing, 0.10f, 1.0f, 0.1f, 0.79f, 6.0f, 18.0f, wingPaint);
@@ -2510,10 +2648,11 @@ void buildSu57(Craft& k) {
 		// The whole fin turns; it stands on a fairing.
 		b.loft({{-13.2f, 2.08f, 0.24f, 0.05f, 0.12f, 0.1f, 2.4f}, {-14.2f, 2.10f, 0.24f, 0.17f, 0.22f, 0.2f, 2.6f}, {-16.6f, 2.10f, 0.18f, 0.19f, 0.22f, 0.2f, 2.6f}, {-18.3f, 2.06f, 0.08f, 0.10f, 0.08f, 0.1f, 2.4f}}, b.parts(4.0f), b.parts(16.0f), section);
 		k.moving(Drive::Rudder, st(15.9f, 2.20f, 0.44f), {0.0f, std::sin(cant), std::cos(cant)}, side, 0.0f, 0.0f, -0.35f, [&](MeshBuilder& m) { m.foil(fin, 0.0f, 1.0f, 0.0f, 1.0f, 9.0f, 18.0f, finPaint); });
-		petals(k, side, st(17.5f, 1.42f, 0.05f), 0.55f, 0.41f, 1.75f, 16, hexColor(0x5C5852), 0.75f, 0.26f);
+		petals(k, side, st(17.5f, 1.42f, 0.05f), 0.55f, 0.43f, 1.75f, 28, hexColor(0x8A8074), 0.75f, 0.26f, true);
 		trimmings(k, b, wing, 2.1f, side);
 		weaponBay(k, b, side, hull, bay0, bay1, 0.12f, 2, Store::R77, pale, dull(hexColor(0xB9C0BE), 0.5f));
 		if (!k.distant) {
+			noseNumber(b, hull, "05", 2.75f, 4.4f, side, 0.34f, hexColor(0xE8ECEA), hexColor(0x3A4650));
 			badge(b, onFoil(wing, 1.6f, 0.42f, 1.0f), {0.0f, 0.0f, 1.0f}, 0.46f, true, hexColor(0x2C363F));
 			stencil(b, "05", onFoil(root, 0.12f, side > 0.0f ? 0.72f : 0.48f, 1.0f, -side), {0.0f, 0.0f, 1.0f}, 0.42f, hexColor(0xD6DEE2));
 			b.ellipsoid(st(4.6f, 0.90f, 0.12f), {0.35f, 0.05f, 0.12f}, 10, plain(skinPaint(rim)));
@@ -2605,7 +2744,7 @@ void buildMig29(Craft& k) {
 	const SkinFn hullPaint = [=](const SkinSpot& q) {
 		const float s = -q.p.x;
 		if (s > 4.0f && s < 6.64f && q.u < 2.0f) return hole();
-		if (s < 3.0f) return skinPaint(hexColor(0x6C7678), 0.55f);
+		if (s < 3.0f) return dull(hexColor(0x6C7678), 0.45f);
 		return skinPaint(tone(q.p, q.n), 0.52f);
 	};
 	const PaintFn section = bodyPaint(tone, 0.52f);
@@ -2625,7 +2764,7 @@ void buildMig29(Craft& k) {
 		b.skin(hull, 0.17f, 4.8f, hullPaint);
 		const Section mouth{-6.55f, 0.99f, -0.52f, 0.40f, 0.43f, 0.43f, 7.0f, 0.62f};
 		const std::vector<Section> duct = {mouth, {-7.7f, 0.99f, -0.50f, 0.43f, 0.45f, 0.45f, 6.0f, 0.15f}, {-10.0f, 1.0f, -0.36f, 0.50f, 0.48f, 0.50f, 3.4f}, {-12.6f, 1.0f, -0.18f, 0.55f, 0.52f, 0.52f, 2.4f}, {-15.0f, 0.99f, -0.06f, 0.50f, 0.49f, 0.49f, 2.0f}};
-		b.loft(duct, b.parts(6.0f), b.parts(30.0f), section, false, false);
+		b.loft(duct, b.parts(9.0f), b.parts(38.0f), cowling(section, 13.9f, 0.99f, -0.06f, hexColor(0x7C7F82)), false, false);
 		intake(b, mouth, {-9.0f, 0.99f, -0.34f, 0.38f, 0.38f, 0.38f, 2.0f}, rim);
 		b.foil(wing, 0.0f, 0.12f, 0.0f, 1.0f, 3.0f, 18.0f, wingPaint);
 		slatted(k, b, wing, 0.12f, 1.0f, 0.11f, 0.77f, 6.0f, 18.0f, wingPaint);
@@ -2648,6 +2787,7 @@ void buildMig29(Craft& k) {
 		buildStore(b, Store::R73, st(12.0f, 4.65f, -0.30f));
 		trimmings(k, b, wing, 2.1f, side);
 		if (!k.distant) {
+			noseNumber(b, hull, "18", 3.30f, 4.55f, side, 0.36f, vermilion, hexColor(0xE8ECEA));
 			badge(b, onFoil(wing, 1.35f, 0.40f, 1.0f), {0.0f, 0.0f, 1.0f}, 0.36f, false, vermilion);
 			badge(b, onFoil(fin, 1.42f, side > 0.0f ? 0.42f : 0.42f, 1.0f, -side), {0.0f, 1.0f, 0.0f}, 0.26f, false, hexColor(0x2B2F30));
 			// Slats over the top of the wing root that feed the engines on the ground
@@ -2921,7 +3061,8 @@ void buildSu25(Craft& k) {
 // 21.9 m long, span 15.3 m over the wing-tip pods, height 5.9 m; leading edges swept 42 degrees.
 
 void buildSu35(Craft& k) {
-	const Color one = hexColor(0x3F4B54), two = hexColor(0x54626C), under = hexColor(0x8FA6B4), rim = hexColor(0x77858D);
+	const Color one = hexColor(0x9DB9CB), two = hexColor(0x6A90AE), under = hexColor(0xA9C0CE), rim = hexColor(0x8FA3AF);
+	const Color radome = hexColor(0x8C959B), aerial = hexColor(0x676D70), titan = hexColor(0x3C5680);
 	const Tone tone = fields(one, two, under, 0.28f, 11.0f);
 	Skin hull;
 	hull.ribs = {oval(0.0f, -0.58f, 0.012f, 0.012f, 0.012f, 9), oval(0.5f, -0.55f, 0.20f, 0.19f, 0.19f, 9), oval(1.5f, -0.45f, 0.46f, 0.44f, 0.44f, 9), oval(2.8f, -0.28f, 0.68f, 0.63f, 0.63f, 9),
@@ -2937,11 +3078,13 @@ void buildSu35(Craft& k) {
 		rib(20.6f, {{0.0f, 0.30f}, {0.09f, 0.29f}, {0.17f, 0.26f}, {0.22f, 0.20f}, {0.24f, 0.14f}, {0.22f, 0.08f}, {0.17f, 0.02f}, {0.09f, -0.01f}, {0.0f, -0.02f}}),
 		rib(21.9f, {{0.0f, 0.25f}, {0.05f, 0.24f}, {0.09f, 0.22f}, {0.12f, 0.18f}, {0.13f, 0.14f}, {0.12f, 0.10f}, {0.09f, 0.06f}, {0.05f, 0.04f}, {0.0f, 0.03f}})};
 	hull.creases = 1U << 4;
-	hull.cuts = {-2.6f, -4.32f, -7.68f, -21.2f};
+	hull.cuts = {-2.6f, -4.32f, -7.68f, -16.3f, -21.2f};
 	const SkinFn hullPaint = [=](const SkinSpot& q) {
 		const float s = -q.p.x;
 		if (s > 4.31f && s < 7.69f && q.u < 2.0f) return hole();
-		if (s < 2.6f || s > 21.2f) return skinPaint(hexColor(0xD2D5D3), 0.5f);
+		if (s < 2.6f) return dull(radome, 0.42f); // one smooth shell for the radar to look through
+		if (s > 21.2f) return dull(hexColor(0xD2D5D3), 0.5f);
+		if (s > 16.3f && s < 18.4f && q.u > 2.2f && q.u < 3.6f) return hot(titan * (0.75f + 0.5f * latticeHash(static_cast<int>(s * 2.6f), static_cast<int>(q.u * 5.0f), 93)), 0.42f); // bare titanium around the engines
 		return skinPaint(tone(q.p, q.n), 0.46f);
 	};
 	const PaintFn section = bodyPaint(tone);
@@ -2953,14 +3096,15 @@ void buildSu35(Craft& k) {
 	Foil fin;
 	fin.up = {0.0f, 1.0f, 0.0f};
 	fin.st = {ws(14.25f, 2.32f, 0.10f, 4.05f, 0.045f), ws(17.02f, 2.32f, 3.40f, 1.86f, 0.034f), ws(17.40f, 2.32f, 3.65f, 1.38f, 0.03f)};
-	fin.cuts = {0.88f};
-	const SkinFn finPaint = [=](const SkinSpot& q) { return skinPaint(q.v > 0.88f ? vermilion : tone(q.p, {0.0f, 1.0f, 0.0f})); };
+	fin.cuts = {0.82f, 0.88f};
+	const SkinFn finPaint = [=](const SkinSpot& q) { return skinPaint(q.v > 0.88f || (q.u < 0.13f && q.v > 0.06f && q.v < 0.52f) ? aerial : (q.v > 0.82f ? vermilion : tone(q.p, {0.0f, 1.0f, 0.0f}))); };
+	const PaintFn cowl = cowling(section, 16.2f, 1.32f, -0.12f, titan);
 
 	k.both([&](MeshBuilder& b, float side) {
 		b.skin(hull, 0.20f, 4.8f, hullPaint);
 		const Section mouth{-8.15f, 1.36f, -0.62f, 0.50f, 0.58f, 0.58f, 8.0f, 0.60f};
 		const std::vector<Section> duct = {mouth, {-9.6f, 1.36f, -0.58f, 0.53f, 0.58f, 0.60f, 7.0f, 0.15f}, {-12.4f, 1.34f, -0.44f, 0.60f, 0.58f, 0.62f, 3.4f}, {-15.4f, 1.32f, -0.26f, 0.66f, 0.62f, 0.62f, 2.4f}, {-18.2f, 1.32f, -0.12f, 0.62f, 0.61f, 0.61f, 2.0f}};
-		b.loft(duct, b.parts(6.0f), b.parts(32.0f), section, false, false);
+		b.loft(duct, b.parts(9.0f), b.parts(40.0f), cowl, false, false);
 		intake(b, mouth, {-11.0f, 1.36f, -0.40f, 0.46f, 0.46f, 0.46f, 2.0f}, rim);
 		b.foil(wing, 0.0f, 0.08f, 0.0f, 1.0f, 3.0f, 18.0f, wingPaint);
 		slatted(k, b, wing, 0.08f, 1.0f, 0.11f, 0.78f, 8.0f, 18.0f, wingPaint);
@@ -2979,7 +3123,7 @@ void buildSu35(Craft& k) {
 		keel.up = {0.0f, 1.0f, 0.0f};
 		keel.st = {ws(15.6f, 2.36f, -0.10f, 2.1f, 0.03f), ws(16.5f, 2.36f, -0.95f, 1.0f, 0.03f)};
 		b.foil(keel, 0.0f, 1.0f, 0.0f, 1.0f, 3.0f, 12.0f, all(skinPaint(under)));
-		petals(k, side, st(18.1f, 1.32f, -0.12f), 0.61f, 0.44f, 1.85f, 17, hexColor(0x5E5953), 0.75f, 0.26f);
+		petals(k, side, st(18.1f, 1.32f, -0.12f), 0.61f, 0.47f, 1.85f, 30, hexColor(0x9A8C7A), 0.75f, 0.26f, true);
 		// Jammer pods on the wing tips
 		b.loft({{-14.0f, 7.50f, 0.10f, 0.02f, 0.02f, 0.02f, 2.0f}, {-14.35f, 7.50f, 0.10f, 0.125f, 0.13f, 0.13f, 2.4f}, {-16.9f, 7.50f, 0.10f, 0.14f, 0.14f, 0.14f, 2.4f}, {-17.3f, 7.50f, 0.10f, 0.06f, 0.06f, 0.06f, 2.0f}}, b.parts(4.0f), b.parts(14.0f), section);
 		pylon(b, 13.3f, 6.35f, 0.08f, 1.6f, 0.20f, under);
@@ -2992,6 +3136,11 @@ void buildSu35(Craft& k) {
 		trimmings(k, b, wing, 1.6f, side);
 		if (!k.distant) {
 			badge(b, onFoil(wing, 1.05f, 0.42f, 1.0f), {0.0f, 0.0f, 1.0f}, 0.50f, false, vermilion);
+			noseNumber(b, hull, "24", 3.90f, 4.55f, side, 0.44f, vermilion, hexColor(0xE8ECEA));
+			numerals(b, "24", onFoil(fin, 0.74f, side > 0.0f ? 0.62f : 0.40f, 1.0f, -side), {0.0f, 1.0f, 0.0f}, 0.20f, vermilion, hexColor(0xE8ECEA));
+			// Windows in the hot shells around the engines, each in its own bright frame
+			const PaintFn frame = [](const Vec3&, const Vec3&) { return steelPaint(hexColor(0xB9AE9C), 0.35f); };
+			hatches(b, duct, frame, {{17.15f, 17.40f, 40.0f, 58.0f}, {17.15f, 17.40f, 70.0f, 88.0f}, {17.55f, 17.85f, 52.0f, 76.0f}, {17.2f, 17.5f, 8.0f, 24.0f}, {17.6f, 17.9f, 20.0f, 36.0f}, {17.3f, 17.6f, -48.0f, -30.0f}});
 			badge(b, onFoil(fin, 0.55f, 0.36f, 1.0f, -side), {0.0f, 1.0f, 0.0f}, 0.34f, false, hexColor(0xC9D0D2));
 		}
 		if (!k.distant) {
@@ -3026,7 +3175,7 @@ void buildSu35(Craft& k) {
 	MeshBuilder& b = k.body;
 	Canopy c;
 	c.crown = {{4.31f, 0.505f}, {4.65f, 0.86f}, {5.05f, 1.17f}, {5.50f, 1.33f}, {6.1f, 1.39f}, {6.9f, 1.29f}, {7.69f, 1.135f}};
-	c.bows = {{5.24f, 5.285f}, {6.85f, 6.94f}};
+	c.bows = {{5.215f, 5.295f}, {6.85f, 6.94f}};
 	c.sillFrame = 0.34f;
 	c.tint = hexColor(0x9A9468);
 	c.frame = skinPaint(one);
@@ -3037,7 +3186,7 @@ void buildSu35(Craft& k) {
 	p.seats = {{5.90f, 1.08f}};
 	p.helmet = hexColor(0xE2E4E0);
 	p.office = Office::Su35; p.glass = 0.122f; p.posts = 0.0050f;
-	p.wall = hexColor(0x3A4A50); p.board = hexColor(0x384044);
+	p.wall = hexColor(0x587A9C); p.board = hexColor(0x4C6B8A);
 	pit(k, p);
 	if (!k.distant) {
 		b.ellipsoid(st(4.12f, 0.20f, 0.48f), {0.14f, 0.13f, 0.15f}, 12, plain({hexColor(0x15191D), 0.3f, 0.06f}));
@@ -3051,7 +3200,7 @@ void buildSu35(Craft& k) {
 		beacon(b, st(10.2f, 0.0f, -0.62f), hexColor(0xFF3020));
 		for (const float s : {21.18f, 20.62f}) b.ring(st(s, 0.0f, 0.14f), {1.0f, 0.0f, 0.0f}, s > 21.0f ? 0.165f : 0.215f, 0.007f, 28, 6, steelPaint(hexColor(0x7C8386)));
 	}
-	nozzles(k, 19.6f, 1.32f, -0.12f, 0.41f);
+	nozzles(k, 19.6f, 1.32f, -0.12f, 0.44f);
 	k.info.wingtips = {k.at(16.6f, 7.5f, 0.10f), k.at(16.6f, -7.5f, 0.10f)};
 	k.info.rails = {k.at(12.6f, 4.05f, -0.6f), k.at(12.6f, -4.05f, -0.6f)};
 	k.info.gun = k.at(7.5f, 1.1f, 0.35f);
@@ -3078,7 +3227,7 @@ void buildMig31(Craft& k) {
 	const SkinFn hullPaint = [=](const SkinSpot& q) {
 		const float s = -q.p.x;
 		if (s > 4.3f && s < 8.59f && q.u < 2.0f) return hole();
-		if (s < 3.1f) return skinPaint(hexColor(0x3C4346), 0.5f);
+		if (s < 3.1f) return dull(hexColor(0x3C4346), 0.42f);
 		if (s > 19.0f) return hot(bare, 0.42f);
 		return skinPaint(tone(q.p, q.n));
 	};
@@ -3100,7 +3249,7 @@ void buildMig31(Craft& k) {
 		// Tall box intakes, their upper lip far ahead
 		const Section mouth{-7.65f, 1.33f, -0.10f, 0.44f, 0.74f, 0.74f, 10.0f, 0.95f};
 		const std::vector<Section> duct = {mouth, {-9.3f, 1.34f, -0.10f, 0.46f, 0.76f, 0.76f, 9.0f, 0.2f}, {-12.5f, 1.30f, -0.12f, 0.54f, 0.78f, 0.76f, 6.0f}, {-16.5f, 1.02f, -0.08f, 0.72f, 0.80f, 0.74f, 3.2f}, {-20.4f, 0.78f, -0.02f, 0.725f, 0.70f, 0.70f, 2.1f}};
-		b.loft(duct, b.parts(7.0f), b.parts(34.0f), section, false, false);
+		b.loft(duct, b.parts(9.0f), b.parts(42.0f), cowling(section, 18.4f, 0.78f, -0.02f, hexColor(0x8E8A84)), false, false);
 		intake(b, mouth, {-11.4f, 1.10f, -0.05f, 0.42f, 0.56f, 0.56f, 2.4f}, grey);
 		b.foil(wing, 0.0f, 1.0f, 0.0f, 1.0f, 5.0f, 18.0f, wingPaint);
 		slatted(k, b, wing, 1.0f, 2.0f, 0.1f, 0.79f, 6.0f, 18.0f, wingPaint);
@@ -3128,6 +3277,7 @@ void buildMig31(Craft& k) {
 		buildStore(b, Store::R73, st(14.0f, 3.9f, -0.02f));
 		trimmings(k, b, wing, 2.88f, side);
 		if (!k.distant) {
+			noseNumber(b, hull, "52", 3.60f, 4.55f, side, 0.44f, vermilion, hexColor(0xE8ECEA));
 			badge(b, onFoil(wing, 2.35f, 0.40f, 1.0f), {0.0f, 0.0f, 1.0f}, 0.50f, false, vermilion);
 			badge(b, onFoil(fin, 0.42f, 0.42f, 1.0f, -side), {0.0f, 1.0f, 0.0f}, 0.36f, false, hexColor(0x34393B));
 		}
@@ -3205,7 +3355,7 @@ void buildTu95(Craft& k) {
 	const Paint window = {hexColor(0x10151A), 0.2f, 0.06f};
 	const SkinFn hullPaint = [=](const SkinSpot& q) {
 		const float s = -q.p.x;
-		if (s < 1.9f) return skinPaint(hexColor(0x6A7072), 0.5f); // radar nose
+		if (s < 1.9f) return dull(hexColor(0x6A7072), 0.45f); // radar nose
 		if (s > 3.198f && s < 5.252f && q.u < 2.0f) return hole(); // below the flight deck
 		if (s > 2.978f && s < 3.202f && q.u < 1.6f) return dull(hexColor(0x141618), 0.88f);
 		if (s > 47.0f && s < 47.8f && q.u > 1.2f && q.u < 3.6f) return window; // tail gunner
@@ -3567,7 +3717,7 @@ void buildF14(Craft& k) {
 	const SkinFn hullPaint = [=](const SkinSpot& q) {
 		const float s = -q.p.x;
 		if (s > 3.61f && s < 7.84f && q.u < 2.0f) return hole();
-		if (s < 2.5f) return skinPaint(hexColor(0x8B8F8C), 0.55f);
+		if (s < 2.5f) return dull(hexColor(0x8B8F8C), 0.45f);
 		if (s < 3.95f && q.u < 2.6f) return dull(hexColor(0x25292C), 0.7f);
 		return skinPaint(tone(q.p, q.n));
 	};
@@ -3588,7 +3738,7 @@ void buildF14(Craft& k) {
 
 	k.both([&](MeshBuilder& b, float side) {
 		b.skin(hull, 0.17f, 4.8f, hullPaint);
-		b.loft(duct, b.parts(7.0f), b.parts(36.0f), section, false, false);
+		b.loft(duct, b.parts(9.0f), b.parts(42.0f), cowling(section, 16.3f, 1.37f, 0.02f, hexColor(0x7E7C78)), false, false);
 		intake(b, mouth, {-10.4f, 1.48f, -0.12f, 0.43f, 0.43f, 0.43f, 2.0f}, dark);
 		b.box(st(7.0f, 0.95f, 0.02f), {0.62f, 0.02f, 0.40f}, skinPaint(light)); // the plate that keeps slow air away from the intake
 		k.moving(Drive::Sweep, st(10.25f, 2.72f, 0.42f), {0.0f, 0.0f, 1.0f}, side, 0.0f, 0.0f, 0.0f, [&](MeshBuilder& m) {
@@ -3599,6 +3749,7 @@ void buildF14(Craft& k) {
 			m.foil(wing, 1.94f, 3.0f, 0.0f, 1.0f, 6.0f, 18.0f, wingPaint);
 			trimmings(k, m, wing, 1.0f, side);
 			if (k.distant) return;
+			noseNumber(b, hull, "107", 2.80f, 4.4f, side, 0.34f, hexColor(0x2B3136), hexColor(0x8E969A));
 			badge(m, onFoil(wing, 1.12f, 0.40f, 1.0f), {0.0f, 0.0f, 1.0f}, 0.52f, true, hexColor(0x3A4248));
 			hatches(m, wing, 1.0f, section, {{0.30f, 0.50f, 0.20f, 0.36f}, {0.62f, 0.86f, 0.24f, 0.40f}, {1.42f, 1.62f, 0.24f, 0.44f}, {1.70f, 1.90f, 0.24f, 0.46f}});
 			hatches(m, wing, -1.0f, section, {{0.30f, 0.54f, 0.24f, 0.44f}, {0.68f, 0.94f, 0.26f, 0.48f}, {1.10f, 1.34f, 0.26f, 0.50f}, {1.50f, 1.74f, 0.28f, 0.54f}});
@@ -3895,7 +4046,7 @@ void buildSu34(Craft& k) {
 
 	k.both([&](MeshBuilder& b, float side) {
 		b.skin(hull, 0.20f, 4.8f, hullPaint);
-		b.loft(duct, b.parts(6.0f), b.parts(32.0f), section, false, false);
+		b.loft(duct, b.parts(9.0f), b.parts(40.0f), cowling(section, d + 16.2f, 1.32f, -0.12f, hexColor(0x3C5680)), false, false);
 		intake(b, mouth, {-d - 11.0f, 1.36f, -0.40f, 0.46f, 0.46f, 0.46f, 2.0f}, rim);
 		b.foil(wing, 0.0f, 0.08f, 0.0f, 1.0f, 3.0f, 18.0f, wingPaint);
 		slatted(k, b, wing, 0.08f, 1.0f, 0.11f, 0.78f, 8.0f, 18.0f, wingPaint);
@@ -3910,7 +4061,7 @@ void buildSu34(Craft& k) {
 		b.foil(fin, 0.22f, 0.82f, 0.0f, 0.70f, 9.0f, 18.0f, finPaint);
 		b.foil(fin, 0.82f, 2.0f, 0.0f, 1.0f, 9.0f, 18.0f, finPaint);
 		k.flap(fin, 0.22f, 0.82f, 0.70f, side, Drive::Rudder, 0.0f, 0.0f, -0.42f, finPaint);
-		petals(k, side, st(d + 18.1f, 1.32f, -0.12f), 0.61f, 0.46f, 1.65f, 17, hexColor(0x5E5953));
+		petals(k, side, st(d + 18.1f, 1.32f, -0.12f), 0.61f, 0.47f, 1.65f, 30, hexColor(0x9A8C7A), 0.75f, 0.0f, true);
 		// Jammer pods on the wing tips
 		b.loft({{-d - 13.8f, 7.21f, 0.10f, 0.02f, 0.02f, 0.02f, 2.0f}, {-d - 14.15f, 7.21f, 0.10f, 0.125f, 0.13f, 0.13f, 2.4f}, {-d - 16.7f, 7.21f, 0.10f, 0.14f, 0.14f, 0.14f, 2.4f}, {-d - 17.1f, 7.21f, 0.10f, 0.06f, 0.06f, 0.06f, 2.0f}}, b.parts(4.0f), b.parts(14.0f), section);
 		pylon(b, d + 13.1f, 6.20f, 0.08f, 1.6f, 0.20f, under);
@@ -3925,6 +4076,7 @@ void buildSu34(Craft& k) {
 		buildStore(b, Store::Fab500, st(d + 13.4f, 0.30f, -0.70f));
 		trimmings(k, b, wing, 1.7f, side);
 		if (!k.distant) {
+			noseNumber(b, hull, "07", 2.62f, 4.55f, side, 0.42f, vermilion, hexColor(0xE8ECEA));
 			badge(b, onFoil(wing, 1.05f, 0.42f, 1.0f), {0.0f, 0.0f, 1.0f}, 0.50f, false, vermilion);
 			badge(b, onFoil(fin, 0.55f, 0.36f, 1.0f, -side), {0.0f, 1.0f, 0.0f}, 0.34f, false, hexColor(0xC9D0D2));
 			hatches(b, hull, section, {{2.5f, 3.2f, 0.6f, 2.2f}, {2.5f, 3.2f, 4.9f, 6.2f}, {3.5f, 4.6f, 2.5f, 3.4f}, {3.6f, 4.7f, 5.0f, 6.3f}, {4.9f, 5.9f, 5.0f, 6.3f}, {5.9f, 7.0f, 2.6f, 3.4f}, {7.6f, 8.6f, 0.6f, 1.7f}, {7.6f, 8.5f, 2.3f, 3.2f}, {8.9f, 10.1f, 0.6f, 1.7f}, {10.5f, 11.9f, 0.5f, 1.7f}, {10.9f, 12.1f, 2.2f, 3.2f}, {12.3f, 13.6f, 0.5f, 1.7f}, {12.6f, 13.8f, 2.15f, 3.2f}, {14.0f, 15.2f, 0.5f, 1.7f}, {14.4f, 15.7f, 2.15f, 3.0f}, {15.7f, 16.9f, 0.5f, 1.7f}, {16.2f, 17.4f, 2.0f, 2.9f}, {18.7f, 19.5f, 0.5f, 1.7f}, {20.0f, 21.3f, 1.0f, 3.0f}, {21.0f, 21.8f, 4.6f, 6.6f}});

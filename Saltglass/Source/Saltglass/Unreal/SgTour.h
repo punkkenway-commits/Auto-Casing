@@ -15,6 +15,7 @@ namespace sg
  * It saves a picture of every stop to Saved/Tour, writes the frame time to the log, and ends the game.
  *   UnrealEditor Saltglass.uproject -game -SgTour          all stops
  *   UnrealEditor Saltglass.uproject -game -SgTour=hangar   the stops whose name contains "hangar"
+ *   UnrealEditor Saltglass.uproject -game -SgTour=look5    one aircraft (here number 5) from every place in the hangar
  */
 class FSgTour
 {
@@ -28,6 +29,7 @@ public:
 private:
 	FString Filter;
 	int32 Stop = -1;
+	int32 Looked = -1; // the aircraft of a "look" round
 	float Time = 0.0f;
 	double Spent = 0.0;
 	float Longest = 0.0f;

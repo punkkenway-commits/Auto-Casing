@@ -281,6 +281,7 @@ void Game::advance(float dt, const PilotInput& in) {
 	else rig.orbit(world.player().pos + Vec3(0.0f, 0.0f, 10.0f), 210.0f, 70.0f, dt, 0.22f);
 	moveParts(dt);
 	hud.instruments = rig.atInstruments();
+	hud.seated = rig.seated();
 	fx.step(dt, world, rig.view);
 	if (!mission) return;
 

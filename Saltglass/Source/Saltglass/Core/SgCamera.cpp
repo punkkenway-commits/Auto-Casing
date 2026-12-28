@@ -98,7 +98,9 @@ void CameraRig::follow(const World& w, float dt, int lookTarget, const Vec2& gla
 		headRot = dt > 0.0f ? slerp(headRot, lean, 1.0f - std::exp(-4.0f * dt)) : lean;
 		view.rot = normalize((look > 0.001f || std::fabs(glance.x) + std::fabs(glance.y) > 0.02f ? aimRot : p.rot) * headRot);
 		lowered = damp(lowered, down ? 1.0f : 0.0f, 9.0f, dt); // eyes down to the instruments
-		if (lowered > 0.001f) view.rot = normalize(view.rot * bodyRotation(-0.60f * lowered, 0.0f, 0.0f));
+		// Eyes a little below the line of flight, so that the top of the panel is in the picture; straight along it while looking elsewhere.
+		const float rest = 0.15f * (1.0f - smooth01(look)) * (1.0f - saturate((std::fabs(glance.x) + std::fabs(glance.y)) * 3.0f));
+		view.rot = normalize(view.rot * bodyRotation(-lerpf(rest, 0.60f, lowered), 0.0f, 0.0f));
 		view.fov = lerpf(1.18f, 1.28f, zoom);
 	} else if (mode == ViewMode::Wing) { // alongside; the look-around stick walks round the aircraft
 		const Quat around = lag * yawRotation(glance.x * 2.8f);

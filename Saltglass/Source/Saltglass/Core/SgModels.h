@@ -62,6 +62,7 @@ struct ModelInfo {
 	Vec3 gun{6.0f, 0.0f, 0.0f};
 	Vec3 eye{3.0f, 0.0f, 1.0f};
 	float nozzleRadius = 0.5f;
+	Vec2 sight;             // the head-up display as the pilot sees it: half its width, and its top above the line of flight, radians; 0: none
 	bool reheat = true;     // has afterburners
 	float vectoring = 0.0f; // how far the exhaust turns with the elevators, radians
 	float radius = 8.0f; // bounding radius of the mesh

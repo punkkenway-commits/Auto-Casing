@@ -79,8 +79,95 @@ struct Hud {
 		label(d, x, c.y + 34.0f, unit, Font::Data, 15.0f, ivory.alpha(0.9f), Align::Center);
 	}
 
+	// The head-up display: every line has its place in the world or on the glass, measured in radians from the line of flight.
+	bool onGlass() const { return st.seated && modelInfo(airframe(w.kit.frame).model).sight.x > 0.0f; }
+	void combiner() const {
+		const Vec2 glass = modelInfo(airframe(w.kit.frame).model).sight;
+		const Color g = hexColor(0x7DFF9A), soft = g.alpha(0.80f);
+		Vec2 b, r, u;
+		if (!cam.project(p.pos + p.forward() * 3000.0f, b) || !cam.project(p.pos + p.rot.rotate(Vec3(3000.0f, 300.0f, 0.0f)), r) || !cam.project(p.pos + p.rot.rotate(Vec3(3000.0f, 0.0f, -300.0f)), u)) return;
+		b = toCanvas(b);
+		const Vec2 ex = (toCanvas(r) - b) * 10.0f, ey = (toCanvas(u) - b) * 10.0f; // canvas units for one radian to the right, and down
+		auto at = [&](float x, float y) { return b + ex * x + ey * y; };
+		const float half = glass.x * 0.90f, top = -glass.y + 0.012f, low = 0.195f;
+		auto stroke = [&](const Vec2& p0, const Vec2& p1, const Color& col, float wide) { d.line(at(p0.x, p0.y), at(p1.x, p1.y), night.alpha(0.35f * col.a), wide + 2.2f); d.line(at(p0.x, p0.y), at(p1.x, p1.y), col, wide); };
+		auto seen = [&](const Vec2& q) { return std::fabs(q.x) < half && q.y > top + 0.026f && q.y < low; };
+		// Heading: a tape along the top of the glass
+		const float yaw = std::atan2(p.forward().y, p.forward().x), perDeg = half / 24.0f;
+		const float course = std::fmod(yaw / kDeg + 90.0f + 720.0f, 360.0f); // north is up on the chart
+		for (int i = -5; i <= 5; ++i) {
+			const float mark = (std::floor(course / 5.0f) + static_cast<float>(i)) * 5.0f, x = (mark - course) * perDeg;
+			if (std::fabs(x) > half * 0.96f) continue;
+			const int deg = (static_cast<int>(std::round(mark)) + 360) % 360;
+			stroke({x, top + 0.020f}, {x, top + (deg % 10 == 0 ? 0.013f : 0.016f)}, soft, 1.6f);
+			static const char* names[4] = {"N", "E", "S", "W"};
+			if (deg % 10 == 0 && std::fabs(x) < half * 0.88f) { const Vec2 q = at(x, top + 0.004f); label(d, q.x, q.y, deg % 90 == 0 ? names[deg / 90] : num(static_cast<float>(deg / 10)), Font::DataBold, 15.0f, g, Align::Center); }
+		}
+		stroke({-0.004f, top + 0.029f}, {0.0f, top + 0.022f}, g, 1.8f);
+		stroke({0.004f, top + 0.029f}, {0.0f, top + 0.022f}, g, 1.8f);
+		// The horizon and the ladder lie on the real sky
+		const Vec3 f = p.forward(), flat = normalize(Vec3(f.x, f.y, 0.0f), Vec3(1.0f, 0.0f, 0.0f)), side(-flat.y, flat.x, 0.0f);
+		for (int i = -17; i <= 17; ++i) {
+			const float e = static_cast<float>(i) * 5.0f * kDeg;
+			auto spot = [&](float x, Vec2& q) {
+				const Vec3 v = p.rot.unrotate(flat * std::cos(e) + Vec3(0.0f, 0.0f, std::sin(e)) + side * x);
+				if (v.x < 0.3f) return false;
+				q = {v.y / v.x, -v.z / v.x};
+				return true;
+			};
+			for (const float s : {-1.0f, 1.0f}) {
+				Vec2 in, out;
+				const float a0 = half * 0.26f, a1 = half * (i == 0 ? 0.92f : 0.56f);
+				if (!spot(s * a0, in) || !spot(s * a1, out) || !seen(in) || !seen(out)) continue;
+				if (i < 0) for (int k = 0; k < 3; ++k) stroke(lerp(in, out, static_cast<float>(k) / 3.0f), lerp(in, out, (static_cast<float>(k) + 0.6f) / 3.0f), soft, 1.6f);
+				else stroke(in, out, i == 0 ? g : soft, i == 0 ? 2.0f : 1.6f);
+				if (i == 0) continue;
+				const Vec2 across = normalize(out - in), down(-across.y * s, across.x * s);
+				stroke(in, in + down * (i > 0 ? 0.006f : -0.006f), soft, 1.6f);
+				const Vec2 n = out + across * 0.012f;
+				if (seen(n)) { const Vec2 q = at(n.x, n.y); label(d, q.x, q.y, num(std::fabs(static_cast<float>(i) * 5.0f)), Font::Data, 13.0f, soft, Align::Center); }
+			}
+		}
+		// Speed and height stand beside the glass, each with its scale
+		const float mid = 0.045f;
+		auto tape = [&](float s, float value, float step, const char* name, const char* unit) {
+			const float x = s * (glass.x + 0.016f), tall = 0.095f, per = 0.0155f;
+			stroke({x, mid - tall}, {x, mid + tall}, soft, 1.6f);
+			for (float v = std::ceil(value / step - tall / per) * step; v <= value + tall / per * step; v += step) {
+				if (v < -0.5f) continue;
+				const float y = mid - (v - value) / step * per;
+				const bool major = std::fabs(std::fmod(v + 0.5f, step * 5.0f)) < 1.0f;
+				if (std::fabs(y - mid) < 0.024f) continue; // the box with the number is there
+				stroke({x, y}, {x + s * (major ? 0.012f : 0.007f), y}, soft, 1.6f);
+				if (major && std::fabs(y - mid) > 0.060f) { const Vec2 q = at(x + s * 0.017f, y); label(d, q.x, q.y, num(v), Font::Data, 14.0f, soft, s > 0.0f ? Align::Left : Align::Right); }
+			}
+			const Vec2 q = at(x + s * 0.016f, mid);
+			const float wide = 88.0f, x0 = s > 0.0f ? q.x : q.x - wide;
+			d.rect(x0, q.y - 17.0f, wide, 34.0f, night.alpha(0.55f));
+			d.polyline({{x0, q.y - 17.0f}, {x0 + wide, q.y - 17.0f}, {x0 + wide, q.y + 17.0f}, {x0, q.y + 17.0f}}, g, 1.8f, true);
+			label(d, x0 + wide - 9.0f, q.y, num(value), Font::DataBold, 25.0f, g, Align::Right);
+			label(d, x0 + wide * 0.5f, q.y - 29.0f, name, Font::DataBold, 14.0f, g, Align::Center);
+			label(d, x0 + wide * 0.5f, q.y + 29.0f, unit, Font::Data, 13.0f, soft, Align::Center);
+		};
+		const float ground = p.pos.z - w.scenery.terrain.surface(p.pos.x, p.pos.y);
+		tape(-1.0f, p.speed * 3.6f, 20.0f, "SPEED", "KM/H");
+		tape(1.0f, p.pos.z, 20.0f, "ALT", ground < 1200.0f && ground < p.pos.z - 15.0f ? ("GND " + num(ground)).c_str() : "M");
+		if (m && m->ceiling > 0.0f && p.pos.z > m->ceiling - 150.0f) { const Vec2 q = at(glass.x + 0.016f, mid + 0.112f); label(d, q.x, q.y, "CEILING " + num(m->ceiling), Font::DataBold, 14.0f, vermilion); }
+		// The lower corners: load and missiles on the left, the target on the right
+		char load[16];
+		std::snprintf(load, sizeof load, "%.1f G", static_cast<double>(p.load));
+		const Vec2 l0 = at(-half * 0.94f, 0.225f), r0 = at(half * 0.94f, 0.225f);
+		label(d, l0.x, l0.y, load, Font::DataBold, 15.0f, g);
+		label(d, l0.x, l0.y + 19.0f, "MSL " + num(static_cast<float>(w.kit.darts)), Font::DataBold, 15.0f, g);
+		if (const Unit* t = w.live(w.kit.target)) {
+			label(d, r0.x, r0.y, km(distance(t->aim(), p.pos)), Font::DataBold, 15.0f, g, Align::Right);
+			label(d, r0.x, r0.y + 19.0f, w.kit.dart.locked() ? "LOCK" : "TGT", Font::DataBold, 15.0f, w.kit.dart.locked() ? saffron : g, Align::Right);
+		}
+	}
+
 	void dial() const {
 		if (st.instruments) return;
+		if (onGlass()) return combiner();
 		const float r = 236.0f;
 		const float ground = p.pos.z - w.scenery.terrain.surface(p.pos.x, p.pos.y);
 		scale(r, kPi, 1.0f, p.speed * 3.6f, 50.0f, 200.0f, 5.2f * kDeg, 0.0f, "KM/H");
@@ -121,7 +208,7 @@ struct Hud {
 		Vec2 at;
 		if (!place(p.pos + p.forward() * 1500.0f, at)) return;
 		const bool hitting = st.hitTime > 0.0f;
-		const Color col = hitting ? saffron : ivory;
+		const Color col = hitting ? saffron : (onGlass() ? hexColor(0x7DFF9A) : ivory);
 		d.circle(at, 13.0f, night.alpha(0.4f), 4.0f);
 		d.circle(at, 13.0f, col.alpha(0.95f), 1.8f);
 		for (int i = 0; i < 3; ++i) {

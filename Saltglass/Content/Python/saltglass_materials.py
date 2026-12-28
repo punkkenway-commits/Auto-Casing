@@ -185,7 +185,7 @@ else if (Detail == 4) // metal that has been hot: straw, violet and blue bands
 {
 	float Heat = Texture2DSample(Noise, NoiseSampler, float2(L.x * 0.32, atan2(L.z, L.y) * 0.6)).r * 0.7 + 0.35 * frac(L.x * 0.37);
 	float3 Tint = lerp(float3(1.0, 0.90, 0.74), lerp(float3(0.82, 0.72, 0.84), float3(0.66, 0.78, 0.95), smoothstep(0.55, 0.8, Heat)), smoothstep(0.35, 0.6, Heat));
-	Base = lerp(dot(Base, float3(0.30, 0.59, 0.11)), Base, 0.55) * lerp(1.0, Tint, 0.45) * (0.85 + 0.3 * Texture2DSample(Noise, NoiseSampler, L.xy * float2(0.5, 3.0)).g);
+	Base = lerp(dot(Base, float3(0.30, 0.59, 0.11)), Base, 0.90) * lerp(1.0, Tint, 0.30) * (0.85 + 0.3 * Texture2DSample(Noise, NoiseSampler, L.xy * float2(0.5, 3.0)).g);
 	Rough = clamp(Rough + (Heat - 0.5) * 0.25, 0.12, 1.0);
 }
 else if (Detail == 7) // a display that is switched on

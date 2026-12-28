@@ -27,6 +27,7 @@ struct HudState {
 	float hurtTime = 0.0f;
 	float titleTime = 0.0f;    // mission title card
 	bool instruments = false;  // the pilot looks down at the panel: no scales in front of it
+	bool seated = false;       // the eye is in the pilot's place: the flight data stand on the glass of the head-up display
 	void step(float dt);
 	void message(const std::string& s, const Color& c, float seconds = 1.8f) { feed = s; feedColor = c; feedTime = seconds; }
 };
