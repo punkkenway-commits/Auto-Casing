@@ -12,6 +12,7 @@ namespace sg {
 struct StaticChunk {
 	MeshData mesh; // relative to origin
 	Vec3 origin;
+	float seen = 0.0f; // not drawn from further away; 0: always drawn
 };
 
 // Axis-aligned building volume used for crashes.
@@ -25,6 +26,9 @@ struct AirField {
 	Vec2 at;
 	bool north = false, large = true;
 	float level = 0.0f, half = 1200.0f, reach = 520.0f, back = 380.0f;
+	struct Stand { ModelId id; Vec3 pos; float yaw; }; // pos: on the ground, in world axes
+	std::vector<Stand> stands; // parked aircraft
+	std::vector<ModelId> fleet; // the aircraft that live here
 	int links = 5; // ways between taxiway and runway
 	float link(int k) const { return lerpf(-half + 18.0f, half - 18.0f, static_cast<float>(k) / static_cast<float>(links - 1)); }
 	Vec3 turned(const Vec3& v, bool inwards = false) const { const Quat q = yawRotation(north ? kPi * 0.5f : 0.0f); return inwards ? q.unrotate(v) : q.rotate(v); }

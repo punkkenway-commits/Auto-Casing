@@ -706,16 +706,23 @@ void drawHud(DrawList& d, const World& w, const Mission* m, const Radio& radio, 
 		const float a = saturate(m->bannerTime * 1.6f);
 		label(d, c.x, std::max(c.y - 344.0f, 34.0f), m->banner, Font::Title, 36.0f, saffron.alpha(a), Align::Center);
 	}
-	if (m && m->hint != HintId::None && p.alive && state.titleTime <= 0.0f) { // after the title card
+	const HintId tip = m ? m->showing() : HintId::None;
+	if (tip != HintId::None && p.alive && state.titleTime <= 0.0f) { // after the title card
 		static const char* what[] = {"", "Steer", "Go faster / slower", "Next target", "Fire a missile when the lock closes", "Fire the guns", "Fire the special weapon", "Drop flares when a missile closes in", "Turn hard",
-			"Roll forward", "Steer along the yellow line", "Full power down the runway", "Pull the nose up", "Lower the wheels", "Hands off flies the glide path, or fly it yourself", "Brake"};
-		const std::string key = Controls::name(m->hint, controls.device), text = what[static_cast<size_t>(m->hint)];
+			"Roll forward", "Steer along the yellow line", "Full power down the runway", "Pull the nose up", "Lower the wheels", "Hands off flies the glide path, or fly it yourself", "Brake", "Full power to take off again", "Slow down and let it sink; hands off lands it softly"};
+		const std::string key = Controls::name(tip, controls.device), text = what[static_cast<size_t>(tip)];
 		const float kw = DrawList::textWidth(key, Font::DataBold, 20.0f) + 28.0f, tw = DrawList::textWidth(text, Font::Body, 22.0f) + 34.0f;
 		const float x = c.x - (kw + tw) * 0.5f, y = d.height - 210.0f;
 		d.rect(x, y - 22.0f, kw + tw, 44.0f, night.alpha(0.62f));
 		d.rect(x, y - 22.0f, kw, 44.0f, saffron.alpha(0.95f));
 		d.text(x + kw * 0.5f, y, key, Font::DataBold, 20.0f, night, Align::Center);
 		d.text(x + kw + 17.0f, y, text, Font::Body, 22.0f, ivory);
+	}
+	if (m && p.alive && w.settling(p)) { // is there room below?
+		static const char* n[] = {"", "GOOD GROUND AHEAD", "TOO STEEP TO LAND", "WATER AHEAD", "OBSTACLE AHEAD"};
+		const bool fine = w.kit.footing <= 1;
+		label(d, c.x, c.y + 141.0f, std::string("WHEELS ") + (w.kit.gear > 0.9f ? "DOWN" : "MOVING"), Font::DataBold, 15.0f, w.kit.gear > 0.9f ? teal : saffron, Align::Center);
+		label(d, c.x, c.y + 165.0f, n[static_cast<size_t>(w.kit.footing)], Font::DataBold, 18.0f, fine ? teal : vermilion, Align::Center);
 	}
 	if (m && m->phase != Mission::Phase::Sortie && p.alive && state.titleTime <= 0.0f) {
 		if (m->phase == Mission::Phase::Return && m->onFinal && !w.kit.grounded) h.glide();

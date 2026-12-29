@@ -1192,6 +1192,108 @@ void base(MissionId id) {
 	context.clear();
 }
 
+// Down on open ground with the keyboard, to a halt, and away again. Water and steep slopes do not carry.
+void anywhere(MissionId id) {
+	Person someone(Device::Keyboard, shapes[0]);
+	Game& g = *someone.g;
+	int tried = 0, wet = 0, steep = 0;
+	for (const int frame : {0, 5, 8, 10}) {
+		context = std::string("open ground, sortie ") + std::to_string(static_cast<int>(id) + 1) + ", " + airframe(frame).name;
+		g.launch(id, frame);
+		someone.wait(0.2f);
+		World& w = g.world;
+		Vec3 spot;
+		float yaw = 0.0f;
+		bool found = false;
+		for (int k = 0; k < 6000 && !found; ++k) { // a gentle strip with a free way in and out
+			const float a = 2.4f * static_cast<float>(k), r = 90.0f * std::sqrt(static_cast<float>(k));
+			spot = Vec3(std::cos(a) * r, std::sin(a) * r, 0.0f);
+			yaw = 0.7f * static_cast<float>(k % 9);
+			found = !w.scenery.fieldAt(spot.x, spot.y);
+			const Vec3 d(std::cos(yaw), std::sin(yaw), 0.0f);
+			const float level = w.wheelsAt(spot);
+			for (float x = -1500.0f; x < 3000.0f && found; x += 6.0f) {
+				const Vec3 q = spot + d * x;
+				if (x > -100.0f && x < 2200.0f) found = w.footingAt(q, yaw) == 1 && !w.wetAt(q + Vec3(d.y, -d.x, 0.0f) * 12.0f) && !w.wetAt(q - Vec3(d.y, -d.x, 0.0f) * 12.0f) && length(w.slopeAt(q, yaw)) < 0.09f && !w.scenery.fieldAt(q.x, q.y);
+				else found = w.groundAt(q) < level + 0.03f * std::fabs(x);
+			}
+		}
+		if (!found) continue; // cities and canyons have no such place
+		++tried;
+		Unit& p = w.player();
+		w.playerImmortal = false;
+		p.invulnerable = true;
+		p.pos = spot - Vec3(std::cos(yaw), std::sin(yaw), 0.0f) * 900.0f;
+		p.pos.z = std::max(w.groundAt(p.pos), w.wheelsAt(spot)) + 75.0f + w.stance();
+		p.rot = yawRotation(yaw);
+		p.speed = w.spec().minSpeed * 1.25f;
+		p.vel = p.forward() * p.speed;
+		someone.press(Key::G);
+		CHECK(w.kit.gearWant > 0.5f);
+		RawInput slow = someone.idle();
+		slow.down[static_cast<size_t>(Key::S)] = true;
+		float t = 0.0f;
+		const float whole = p.hp; // the enemy may well shoot at an aircraft that stands about; this is about the ground
+		for (; t < 60.0f && p.alive && !(w.kit.grounded && p.speed < 0.5f); t += kStep) { p.hp = whole; someone.tick(slow); }
+		CHECK(p.alive && w.kit.grounded && p.speed < 0.5f);
+		CHECK(std::fabs(p.pos.z - w.wheelsAt(p.pos) - w.stance()) < 0.5f);
+		if (std::getenv("SG_TALK")) std::printf("%s: down and still after %.0f s, sink %.1f\n", context.c_str(), t, w.kit.touchSink);
+		if (!p.alive || !w.kit.grounded) continue;
+		p.hp = whole;
+		someone.wait(1.0f);
+		RawInput go = someone.idle();
+		go.down[static_cast<size_t>(Key::W)] = true;
+		for (t = 0.0f; t < 40.0f && p.alive && w.kit.grounded; t += kStep) {
+			p.hp = whole;
+			go.down[static_cast<size_t>(Key::Up)] = p.speed > w.liftSpeed() * 0.9f;
+			someone.tick(go);
+		}
+		for (t = 0.0f; t < 9.0f && p.alive; t += kStep) { p.hp = whole; someone.tick(go); }
+		if (std::getenv("SG_TALK")) std::printf("%s: away, alive %d, grounded %d, gear %.2f, speed %.0f, above %.0f, slope %.2f\n", airframe(frame).name, p.alive, w.kit.grounded, w.kit.gear, p.speed, p.pos.z - w.groundAt(p.pos), w.kit.tilt.x);
+		CHECK(p.alive && !w.kit.grounded && w.kit.gear < 0.1f);
+	}
+	const World& w = g.world;
+	for (int k = 0; k < 4000; ++k) {
+		const float a = 2.4f * static_cast<float>(k), r = 160.0f * std::sqrt(static_cast<float>(k));
+		const Vec3 q(std::cos(a) * r, std::sin(a) * r, 0.0f);
+		const int f = w.footingAt(q, 0.0f);
+		if (w.wetAt(q)) { ++wet; CHECK(f == 3); }
+		if (f == 2) ++steep;
+	}
+	if (std::getenv("SG_TALK")) std::printf("sortie %d: %d landings, %d wet places, %d steep ones\n", static_cast<int>(id) + 1, tried, wet, steep);
+	if (id != MissionId::LowCeiling && w.scenery.terrain.hasWater()) CHECK(wet > 0);
+	context.clear();
+}
+
+// The other aircraft of the base leave one by one and keep clear of each other and of the player.
+void traffic(MissionId id) {
+	Person someone(Device::Keyboard, shapes[0]);
+	Game& g = *someone.g;
+	context = "traffic, sortie " + std::to_string(static_cast<int>(id) + 1);
+	g.launch(id, 5, 0, true);
+	World& w = g.world;
+	auto apart = [&] {
+		for (size_t a = 0; a < w.traffic.movers.size(); ++a) {
+			const Mover& m = w.traffic.movers[a];
+			CHECK(finite(m.pos) && std::isfinite(m.rot.w));
+			if (m.age < 0.1f) continue;
+			for (size_t b = a + 1; b < w.traffic.movers.size(); ++b) CHECK(w.traffic.movers[b].age < 0.1f || distance(m.pos, w.traffic.movers[b].pos) > modelInfo(m.model).radius * 1.6f);
+			if (w.kit.grounded) CHECK(distance(m.pos, w.player().pos) > modelInfo(m.model).radius + modelInfo(w.spec().model).radius);
+			for (const Unit& u : w.units)
+				if (u.mode == AiMode::Scripted && u.gear > 0.5f && u.id != w.playerId) CHECK(distance(m.pos, u.pos) > modelInfo(m.model).radius * 1.6f);
+		}
+	};
+	g.autoFly = true;
+	int before = 0;
+	for (float t = 0.0f; t < 240.0f && g.mission->phase == Mission::Phase::Departure; t += kStep) { someone.tick(someone.idle()); apart(); before = std::max(before, w.traffic.departed); }
+	CHECK(before >= 2);
+	CHECK(w.player().alive);
+	for (float t = 0.0f; t < 260.0f; t += 1.0f / 30.0f) { w.traffic.step(w, 1.0f / 30.0f); apart(); } // and they go on during the fight
+	if (std::getenv("SG_TALK")) std::printf("%s: %d left before, %d during\n", context.c_str(), before, w.traffic.departed);
+	CHECK(w.traffic.departed >= 2);
+	context.clear();
+}
+
 struct Job { std::string name; std::function<void()> run; };
 
 std::vector<Job> jobs() {
@@ -1202,6 +1304,8 @@ std::vector<Job> jobs() {
 		j.push_back({"landscape-" + std::to_string(i + 1), [id] { landscape(id); }});
 		j.push_back({"restarts-" + std::to_string(i + 1), [id] { restarts(id); }});
 		j.push_back({"base-" + std::to_string(i + 1), [id] { base(id); }});
+		j.push_back({"anywhere-" + std::to_string(i + 1), [id] { anywhere(id); }});
+		j.push_back({"traffic-" + std::to_string(i + 1), [id] { traffic(id); }});
 		j.push_back({"display-" + std::to_string(i + 1), [id] { display(id); }});
 	}
 	for (const Branch& b : branches)

@@ -553,6 +553,7 @@ void ASgDirector::BuildLand()
 		UProceduralMeshComponent& Piece = NextLandPiece();
 		SgMeshSection::Fill(Piece, Chunk.mesh);
 		Piece.SetWorldLocation(SgConvert::Point(Chunk.origin));
+		Piece.SetCullDistance(Chunk.seen * 100.0f); // zero: seen from anywhere
 	}
 	for (int32 Index = 0; Index < Land.Num(); ++Index)
 	{

@@ -23,11 +23,13 @@ const char* Controls::name(HintId action, Device d) {
 	case HintId::Flare: { static const char* n[] = {"R", "D-PAD DOWN", "FLARE"}; return n[k]; }
 	case HintId::HighG: { static const char* n[] = {"W + S", "RT + LT", "FAST + SLOW"}; return n[k]; }
 	case HintId::Taxi:
+	case HintId::Again:
 	case HintId::TakeOff: { static const char* n[] = {"HOLD W", "RT", "FAST"}; return n[k]; }
 	case HintId::Turn: { static const char* n[] = {"A / D or MOUSE", "LEFT STICK", "LEFT THUMB"}; return n[k]; }
 	case HintId::PullUp:
 	case HintId::Land: { static const char* n[] = {"MOUSE or ARROW KEYS", "LEFT STICK", "LEFT THUMB"}; return n[k]; }
 	case HintId::Wheels: { static const char* n[] = {"G", "LEFT STICK PRESS", "WAIT"}; return n[k]; }
+	case HintId::Settle:
 	case HintId::Brake: { static const char* n[] = {"HOLD S", "LT", "SLOW"}; return n[k]; }
 	case HintId::None: break;
 	}

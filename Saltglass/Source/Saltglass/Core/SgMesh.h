@@ -17,7 +17,8 @@ enum class Detail : uint8_t {
 	Glass = 5,    // see-through where the front end can do it
 	Hole = 6,     // no surface at all
 	Screen = 7,   // a cockpit display: colour holds the place on it (0..1, 0..1) and its number / 32
-	Floor = 8     // worn, polished concrete that mirrors the room
+	Floor = 8,    // worn, polished concrete that mirrors the room
+	Tarmac = 9    // runways and aprons: stones, cracks, patches; what is painted on it wears off
 };
 
 struct MeshVertex {

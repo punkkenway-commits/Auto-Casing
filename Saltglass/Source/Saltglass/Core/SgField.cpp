@@ -7,6 +7,7 @@ namespace sg {
 
 float AirField::deck(float x, float y) const {
 	if (std::fabs(x) < half && std::fabs(y) < 31.0f) return std::fabs(y) < 24.0f ? 0.60f : 0.45f;
+	if (std::fabs(x) < half + 50.0f && std::fabs(y) < 24.0f) return 0.45f; // the hard ground beyond the ends
 	if (std::fabs(x) < half - 6.0f && std::fabs(y - kTaxi) < 10.0f) return 0.45f;
 	if (std::fabs(x) < reach && y >= kTaxi + 10.0f && y < back) return 0.65f;
 	if (y > 0.0f && y < kTaxi)
@@ -50,16 +51,55 @@ bool World::approaching(const Unit& u) const {
 	return at.x > -strip.run && at.x < 7000.0f && std::fabs(at.y) < 200.0f + 0.35f * std::max(at.x, 0.0f) && dot(normalize(f.xy()), dirFromAngle(strip.yaw)) > 0.5f && u.pos.z - strip.aim.z < 250.0f + 0.2f * std::max(at.x, 0.0f);
 }
 
+// ---- Down wherever there is room --------------------------------------------------------------
+
+constexpr float kTooSteep = 0.19f; // rise per metre
+
+Vec2 World::slopeAt(const Vec3& p, float yaw) const {
+	const float c = std::cos(yaw), s = std::sin(yaw), d = 5.0f;
+	return {(wheelsAt({p.x + c * d, p.y + s * d, p.z}) - wheelsAt({p.x - c * d, p.y - s * d, p.z})) / (2.0f * d), (wheelsAt({p.x - s * d, p.y + c * d, p.z}) - wheelsAt({p.x + s * d, p.y - c * d, p.z})) / (2.0f * d)};
+}
+
+int World::footingAt(const Vec3& p, float yaw) const {
+	if (wetAt(p)) return 3;
+	if (groundAt(p) > wheelsAt(p) + 1.0f) return 4;
+	return length(slopeAt(p, yaw)) > kTooSteep ? 2 : 1;
+}
+
+bool World::settling(const Unit& u) const {
+	return kit.gearWant > 0.5f && !kit.grounded && kit.climbOut <= 0.0f && !approaching(u) && u.speed < spec().cruise * 1.3f && u.pos.z - groundAt(u.pos) < 500.0f;
+}
+
+// Help on the last metres: level wings, and a soft touch on whatever slope there is.
+void World::settle(const Unit& u, const PilotInput& in, float climb, float& climbWant, float& bankWant) const {
+	const float above = u.pos.z - wheelsAt(u.pos) - stance();
+	if (above > 220.0f || kit.gear < 0.5f) return;
+	const Vec2 way = u.vel.xy();
+	const Vec3 soon(u.pos.x + way.x * 1.2f, u.pos.y + way.y * 1.2f, 0.0f);
+	const float v = std::max(u.speed, 1.0f), rise = clampf((wheelsAt(soon) - wheelsAt(u.pos)) / (1.2f * v), -0.10f, 0.22f);
+	const float least = rise - (1.6f + 0.26f * std::max(above, 0.0f)) / v;
+	if (in.pitch < 0.04f && in.pitch > -0.04f && (above < 45.0f || in.brake > 0.1f)) climbWant = clampf((rise - (1.2f + 0.10f * std::max(above, 0.0f)) / v - climb) * 2.0f, -0.35f, 0.35f); // hands off: it sinks by itself
+	if (above < 90.0f && climb < least) climbWant = std::max(climbWant, clampf((least - climb) * 4.5f, 0.0f, 0.9f));
+	if (above > 90.0f) return;
+	const float lean = 0.10f + std::max(above, 0.0f) * 0.013f;
+	bankWant = clampf(bankWant, -lean, lean);
+}
+
 // ---- Rolling -----------------------------------------------------------------------------------
 
 bool World::touchDown(Unit& u) {
-	const float sink = -u.vel.z, bank = std::fabs(std::asin(clampf(u.rot.right().z, -1.0f, 1.0f)));
-	if (!playerImmortal && (sink > 12.0f || bank > 0.45f || u.rot.up().z < 0.0f || u.forward().z < -0.22f)) return false;
+	const float yaw = std::atan2(u.forward().y, u.forward().x);
+	const Vec2 slope = slopeAt(u.pos, yaw);
+	const float sink = slope.x * length(u.vel.xy()) - u.vel.z, bank = std::fabs(std::asin(clampf(u.rot.right().z, -1.0f, 1.0f)));
+	if (sink < -0.5f && kit.climbOut > 0.0f) return true; // just off the ground and climbing
+	if (!playerImmortal && (footingAt(u.pos, yaw) != 1 || sink > 12.0f || bank > 0.45f || u.rot.up().z < 0.0f || u.forward().z < -0.22f)) return false;
 	kit.grounded = true;
+	kit.rolledOut = kit.climbOut <= 0.0f;
 	kit.climbOut = 0.0f;
+	kit.tilt = slope;
+	kit.footing = 0;
 	kit.touchSink = std::max(sink, 0.0f);
 	kit.noseUp = clampf(std::asin(clampf(u.forward().z, -1.0f, 1.0f)), 0.0f, 0.2f);
-	kit.rolledOut = true;
 	u.stalled = u.highG = false;
 	emit(Ev::Touchdown, u.pos - Vec3(0.0f, 0.0f, stance()), u.id, -1, kit.touchSink);
 	return true;
@@ -75,9 +115,10 @@ void World::rollPlayer(Unit& u, const PilotInput& in, float dt) {
 	wheelsAt(u.pos, &paved);
 
 	// On the runway and pointing along it the throttle opens all the way; elsewhere it is held to a rolling pace.
-	bool cleared = false;
+	const AirField* field = scenery.fieldAt(u.pos.x, u.pos.y);
+	bool cleared = !field; // out in the open nobody has to give leave
 	float middle = 0.0f, along = 0.0f;
-	if (const AirField* field = scenery.fieldAt(u.pos.x, u.pos.y)) {
+	if (field) {
 		const Vec3 l = field->local(u.pos), d = field->turned(f, true);
 		along = d.x > 0.0f ? 0.0f : kPi;
 		middle = d.x > 0.0f ? l.y : -l.y;
@@ -86,7 +127,7 @@ void World::rollPlayer(Unit& u, const PilotInput& in, float dt) {
 	}
 	const float steer = clampf(in.roll + in.yaw, -1.0f, 1.0f);
 	float top = cleared ? a.cruise : 21.0f * (1.0f - 0.55f * std::fabs(steer));
-	if (!paved) top = std::min(top, 9.0f);
+	if (!paved && field) top = std::min(top, 9.0f);
 	const float push = lift * lift / (2.0f * 420.0f), hold = lift * lift / (2.0f * 380.0f); // off the ground, or at a halt, within some four hundred metres
 	const float want = top * in.accelerate;
 	float rate = 0.0f;
@@ -95,18 +136,21 @@ void World::rollPlayer(Unit& u, const PilotInput& in, float dt) {
 	else if (u.speed < want) rate = std::min(cleared ? push * in.accelerate : 5.0f, (want - u.speed) / std::max(dt, 1e-4f));
 	else rate = -(u.speed > top + 1.0f ? (paved ? 7.0f : 11.0f) : 1.6f);
 	const float before = u.speed;
+	if (u.speed > 0.5f || in.accelerate > 0.05f) rate -= kGravity * kit.tilt.x; // uphill, downhill
 	u.speed = std::max(0.0f, u.speed + rate * dt);
 	if (kit.rolledOut && u.speed < 1.0f) kit.rolledOut = false;
 
 	float turn = steer * std::min({u.speed / 9.0f, 0.75f, 8.0f / std::max(u.speed, 1.0f)});
-	if (cleared && u.speed > 12.0f && std::fabs(steer) < 0.08f && kit.assisted) turn = clampf(wrapPi(along - clampf(middle * 0.02f, -0.3f, 0.3f) - yaw) * 1.4f, -0.2f, 0.2f); // keeps to the middle
+	if (field && cleared && u.speed > 12.0f && std::fabs(steer) < 0.08f && kit.assisted) turn = clampf(wrapPi(along - clampf(middle * 0.02f, -0.3f, 0.3f) - yaw) * 1.4f, -0.2f, 0.2f); // keeps to the middle
 	u.yawRate = damp(u.yawRate, turn, 6.0f, dt);
 
 	// Something solid in front of the nose?
 	const Vec3 nose = u.pos + f * (info.radius * 0.9f);
 	const float wheels = u.pos.z - stance();
-	if (groundAt(nose) > wheels + 3.0f) {
-		if (u.speed > 24.0f && !playerImmortal) {
+	const bool wall = groundAt(nose) > std::max(wheelsAt(nose) + 2.0f, wheels + 3.0f), bank = wheelsAt(nose) - wheels > info.radius * 0.9f * 0.42f;
+	const bool shore = !field && u.speed < 24.0f && wetAt(nose); // slow enough to stop at the edge of the water
+	if (wall || bank || shore) {
+		if (!shore && u.speed > 24.0f && !playerImmortal) {
 			crashed = true;
 			destroy(u, -1, false);
 			return;
@@ -130,22 +174,27 @@ void World::rollPlayer(Unit& u, const PilotInput& in, float dt) {
 	u.vel = f * u.speed;
 	u.pos += u.vel * dt;
 	const float ground = wheelsAt(u.pos);
-	if (scenery.terrain.hasWater() && ground <= scenery.terrain.waterLevel() + 0.05f && !playerImmortal) {
+	if (wetAt(u.pos) && !playerImmortal) {
 		emit(Ev::Splash, u.pos, u.id, -1, 4.0f);
 		crashed = true;
 		destroy(u, -1, false);
 		return;
 	}
-	u.pos.z = damp(u.pos.z, ground + stance(), 14.0f, dt);
-	if (std::fabs(u.pos.z - ground - stance()) > 2.0f) u.pos.z = ground + stance();
+	const float drop = u.pos.z + kit.tilt.x * u.speed * dt - ground - stance();
+	const bool edge = !field && drop > 0.6f && u.speed > lift * 0.75f; // the ground falls away
+	if (field) u.pos.z = damp(u.pos.z, ground + stance(), 14.0f, dt);
+	if (!field || std::fabs(u.pos.z - ground - stance()) > 2.0f) u.pos.z = edge ? u.pos.z : ground + stance();
+	const Vec2 slope = slopeAt(u.pos, yaw);
+	kit.tilt = kit.tilt + (slope - kit.tilt) * (1.0f - std::exp(-9.0f * dt));
+	const float pitch = std::atan(kit.tilt.x), roll = std::atan(-kit.tilt.y);
 	kit.bump = !paved && u.speed > 2.0f;
-	u.rot = normalize(yawRotation(yaw) * bodyRotation(kit.noseUp + dip, 0.0f, 0.0f));
+	u.rot = normalize(yawRotation(yaw) * bodyRotation(pitch + kit.noseUp + dip, 0.0f, 0.0f) * bodyRotation(0.0f, roll, 0.0f));
 	const float willing = kit.assisted ? 1.12f : 1.35f; // it flies by itself in the end
-	if ((u.speed > lift && kit.noseUp > 0.09f) || (u.speed > lift * willing && in.brake < 0.05f && !kit.rolledOut)) {
+	if ((u.speed > lift && kit.noseUp > 0.09f) || (u.speed > lift * willing && in.brake < 0.05f && !kit.rolledOut) || edge) {
 		kit.grounded = false;
 		kit.rolledOut = false;
 		kit.climbOut = 9.0f;
-		u.rot = normalize(yawRotation(yaw) * bodyRotation(std::max(kit.noseUp, 0.10f), 0.0f, 0.0f));
+		u.rot = normalize(yawRotation(yaw) * bodyRotation(std::max(pitch, 0.0f) + std::max(kit.noseUp, 0.10f), 0.0f, 0.0f));
 		u.vel = u.rot.forward() * u.speed;
 		u.pos.z += 0.3f;
 	}
@@ -153,8 +202,14 @@ void World::rollPlayer(Unit& u, const PilotInput& in, float dt) {
 
 void World::moveWheels(const Unit& u, float dt) {
 	if (kit.grounded) kit.gearWant = 1.0f;
+	else if (kit.climbOut > 0.0f && u.pos.z - groundAt(u.pos) > 55.0f) kit.gearWant = 0.0f; // safely away
 	else if (kit.gearWant > 0.5f && u.speed > spec().cruise * 1.25f) kit.gearWant = 0.0f; // the air would tear them off
 	kit.gear = approach(kit.gear, kit.gearWant, dt / 2.4f);
+	kit.footing = 0;
+	if (settling(u)) { // what lies where the wheels would come down
+		const float yaw = std::atan2(u.vel.y, u.vel.x);
+		for (float t = 1.0f; t < 4.1f; t += 1.0f) kit.footing = std::max(kit.footing, footingAt(u.pos + Vec3(u.vel.x, u.vel.y, 0.0f) * t, yaw));
+	}
 }
 
 // ---- The way out and the way home --------------------------------------------------------------
@@ -168,13 +223,19 @@ bool freePath(const Scenery& s, const Vec3& from, const Vec2& dir, float slope, 
 }
 } // namespace
 
+// The end of the runway to take off towards.
+float Mission::outwards(const Vec3& to) const {
+	const AirField& f = w->scenery.fields.front();
+	auto freeWay = [&](float e) { return freePath(w->scenery, f.world({e * f.half, 0.0f, 0.0f}), f.turned({e, 0.0f, 0.0f}).xy(), 0.12f, 150.0f, 5000.0f); };
+	const float e = f.local(to).x > 0.0f ? 1.0f : -1.0f; // rather towards the mission
+	return !freeWay(e) && freeWay(-e) ? -e : e;
+}
+
 bool Mission::leaveFrom() {
 	if (w->scenery.fields.empty()) return false;
 	const AirField& f = w->scenery.fields.front();
-	auto freeWay = [&](float e) { return freePath(w->scenery, f.world({e * f.half, 0.0f, 0.0f}), f.turned({e, 0.0f, 0.0f}).xy(), 0.12f, 150.0f, 5000.0f); };
 	const Vec3 to = w->player().pos, base = f.world({});
-	float e = f.local(to).x > 0.0f ? 1.0f : -1.0f; // rather towards the mission
-	if (!freeWay(e) && freeWay(-e)) e = -e;
+	const float e = outwards(to);
 
 	// From beside the runway to its end, round the corner and on to the middle line.
 	const float corner = -e * (f.half - 18.0f), start = corner + e * (f.large ? 330.0f : 190.0f);
@@ -216,6 +277,7 @@ bool Mission::leaveFrom() {
 		}
 	}
 	follow(0.0f);
+	w->traffic.begin(*w, e, true);
 
 	const Vec2 out = normalize(to.xy() - base.xy());
 	const float far = std::min(length(to.xy() - base.xy()), 7000.0f);
@@ -234,7 +296,6 @@ void Mission::follow(float dt) {
 	const Vec3 at = p.pos - Vec3(0.0f, 0.0f, w->stance());
 	const float moved = distance(at, trail.back().pos);
 	if (p.alive && moved > std::max(0.8f, p.speed * 0.08f)) trail.push_back({at, p.rot, trail.back().s + moved});
-	const float base = w->scenery.fields.front().level;
 	int n = 0;
 	for (Follower& k : followers) {
 		++n;
@@ -246,7 +307,7 @@ void Mission::follow(float dt) {
 		const Crumb &c0 = trail[k.at - 1], &c1 = trail[k.at];
 		const float t = saturate((k.s - c0.s) / std::max(c1.s - c0.s, 0.01f));
 		Vec3 pos = lerp(c0.pos, c1.pos, t);
-		const float up = pos.z - base;
+		const float up = pos.z - w->wheelsAt(pos);
 		u->rot = slerp(c0.rot, c1.rot, t);
 		pos += u->rot.right() * (k.side * 42.0f * smoothstep(15.0f, 160.0f, up)) + Vec3(0.0f, 0.0f, -modelInfo(u->def().model).ground);
 		u->pos = pos;
@@ -335,7 +396,6 @@ void Mission::groundWork(float dt) {
 			guide.speed = 1000.0f;
 			if (!w->kit.grounded && high > 50.0f) {
 				airborne = true;
-				w->kit.gearWant = 0.0f;
 				finishGoal();
 				goal("Fly to the mission area");
 				if (samar >= 0) radio->say(Speaker::Samar, "Off the ground, Wick, right behind you.");
@@ -356,6 +416,10 @@ void Mission::groundWork(float dt) {
 	const Vec2 at = w->onStrip(p.pos);
 	if (!onFinal && (length(area.xy() - p.pos.xy()) < 1300.0f || (w->approaching(p) && at.x > 1200.0f))) onFinal = true;
 	if (onFinal && !w->kit.grounded && (at.x < -w->strip.run || at.x > 9500.0f || (at.x < 3000.0f && !w->approaching(p)))) onFinal = false; // round again
+	if (w->kit.grounded && !w->scenery.fieldAt(p.pos.x, p.pos.y)) { // down, but not at home
+		markers = {{area, "APPROACH"}};
+		return;
+	}
 	if (w->kit.grounded) {
 		guide.point = farEnd;
 		guide.speed = 0.0f;
@@ -393,6 +457,19 @@ std::unique_ptr<Mission> Mission::sortie() const {
 	m->homeward = homeward;
 	m->begin(id, *w, *radio, *camp, frameIndex, 0, false);
 	return m;
+}
+
+// Down somewhere, or about to be: what the pilot can do there.
+HintId Mission::showing() const {
+	if (!w->hasPlayer() || !w->player().alive) return HintId::None;
+	const Unit& p = w->player();
+	const bool away = !w->scenery.fieldAt(p.pos.x, p.pos.y);
+	if (w->kit.grounded && (phase == Phase::Sortie || away)) {
+		if (w->kit.rolledOut && p.speed > 3.0f) return HintId::Brake;
+		return p.speed > w->liftSpeed() * 0.85f ? HintId::PullUp : HintId::Again;
+	}
+	if (w->settling(p) && (phase == Phase::Sortie || !onFinal)) return HintId::Settle;
+	return hint;
 }
 
 void Mission::skip() {

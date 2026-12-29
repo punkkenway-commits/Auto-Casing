@@ -132,6 +132,7 @@ void Mission::begin(MissionId mid, World& world, Radio& r, Campaign& c, int fram
 	w->kit.assisted = c.assisted;
 	w->kit.score = carryScore;
 	w->kit.kills = carryKills;
+	if (!w->scenery.fields.empty()) w->traffic.begin(*w, outwards(w->player().pos), false); // life goes on at the base
 	if (fromBase) homeward = true;
 	if (fromBase && stageIndex == 0 && leaveFrom()) return;
 	enter(stageIndex);

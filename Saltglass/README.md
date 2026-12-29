@@ -10,13 +10,15 @@ It belongs to the same genre as the console air-combat games of the 1990s, but i
 
 | Part | State |
 | --- | --- |
-| Game core (`Source/Saltglass/Core`) | 118 automated checks pass, also with memory and undefined-behaviour checking. A bot wins every sortie and every branch at all three difficulties. |
+| Game core (`Source/Saltglass/Core`) | 136 automated checks pass, also with memory and undefined-behaviour checking. A bot wins every sortie and every branch at all three difficulties. |
 | Browser build (`Tools/WebPreview`) | Played through by scripts in Chromium with keyboard, mouse, gamepad and touch input. Nobody has listened to the sound yet; it was only checked as numbers. |
 | Unreal layer (`Source/Saltglass/Unreal`, `Content/Python`) | Built and run in Unreal Engine 5.9 on Windows. A camera tour (`-game -SgTour`, or `-SgTour=look5` for one aircraft from every side, `-SgTour=place` for air bases, cities, explosions and hot air from a standing camera) flew all nine sorties on autopilot; its pictures were looked at. Nobody has played it by hand there yet, and no packaged build has been made. Taxiing, take-off and landing (`-SgTour=base`) were written after that round and have not been built or run in Unreal yet. |
 
 ## From the base and back
 
 - A sortie started from the menu begins on the taxiway. Hold W to roll, steer with A / D or the mouse along the yellow line, turn on to the runway, then full power and pull the nose up. The wing takes off behind you, and the fight begins when you reach the mission area.
+- You can land anywhere that is level enough: fields, beaches, the salt flat, roads. Slow down, lower the wheels with G and keep S held; the aircraft sinks and touches down softly, and a line on the display says whether the ground ahead is good, too steep, water or blocked. Hold W to take off again and pull up. The enemy can still shoot at you on the ground.
+- Other aircraft leave the hangars, taxi to the runway and take off, before you and during the sortie. The air bases have parked aircraft with ladders, generators, weapon trolleys, fuel lorries and crew, open hangars with workshops, taxiway signs, approach aids, a wire at each end of the runway, a control tower with outside stairs, a car park and a gate. The parts lie in `SgAirbaseKit.cpp`, the traffic in `SgTraffic.cpp`.
 - When the sortie is won, fly back and land. The wheels come down by themselves on the approach, or press G. With assisted flight, letting go of the controls flies the glide path; hold S to brake after touching down. Landing gives bonus points.
 - Hold Enter to skip either part. Between arriving and the fight the screen goes black for a moment. A crash on the way home does not lose the sortie. The last sortie goes straight to its ending.
 - `Core/SgField.cpp` holds the rules for this. Every sortie has a base.

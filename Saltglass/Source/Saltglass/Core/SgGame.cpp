@@ -435,7 +435,7 @@ void Game::moveParts(float dt) {
 		else { world.kit.gearWant = 1.0f - world.kit.gearWant; audio.play(Sfx::Move, 0.6f, 0.0f, 0.6f); }
 	}
 	show.gear = world.kit.gear;
-	if (world.kit.bump) rig.shake(0.02f + 0.01f * std::min(p.speed, 9.0f) * dt * 60.0f * 0.2f);
+	if (world.kit.bump) rig.shake((0.018f + 0.0004f * std::min(p.speed, 70.0f)) * std::min(dt * 60.0f, 2.0f));
 	bayHold = std::max(0.0f, bayHold - dt);
 	sideHold = std::max(0.0f, sideHold - dt);
 	bool ready = false; // the doors open as soon as a heavy missile has its target
@@ -518,6 +518,59 @@ void Game::gather() {
 		const float len = info.nozzleRadius * (4.0f + 11.0f * reheat) * flick * (0.25f + 0.75f * idle);
 		uint32_t part = 0;
 		for (const Vec3& q : info.nozzles) flame(u.pos + u.rot.rotate(q), jet, len, info.nozzleRadius * (0.82f + 0.12f * reheat), (0.55f + 0.75f * reheat) * (0.2f + 0.8f * idle), i.key + std::min(++part, 19U));
+	}
+	for (const AirField& f : world.scenery.fields) { // aircraft parked at the base
+		if (lengthSq(f.world({}) - eye) > 9.0e6f) continue;
+		uint32_t number = 0;
+		for (const AirField::Stand& s : f.stands) {
+			const ModelInfo& info = modelInfo(s.id);
+			Instance i;
+			i.model = s.id;
+			i.rot = yawRotation(s.yaw);
+			i.pos = s.pos - Vec3(0.0f, 0.0f, info.ground);
+			i.key = 0x50000000U + ++number * 64U;
+			Pose pose;
+			pose.gear = 1.0f;
+			pose.throttle = -1.0f;
+			const bool distant = distance(i.pos, eye) * view.fov > info.radius * 14.0f;
+			addAircraft(i, pose, distant);
+			if (!distant) continue;
+			uint32_t part = 0;
+			for (const ModelPart& p : info.parts) { // from afar the legs alone
+				++part;
+				Vec3 at;
+				Quat turned;
+				Instance leg = i;
+				if (p.drive != Drive::Leg || !pose.place(p, at, turned, leg.scale)) continue;
+				leg.model = p.model;
+				leg.pos = i.pos + i.rot.rotate(at);
+				leg.rot = i.rot * turned;
+				leg.key = i.key + 20U + part;
+				instances.push_back(leg);
+			}
+		}
+	}
+	for (const Mover& m : world.traffic.movers) { // others who leave the base
+		const ModelInfo& info = modelInfo(m.model);
+		const float dist = distance(m.pos, eye);
+		if (m.gone || dist > info.radius * 1400.0f) continue;
+		Instance i;
+		i.model = m.model;
+		i.pos = m.pos;
+		i.rot = m.rot;
+		i.key = 0x40000000U | (m.number % 4096U + 1U) * 64U;
+		Pose pose;
+		pose.gear = m.gear;
+		pose.throttle = clampf(m.throttle, -1.0f, 1.0f);
+		pose.turn = uiTime;
+		pose.sweep = sweepAt(m.speed);
+		pose.stick = Vec3(m.flying ? 0.1f : (m.running && m.nose > 0.01f ? 0.7f : 0.0f), clampf(m.bank * 0.3f, -1.0f, 1.0f), clampf(m.turn * 1.5f, -1.0f, 1.0f));
+		addAircraft(i, pose, dist * view.fov > info.radius * 24.0f);
+		if (info.nozzleRadius <= 0.0f || dist > 3500.0f + info.radius * 20.0f) continue;
+		const float reheat = saturate(m.throttle) * (info.reheat ? 1.0f : 0.08f), idle = m.gear > 0.5f ? smoothstep(-0.7f, 0.1f, m.throttle) : 1.0f;
+		const float len = info.nozzleRadius * (4.0f + 11.0f * reheat) * (0.88f + 0.24f * latticeHash(static_cast<int>(uiTime * 60.0f), static_cast<int>(m.number), 9)) * (0.25f + 0.75f * idle);
+		uint32_t part = 0;
+		for (const Vec3& q : info.nozzles) flame(m.pos + m.rot.rotate(q), m.rot, len, info.nozzleRadius * (0.82f + 0.12f * reheat), (0.55f + 0.75f * reheat) * (0.2f + 0.8f * idle), i.key + std::min(++part, 19U));
 	}
 	for (const Missile& m : world.missiles) {
 		if (distance(m.pos, eye) > 1800.0f || m.kind == Ordnance::Shell) continue;

@@ -260,7 +260,7 @@ function buildScene() {
 	scene.b = Float32Array.from({ length: 16 }, (_, i) => paint[(i >> 2) * 8 + 4 + (i & 3)]);
 	scene.shore = paint[32];
 	scene.box = map ? [paint[35], paint[36], 1 / paint[37], 1 / paint[38]] : [1e9, 1e9, 1, 1];
-	for (let i = 0; i < core.sg_chunk_count(); ++i) scene.chunks.push(upload(core.sg_chunk(i)));
+	for (let i = 0; i < core.sg_chunk_count(); ++i) { const c = upload(core.sg_chunk(i)); if (c) c.near = core.sg_chunk_seen(i); scene.chunks.push(c); }
 	scene.water = upload(core.sg_water());
 	G.farAt = null;
 }
@@ -454,7 +454,7 @@ function draw() {
 		for (const c of scene.chunks) {
 			if (!c) continue;
 			const x = c.x - eye[0], y = c.y - eye[1], z = c.z - eye[2];
-			if (!seen(x, y, z, c.radius)) continue;
+			if (!seen(x, y, z, c.radius) || (c.near && Math.hypot(x, y, z) > c.near + c.radius)) continue;
 			gl.uniform3f(q.uOffset, x, y, z);
 			gl.bindVertexArray(c.vao);
 			gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_INT, 0);

@@ -70,6 +70,10 @@ namespace
 		{ TEXT("base_night"), 7, 5, TEXT(""), 9.0f, false },
 		{ TEXT("base_final"), 2, 5, TEXT(""), 72.0f, false },
 		{ TEXT("base_down"), 2, 5, TEXT(""), 85.0f, false },
+		{ TEXT("base_stand"), 2, 5, TEXT(""), 4.0f, false, { 4488.0f, 5324.0f, 2.6f, -1.0f, -0.05f } },
+		{ TEXT("base_crew"), 2, 5, TEXT(""), 4.0f, false, { 4480.0f, 5292.0f, 3.0f, 0.75f, -0.05f } },
+		{ TEXT("base_hangar"), 2, 5, TEXT(""), 4.0f, false, { 4412.0f, 5410.0f, 6.0f, 1.75f, -0.03f } },
+		{ TEXT("base_apron"), 0, 1, TEXT(""), 4.0f, false, { 5282.0f, 2890.0f, 32.0f, 0.9f, -0.12f } },
 		{ TEXT("look_flight"), 3, -1, TEXT("B"), 10.0f, false },
 	};
 

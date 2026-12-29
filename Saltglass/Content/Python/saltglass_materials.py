@@ -203,6 +203,19 @@ else if (Detail == 8) // the painted floor of the hangar: worn, and a little wet
 	Base *= (0.80 + 0.35 * Wear) * (1.0 - 0.45 * Joint) * lerp(1.0, 0.72, smoothstep(0.60, 0.85, Stain));
 	Rough = clamp(0.20 + 0.40 * smoothstep(0.35, 0.75, Wear) + 0.15 * Texture2DSample(Noise, NoiseSampler, L.xy / 1.7).r - 0.18 * smoothstep(0.62, 0.8, Stain), 0.06, 0.9);
 }
+else if (Detail == 9) // tarmac and concrete in the open: stones, patches, sealed cracks; paint on it wears off
+{
+	float2 U = L.xy, Tile = float2(9.0, 5.5), Cell = floor(U / Tile), Q = abs(frac(U / Tile) - 0.5) * Tile;
+	float Close = 1.0 - smoothstep(25.0, 160.0, Dist), Middle = 1.0 - smoothstep(200.0, 1100.0, Dist);
+	float Fine = Texture2DSample(Noise, NoiseSampler, U / 1.3).r, Mid = Texture2DSample(Noise, NoiseSampler, U / 7.0).g, Wide = Texture2DSample(Noise, NoiseSampler, U / 43.0).r, Run = Texture2DSample(Noise, NoiseSampler, U.yx / 23.0).r;
+	float H = Rooms.Hash(Cell), Painted = smoothstep(0.30, 0.38, dot(Base, float3(0.3, 0.6, 0.1)));
+	float Edge = max(Q.x - 4.5 * (0.35 + 0.5 * frac(H * 17.0)), Q.y - 2.75 * (0.4 + 0.45 * frac(H * 31.0)));
+	float Mended = step(0.86, H) * step(Edge, 0.0) * (1.0 - Painted), Seal = step(0.86, H) * (1.0 - smoothstep(0.03, 0.07 + fwidth(U.x), abs(Edge)));
+	float Crack = (1.0 - smoothstep(0.004, 0.009 + fwidth(Run), abs(Run - 0.5))) * smoothstep(0.56, 0.70, Wide);
+	Base = lerp(Base, float3(0.055, 0.057, 0.062), Painted * smoothstep(0.50, 0.66, Fine * 0.55 + Mid * 0.45) * 0.75 * Middle);
+	Base *= lerp(1.0, (0.72 + 0.56 * Mid) * (0.85 + 0.30 * Wide), Middle) * (1.0 + (Fine - 0.5) * 0.7 * Close) * (1.0 - 0.38 * Mended * Middle) * (1.0 - 0.42 * max(Crack, Seal) * (1.0 - Painted) * Middle);
+	Rough = clamp(Rough - 0.22 * Mended + (Fine - 0.5) * 0.3 * Close - 0.35 * Crack, 0.25, 1.0);
+}
 
 OutMetal = saturate(Metal);
 OutRough = Rough;

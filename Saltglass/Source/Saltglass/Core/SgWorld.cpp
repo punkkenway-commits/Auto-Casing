@@ -44,6 +44,7 @@ void World::reset(uint32_t seed) {
 	events.clear();
 	windRoads.clear();
 	kit = PlayerKit();
+	traffic.clear();
 	playerId = -1;
 	time = 0.0f;
 	rng = Rng(seed);
@@ -414,7 +415,7 @@ void World::flyPlayer(Unit& u, const PilotInput& in, float dt) {
 	moveWheels(u, dt);
 	if (kit.grounded) { rollPlayer(u, in, dt); return; }
 	const AirframeSpec& a = spec();
-	const bool landing = approaching(u);
+	const bool settling = this->settling(u), landing = approaching(u) || settling; // to the runway, or down wherever the pilot likes
 	kit.climbOut = std::max(0.0f, kit.climbOut - dt);
 	const Vec3 f = u.rot.forward(), r = u.rot.right(), up = u.rot.up();
 	u.highG = in.accelerate > 0.5f && in.brake > 0.5f && u.speed > a.minSpeed * 1.2f;
@@ -452,7 +453,8 @@ void World::flyPlayer(Unit& u, const PilotInput& in, float dt) {
 		if (std::fabs(in.pitch) < 0.04f) climbWant = clampf(-climb * 0.55f, -0.22f, 0.22f); // hands off: ease back to level
 		float bankWant = in.roll * 1.22f + in.yaw * 0.25f;
 		if (kit.climbOut > 0.0f && std::fabs(in.pitch) < 0.04f) climbWant = clampf((0.16f - climb) * 1.5f, -0.25f, 0.25f); // away from the ground first
-		if (landing) { // hands off: down the glide path and on to the middle line
+		if (settling) settle(u, in, climb, climbWant, bankWant);
+		else if (landing) { // hands off: down the glide path and on to the middle line
 			const Vec2 at = onStrip(u.pos);
 			const float path = strip.aim.z + stance() + std::max(at.x, 0.0f) * strip.slope, above = u.pos.z - strip.aim.z - stance();
 			if (std::fabs(in.pitch) < 0.04f) climbWant = clampf((clampf((path - u.pos.z) * 0.006f, -0.18f, 0.12f) - (at.x > 0.0f ? strip.slope : 0.02f) - climb) * 1.6f, -0.35f, 0.35f);
@@ -468,7 +470,8 @@ void World::flyPlayer(Unit& u, const PilotInput& in, float dt) {
 			}
 		}
 		if ((climb > 1.25f && climbWant > 0.0f) || (climb < -1.25f && climbWant < 0.0f)) climbWant = 0.0f;
-		if (difficulty(level).softFloor && !landing && kit.climbOut <= 0.0f && recoveryNeeded(u, 35.0f) && climb < 0.45f) climbWant = a.pitch * 0.95f * std::max(auth, 0.8f);
+		if (difficulty(level).softFloor && (!landing || (settling && climb < -0.40f)) && kit.climbOut <= 0.0f && recoveryNeeded(u, 35.0f) && climb < 0.45f) climbWant = a.pitch * 0.95f * std::max(auth, 0.8f);
+		if (kit.climbOut > 0.0f && climb < 0.03f && u.pos.z - groundAt(u.pos) < 40.0f) climbWant = std::max(climbWant, clampf((0.05f - climb) * 4.0f, 0.0f, 0.6f)); // just off the ground it does not sink back
 		u.pitchRate = damp(u.pitchRate, climbWant, 5.5f, dt);
 		const float wantBank = clampf(bankWant, -1.3f, 1.3f);
 		const float newBank = bank + wrapPi(wantBank - bank) * (1.0f - std::exp(-4.2f * dt));
@@ -500,8 +503,8 @@ void World::flyPlayer(Unit& u, const PilotInput& in, float dt) {
 	const Vec3 a1 = u.pos + u.vel * 1.3f, a2 = u.pos + u.vel * 2.4f;
 	kit.pullUp = !landing && kit.climbOut <= 0.0f && u.vel.z < 5.0f && (a1.z < groundAt(a1) + 25.0f || a2.z < groundAt(a2) + 5.0f || recoveryNeeded(u, 12.0f));
 	const float wheels = wheelsAt(u.pos) + stance();
-	const bool runway = kit.gear > 0.9f && scenery.fieldAt(u.pos.x, u.pos.y) && ground < wheels;
-	if (runway && u.pos.z <= wheels && u.vel.z < 0.5f && touchDown(u)) return;
+	const bool runway = kit.gear > 0.9f && ground < wheels && !wetAt(u.pos); // or a field, a beach, a road
+	if (runway && u.pos.z <= wheels && touchDown(u)) return;
 	if (u.pos.z < (runway ? wheels : ground + 2.5f)) {
 		if (playerImmortal) {
 			u.pos.z = ground + 6.0f;
@@ -1047,7 +1050,7 @@ void World::step(float dt, const PilotInput& in) {
 	time += dt;
 	if (hasPlayer() && player().alive) {
 		flyPlayer(player(), in, dt);
-		if (player().alive) fightPlayer(player(), kit.safe ? PilotInput() : in, dt);
+		if (player().alive) fightPlayer(player(), kit.safe || kit.grounded ? PilotInput() : in, dt);
 	}
 	for (size_t i = 0; i < units.size(); ++i) {
 		Unit& u = units[i];
@@ -1094,6 +1097,7 @@ void World::step(float dt, const PilotInput& in) {
 			}
 		}
 	}
+	traffic.step(*this, dt);
 	stepMissiles(dt);
 	stepBullets(dt);
 	if (env.storm > 0.05f) {

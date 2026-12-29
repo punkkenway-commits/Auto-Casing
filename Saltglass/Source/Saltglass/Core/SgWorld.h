@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "SgScenery.h"
+#include "SgTraffic.h"
 
 namespace sg {
 
@@ -213,6 +214,8 @@ struct PlayerKit {
 	bool safe = false;                   // weapons locked: taxiing, or on the way home
 	float gear = 0.0f, gearWant = 0.0f;  // 1 = down
 	float noseUp = 0.0f, climbOut = 0.0f, touchSink = 0.0f;
+	Vec2 tilt;                           // slope of the ground under the wheels: along the aircraft, and to its right
+	int footing = 0;                     // what lies ahead of lowered wheels: 0 nothing near, 1 good, 2 too steep, 3 water, 4 something solid
 	int kills = 0, score = 0, shots = 0, hits = 0;
 	float damageTaken = 0.0f;
 };
@@ -230,6 +233,7 @@ public:
 	std::vector<SimEvent> events; // everything that happened during the last step
 	std::vector<WindRoad> windRoads;
 	PlayerKit kit;
+	Traffic traffic;             // others who take off from the base
 	int playerId = -1;
 	int level = 1;               // difficulty index
 	bool playerImmortal = false; // demo flights and tests
@@ -274,7 +278,11 @@ public:
 	float stance() const;        // how high the aircraft stands on them
 	float liftSpeed() const;     // when it can leave the ground
 	Vec2 onStrip(const Vec3& p) const;       // metres to the place of touch-down, and to the right of the middle line
-	bool approaching(const Unit& u) const;   // in front of that runway, low, and pointing at it
+	bool approaching(const Unit& u) const;
+	bool settling(const Unit& u) const; // wheels down, slow and low, away from the runway
+	bool wetAt(const Vec3& p) const { return scenery.terrain.hasWater() && scenery.terrain.surface(p.x, p.y) <= scenery.terrain.waterLevel() + 0.05f; }
+	Vec2 slopeAt(const Vec3& p, float yaw) const; // rise per metre ahead, and to the right
+	int footingAt(const Vec3& p, float yaw) const; // as PlayerKit::footing   // in front of that runway, low, and pointing at it
 
 private:
 	int nextMissileId = 1;
@@ -282,6 +290,7 @@ private:
 	bool recoveryNeeded(const Unit& u, float margin) const;
 	void flyPlayer(Unit& u, const PilotInput& in, float dt);
 	void rollPlayer(Unit& u, const PilotInput& in, float dt);
+	void settle(const Unit& u, const PilotInput& in, float climb, float& climbWant, float& bankWant) const;
 	bool touchDown(Unit& u);
 	void moveWheels(const Unit& u, float dt);
 	void fightPlayer(Unit& u, const PilotInput& in, float dt);

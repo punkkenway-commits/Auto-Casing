@@ -50,7 +50,7 @@ struct Gauge {
 	float value = 0.0f; // 0..1
 	bool warn = false;
 };
-enum class HintId : uint8_t { None, Steer, Throttle, Target, Dart, Gun, Special, Flare, HighG, Taxi, Turn, TakeOff, PullUp, Wheels, Land, Brake };
+enum class HintId : uint8_t { None, Steer, Throttle, Target, Dart, Gun, Special, Flare, HighG, Taxi, Turn, TakeOff, PullUp, Wheels, Land, Brake, Again, Settle };
 
 class Mission {
 public:
@@ -67,6 +67,7 @@ public:
 	// A new attempt from the last checkpoint, or from the start, in the same landscape.
 	std::unique_ptr<Mission> retry(bool fromStart = false) const;
 	std::unique_ptr<Mission> sortie() const; // the fight itself, once `arrived`
+	HintId showing() const; // the hint that fits right now
 	void finish() { radio->clear(); endTime = 0.01f; } // for tests: as if the fight were won
 	void skip();                             // over the taxiing, or over the landing
 
@@ -137,6 +138,7 @@ private: // SgField.cpp
 	Vec3 run, farEnd, area;
 	bool airborne = false, wheelsDown = false;
 	bool leaveFrom();
+	float outwards(const Vec3& to) const;
 	bool turnHome();
 	void follow(float dt);
 	void groundWork(float dt);

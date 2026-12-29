@@ -1,6 +1,6 @@
 // An air base: runway with its markings and lights, taxiways, a slabbed apron with parked aircraft, open
 // hangars, hardened shelters, a control tower, fuel, vehicles and a fence. It needs level ground below it.
-#include "SgScenery.h"
+#include "SgAirbaseKit.h"
 
 namespace sg {
 
@@ -33,7 +33,7 @@ struct Yard {
 
 	// A vault: an arched roof open at the front (towards -Y), with a wall at the back.
 	void vault(float x, float y, float half, float deep, float high, float thick, const Paint& skin, const Paint& inside, float square) {
-		const int n = 14;
+		const int n = 26;
 		auto arc = [&](int k, float grow) {
 			const float a = kPi * static_cast<float>(k) / static_cast<float>(n), c = std::cos(a), s = std::sin(a);
 			return Vec2((half + grow) * std::copysign(std::pow(std::fabs(c), square), c), (high + grow) * std::pow(std::max(s, 0.0f), square));
@@ -49,52 +49,8 @@ struct Yard {
 			b.tri({x + ia.x, y + deep - 0.3f, ia.y}, {x + ic.x, y + deep - 0.3f, ic.y}, {x, y + deep - 0.3f, 0.0f}, {0.0f, -1.0f, 0.0f}, inside);
 		}
 	}
-
-	void truck(float x, float y, bool along, const Color& c, bool tank) {
-		const float len = tank ? 4.6f : 3.0f;
-		auto part = [&](float u, float hu, float hv, float z, float h, const Paint& p) { along ? rise(x + u, y, z, hu, hv, h, p) : rise(x, y + u, z, hv, hu, h, p); };
-		part(0.0f, len, 1.15f, 0.5f, 0.5f, dull(hexColor(0x26282B), 0.8f)); // frame
-		part(len - 0.9f, 0.9f, 1.15f, 1.0f, 1.7f, dull(c, 0.5f));          // cab
-		part(len - 0.35f, 0.4f, 1.0f, 1.9f, 0.6f, Paint(hexColor(0x11181C), 0.0f, 0.15f));
-		if (tank) {
-			const Vec3 a = along ? Vec3(x - len, y, 2.0f) : Vec3(x, y - len, 2.0f), e = along ? Vec3(x + len - 2.2f, y, 2.0f) : Vec3(x, y + len - 2.2f, 2.0f);
-			b.tube(a, e, 1.15f, 1.15f, 10, dull(c * 1.1f, 0.45f));
-		} else part(-0.9f, len - 1.0f, 1.1f, 1.0f, 1.3f, dull(c * 0.85f, 0.7f));
-		for (float u : {-len * 0.7f, len * 0.7f})
-			for (float v : {-1.05f, 1.05f}) {
-				const Vec3 w = along ? Vec3(x + u, y + v, 0.55f) : Vec3(x + v, y + u, 0.55f), t = along ? Vec3(0.0f, 0.16f, 0.0f) : Vec3(0.16f, 0.0f, 0.0f);
-				b.tube(w - t, w + t, 0.55f, 0.55f, 8, dull(hexColor(0x141414), 0.9f));
-			}
-	}
 };
 
-// An aircraft on its wheels, as one plain mesh. Returns it with the ground at height 0.
-void parked(MeshData& out, ModelId id, const Vec3& at, float yaw) {
-	const ModelInfo& info = modelInfo(id);
-	Pose pose;
-	pose.gear = 1.0f;
-	const Quat turn = yawRotation(yaw);
-	const Vec3 base = at - Vec3(0.0f, 0.0f, info.ground);
-	const size_t first = out.verts.size();
-	out.append(modelMesh(info.distant), base, turn, 1.0f);
-	for (const ModelPart& p : info.parts) {
-		if (p.drive != Drive::Leg) continue;
-		Vec3 pos, scale(1.0f, 1.0f, 1.0f);
-		Quat rot;
-		if (pose.place(p, pos, rot, scale)) out.append(modelMesh(p.model), base + turn.rotate(pos), turn * rot, scale.x);
-	}
-	for (size_t k = first; k < out.verts.size(); ++k) { // canopies are covered, and displays are off
-		MeshVertex& v = out.verts[k];
-		const Detail d = static_cast<Detail>(static_cast<int>(v.detail + 0.5f));
-		if (d == Detail::Glass || d == Detail::Hole || d == Detail::Screen) {
-			v.c = hexColor(0x14191C);
-			v.detail = 0.0f;
-			v.metal = 0.0f;
-			v.rough = 0.12f;
-		}
-		v.emissive = 0.0f;
-	}
-}
 } // namespace
 
 void Scenery::airbase(const Vec2& ctr, bool north, float len, const std::vector<ModelId>& fleet, uint32_t seed) {
@@ -113,11 +69,12 @@ void Scenery::airbase(const Vec2& ctr, bool north, float len, const std::vector<
 	field.reach = large ? 520.0f : 170.0f;
 	field.back = large ? 380.0f : 253.4f;
 	field.links = large ? 5 : 3;
-	fields.push_back(field);
+	field.fleet = fleet;
 	auto solid = [&](float x, float y, float hx, float hy, float top) {
 		const Vec3 p = turn.rotate({x, y, 0.0f});
 		boxes.push_back({ctr.x + p.x, ctr.y + p.y, north ? hy : hx, north ? hx : hy, g + top});
 	};
+	AirbaseKit kit(turn, {ctr.x, ctr.y, g}, seed + 77U);
 	auto fresh = [&]() -> MeshData& { return chunk({ctr.x, ctr.y, g}).mesh; };
 
 	const Color tar = hexColor(0x37393D), slabs = hexColor(0x8A8780), white = hexColor(0xD9D8D2), yellow = hexColor(0xC79A24);
@@ -130,37 +87,37 @@ void Scenery::airbase(const Vec2& ctr, bool north, float len, const std::vector<
 		for (float x = -H; x < H - 1.0f; x += 60.0f) { // laid in lengths, each a little different; rubber where wheels touch down
 			const float x1 = std::min(x + 60.0f, H), away = H - std::fabs(x + 30.0f), worn = smoothstep(560.0f, 380.0f, away) * smoothstep(120.0f, 260.0f, away);
 			const Color c = tar * r.range(0.90f, 1.08f);
-			y.flat(x, -W - 7.0f, x1, -W, zRoad, dull(c * 0.72f, 0.95f));
-			y.flat(x, W, x1, W + 7.0f, zRoad, dull(c * 0.72f, 0.95f));
+			y.flat(x, -W - 7.0f, x1, -W, zRoad, dull(c * 0.72f, 0.95f, Detail::Tarmac));
+			y.flat(x, W, x1, W + 7.0f, zRoad, dull(c * 0.72f, 0.95f, Detail::Tarmac));
 			for (int k = 0; k < 6; ++k) {
 				const float y0 = -W + 8.0f * static_cast<float>(k);
-				y.flat(x, y0, x1, y0 + 8.0f, zRun, dull(c * (1.0f - (k == 1 || k == 4 ? 0.42f : (k == 2 || k == 3 ? 0.25f : 0.0f)) * worn), 0.80f));
+				y.flat(x, y0, x1, y0 + 8.0f, zRun, dull(c * (1.0f - (k == 1 || k == 4 ? 0.42f : (k == 2 || k == 3 ? 0.25f : 0.0f)) * worn), 0.80f, Detail::Tarmac));
 			}
 		}
 		for (float s : {-1.0f, 1.0f}) {
-			y.flat(-H, s * (W - 1.4f) - 0.45f, H, s * (W - 1.4f) + 0.45f, zPaint, dull(white, 0.7f)); // edge lines
+			y.flat(-H, s * (W - 1.4f) - 0.45f, H, s * (W - 1.4f) + 0.45f, zPaint, dull(white, 0.7f, Detail::Tarmac)); // edge lines
 			for (int k = 0; k < 12; ++k) { // the piano keys of the threshold
 				const float y0 = (static_cast<float>(k) - 5.5f) * 3.5f + (k < 6 ? -1.0f : 1.0f), x0 = s * (H - 8.0f), x1 = s * (H - 40.0f);
-				y.flat(std::min(x0, x1), y0 - 0.9f, std::max(x0, x1), y0 + 0.9f, zPaint, dull(white, 0.7f));
+				y.flat(std::min(x0, x1), y0 - 0.9f, std::max(x0, x1), y0 + 0.9f, zPaint, dull(white, 0.7f, Detail::Tarmac));
 			}
 			// The heading in tens of degrees, read by whoever lands towards it.
 			const int number = north ? (s < 0.0f ? 18 : 36) : (s < 0.0f ? 9 : 27);
-			y.digit(number / 10, s * (H - 62.0f), s * 5.4f, -s, zPaint, dull(white, 0.7f));
-			y.digit(number % 10, s * (H - 62.0f), -s * 5.4f, -s, zPaint, dull(white, 0.7f));
+			y.digit(number / 10, s * (H - 62.0f), s * 5.4f, -s, zPaint, dull(white, 0.7f, Detail::Tarmac));
+			y.digit(number % 10, s * (H - 62.0f), -s * 5.4f, -s, zPaint, dull(white, 0.7f, Detail::Tarmac));
 			for (float side : {-1.0f, 1.0f}) { // where to touch down
 				const float cx = s * (H - 330.0f);
-				if (large) y.flat(cx - 24.0f, side * 9.0f - 3.0f, cx + 24.0f, side * 9.0f + 3.0f, zPaint, dull(white, 0.7f));
+				if (large) y.flat(cx - 24.0f, side * 9.0f - 3.0f, cx + 24.0f, side * 9.0f + 3.0f, zPaint, dull(white, 0.7f, Detail::Tarmac));
 				for (int k = 0; k < 3; ++k) {
 					const float bx = s * (H - 170.0f - (k == 2 ? 300.0f : 0.0f)), by = side * (7.0f + 3.0f * static_cast<float>(k % 2));
-					if (large) y.flat(bx - 11.0f, by - 0.9f, bx + 11.0f, by + 0.9f, zPaint, dull(white, 0.7f));
+					if (large) y.flat(bx - 11.0f, by - 0.9f, bx + 11.0f, by + 0.9f, zPaint, dull(white, 0.7f, Detail::Tarmac));
 				}
 			}
 		}
-		for (float x = -H + 100.0f; x < H - 100.0f; x += 60.0f) y.flat(x, -0.5f, x + 32.0f, 0.5f, zPaint, dull(white, 0.7f));
+		for (float x = -H + 100.0f; x < H - 100.0f; x += 60.0f) y.flat(x, -0.5f, x + 32.0f, 0.5f, zPaint, dull(white, 0.7f, Detail::Tarmac));
 
 		// Taxiways: one beside the runway, and links to it.
 		const float ty = 130.0f, tw = 10.0f, reach = large ? 520.0f : 170.0f;
-		const Paint road = dull(tar * 1.12f, 0.88f), line = dull(yellow, 0.7f);
+		const Paint road = dull(tar * 1.12f, 0.88f, Detail::Tarmac), line = dull(yellow, 0.7f, Detail::Tarmac);
 		y.flat(-H + 6.0f, ty - tw, H - 6.0f, ty + tw, zRoad, road);
 		y.flat(-H + 6.0f, ty - 0.25f, H - 6.0f, ty + 0.25f, zPaint, line);
 		const int links = large ? 5 : 3;
@@ -176,13 +133,45 @@ void Scenery::airbase(const Vec2& ctr, bool north, float len, const std::vector<
 			for (int i = 0; i < nx; ++i) {
 				const float x0 = -reach + cell * static_cast<float>(i), y0 = ay + cell * static_cast<float>(j);
 				y.flat(x0, y0, x0 + cell, y0 + cell, zRoad, dull(slabs * 0.45f, 0.95f)); // joints
-				y.flat(x0 + 0.35f, y0 + 0.35f, x0 + cell - 0.35f, y0 + cell - 0.35f, zRoad + 0.2f, dull(slabs * r.range(0.78f, 1.02f), 0.85f));
+				y.flat(x0 + 0.35f, y0 + 0.35f, x0 + cell - 0.35f, y0 + cell - 0.35f, zRoad + 0.2f, dull(slabs * r.range(0.78f, 1.02f), 0.85f, Detail::Tarmac));
 			}
 		const float back = ay + cell * static_cast<float>(ny);
 		y.flat(-reach, back - 46.0f, reach, back - 45.4f, zPaint + 0.05f, line);
+		// Hard ground beyond the ends, not meant for rolling: yellow arrow heads.
+		for (float s : {-1.0f, 1.0f}) {
+			y.flat(std::min(s * H, s * (H + 50.0f)), -W, std::max(s * H, s * (H + 50.0f)), W, zRoad, dull(tar * 0.8f, 0.92f, Detail::Tarmac));
+			for (int k = 0; k < 3; ++k)
+				for (float side : {-1.0f, 1.0f}) {
+					const float x = H + 6.0f + 14.0f * static_cast<float>(k);
+					b.quad({s * x, 0.0f, zPaint - 0.2f}, {s * (x + 2.2f), 0.0f, zPaint - 0.2f}, {s * (x + 17.0f), side * (W - 3.0f), zPaint - 0.2f}, {s * (x + 14.8f), side * (W - 3.0f), zPaint - 0.2f}, {0.0f, 0.0f, 1.0f}, line);
+				}
+			// The wire for aircraft without brakes, with its winches.
+			const float cx = s * (H - 420.0f);
+			b.tube({cx, -W - 10.0f, zPaint - 0.12f}, {cx, W + 10.0f, zPaint - 0.12f}, 0.035f, 0.035f, 6, Paint(hexColor(0x2C2A28), 0.6f, 0.5f));
+			for (int k = -5; k <= 5; ++k) b.tube({cx, 4.0f * static_cast<float>(k) - 0.12f, zPaint - 0.12f}, {cx, 4.0f * static_cast<float>(k) + 0.12f, zPaint - 0.12f}, 0.11f, 0.11f, 10, dull(hexColor(0x151515)));
+			kit.cableHouse({cx, W + 13.0f, 0.0f}, 0.0f);
+			kit.cableHouse({cx, -W - 13.0f, 0.0f}, kPi);
+			kit.aerials({s * (H + 65.0f), 0.0f, 0.0f}, s > 0.0f ? 0.0f : kPi);
+			kit.blastWall({s * (H + 1.0f), ty, zRoad}, s > 0.0f ? 0.0f : kPi, 10.0f);
+		}
+		const Color black_ = hexColor(0x101010), signRed = hexColor(0xA81D14), signYellow = hexColor(0xE0AE20);
+		for (float x = -H + 300.0f; x < H - 100.0f; x += 300.0f) // how much runway is left, in thousands of feet
+			for (float s : {-1.0f, 1.0f}) {
+				const int ahead = static_cast<int>((H - s * x) / 304.8f);
+				if (ahead > 0) kit.sign({x, s * (W + 13.0f), 0.0f}, s > 0.0f ? 0.0f : kPi, std::to_string(ahead), black_, white);
+			}
+		for (int k = 0; k < links; ++k) {
+			const float x = lerpf(-H + 18.0f, H - 18.0f, static_cast<float>(k) / static_cast<float>(links - 1));
+			for (float s : {-1.0f, 1.0f}) kit.sign({x + s * 14.5f, W + 36.0f, 0.0f}, -kPi * 0.5f, north ? "18-36" : "09-27", signRed, white);
+			const std::string name(1, static_cast<char>('A' + k));
+			kit.sign({x + 15.0f, ty - tw - 4.0f, 0.0f}, 0.0f, name + ">", signYellow, black_);
+			kit.sign({x - 15.0f, ty - tw - 4.0f, 0.0f}, kPi, "<" + name, signYellow, black_);
+			for (int j = 0; j < 7; ++j) y.flat(x - 11.0f + 3.4f * static_cast<float>(j), W + 32.0f, x - 9.4f + 3.4f * static_cast<float>(j), W + 32.4f, zPaint, line);
+		}
+
 		// A road around it all.
 		const float far = large ? 640.0f : 330.0f, x0 = -H - 60.0f, x1 = H + 60.0f, south = -110.0f;
-		const Paint lane = dull(hexColor(0x5B564E), 0.95f);
+		const Paint lane = dull(hexColor(0x5B564E), 0.95f, Detail::Tarmac);
 		y.flat(x0, south, x1, south + 7.0f, zRoad, lane);
 		y.flat(x0, far, x1, far + 7.0f, zRoad, lane);
 		y.flat(x0, south, x0 + 7.0f, far, zRoad, lane);
@@ -190,7 +179,7 @@ void Scenery::airbase(const Vec2& ctr, bool north, float len, const std::vector<
 		y.flat(-6.0f, back, 6.0f, far, zRoad, lane);
 
 		// Lamps along the edges: white, blue beside the taxiway, green and red at the ends, bars before the threshold.
-		auto bulb = [&](float x, float yy, const Color& c, float power) { b.boxTapered({x, yy, zRun + 0.35f}, {0.45f, 0.45f, 0.35f}, 0.6f, 0.6f, glowing(c, power), glowing(c, power)); };
+		auto bulb = [&](float x, float yy, const Color& c, float power) { b.boxTapered({x, yy, zRun + 0.42f}, {0.20f, 0.20f, 0.16f}, 0.6f, 0.6f, glowing(c, power * 2.2f), glowing(c, power * 2.2f)); kit.lamp({x, yy, zRun - 0.05f}, c, power); };
 		for (float x = -H; x <= H; x += 60.0f)
 			for (float s : {-1.0f, 1.0f}) {
 				bulb(x, s * (W + 1.6f), hexColor(0xFFF1CF), 5.0f);
@@ -200,7 +189,7 @@ void Scenery::airbase(const Vec2& ctr, bool north, float len, const std::vector<
 			for (int k = -6; k <= 6; ++k) bulb(s * (H + 2.0f), static_cast<float>(k) * 3.6f, k % 2 ? hexColor(0x35E07A) : hexColor(0xFF3B2A), 5.0f);
 			for (int j = 1; j <= 4; ++j)
 				for (int k = -2; k <= 2; ++k) bulb(s * (H + 28.0f * static_cast<float>(j)), static_cast<float>(k) * (j == 4 ? 5.0f : 2.0f), hexColor(0xFFF1CF), 6.0f);
-			for (int k = 0; k < 4; ++k) bulb(s * (H - 330.0f), s * (W + 14.0f + 5.0f * static_cast<float>(k)), k < 2 ? hexColor(0xFFF6E8) : hexColor(0xFF3B2A), 7.0f); // the right glide path
+			for (int k = 0; k < 4; ++k) kit.glideLamp({s * (H - 330.0f), s * (W + 14.0f + 5.0f * static_cast<float>(k)), 0.0f}, s > 0.0f ? kPi : 0.0f, k < 2 ? hexColor(0xFFF6E8) : hexColor(0xFF3B2A)); // the right glide path
 		}
 	}
 
@@ -221,6 +210,34 @@ void Scenery::airbase(const Vec2& ctr, bool north, float len, const std::vector<
 				const float yy = cy - 26.0f + 17.0f * static_cast<float>(j);
 				for (float s : {-20.0f, 0.0f, 20.0f}) b.box({x + s, yy, 17.0f}, {3.0f, 0.4f, 0.2f}, glowing(hexColor(0xFFF1CF), 2.2f));
 				b.box({x, yy + 5.0f, 18.4f}, {38.0f, 0.3f, 0.4f}, steel);
+			}
+			for (float yy = cy - 36.0f; yy <= cy + 36.1f; yy += 6.0f) // ribs outside
+				for (int j = 0; j < 20; ++j) {
+					auto arc = [&](int i) { const float a = kPi * static_cast<float>(i) / 20.0f, c = std::cos(a), sn = std::max(std::sin(a), 0.0f); return Vec3(x + 45.35f * std::copysign(std::pow(std::fabs(c), 0.72f), c), yy, 22.35f * std::pow(sn, 0.72f)); };
+					b.tube(arc(j), arc(j + 1), 0.16f, 0.16f, 4, Paint(hexColor(0x7D8683), 0.35f, 0.5f), false, false);
+				}
+			b.box({x, cy - 38.6f, 13.4f}, {58.0f, 1.6f, 0.25f}, steel); // rail and roof of the doors
+			b.box({x, cy - 40.1f, 14.6f}, {58.0f, 0.1f, 1.1f}, Paint(hexColor(0x59615F), 0.3f, 0.5f));
+			for (int j = -4; j <= 4; ++j) { // lamps above the gate
+				b.tube({x + 12.0f * static_cast<float>(j), cy - 40.2f, 14.9f}, {x + 12.0f * static_cast<float>(j), cy - 41.6f, 15.4f}, 0.06f, 0.06f, 6, steel);
+				b.boxTapered({x + 12.0f * static_cast<float>(j), cy - 41.7f, 15.25f}, {0.35f, 0.35f, 0.14f}, 0.5f, 0.5f, steel, steel);
+				b.box({x + 12.0f * static_cast<float>(j), cy - 41.7f, 15.10f}, {0.28f, 0.28f, 0.02f}, glowing(hexColor(0xFFE9B8), 6.0f));
+			}
+			for (float s : {-1.0f, 1.0f}) { // ribs on the doors, yellow and black edges
+				for (int d = 0; d < 3; ++d)
+					for (int j = 0; j < 9; ++j) b.box({x + s * (47.0f + static_cast<float>(d) - 11.0f) - 6.4f + 1.6f * static_cast<float>(j), cy - 37.85f - 0.8f * static_cast<float>(d), 6.5f}, {0.07f, 0.07f, 6.4f}, Paint(hexColor(0x66706D), 0.3f, 0.6f));
+				for (int j = 0; j < 8; ++j) b.box({x + s * 29.6f, cy - 39.6f, 0.6f + 0.8f * static_cast<float>(j)}, {0.35f, 0.06f, 0.4f}, dull(j % 2 ? yellow : hexColor(0x141414), 0.6f));
+				kit.bench({x + s * 30.0f, cy + 30.0f, 0.5f}, 0.0f);
+				kit.boxes({x + s * 38.0f - 2.0f, cy - 8.0f, 0.5f}, 0.0f, 7);
+				kit.extinguisher({x + s * 40.0f, cy - 30.0f, 0.5f}, s * 0.4f);
+				if (!fleet.empty()) { // under repair at the sides; the middle stays free for those who leave
+					const ModelId id = fleet[static_cast<size_t>(k) % fleet.size()];
+					field.stands.push_back({id, field.world({x + s * 24.0f, cy + 4.0f, 0.5f}), yaw - kPi * 0.5f});
+					const ModelInfo& info = modelInfo(id);
+					kit.ladder({x + s * 24.0f - 2.4f, cy + 4.0f - info.eye.x, 0.5f}, 0.0f, std::max(1.2f, info.eye.z - info.ground - 1.1f));
+					kit.person({x + s * 24.0f + 3.2f, cy - 1.0f, 0.5f}, kPi * 0.9f, k + 2);
+					if (k % 2) kit.person({x + s * 28.0f, cy + 27.6f, 0.5f}, kPi * 0.5f, k + 3);
+				}
 			}
 			for (float s : {-14.0f, 14.0f}) b.tube({x + s, cy, 21.0f}, {x + s, cy, 24.5f}, 1.1f, 1.1f, 8, steel); // vents
 			y.rise(x + 50.0f, cy + 8.0f, 0.0f, 5.0f, 22.0f, 6.0f, walls);
@@ -252,6 +269,26 @@ void Scenery::airbase(const Vec2& ctr, bool north, float len, const std::vector<
 			b.prism(ring, top + 1.6f, top + 5.6f, 1.16f, Paint(hexColor(0x15323A), 0.0f, 0.08f, 0.10f), roofing); // slanted glass
 			for (Vec2& q : ring) q = q * 1.24f;
 			b.prism(ring, top + 5.6f, top + 6.5f, 0.96f, wall, roofing);
+			for (int k = 0; k < 16; ++k) { // frames of the windows, posts of the balcony
+				const Vec2 d = dirFromAngle(kTau * (static_cast<float>(k) + 0.5f) / 16.0f);
+				const float in = k % 2 ? 0.94f : 1.0f;
+				b.tube({d.x * 7.35f * in, d.y * 7.35f * in, top + 1.5f}, {d.x * 8.55f * in, d.y * 8.55f * in, top + 5.7f}, 0.10f, 0.10f, 5, dull(hexColor(0xE2E0D8), 0.5f));
+				b.tube({d.x * 9.4f, d.y * 9.4f, top + 1.4f}, {d.x * 9.4f, d.y * 9.4f, top + 2.6f}, 0.04f, 0.04f, 5, steel);
+			}
+			b.tube({0.0f, 0.0f, top + 1.2f}, {0.0f, 0.0f, top + 1.45f}, 9.5f, 9.5f, 20, dull(concrete));
+			b.ring({0.0f, 0.0f, top + 2.0f}, {0.0f, 0.0f, 1.0f}, 9.4f, 0.03f, 20, 4, steel);
+			for (int k = 0; k < static_cast<int>(top / 1.0f); ++k) { // stairs outside, turning round the shaft
+				const float z = static_cast<float>(k) + 0.5f, a = 0.62f * static_cast<float>(k), q = 6.6f - 0.95f * z / top;
+				b.place(turn.rotate({x, cy, 0.0f}), turn * yawRotation(a));
+				b.box({q, 0.0f, z}, {0.85f, 1.9f, 0.06f}, steel);
+				b.tube({q + 0.8f, -1.9f, z}, {q + 0.8f, -1.9f, z + 1.1f}, 0.03f, 0.03f, 4, steel);
+				b.tube({q + 0.8f, -1.9f, z + 1.1f}, {q + 0.8f, 1.9f, z + 1.5f}, 0.03f, 0.03f, 4, steel);
+			}
+			b.place(turn.rotate({x, cy, 0.0f}), turn);
+			for (int k = 0; k < 6; ++k) { // aerials on the roof
+				const Vec2 d = dirFromAngle(1.05f * static_cast<float>(k)) * 5.5f;
+				b.tube({d.x, d.y, top + 6.4f}, {d.x, d.y, top + 9.0f + 0.5f * static_cast<float>(k % 3)}, 0.05f, 0.02f, 5, dull(white, 0.5f));
+			}
 			b.ring({0.0f, 0.0f, top + 2.6f}, {0.0f, 0.0f, 1.0f}, 9.4f, 0.10f, 16, 4, steel); // handrail
 			b.tube({0.0f, 0.0f, top + 6.5f}, {0.0f, 0.0f, top + 15.0f}, 0.25f, 0.10f, 6, steel);
 			b.box({0.0f, 0.0f, top + 15.2f}, {0.5f, 0.5f, 0.5f}, glowing(vermilion, 6.0f));
@@ -260,6 +297,25 @@ void Scenery::airbase(const Vec2& ctr, bool north, float len, const std::vector<
 			b.place({}, turn);
 			y.rise(x + 26.0f, cy + 14.0f, 0.0f, 20.0f, 9.0f, 8.2f, walls); // operations
 			y.rise(x + 26.0f, cy + 14.0f, 8.2f, 20.6f, 9.6f, 0.6f, roofing);
+			for (float s : {-1.0f, 1.0f}) y.rise(x + 26.0f, cy + 14.0f + s * 9.45f, 8.8f, 20.6f, 0.15f, 0.7f, wall); // edge of the roof
+			y.rise(x + 26.0f, cy + 3.4f, 3.0f, 3.2f, 1.8f, 0.18f, roofing); // porch
+			for (float s : {-2.9f, 2.9f}) b.tube({x + 26.0f + s, cy + 1.9f, 0.0f}, {x + 26.0f + s, cy + 1.9f, 3.0f}, 0.10f, 0.10f, 8, steel);
+			b.box({x + 26.0f, cy + 4.9f, 1.3f}, {1.3f, 0.12f, 1.3f}, Paint(hexColor(0x10181C), 0.0f, 0.10f));
+			kit.lorry({x + 14.0f, cy - 12.0f, 0.4f}, -kPi * 0.5f, hexColor(0xB5271C), 2);
+			kit.lorry({x + 22.0f, cy - 12.0f, 0.4f}, -kPi * 0.5f, hexColor(0xB5271C), 2);
+			kit.lorry({x + 44.0f, cy - 10.0f, 0.4f}, 0.0f, hexColor(0x2F5C8A), 3);
+			y.flat(x + 6.0f, ay, x + 60.0f, cy, 0.42f, dull(tar * 1.2f, 0.9f, Detail::Tarmac));
+			y.flat(x + 2.0f, cy + 26.0f, x + 60.0f, cy + 52.0f, 0.42f, dull(tar * 1.2f, 0.9f, Detail::Tarmac)); // cars of those on duty
+			for (int k = 0; k < 18; ++k) {
+				const float px = x + 5.0f + 3.0f * static_cast<float>(k);
+				y.flat(px + 1.45f, cy + 40.0f, px + 1.55f, cy + 46.0f, 0.62f, dull(white, 0.8f));
+				static const uint32_t cars[] = {0x8E2B22, 0xC9CAC6, 0x2C3E57, 0x3B4038, 0xE3E1DA, 0x77797B};
+				if (r.chance(0.72f)) kit.car({px, cy + 43.0f, 0.42f}, kPi * (r.chance(0.5f) ? 0.5f : -0.5f), hexColor(cars[r.irange(0, 5)]));
+			}
+			kit.mast({x - 40.0f, cy + 60.0f, 0.0f}, 0.4f, large ? 46.0f : 30.0f, false);
+			kit.waterTower({x - (large ? 110.0f : 40.0f), cy + (large ? 190.0f : -10.0f), 0.0f});
+			solid(x - (large ? 110.0f : 40.0f), cy + (large ? 190.0f : -10.0f), 5.0f, 5.0f, 28.0f);
+			kit.gate({0.0f, large ? 648.0f : 338.0f, 0.4f}, kPi * 0.5f);
 			for (int k = 0; k < 4; ++k) y.rise(x + 14.0f + 7.0f * static_cast<float>(k), cy + 12.0f, 8.8f, 1.6f, 1.2f, 1.3f, steel);
 			solid(x, cy, 9.0f, 9.0f, top + 7.0f);
 			solid(x + 26.0f, cy + 14.0f, 20.0f, 9.0f, 9.0f);
@@ -291,8 +347,7 @@ void Scenery::airbase(const Vec2& ctr, bool north, float len, const std::vector<
 			solid(x, cy, 8.0f, 8.0f, 28.0f);
 		}
 		for (float x = -reach; x <= reach + 1.0f; x += reach * 0.4f) { // floodlights behind the apron
-			b.tube({x, back - 3.0f, 0.0f}, {x, back - 3.0f, 22.0f}, 0.35f, 0.2f, 6, steel);
-			b.box({x, back - 3.4f, 22.3f}, {2.6f, 0.5f, 0.8f}, steel);
+			kit.mast({x, back - 3.0f, 0.0f}, -kPi * 0.5f, 21.6f, true);
 			for (int k = -1; k <= 1; ++k) b.box({x + 1.6f * static_cast<float>(k), back - 4.0f, 22.2f}, {0.6f, 0.15f, 0.5f}, glowing(hexColor(0xFFF1CF), 6.0f));
 		}
 		// The windsock, and the fence.
@@ -310,25 +365,65 @@ void Scenery::airbase(const Vec2& ctr, bool north, float len, const std::vector<
 	}
 
 	if (!fleet.empty()) { // What stands on the apron, and what serves it
-		MeshData& m = fresh();
-		MeshBuilder b(m);
+		MeshBuilder b(fresh());
 		b.place({}, turn);
 		Yard y{b};
 		const int rows = large ? 2 : 1, each = large ? 6 : 3;
+		const Paint line = dull(yellow, 0.7f, Detail::Tarmac), red = dull(hexColor(0xA8281C), 0.7f, Detail::Tarmac), mark = dull(white, 0.7f, Detail::Tarmac);
+		static const ModelId stores[] = {ModelId::Aim9, ModelId::Gbu31, ModelId::Aim120, ModelId::Fab500};
+		const float top = zRoad + 0.2f, zLine = zPaint + 0.05f;
+		int number = 0;
 		for (int j = 0; j < rows; ++j) {
 			const ModelId id = fleet[static_cast<size_t>(j) % fleet.size()];
-			const float wide = std::max(modelInfo(id).radius, 8.0f), step = std::max(2.6f * wide, 30.0f);
+			const ModelInfo& info = modelInfo(id);
+			const float wide = std::max(info.radius, 8.0f), step = std::max(2.6f * wide, 30.0f);
 			for (int i = 0; i < each; ++i) {
 				const float x = (static_cast<float>(i) - 0.5f * static_cast<float>(each - 1)) * step + (j ? 40.0f : -60.0f), yy = ay + (large ? 70.0f + 95.0f * static_cast<float>(j) : 50.0f);
-				if (large && r.chance(0.15f)) continue; // one is out flying
-				parked(m, id, turn.rotate({x, yy, zRoad + 0.2f}), yaw - kPi * 0.5f);
+				++number;
+				y.flat(x - 0.2f, yy - wide - 14.0f, x + 0.2f, yy + wide, zLine, line);
+				y.flat(x - 2.4f, yy - 2.2f, x + 2.4f, yy - 1.9f, zLine, line); // where the nose wheel stops
+				const float q = wide + 3.0f;
+				for (float s : {-1.0f, 1.0f}) { // nobody walks or drives inside the red line while engines run
+					y.flat(x + s * q - 0.12f, yy - q, x + s * q + 0.12f, yy + q, zLine, red);
+					y.flat(x - q, yy + s * q - 0.12f, x - 1.0f, yy + s * q + 0.12f, zLine, red);
+					y.flat(x + 1.0f, yy + s * q - 0.12f, x + q, yy + s * q + 0.12f, zLine, red);
+				}
+				if (number > 9) y.digit(number / 10, x + 5.0f, yy - q - 6.0f, 1.0f, zLine, mark);
+				y.digit(number % 10, x + 5.0f, yy - q - 6.0f + (number > 9 ? 8.0f : 0.0f), 1.0f, zLine, mark);
+				if (large && r.chance(0.15f)) { // one is out flying: its place is swept
+					kit.cone({x - 2.0f, yy, top});
+					kit.generator({x + 6.0f, yy + 4.0f, top}, 1.2f, yellow);
+					continue;
+				}
+				field.stands.push_back({id, field.world({x, yy, top}), yaw - kPi * 0.5f});
 				solid(x, yy, wide * 0.7f, wide * 0.9f, 5.0f);
-				y.flat(x - 0.2f, yy - wide - 14.0f, x + 0.2f, yy + wide, zPaint + 0.05f, dull(yellow, 0.7f));
-				if (r.chance(0.6f)) y.truck(x + wide * 0.75f + 3.0f, yy + r.range(-4.0f, 4.0f), r.chance(0.3f), r.chance(0.5f) ? hexColor(0x5E6B4A) : hexColor(0xB08A2E), r.chance(0.45f));
+				const float cockpit = std::max(1.2f, info.eye.z - info.ground - 1.1f);
+				if (r.chance(0.75f)) kit.ladder({x - 2.4f, yy - info.eye.x, top}, 0.0f, cockpit);
+				kit.generator({x + 4.6f, yy - info.eye.x - 1.0f, top}, -kPi * 0.5f + r.range(-0.2f, 0.2f), r.chance(0.5f) ? yellow : hexColor(0x59664A));
+				kit.extinguisher({x - 5.0f, yy - wide * 0.8f, top}, r.range(-1.0f, 1.0f));
+				if (r.chance(0.8f)) kit.trolley({x - 6.8f, yy + 1.5f, top}, r.range(-0.3f, 0.3f) + kPi * 0.5f, stores[r.irange(0, 3)], 2);
+				if (r.chance(0.5f)) kit.trolley({x + 7.2f, yy + 3.0f, top}, r.range(-0.3f, 0.3f) + kPi * 0.5f, stores[r.irange(0, 3)], 2);
+				for (float s : {-1.0f, 1.0f}) {
+					kit.cone({x + s * (wide * 0.72f), yy + 2.0f, top});
+					kit.cone({x + s * 2.2f, yy - wide - 1.6f, top});
+				}
+				const int crew = r.irange(1, 3);
+				for (int c = 0; c < crew; ++c) kit.person({x + r.range(-1.0f, 1.0f) * 5.5f, yy - wide * r.range(0.25f, 1.05f), top}, r.range(0.0f, kTau), r.irange(0, 9));
+				if (r.chance(0.5f)) kit.lorry({x + wide * 0.9f + 4.0f, yy + r.range(-3.0f, 3.0f), top}, kPi * 0.5f, r.chance(0.5f) ? hexColor(0x5E6B4A) : hexColor(0xB9B7AC), r.chance(0.6f) ? 1 : 0);
+				else kit.tug({x + r.range(-2.0f, 2.0f), yy - wide - 6.0f, top}, kPi * 0.5f, r.chance(0.5f) ? yellow : hexColor(0x5E6B4A));
 			}
 		}
-		for (int k = 0; k < (large ? 12 : 3); ++k) y.truck(r.range(-reach, reach) * 0.95f, back - r.range(8.0f, 16.0f), true, k % 3 ? hexColor(0x5E6B4A) : hexColor(0x9A9C97), k % 4 == 0);
+		for (int k = 0; k < (large ? 14 : 5); ++k) {
+			const float x = r.range(-reach, reach) * 0.95f;
+			if (std::fabs(x) < 9.0f) continue;
+			if (k % 3 == 2) kit.boxes({x, back - 12.0f, top}, 0.0f, 8);
+			else kit.lorry({x, back - r.range(8.0f, 13.0f), top}, r.chance(0.5f) ? 0.0f : kPi, k % 2 ? hexColor(0x5E6B4A) : hexColor(0x9A9C97), k % 4 == 0 ? 1 : 0);
+			kit.person({x + r.range(-7.0f, 7.0f), back - 17.0f, top}, r.range(0.0f, kTau), k);
+		}
+		for (int k = 0; k < field.links; ++k) kit.person({field.link(k) + 17.0f, 112.0f, 0.1f}, kPi, 1 + 4 * k); // those who wave aircraft on to the runway
 	}
+	kit.finish(chunks);
+	fields.push_back(field);
 }
 
 } // namespace sg

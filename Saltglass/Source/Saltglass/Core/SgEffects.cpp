@@ -314,6 +314,14 @@ void Effects::step(float dt, const World& w, const CameraView& cam) {
 	const bool puffTime = smokeClock > 0.045f;
 	if (puffTime) smokeClock = 0.0f;
 
+	if (puffTime && w.hasPlayer() && w.player().alive && w.kit.grounded && w.kit.bump && w.player().speed > 6.0f) { // dust behind the wheels
+		const Unit& p = w.player();
+		const float fast = saturate(p.speed / 70.0f);
+		for (float s : {-2.2f, 2.2f}) {
+			Particle& d = add(Sprite::Puff, p.pos + p.rot.rotate({-1.5f, s, -w.stance() + 0.3f}), p.vel * 0.25f + Vec3(rng.bipolar() * 2.0f, rng.bipolar() * 2.0f, rng.range(1.0f, 3.5f)), 0.7f, 3.0f + 5.0f * fast, rng.range(1.2f, 2.6f), lit(hexColor(0xB7A58D), 0.18f + 0.32f * fast), lit(hexColor(0xB7A58D), 0.0f));
+			d.drag = 1.4f;
+		}
+	}
 	for (Trail& t : trails) t.fed = false;
 	for (const Unit& u : w.units) {
 		if (u.gone) continue;

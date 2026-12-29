@@ -452,6 +452,16 @@ void main() {
 	}
 	float shine = 0.04;
 	vec3 extra = kind == 3 || kind == 4 ? base * vec3(0.10, 0.13, 0.19) * uNight * (0.5 + 0.5 * n.z) : vec3(0.0); // moonlight, so that aircraft stand out at night
+	if (kind == 9) { // tarmac and concrete in the open: stones, patches, sealed cracks; paint on it wears off
+		vec2 u = vLocal.xy, cell = floor(u / vec2(9.0, 5.5)), q = abs(fract(u / vec2(9.0, 5.5)) - 0.5) * vec2(9.0, 5.5); float close_ = 1.0 - smoothstep(25.0, 160.0, dist), mid_ = 1.0 - smoothstep(200.0, 1100.0, dist);
+		float fine = texture(uNoise, u / 1.3).r, mid = texture(uNoise, u / 7.0).g, wide = texture(uNoise, u / 43.0).r, line_ = texture(uNoise, u.yx / 23.0).r, h = hash(cell), painted = smoothstep(0.30, 0.38, dot(base, vec3(0.3, 0.6, 0.1)));
+		float edge = max(q.x - 4.5 * (0.35 + 0.5 * fract(h * 17.0)), q.y - 2.75 * (0.4 + 0.45 * fract(h * 31.0))), patch_ = step(0.86, h) * step(edge, 0.0) * (1.0 - painted), seal = step(0.86, h) * (1.0 - smoothstep(0.03, 0.07 + fwidth(u.x), abs(edge)));
+		float crack = (1.0 - smoothstep(0.004, 0.009 + fwidth(line_), abs(line_ - 0.5))) * smoothstep(0.56, 0.70, wide);
+		vec3 worn = vec3(0.055, 0.057, 0.062);
+		base = mix(base, worn, painted * smoothstep(0.50, 0.66, fine * 0.55 + mid * 0.45) * 0.75 * mid_);
+		base *= mix(1.0, (0.72 + 0.56 * mid) * (0.85 + 0.30 * wide), mid_) * (1.0 + (fine - 0.5) * 0.7 * close_) * (1.0 - 0.38 * patch_ * mid_) * (1.0 - 0.42 * max(crack, seal) * (1.0 - painted) * mid_);
+		rough = clamp(rough - 0.22 * patch_ + (fine - 0.5) * 0.3 * close_ - 0.35 * crack, 0.25, 1.0);
+	}
 #ifdef INDOORS
 	if (kind == 8) { // the painted floor of the hangar: worn, a little wet, and it mirrors what stands on it
 		vec2 u = vLocal.xy, slab = abs(fract(u / 6.0) - 0.5) * 6.0, w = fwidth(u);
