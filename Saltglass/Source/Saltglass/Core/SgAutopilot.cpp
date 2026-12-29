@@ -107,4 +107,32 @@ PilotInput Autopilot::fly(const World& w, float dt) {
 	return in;
 }
 
+PilotInput Autopilot::base(const World& w, const Vec3& point, float pace) const {
+	PilotInput in;
+	if (!w.hasPlayer() || !w.player().alive) return in;
+	const Unit& p = w.player();
+	const Vec3 f = p.forward(), to = point - p.pos;
+	const float off = wrapPi(std::atan2(to.y, to.x) - std::atan2(f.y, f.x));
+	if (w.kit.grounded) {
+		if (pace < 1.0f) { in.brake = 1.0f; return in; }
+		if (pace > 100.0f) { in.accelerate = 1.0f; in.roll = p.speed < 12.0f ? clampf(off * 2.0f, -1.0f, 1.0f) : 0.0f; in.pitch = p.speed > w.liftSpeed() ? 0.6f : 0.0f; return in; }
+		const float slow = std::fabs(off) > 0.3f ? std::min(pace, 5.0f) : pace;
+		in.accelerate = p.speed < slow ? 0.8f : 0.0f;
+		in.brake = p.speed > slow + 1.5f ? 0.5f : 0.0f;
+		in.roll = clampf(off * 2.5f, -1.0f, 1.0f);
+		return in;
+	}
+	if (w.kit.climbOut > 0.0f || w.approaching(p)) return in; // the aircraft does this by itself
+	in.roll = clampf(off * 2.0f, -1.0f, 1.0f);
+	const float want = std::atan2(to.z, std::max(length(to.xy()), 200.0f)), climb = std::asin(clampf(f.z, -1.0f, 1.0f));
+	in.pitch = clampf((clampf(want, -0.4f, 0.5f) - climb) * 2.0f, -1.0f, 1.0f);
+	for (float t = 0.5f; t < 5.0f; t += 0.5f) { // over whatever stands in the way
+		const Vec2 at = p.pos.xy() + f.xy() * (p.speed * t);
+		if (std::atan2(w.scenery.obstacle(at.x, at.y) + 90.0f - p.pos.z, p.speed * t) > climb - 0.05f) in.pitch = 1.0f;
+	}
+	if (w.kit.pullUp) in.pitch = 1.0f;
+	in.accelerate = pace > 100.0f && length(to) > 2500.0f ? 1.0f : 0.0f;
+	return in;
+}
+
 } // namespace sg

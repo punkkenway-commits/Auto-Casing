@@ -19,6 +19,20 @@ struct BoxCollider {
 	float x = 0.0f, y = 0.0f, hx = 1.0f, hy = 1.0f, top = 10.0f;
 };
 
+// Where things are on an air base, in its own axes: X along the runway, Y towards the apron.
+struct AirField {
+	static constexpr float kTaxi = 130.0f; // the middle of the taxiway
+	Vec2 at;
+	bool north = false, large = true;
+	float level = 0.0f, half = 1200.0f, reach = 520.0f, back = 380.0f;
+	int links = 5; // ways between taxiway and runway
+	float link(int k) const { return lerpf(-half + 18.0f, half - 18.0f, static_cast<float>(k) / static_cast<float>(links - 1)); }
+	Vec3 turned(const Vec3& v, bool inwards = false) const { const Quat q = yawRotation(north ? kPi * 0.5f : 0.0f); return inwards ? q.unrotate(v) : q.rotate(v); }
+	Vec3 local(const Vec3& p) const { return turned({p.x - at.x, p.y - at.y, p.z - level}, true); }
+	Vec3 world(const Vec3& p) const { return turned(p) + Vec3(at.x, at.y, level); }
+	float deck(float x, float y) const; // height of the paving above the ground, negative on grass
+};
+
 enum class CityStyle : uint8_t { Harbour, Authority, Village };
 
 class Scenery {
@@ -28,9 +42,10 @@ public:
 	std::vector<BoxCollider> boxes;
 	struct Street { Vec3 a, b; };
 	std::vector<Street> streets; // middle lines, for lamps and checks
+	std::vector<AirField> fields;
 	std::vector<BoxCollider> yards; // ground that belongs to an air base; nothing grows there
 
-	void reset(const TerrainDesc& d) { terrain.setup(d); chunks.clear(); boxes.clear(); streets.clear(); yards.clear(); lots = Lots(); }
+	void reset(const TerrainDesc& d) { terrain.setup(d); chunks.clear(); boxes.clear(); streets.clear(); yards.clear(); fields.clear(); lots = Lots(); }
 
 	// Streets, rows, yards and towers, fitted together by wave function collapse.
 	void city(const Vec2& centre, float radius, float maxHeight, uint32_t seed, CityStyle style);
@@ -47,6 +62,7 @@ public:
 
 	// Height of the tallest solid thing under a point, buildings included.
 	float obstacle(float x, float y) const;
+	const AirField* fieldAt(float x, float y) const; // the base this place belongs to, or null
 
 private:
 	// Which volumes stand over each square of ground, so that a look-up touches only a few.

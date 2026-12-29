@@ -315,9 +315,9 @@ void Game::drawKeys(float x, float y) {
 	static const Row rows[] = {
 		{"Steer", "Mouse, or arrow keys", "Left stick"}, {"Faster / slower", "W / S", "RT / LT"}, {"Hard turn", "W and S together", "RT and LT together"}, {"Rudder", "A / D", "LB / RB"},
 		{"Gun", "Left mouse, or Space", "A"}, {"Missile", "Right mouse, or E", "B"}, {"Special weapon", "Middle mouse, or Q", "X"}, {"Flares", "R", "D-pad down"},
-		{"Next target", "Tab", "Y"}, {"Look at target", "Hold F", "Hold D-pad up"}, {"Look around", "", "Right stick"}, {"Next view", "C", "View"}, {"Cockpit in / out", "B", ""}, {"See the instruments", "Hold X", "Right stick"}, {"Landing gear", "G", "L3"}, {"Pause", "Esc, or P", "Menu"},
+		{"Next target", "Tab", "Y"}, {"Look at target", "Hold F", "Hold D-pad up"}, {"Look around", "", "Right stick"}, {"Next view", "C", "View"}, {"Cockpit in / out", "B", ""}, {"See the instruments", "Hold X", "Right stick"}, {"Landing gear", "G", "L3"}, {"Skip taxi / landing", "Hold Enter", "Hold D-pad right"}, {"Pause", "Esc, or P", "Menu"},
 	};
-	const float step = screen == Screen::Title ? 36.0f : 42.0f, size = 23.0f;
+	const float step = screen == Screen::Title ? 34.0f : 40.0f, size = 23.0f;
 	label(ui, x + 330.0f, y, "KEYBOARD AND MOUSE", Font::DataBold, 20.0f, saffron);
 	label(ui, x + 740.0f, y, "GAMEPAD", Font::DataBold, 20.0f, saffron);
 	float yy = y + step;

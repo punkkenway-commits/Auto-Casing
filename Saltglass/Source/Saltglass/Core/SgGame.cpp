@@ -47,7 +47,7 @@ void Game::go(Screen s) {
 	builds = s == Screen::Flying || (s == Screen::Title && !demo);
 }
 
-void Game::launch(MissionId id, int frame, int stage) {
+void Game::launch(MissionId id, int frame, int stage, bool fromBase) {
 	picked = id;
 	screen = Screen::Flying;
 	panel = Panel::None;
@@ -55,7 +55,7 @@ void Game::launch(MissionId id, int frame, int stage) {
 	switching = 0;
 	fade = 0.0f;
 	outdoors = true; // also when it starts from the hangar
-	startMission(id, frame, stage);
+	startMission(id, frame, stage, fromBase);
 }
 
 bool Game::canPick(MissionId id) const {
@@ -93,7 +93,7 @@ void Game::enterScreen(Screen s) {
 		inspect = 0;
 		fx.reset();
 		break;
-	case Screen::Flying: startMission(picked, camp.frame, 0); break;
+	case Screen::Flying: startMission(picked, camp.frame, 0, true); break;
 	default: break;
 	}
 }
@@ -139,14 +139,15 @@ void Game::startDemo() {
 	rig.mode = ViewMode::Chase;
 	rig.snap(world);
 	show = Pose();
-	gearWant = bayHold = sideHold = 0.0f;
+	bayHold = sideHold = 0.0f;
 }
 
-void Game::startMission(MissionId id, int frame, int stage) {
+void Game::startMission(MissionId id, int frame, int stage, bool fromBase) {
 	demo = false;
 	camp.frame = frame;
 	mission = Mission::create(id);
-	mission->begin(id, world, radio, camp, frame, stage, true);
+	mission->begin(id, world, radio, camp, frame, stage, true, fromBase);
+	hop = skipHeld = 0.0f;
 	outside.settle(world.env, world.scenery.terrain.tone());
 	++sceneSerial;
 	fx.reset();
@@ -158,8 +159,9 @@ void Game::startMission(MissionId id, int frame, int stage) {
 	rig.swingIn(3.2f);
 	// After a low start the wheels are still coming up while the camera swings round.
 	show = Pose();
-	show.gear = world.player().pos.z - world.groundAt(world.player().pos) < 900.0f && stage == 0 ? 1.0f : 0.0f;
-	gearWant = bayHold = sideHold = 0.0f;
+	if (world.player().pos.z - world.groundAt(world.player().pos) < 900.0f && stage == 0) world.kit.gear = 1.0f;
+	show.gear = world.kit.gear;
+	bayHold = sideHold = 0.0f;
 	controls.centre();
 	pilot = Autopilot();
 	slow = 0.0f;
@@ -226,6 +228,7 @@ void Game::update(float dt, const RawInput& raw, float aspect) {
 				hud.message(std::string("VIEW  ") + names[static_cast<size_t>(rig.mode)], ivory, 1.0f);
 				audio.play(Sfx::Move, 0.8f);
 			}
+			ground(dt);
 			if (mission->result == Mission::Result::Won) finishSortie();
 			else if (mission->result == Mission::Result::Lost) { openPanel(Panel::Failed); audio.play(Sfx::Fail, 0.8f); }
 		}
@@ -239,6 +242,11 @@ void Game::update(float dt, const RawInput& raw, float aspect) {
 	else if (showWorld) {
 		gather();
 		fx.build(world, view);
+		if (!demo && world.hasPlayer() && world.player().alive && world.kit.gear > 0.5f && world.env.night + world.env.storm > 0.3f) { // the lamp on the nose leg
+			const Unit& p = world.player();
+			if (fx.lights.size() > 2) fx.lights.resize(2);
+			fx.lights.push_back({p.pos + p.rot.rotate({modelInfo(world.spec().model).radius + 14.0f, 0.0f, 3.5f}), hexColor(0xFFF3DC), 48.0f, 1.6f});
+		}
 		if (rig.seated() && !demo && world.hasPlayer() && world.player().alive) { // daylight that the walls throw back, and the flood lamps at night
 			if (fx.lights.size() > 3) fx.lights.resize(3);
 			fx.lights.push_back({view.pos + world.player().rot.rotate({-0.05f, 0.0f, 0.20f}), hexColor(0xFFF0DC), 2.4f, 0.10f + 0.75f * saturate(world.env.sunPower)});
@@ -267,7 +275,8 @@ void Game::advance(float dt, const PilotInput& in) {
 		PilotInput stick = in;
 		if (demo || autoFly) {
 			if (autoFly && !demo) pilot.holdFire = mission && mission->flagChoice;
-			stick = pilot.fly(world, h);
+			const bool based = !demo && mission && mission->phase != Mission::Phase::Sortie;
+			stick = based ? pilot.base(world, mission->guide.point, mission->guide.speed) : pilot.fly(world, h);
 		}
 		if (demo) world.playerImmortal = true;
 		world.step(h, stick);
@@ -361,8 +370,34 @@ void Game::react(const SimEvent& e) {
 	case Ev::PlayerDown: rig.shake(1.0f); slow = 1.2f; break;
 	case Ev::Thunder: heard(Sfx::Thunder, e.pos, 0.9f, 5200.0f, vary, true); break;
 	case Ev::Escaped: hud.message("ONE GOT THROUGH", vermilion); break;
+	case Ev::Touchdown:
+		rig.shake(0.20f + 0.05f * e.value);
+		audio.play(Sfx::Hit, 0.55f, 0.0f, 0.55f);
+		break;
 	default: break;
 	}
+}
+
+// Between the fight and the base: the wish to skip, and the blink in which one becomes the other.
+void Game::ground(float dt) {
+	const bool based = mission && mission->phase != Mission::Phase::Sortie;
+	controls.onGround = based;
+	skipHeld = based && controls.skip && hop <= 0.0f ? skipHeld + dt : 0.0f;
+	hud.skip = based ? saturate(skipHeld / 0.6f) : 0.0f;
+	if (!based) return;
+	if (skipHeld >= 0.6f) { mission->skip(); skipHeld = 0.0f; }
+	if (!mission->arrived || mission->result != Mission::Result::Running) return;
+	hop += dt * 2.8f;
+	fade = std::max(fade, saturate(hop));
+	if (hop < 1.0f) return;
+	hop = 0.0f;
+	fade = 1.0f;
+	mission = mission->sortie();
+	fx.reset();
+	hud = HudState();
+	rig.snap(world);
+	controls.centre();
+	goalsDone = 0;
 }
 
 // ---- What to draw --------------------------------------------------------------------------------
@@ -395,11 +430,12 @@ void Game::moveParts(float dt) {
 	if (!world.hasPlayer()) return;
 	const Unit& p = world.player();
 	if (controls.wheels && !demo) {
-		if (gearWant < 0.5f && p.speed > world.spec().cruise * 1.02f) hud.message("TOO FAST FOR THE WHEELS", ivory, 1.4f);
-		else { gearWant = 1.0f - gearWant; audio.play(Sfx::Move, 0.6f, 0.0f, 0.6f); }
+		if (world.kit.grounded) audio.play(Sfx::Back, 0.5f);
+		else if (world.kit.gearWant < 0.5f && p.speed > world.spec().cruise * 1.02f) hud.message("TOO FAST FOR THE WHEELS", ivory, 1.4f);
+		else { world.kit.gearWant = 1.0f - world.kit.gearWant; audio.play(Sfx::Move, 0.6f, 0.0f, 0.6f); }
 	}
-	if (gearWant > 0.5f && p.speed > world.spec().cruise * 1.25f) gearWant = 0.0f; // the air would tear them off
-	show.gear = approach(show.gear, gearWant, dt / 2.4f);
+	show.gear = world.kit.gear;
+	if (world.kit.bump) rig.shake(0.02f + 0.01f * std::min(p.speed, 9.0f) * dt * 60.0f * 0.2f);
 	bayHold = std::max(0.0f, bayHold - dt);
 	sideHold = std::max(0.0f, sideHold - dt);
 	bool ready = false; // the doors open as soon as a heavy missile has its target
@@ -469,6 +505,7 @@ void Game::gather() {
 			pose.stick = Vec3(clampf(stick.x, -1.0f, 1.0f), clampf(stick.y, -1.0f, 1.0f), clampf(stick.z, -1.0f, 1.0f));
 			pose.turn = uiTime;
 			pose.sweep = sweepAt(u.speed);
+			if (!me) pose.gear = u.gear;
 			if (!me) pose.throttle = clampf(u.throttle, -1.0f, 1.0f);
 			jet = u.rot * axisAngle({0.0f, 1.0f, 0.0f}, info.vectoring * pose.stick.x);
 			addAircraft(i, pose, !i.inside && dist * view.fov > info.radius * 24.0f);
@@ -477,9 +514,10 @@ void Game::gather() {
 		if (!u.alive || info.nozzles.empty() || info.nozzleRadius <= 0.0f || dist > 3500.0f + info.radius * 20.0f) continue;
 		const float flick = 0.88f + 0.24f * latticeHash(static_cast<int>(uiTime * 60.0f), u.id, 9);
 		const float reheat = u.def().cls == UnitClass::Fighter ? saturate(u.throttle) * (info.reheat ? 1.0f : 0.08f) : (u.def().cls == UnitClass::Bomber ? 0.15f : 0.0f);
-		const float len = info.nozzleRadius * (4.0f + 11.0f * reheat) * flick;
+		const float idle = (me ? world.kit.grounded : u.gear > 0.5f) ? smoothstep(-0.7f, 0.1f, u.throttle) : 1.0f; // rolling, the engines hardly glow
+		const float len = info.nozzleRadius * (4.0f + 11.0f * reheat) * flick * (0.25f + 0.75f * idle);
 		uint32_t part = 0;
-		for (const Vec3& q : info.nozzles) flame(u.pos + u.rot.rotate(q), jet, len, info.nozzleRadius * (0.82f + 0.12f * reheat), 0.55f + 0.75f * reheat, i.key + std::min(++part, 19U));
+		for (const Vec3& q : info.nozzles) flame(u.pos + u.rot.rotate(q), jet, len, info.nozzleRadius * (0.82f + 0.12f * reheat), (0.55f + 0.75f * reheat) * (0.2f + 0.8f * idle), i.key + std::min(++part, 19U));
 	}
 	for (const Missile& m : world.missiles) {
 		if (distance(m.pos, eye) > 1800.0f || m.kind == Ordnance::Shell) continue;

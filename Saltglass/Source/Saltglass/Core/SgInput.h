@@ -57,6 +57,8 @@ public:
 	bool lookDown = false;   // held: at the instruments, from the pilot's seat
 	bool cycleView = false;  // pressed this frame
 	bool swapView = false;   // pressed this frame: into the cockpit, or out of it
+	bool skip = false;       // held: over the taxiing or the landing
+	bool onGround = false;   // set by the game while that is offered
 	bool wheels = false;     // pressed this frame: landing gear up or down
 	Vec2 stick;              // mouse stick, for the HUD
 	bool stickVisible = false;

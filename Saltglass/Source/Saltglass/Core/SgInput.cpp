@@ -22,6 +22,13 @@ const char* Controls::name(HintId action, Device d) {
 	case HintId::Special: { static const char* n[] = {"Q or MIDDLE MOUSE", "X", "SPECIAL"}; return n[k]; }
 	case HintId::Flare: { static const char* n[] = {"R", "D-PAD DOWN", "FLARE"}; return n[k]; }
 	case HintId::HighG: { static const char* n[] = {"W + S", "RT + LT", "FAST + SLOW"}; return n[k]; }
+	case HintId::Taxi:
+	case HintId::TakeOff: { static const char* n[] = {"HOLD W", "RT", "FAST"}; return n[k]; }
+	case HintId::Turn: { static const char* n[] = {"A / D or MOUSE", "LEFT STICK", "LEFT THUMB"}; return n[k]; }
+	case HintId::PullUp:
+	case HintId::Land: { static const char* n[] = {"MOUSE or ARROW KEYS", "LEFT STICK", "LEFT THUMB"}; return n[k]; }
+	case HintId::Wheels: { static const char* n[] = {"G", "LEFT STICK PRESS", "WAIT"}; return n[k]; }
+	case HintId::Brake: { static const char* n[] = {"HOLD S", "LT", "SLOW"}; return n[k]; }
 	case HintId::None: break;
 	}
 	return "";
@@ -73,6 +80,7 @@ void Controls::update(const RawInput& raw, const Campaign& options, const Vec2& 
 	cycleView = hit(Key::C) || hit(Key::PadView);
 	swapView = hit(Key::B);
 	wheels = hit(Key::G) || hit(Key::PadL3);
+	skip = is(Key::Enter) || is(Key::PadRight);
 	stickVisible = false;
 	buttons.clear();
 	if (flying) {
@@ -107,7 +115,7 @@ void Controls::update(const RawInput& raw, const Campaign& options, const Vec2& 
 		if (device == Device::Touch) {
 			const float w = canvas.x, h = canvas.y;
 			buttons = {{"GUN", {w - 130.0f, h - 130.0f}, 84.0f, false}, {"MISSILE", {w - 316.0f, h - 104.0f}, 68.0f, false}, {"SPECIAL", {w - 270.0f, h - 262.0f}, 58.0f, false},
-				{"FLARE", {w - 118.0f, h - 300.0f}, 48.0f, false}, {"TARGET", {w - 462.0f, h - 92.0f}, 50.0f, false}, {"LOOK", {w - 424.0f, h - 214.0f}, 44.0f, false},
+				{onGround ? "SKIP" : "FLARE", {w - 118.0f, h - 300.0f}, 48.0f, false}, {"TARGET", {w - 462.0f, h - 92.0f}, 50.0f, false}, {"LOOK", {w - 424.0f, h - 214.0f}, 44.0f, false},
 				{"FAST", {w - 78.0f, h - 424.0f}, 48.0f, false}, {"SLOW", {w - 196.0f, h - 404.0f}, 48.0f, false}, {"PAUSE", {66.0f, 236.0f}, 36.0f, false}, {"VIEW", {158.0f, 236.0f}, 36.0f, false}, {"COCKPIT", {250.0f, 236.0f}, 36.0f, false}, {"PANEL", {342.0f, 236.0f}, 36.0f, false}};
 			bool steerAlive = false;
 			for (const TouchPoint& t : raw.touches) {
@@ -131,6 +139,7 @@ void Controls::update(const RawInput& raw, const Campaign& options, const Vec2& 
 			pilot.gun = pilot.gun || buttons[0].held;
 			pilot.dart = pilot.dart || buttons[1].held;
 			pilot.special = pilot.special || buttons[2].held;
+			skip = skip || (onGround && buttons[3].held);
 			pilot.flare = pilot.flare || buttons[3].held;
 			pilot.nextTarget = pilot.nextTarget || buttons[4].held;
 			lookTarget = lookTarget || buttons[5].held;

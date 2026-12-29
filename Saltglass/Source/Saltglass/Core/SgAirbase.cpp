@@ -104,6 +104,16 @@ void Scenery::airbase(const Vec2& ctr, bool north, float len, const std::vector<
 	const Quat turn = yawRotation(yaw);
 	Rng r(seed);
 	yards.push_back({ctr.x, ctr.y, north ? 700.0f : H + 160.0f, north ? H + 160.0f : 700.0f, g});
+	AirField field;
+	field.at = ctr;
+	field.north = north;
+	field.large = large;
+	field.level = g;
+	field.half = H;
+	field.reach = large ? 520.0f : 170.0f;
+	field.back = large ? 380.0f : 253.4f;
+	field.links = large ? 5 : 3;
+	fields.push_back(field);
 	auto solid = [&](float x, float y, float hx, float hy, float top) {
 		const Vec3 p = turn.rotate({x, y, 0.0f});
 		boxes.push_back({ctr.x + p.x, ctr.y + p.y, north ? hy : hx, north ? hx : hy, g + top});
@@ -312,6 +322,7 @@ void Scenery::airbase(const Vec2& ctr, bool north, float len, const std::vector<
 				const float x = (static_cast<float>(i) - 0.5f * static_cast<float>(each - 1)) * step + (j ? 40.0f : -60.0f), yy = ay + (large ? 70.0f + 95.0f * static_cast<float>(j) : 50.0f);
 				if (large && r.chance(0.15f)) continue; // one is out flying
 				parked(m, id, turn.rotate({x, yy, zRoad + 0.2f}), yaw - kPi * 0.5f);
+				solid(x, yy, wide * 0.7f, wide * 0.9f, 5.0f);
 				y.flat(x - 0.2f, yy - wide - 14.0f, x + 0.2f, yy + wide, zPaint + 0.05f, dull(yellow, 0.7f));
 				if (r.chance(0.6f)) y.truck(x + wide * 0.75f + 3.0f, yy + r.range(-4.0f, 4.0f), r.chance(0.3f), r.chance(0.5f) ? hexColor(0x5E6B4A) : hexColor(0xB08A2E), r.chance(0.45f));
 			}

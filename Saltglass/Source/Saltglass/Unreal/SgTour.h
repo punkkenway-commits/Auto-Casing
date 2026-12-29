@@ -16,6 +16,7 @@ namespace sg
  *   UnrealEditor Saltglass.uproject -game -SgTour          all stops
  *   UnrealEditor Saltglass.uproject -game -SgTour=hangar   the stops whose name contains "hangar"
  *   UnrealEditor Saltglass.uproject -game -SgTour=place    air bases, cities and explosions from a camera that stands still
+ *   UnrealEditor Saltglass.uproject -game -SgTour=base     taxi, take-off and landing
  *   UnrealEditor Saltglass.uproject -game -SgTour=look5    one aircraft (here number 5) from every place in the hangar
  */
 class FSgTour

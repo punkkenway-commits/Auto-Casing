@@ -98,7 +98,7 @@ const char* forceName(int force) {
 
 // ---- Mission base ------------------------------------------------------------------------------
 
-void Mission::begin(MissionId mid, World& world, Radio& r, Campaign& c, int frame, int stageIndex, bool rebuildScene) {
+void Mission::begin(MissionId mid, World& world, Radio& r, Campaign& c, int frame, int stageIndex, bool rebuildScene, bool fromBase) {
 	id = mid;
 	w = &world;
 	radio = &r;
@@ -132,17 +132,21 @@ void Mission::begin(MissionId mid, World& world, Radio& r, Campaign& c, int fram
 	w->kit.assisted = c.assisted;
 	w->kit.score = carryScore;
 	w->kit.kills = carryKills;
+	if (fromBase) homeward = true;
+	if (fromBase && stageIndex == 0 && leaveFrom()) return;
 	enter(stageIndex);
 }
 
 std::unique_ptr<Mission> Mission::retry(bool fromStart) const {
 	std::unique_ptr<Mission> m = create(id);
-	m->retries = fromStart ? 0 : retries + 1;
+	const bool ground = phase == Phase::Departure || (fromStart && homeward);
+	m->homeward = homeward;
+	m->retries = fromStart || phase == Phase::Departure ? 0 : retries + 1;
 	m->missionTime = missionTime;
 	m->carryScore = carryScore;
 	m->carryKills = carryKills;
 	m->memo = fromStart ? 0 : memo;
-	m->begin(id, *w, *radio, *camp, frameIndex, fromStart ? 0 : checkpoint, false);
+	m->begin(id, *w, *radio, *camp, frameIndex, fromStart ? 0 : checkpoint, false, ground);
 	return m;
 }
 
@@ -168,10 +172,21 @@ void Mission::lose(const std::string& why) {
 void Mission::update(float dt) {
 	if (result != Result::Running) return;
 	lastDt = dt;
-	missionTime += dt;
+	if (phase == Phase::Sortie) missionTime += dt;
 	stageTime += dt;
 	bannerTime = std::max(0.0f, bannerTime - dt);
 	radio->update(dt);
+	if (phase != Phase::Sortie) {
+		groundWork(dt);
+		if (!w->player().alive) {
+			if (failTime < 0.0f) { failTime = 3.0f; if (phase == Phase::Return) notice("THE AIRCRAFT IS LOST - THE SORTIE COUNTS", 3.0f); }
+			else if ((failTime -= dt) <= 0.0f) {
+				lostReason = "You crashed on the way out.";
+				result = phase == Phase::Return ? Result::Won : Result::Lost;
+			}
+		} else if (endTime >= 0.0f && (endTime -= dt) <= 0.0f) result = Result::Won;
+		return;
+	}
 	for (size_t i = 0; i < w->events.size(); ++i) {
 		const SimEvent e = w->events[i]; // copied: handlers may add events
 		if (e.type == Ev::PlayerDown) lose(w->crashed ? "You flew into the ground." : "You were shot down.");
@@ -196,7 +211,7 @@ void Mission::update(float dt) {
 		endTime -= dt;
 		if (endTime <= 0.0f) {
 			endTime = 0.0f;
-			if (radio->quiet() || stageTime > 60.0f) result = Result::Won;
+			if ((radio->quiet() || stageTime > 60.0f) && !(homeward && ending == Ending::None && turnHome())) result = Result::Won;
 		}
 	}
 }

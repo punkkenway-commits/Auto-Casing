@@ -26,6 +26,7 @@ struct HudState {
 	Vec3 hurtFrom;             // where the last damage came from
 	float hurtTime = 0.0f;
 	float titleTime = 0.0f;    // mission title card
+	float skip = 0.0f;         // how long the wish to skip has been held, 0..1
 	bool instruments = false;  // the pilot looks down at the panel: no scales in front of it
 	bool seated = false;       // the eye is in the pilot's place: the flight data stand on the glass of the head-up display
 	void step(float dt);

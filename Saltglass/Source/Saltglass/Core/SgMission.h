@@ -50,21 +50,25 @@ struct Gauge {
 	float value = 0.0f; // 0..1
 	bool warn = false;
 };
-enum class HintId : uint8_t { None, Steer, Throttle, Target, Dart, Gun, Special, Flare, HighG };
+enum class HintId : uint8_t { None, Steer, Throttle, Target, Dart, Gun, Special, Flare, HighG, Taxi, Turn, TakeOff, PullUp, Wheels, Land, Brake };
 
 class Mission {
 public:
 	enum class Result : uint8_t { Running, Won, Lost };
+	enum class Phase : uint8_t { Sortie, Departure, Return }; // the fight, the way there from the base, the way back
 
 	static std::unique_ptr<Mission> create(MissionId which);
 	virtual ~Mission() = default;
 
 	// Starts the sortie at a stage. The landscape is only built when asked for.
 	// Call once per object: scripts keep unit ids, so every new attempt needs a new object (see retry).
-	void begin(MissionId mid, World& world, Radio& r, Campaign& c, int frame, int stageIndex, bool rebuildScene);
+	void begin(MissionId mid, World& world, Radio& r, Campaign& c, int frame, int stageIndex, bool rebuildScene, bool fromBase = false);
 	void update(float dt);
 	// A new attempt from the last checkpoint, or from the start, in the same landscape.
 	std::unique_ptr<Mission> retry(bool fromStart = false) const;
+	std::unique_ptr<Mission> sortie() const; // the fight itself, once `arrived`
+	void finish() { radio->clear(); endTime = 0.01f; } // for tests: as if the fight were won
+	void skip();                             // over the taxiing, or over the landing
 
 	MissionId id = MissionId::CastOff;
 	Result result = Result::Running;
@@ -85,6 +89,11 @@ public:
 	bool flagChoice = false; // a decision is being offered right now
 	int carryScore = 0, carryKills = 0; // totals saved at the last checkpoint
 	int retries = 0;
+	Phase phase = Phase::Sortie;
+	bool homeward = false; // began on a base, so it ends there too
+	bool arrived = false, landed = false;
+	bool onFinal = false;  // in front of the runway
+	struct Guide { Vec3 point; float speed = 0.0f; } guide; // where to go next while not fighting
 	int memo = 0; // anything a script needs to remember across a retry
 
 protected:
@@ -117,6 +126,22 @@ protected:
 	bool after(float t) const { return stageTime >= t && stageTime - lastDt < t; }
 	void linerGauge(const char* label = "PERENNIAL");
 	float lastDt = 0.0f;
+
+private: // SgField.cpp
+	struct Crumb { Vec3 pos; Quat rot; float s; };
+	struct Follower { int id; float s, gap, side; size_t at; };
+	std::vector<Crumb> trail;
+	std::vector<Follower> followers;
+	std::vector<Vec3> way;
+	size_t wayAt = 0;
+	Vec3 run, farEnd, area;
+	bool airborne = false, wheelsDown = false;
+	bool leaveFrom();
+	bool turnHome();
+	void follow(float dt);
+	void groundWork(float dt);
+
+protected:
 	int frameIndex = 0;
 };
 

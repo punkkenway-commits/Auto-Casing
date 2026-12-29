@@ -342,6 +342,25 @@ struct Hud {
 		}
 	}
 
+	// Where the runway wants the aircraft to be: the bars cross in the middle when it is right.
+	void glide() const {
+		const Vec2 at = w.onStrip(p.pos);
+		if (at.x < 60.0f) return;
+		const float path = w.strip.aim.z + w.stance() + at.x * w.strip.slope;
+		const float side = clampf(-at.y / (30.0f + at.x * 0.06f), -1.0f, 1.0f), high = clampf((p.pos.z - path) / (10.0f + at.x * 0.02f), -1.0f, 1.0f);
+		const Vec2 q(c.x, c.y + 215.0f);
+		const float r = 52.0f;
+		const Color frame = ivory.alpha(0.45f), bar = std::fabs(side) < 0.35f && std::fabs(high) < 0.35f ? teal : saffron;
+		d.rect(q.x - r - 8.0f, q.y - r - 8.0f, r * 2.0f + 16.0f, r * 2.0f + 16.0f, night.alpha(0.35f));
+		for (int k = -2; k <= 2; ++k) {
+			d.disc({q.x + 0.5f * r * static_cast<float>(k), q.y}, 2.0f, frame, 8);
+			d.disc({q.x, q.y + 0.5f * r * static_cast<float>(k)}, 2.0f, frame, 8);
+		}
+		d.line({q.x + side * r, q.y - r}, {q.x + side * r, q.y + r}, bar, 2.4f);
+		d.line({q.x - r, q.y + high * r}, {q.x + r, q.y + high * r}, bar, 2.4f);
+		label(d, q.x, q.y - r - 22.0f, std::string("WHEELS ") + (w.kit.gear > 0.9f ? "DOWN" : (w.kit.gearWant > 0.5f ? "MOVING" : "UP")), Font::DataBold, 15.0f, w.kit.gear > 0.9f ? teal : saffron, Align::Center);
+	}
+
 	void warnings() const {
 		int n = 0;
 		for (const Missile& x : w.missiles) {
@@ -688,7 +707,8 @@ void drawHud(DrawList& d, const World& w, const Mission* m, const Radio& radio, 
 		label(d, c.x, std::max(c.y - 344.0f, 34.0f), m->banner, Font::Title, 36.0f, saffron.alpha(a), Align::Center);
 	}
 	if (m && m->hint != HintId::None && p.alive && state.titleTime <= 0.0f) { // after the title card
-		static const char* what[] = {"", "Steer", "Go faster / slower", "Next target", "Fire a missile when the lock closes", "Fire the guns", "Fire the special weapon", "Drop flares when a missile closes in", "Turn hard"};
+		static const char* what[] = {"", "Steer", "Go faster / slower", "Next target", "Fire a missile when the lock closes", "Fire the guns", "Fire the special weapon", "Drop flares when a missile closes in", "Turn hard",
+			"Roll forward", "Steer along the yellow line", "Full power down the runway", "Pull the nose up", "Lower the wheels", "Hands off flies the glide path, or fly it yourself", "Brake"};
 		const std::string key = Controls::name(m->hint, controls.device), text = what[static_cast<size_t>(m->hint)];
 		const float kw = DrawList::textWidth(key, Font::DataBold, 20.0f) + 28.0f, tw = DrawList::textWidth(text, Font::Body, 22.0f) + 34.0f;
 		const float x = c.x - (kw + tw) * 0.5f, y = d.height - 210.0f;
@@ -696,6 +716,13 @@ void drawHud(DrawList& d, const World& w, const Mission* m, const Radio& radio, 
 		d.rect(x, y - 22.0f, kw, 44.0f, saffron.alpha(0.95f));
 		d.text(x + kw * 0.5f, y, key, Font::DataBold, 20.0f, night, Align::Center);
 		d.text(x + kw + 17.0f, y, text, Font::Body, 22.0f, ivory);
+	}
+	if (m && m->phase != Mission::Phase::Sortie && p.alive && state.titleTime <= 0.0f) {
+		if (m->phase == Mission::Phase::Return && m->onFinal && !w.kit.grounded) h.glide();
+		static const char* n[] = {"HOLD ENTER", "HOLD D-PAD RIGHT", "HOLD SKIP"};
+		const std::string s = std::string(n[static_cast<size_t>(controls.device)]) + (m->phase == Mission::Phase::Departure ? "  TO SKIP TO THE MISSION AREA" : "  TO SKIP THE LANDING");
+		label(d, c.x, d.height - 58.0f, s, Font::Data, 16.0f, ivory.alpha(0.75f), Align::Center);
+		if (state.skip > 0.0f) d.rect(c.x - 120.0f, d.height - 42.0f, 240.0f * state.skip, 4.0f, saffron);
 	}
 	if (m && state.titleTime > 0.0f) {
 		const float t = state.titleTime, a = std::min(saturate(t * 0.9f), saturate((4.6f - t) * 1.6f));

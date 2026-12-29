@@ -872,6 +872,19 @@ void walk(Device how, bool mouse, const Shape& shape) {
 	p.arrive(Screen::Flying);
 	CHECK(g.mission && g.mission->id == MissionId::CastOff);
 
+	// The sortie begins on the taxiway. Hold the button that skips the way to the fight.
+	CHECK(g.mission->phase == Mission::Phase::Departure && g.world.kit.grounded);
+	p.wait(0.5f);
+	p.readable();
+	for (int i = 0; i < 90 && g.mission->phase == Mission::Phase::Departure; ++i) {
+		RawInput r = p.idle();
+		if (how == Device::Touch) r.touches.push_back({3, {g.controls.buttons.size() > 3 ? g.controls.buttons[3].at.x / g.ui.width : 0.9f, g.controls.buttons.size() > 3 ? g.controls.buttons[3].at.y / g.ui.height : 0.5f}});
+		else r.down[static_cast<size_t>(p.pad() ? Key::PadRight : Key::Enter)] = true;
+		p.tick(r);
+	}
+	CHECK(g.mission->phase == Mission::Phase::Sortie && !g.world.kit.grounded);
+	p.wait(1.0f);
+
 	// Steer to the right with whatever is at hand.
 	auto steer = [&](float seconds) {
 		for (float t = 0.0f; t < seconds; t += kStep) {
@@ -953,7 +966,7 @@ void walk(Device how, bool mouse, const Shape& shape) {
 		p.tick(p.idle());
 		if (g.panel == Panel::Failed) p.choose("TRY AGAIN");
 	}
-	CHECK(g.screen == Screen::Debrief);
+	CHECK(g.screen == Screen::Debrief && g.mission->landed);
 	CHECK(g.saveWanted && g.camp.flown(MissionId::CastOff) && g.camp.next == 1);
 	p.wait(4.0f);
 	p.readable();
@@ -1112,6 +1125,73 @@ void cameras() {
 	CHECK_NEAR(g.gauges.pitch, std::asin(clampf(p.forward().z, -1.0f, 1.0f)), 0.01f);
 }
 
+// From the taxiway into the air, on to the fight, and after it back on to the runway.
+void base(MissionId id) {
+	Person someone(Device::Keyboard, shapes[0]);
+	Game& g = *someone.g;
+	for (int frame = 0; frame < kAirframeCount; ++frame) {
+		context = std::string("sortie ") + std::to_string(static_cast<int>(id) + 1) + ", " + airframe(frame).name;
+		g.launch(id, frame, 0, true);
+		g.autoFly = true;
+		CHECK(g.mission->phase == Mission::Phase::Departure && g.world.kit.grounded);
+		float t = 0.0f, rolled = 0.0f, left = 0.0f;
+		Vec3 last = g.world.player().pos;
+		while (g.mission->phase == Mission::Phase::Departure && g.mission->result == Mission::Result::Running && t < 240.0f) {
+			someone.tick(someone.idle());
+			t += 1.0f / 60.0f;
+			const Unit& p = g.world.player();
+			if (g.world.kit.grounded) {
+				rolled += distance(p.pos, last);
+				CHECK(std::fabs(p.pos.z - g.world.wheelsAt(p.pos) - g.world.stance()) < 0.4f);
+				left = t;
+			}
+			last = p.pos;
+			for (const Unit& u : g.world.units) // nobody drives through anybody
+				if (u.mode == AiMode::Scripted) CHECK(distance(u.pos, p.pos) > 20.0f);
+		}
+		CHECK(g.mission->result == Mission::Result::Running && g.world.player().alive);
+		CHECK(g.mission->phase == Mission::Phase::Sortie && g.mission->stage == 0 && g.mission->missionTime < 1.0f);
+		CHECK(!g.world.kit.safe && !g.world.kit.grounded);
+		const float out = t;
+		someone.wait(2.0f);
+		g.world.playerImmortal = false;
+		g.world.player().invulnerable = true;
+		if (id == MissionId::LowCeiling) g.world.player().pos.z = 1400.0f; // that fight ends above the canyon
+		const int score = g.world.kit.score;
+		g.mission->finish();
+		t = 0.0f;
+		float sink = 0.0f;
+		while (g.screen == Screen::Flying && g.mission->result == Mission::Result::Running && t < 300.0f) {
+			someone.tick(someone.idle());
+			t += 1.0f / 60.0f;
+			sink = std::max(sink, g.world.kit.touchSink);
+		}
+		CHECK(g.mission->result == Mission::Result::Won && g.mission->landed && g.world.player().alive);
+		CHECK(g.world.kit.score >= score + 300);
+		if (std::getenv("SG_TALK")) std::printf("%s: rolled %.0f m in %.0f s, there after %.0f s, home in %.0f s, sink %.1f\n", context.c_str(), rolled, left, out, t, sink);
+	}
+	// Skipping both ways, and a crash on the ground.
+	g.launch(id, 0, 0, true);
+	g.autoFly = false;
+	g.mission->skip();
+	someone.wait(1.0f);
+	CHECK(g.mission->phase == Mission::Phase::Sortie && g.mission->homeward);
+	g.world.playerImmortal = true;
+	g.mission->finish();
+	someone.wait(0.2f);
+	CHECK(g.mission->phase == Mission::Phase::Return);
+	g.mission->skip();
+	someone.wait(0.2f);
+	CHECK(g.mission->result == Mission::Result::Won && !g.mission->landed);
+	g.launch(id, 0, 0, true);
+	g.world.destroy(g.world.player(), -1, false);
+	someone.wait(6.0f);
+	CHECK(g.panel == Panel::Failed);
+	someone.press(Key::Enter);
+	CHECK(g.mission->phase == Mission::Phase::Departure && g.world.kit.grounded && g.mission->retries == 0);
+	context.clear();
+}
+
 struct Job { std::string name; std::function<void()> run; };
 
 std::vector<Job> jobs() {
@@ -1121,6 +1201,7 @@ std::vector<Job> jobs() {
 		const MissionId id = static_cast<MissionId>(i);
 		j.push_back({"landscape-" + std::to_string(i + 1), [id] { landscape(id); }});
 		j.push_back({"restarts-" + std::to_string(i + 1), [id] { restarts(id); }});
+		j.push_back({"base-" + std::to_string(i + 1), [id] { base(id); }});
 		j.push_back({"display-" + std::to_string(i + 1), [id] { display(id); }});
 	}
 	for (const Branch& b : branches)

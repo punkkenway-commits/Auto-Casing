@@ -26,6 +26,10 @@ namespace
 		bool bJet = false;  // an engine runs in front of the camera: hot air
 	};
 
+	// The way out from the base and the way home, seconds after the start
+	struct FSgRoll { const TCHAR* Name; bool bHome; };
+	const FSgRoll Rolls[] = { { TEXT("base_taxi"), false }, { TEXT("base_hold"), false }, { TEXT("base_roll"), false }, { TEXT("base_climb"), false }, { TEXT("base_night"), false }, { TEXT("base_final"), true }, { TEXT("base_down"), true } };
+
 	const FSgStop Stops[] =
 	{
 		{ TEXT("hangar_f22"), -1, 3, TEXT(""), 8.0f, false },
@@ -59,6 +63,13 @@ namespace
 		{ TEXT("place_city6"), 5, 3, TEXT(""), 5.0f, false, { -300.0f, 1500.0f, 170.0f, 1.2f, -0.25f } },
 		{ TEXT("place_blast"), 2, 3, TEXT(""), 5.0f, false, { 4300.0f, 4700.0f, 28.0f, 0.75f, 0.08f }, { 0.5f, 4460.0f, 4860.0f, 3.0f } },
 		{ TEXT("place_fire"), 2, 3, TEXT(""), 8.0f, false, { 4300.0f, 4700.0f, 28.0f, 0.75f, 0.12f }, { 9.0f, 4460.0f, 4860.0f, 3.0f } },
+		{ TEXT("base_taxi"), 2, 5, TEXT(""), 9.0f, false },
+		{ TEXT("base_hold"), 2, 5, TEXT(""), 27.0f, false, { 5800.0f, 5140.0f, 9.0f, 2.6f, -0.10f } },
+		{ TEXT("base_roll"), 2, 5, TEXT("CCC"), 42.0f, false },
+		{ TEXT("base_climb"), 2, 5, TEXT(""), 48.0f, false },
+		{ TEXT("base_night"), 7, 5, TEXT(""), 9.0f, false },
+		{ TEXT("base_final"), 2, 5, TEXT(""), 72.0f, false },
+		{ TEXT("base_down"), 2, 5, TEXT(""), 85.0f, false },
 		{ TEXT("look_flight"), 3, -1, TEXT("B"), 10.0f, false },
 	};
 
@@ -116,8 +127,21 @@ bool FSgTour::Next(sg::Game& Game)
 	else
 	{
 		Game.autoFly = true;
-		Game.launch(static_cast<sg::MissionId>(Here.Sortie), Here.Frame < 0 ? Looked : Here.Frame);
+		const FSgRoll* Roll = nullptr;
+		for (const FSgRoll& Each : Rolls)
+		{
+			if (FCString::Strcmp(Each.Name, Here.Name) == 0)
+			{
+				Roll = &Each;
+			}
+		}
+		Game.launch(static_cast<sg::MissionId>(Here.Sortie), Here.Frame < 0 ? Looked : Here.Frame, 0, Roll && !Roll->bHome);
 		Game.world.playerImmortal = true;
+		if (Roll && Roll->bHome)
+		{
+			Game.mission->homeward = true;
+			Game.mission->finish();
+		}
 	}
 	return true;
 }

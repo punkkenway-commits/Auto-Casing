@@ -86,7 +86,7 @@ public:
 	Autopilot pilot;
 
 	void go(Screen s);             // fade out, switch, fade in
-	void launch(MissionId id, int frame, int stage = 0); // immediately, without menus
+	void launch(MissionId id, int frame, int stage = 0, bool fromBase = false); // immediately, without menus
 	bool canPick(MissionId id) const;
 
 private:
@@ -112,9 +112,10 @@ private:
 
 	// What the pilot's aircraft shows: wheels, doors and exhaust follow with a delay
 	Pose show;
-	float gearWant = 0.0f, bayHold = 0.0f, sideHold = 0.0f;
+	float bayHold = 0.0f, sideHold = 0.0f;
 
 	// Flight
+	float hop = 0.0f, skipHeld = 0.0f; // from the base to the fight in a blink
 	float slow = 0.0f, tension = 0.0f;
 	uint32_t radioSerial = 0;
 	int goalsDone = 0;
@@ -132,7 +133,8 @@ private:
 	// SgGame.cpp
 	void enterScreen(Screen s);
 	void startDemo();
-	void startMission(MissionId id, int frame, int stage);
+	void startMission(MissionId id, int frame, int stage, bool fromBase = false);
+	void ground(float dt);
 	void openPanel(Panel p);
 	void advance(float dt, const PilotInput& in);
 	void react(const SimEvent& e);

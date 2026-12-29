@@ -64,7 +64,7 @@ constexpr int kAirframeCount = 14;
 const AirframeSpec& airframe(int index);
 const char* specialHint(Special s);
 
-enum class AiMode : uint8_t { Hold, Path, Formation, Fight, Bomb, Guard, Leave, Emplaced, Drift };
+enum class AiMode : uint8_t { Hold, Path, Formation, Fight, Bomb, Guard, Leave, Emplaced, Drift, Scripted };
 
 struct Unit {
 	int id = -1;
@@ -110,6 +110,7 @@ struct Unit {
 	float aimYaw = 0.0f, aimPitch = 0.2f;
 	float spin = 0.0f, flash = 0.0f, smokeTime = 0.0f;
 	float damageScale = 1.0f; // outgoing damage
+	float gear = 0.0f;        // wheels, 1 = down
 
 	const UnitType& def() const { return unitType(type); }
 	bool flying() const { const UnitClass c = def().cls; return c == UnitClass::Fighter || c == UnitClass::Bomber; }
@@ -140,7 +141,7 @@ struct Bullet {
 };
 
 enum class Ev : uint8_t {
-	GunShot, MissileShot, Boom, BigBoom, HugeBoom, Hit, Kill, Flare, FlakBurst, Splash, PlayerHurt, PlayerDown, Evaded, Locked, WarnMissile, Dirt, ShellShot, Thunder, Escaped, Ignite
+	GunShot, MissileShot, Boom, BigBoom, HugeBoom, Hit, Kill, Flare, FlakBurst, Splash, PlayerHurt, PlayerDown, Evaded, Locked, WarnMissile, Dirt, ShellShot, Thunder, Escaped, Ignite, Touchdown
 };
 struct SimEvent {
 	Ev type;
@@ -207,6 +208,11 @@ struct PlayerKit {
 	Vec3 bombImpact;
 	bool dartHeld = false, specialHeld = false, flareHeld = false, targetHeld = false;
 	bool assisted = true;
+	// On the wheels
+	bool grounded = false, rolledOut = false, bump = false; // rolling; slowing down after a landing; on grass
+	bool safe = false;                   // weapons locked: taxiing, or on the way home
+	float gear = 0.0f, gearWant = 0.0f;  // 1 = down
+	float noseUp = 0.0f, climbOut = 0.0f, touchSink = 0.0f;
 	int kills = 0, score = 0, shots = 0, hits = 0;
 	float damageTaken = 0.0f;
 };
@@ -227,6 +233,7 @@ public:
 	int playerId = -1;
 	int level = 1;               // difficulty index
 	bool playerImmortal = false; // demo flights and tests
+	struct Strip { bool on = false; Vec3 aim; float yaw = 0.0f, slope = 0.055f, run = 1200.0f; } strip; // the runway to land on: place, heading, glide path, and how far along one may still touch down
 	bool crashed = false;        // the player flew into something rather than being shot down
 
 	World() { units.reserve(512); }
@@ -263,12 +270,20 @@ public:
 	float specialRange() const;
 	float groundAt(const Vec3& p) const { return scenery.obstacle(p.x, p.y); }
 	void resupply(float repair);
+	float wheelsAt(const Vec3& p, bool* paved = nullptr) const; // the ground under the wheels, paving included
+	float stance() const;        // how high the aircraft stands on them
+	float liftSpeed() const;     // when it can leave the ground
+	Vec2 onStrip(const Vec3& p) const;       // metres to the place of touch-down, and to the right of the middle line
+	bool approaching(const Unit& u) const;   // in front of that runway, low, and pointing at it
 
 private:
 	int nextMissileId = 1;
 	float thunderTime = 4.0f;
 	bool recoveryNeeded(const Unit& u, float margin) const;
 	void flyPlayer(Unit& u, const PilotInput& in, float dt);
+	void rollPlayer(Unit& u, const PilotInput& in, float dt);
+	bool touchDown(Unit& u);
+	void moveWheels(const Unit& u, float dt);
 	void fightPlayer(Unit& u, const PilotInput& in, float dt);
 	void updateLocks(Unit& u, float dt);
 	void cycleTarget();

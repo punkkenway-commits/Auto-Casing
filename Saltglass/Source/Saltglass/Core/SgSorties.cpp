@@ -159,9 +159,10 @@ class ExactChange final : public Mission {
 		TerrainDesc d;
 		d.biome = Biome::CloudPeaks;
 		d.seed = 23;
-		d.flats = {{{kSpireX, 0.0f}, 240.0f, 800.0f, 1750.0f}, {{6100.0f, -3300.0f}, 130.0f, 520.0f, 1560.0f}, {{8300.0f, 3700.0f}, 130.0f, 520.0f, 1640.0f}, {{12600.0f, -1700.0f}, 130.0f, 520.0f, 1600.0f}};
+		d.flats = {{{kSpireX, 0.0f}, 240.0f, 800.0f, 1750.0f}, {{6100.0f, -3300.0f}, 130.0f, 520.0f, 1560.0f}, {{8300.0f, 3700.0f}, 130.0f, 520.0f, 1640.0f}, {{12600.0f, -1700.0f}, 130.0f, 520.0f, 1600.0f}, {{-9600.0f, 2700.0f}, 900.0f, 1500.0f, 1850.0f}};
 		Scenery& s = w->scenery;
 		s.reset(d);
+		s.airbase({-9600.0f, 2600.0f}, false, 1400.0f, {ModelId::F16C}, 111);
 		s.model(ModelId::TollSpire, {kSpireX, 0.0f, 1745.0f}, 0.3f);
 		s.boxes.push_back({kSpireX, 0.0f, 32.0f, 32.0f, 2560.0f});
 	}
@@ -834,7 +835,9 @@ class HardCurrency final : public Mission {
 		TerrainDesc d;
 		d.biome = Biome::OpenSea;
 		d.seed = 67;
+		d.flats = {{{-14200.0f, 2400.0f}, 900.0f, 700.0f, 9.0f}}; // an island of its own
 		w->scenery.reset(d);
+		w->scenery.airbase({-14200.0f, 2300.0f}, false, 1400.0f, {ModelId::F14}, 113);
 	}
 	void setting() override {
 		Environment& e = w->env;
@@ -934,7 +937,9 @@ class ShamalNight final : public Mission {
 		TerrainDesc d;
 		d.biome = Biome::StormGlass;
 		d.seed = 71;
+		d.flats = {{{-14000.0f, 2600.0f}, 900.0f, 700.0f, 8.0f}};
 		w->scenery.reset(d);
+		w->scenery.airbase({-14000.0f, 2500.0f}, false, 1400.0f, {ModelId::Su25}, 115);
 		for (int i = 0; i < 7; ++i) w->scenery.wreck({-9000.0f + 3300.0f * static_cast<float>(i), 2200.0f * (i % 2 ? 1.0f : -1.3f)}, 0.9f * static_cast<float>(i), 0.35f, 7.0f, 1.1f, static_cast<uint32_t>(i) + 40U);
 	}
 	void setting() override {
@@ -1076,7 +1081,9 @@ class TheEye final : public Mission {
 		d.seed = 79;
 		for (float x : {-4300.0f, 4300.0f})
 			for (float y : {-4300.0f, 4300.0f}) d.flats.push_back({{x, y}, 130.0f, 320.0f, 5.0f});
+		d.flats.push_back({{-15000.0f, 2600.0f}, 900.0f, 700.0f, 8.0f});
 		w->scenery.reset(d);
+		w->scenery.airbase({-15000.0f, 2500.0f}, false, 1400.0f, {ModelId::MiG29}, 117);
 		for (int i = 0; i < 6; ++i) w->scenery.wreck({-7000.0f + 2700.0f * static_cast<float>(i), 1500.0f * (i % 2 ? 1.2f : -1.0f)}, 1.1f * static_cast<float>(i), 0.3f, 7.0f, 1.0f, static_cast<uint32_t>(i) + 60U);
 	}
 	void setting() override {
@@ -1108,6 +1115,7 @@ class TheEye final : public Mission {
 		u->cruiseScale = s == 0 ? 0.7f : 1.75f;
 		u->path = {{kGapX + 4000.0f, 0.0f, 900.0f}};
 		for (const FlatZone& f : w->scenery.terrain.desc().flats) {
+			if (f.radius > 500.0f) continue; // the air base
 			Unit& g = w->spawn(TypeId::Governor, {f.c.x, f.c.y, f.height}, 0.0f);
 			g.targetable = false;
 			governors.push_back(g.id);

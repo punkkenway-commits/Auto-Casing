@@ -14,6 +14,7 @@ public:
 	float maxAltitude = 9000.0f;
 
 	PilotInput fly(const World& w, float dt);
+	PilotInput base(const World& w, const Vec3& point, float pace) const; // taxiing, taking off, landing
 
 private:
 	float breakTime = 0.0f, dartWait = 0.0f, specialWait = 0.0f, stuckTime = 0.0f;

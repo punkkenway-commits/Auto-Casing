@@ -10,9 +10,16 @@ It belongs to the same genre as the console air-combat games of the 1990s, but i
 
 | Part | State |
 | --- | --- |
-| Game core (`Source/Saltglass/Core`) | 109 automated checks pass, also with memory and undefined-behaviour checking. A bot wins every sortie and every branch at all three difficulties. |
+| Game core (`Source/Saltglass/Core`) | 118 automated checks pass, also with memory and undefined-behaviour checking. A bot wins every sortie and every branch at all three difficulties. |
 | Browser build (`Tools/WebPreview`) | Played through by scripts in Chromium with keyboard, mouse, gamepad and touch input. Nobody has listened to the sound yet; it was only checked as numbers. |
-| Unreal layer (`Source/Saltglass/Unreal`, `Content/Python`) | Built and run in Unreal Engine 5.9 on Windows. A camera tour (`-game -SgTour`, or `-SgTour=look5` for one aircraft from every side, `-SgTour=place` for air bases, cities, explosions and hot air from a standing camera) flew all nine sorties on autopilot; its pictures were looked at. Nobody has played it by hand there yet, and no packaged build has been made. |
+| Unreal layer (`Source/Saltglass/Unreal`, `Content/Python`) | Built and run in Unreal Engine 5.9 on Windows. A camera tour (`-game -SgTour`, or `-SgTour=look5` for one aircraft from every side, `-SgTour=place` for air bases, cities, explosions and hot air from a standing camera) flew all nine sorties on autopilot; its pictures were looked at. Nobody has played it by hand there yet, and no packaged build has been made. Taxiing, take-off and landing (`-SgTour=base`) were written after that round and have not been built or run in Unreal yet. |
+
+## From the base and back
+
+- A sortie started from the menu begins on the taxiway. Hold W to roll, steer with A / D or the mouse along the yellow line, turn on to the runway, then full power and pull the nose up. The wing takes off behind you, and the fight begins when you reach the mission area.
+- When the sortie is won, fly back and land. The wheels come down by themselves on the approach, or press G. With assisted flight, letting go of the controls flies the glide path; hold S to brake after touching down. Landing gives bonus points.
+- Hold Enter to skip either part. Between arriving and the fight the screen goes black for a moment. A crash on the way home does not lose the sortie. The last sortie goes straight to its ending.
+- `Core/SgField.cpp` holds the rules for this. Every sortie has a base.
 
 ## The aircraft
 
@@ -115,6 +122,7 @@ To package a build, open the project in the editor once first, so that the mater
 | Cockpit in / out | B | |
 | See the instruments | Hold X | Right stick |
 | Landing gear | G | Left stick click |
+| Skip the taxi or the landing | Hold Enter | Hold D-pad right |
 | Pause | Esc, or P | Menu |
 
 On a touch screen the left half steers and the buttons on the right do the rest.

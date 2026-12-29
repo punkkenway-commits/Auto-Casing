@@ -266,6 +266,15 @@ void Effects::event(const SimEvent& e, const World& w, const CameraView& cam) {
 		}
 		break;
 	}
+	case Ev::Touchdown: { // smoke off the tyres
+		for (int i = 0; i < 16; ++i) {
+			const float side = i % 2 ? 2.4f : -2.4f;
+			const Vec3 v = w.hasPlayer() ? w.player().vel : Vec3(), across(-v.y / std::max(length(v), 1.0f), v.x / std::max(length(v), 1.0f), 0.0f);
+			Particle& p = add(Sprite::Puff, e.pos + across * side + v * (0.004f * static_cast<float>(i)), v * rng.range(0.10f, 0.35f) + Vec3(rng.bipolar() * 2.0f, rng.bipolar() * 2.0f, rng.range(0.6f, 2.4f)), 0.8f, rng.range(3.5f, 6.5f), rng.range(0.8f, 1.7f), lit(hexColor(0xC9CBCC), 0.45f), lit(hexColor(0xC9CBCC), 0.0f));
+			p.drag = 1.6f;
+		}
+		break;
+	}
 	case Ev::Dirt: {
 		const float s = e.value > 0.0f ? 1.0f + e.value * 0.8f : 0.6f;
 		for (int i = 0; i < (e.value > 0.0f ? 9 : 2); ++i) {
