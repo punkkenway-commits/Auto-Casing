@@ -117,12 +117,13 @@ void World::rollPlayer(Unit& u, const PilotInput& in, float dt) {
 	// On the runway and pointing along it the throttle opens all the way; elsewhere it is held to a rolling pace.
 	const AirField* field = scenery.fieldAt(u.pos.x, u.pos.y);
 	bool cleared = !field; // out in the open nobody has to give leave
-	float middle = 0.0f, along = 0.0f;
+	float middle = 0.0f, along = 0.0f, left = 0.0f; // left: runway still ahead
 	if (field) {
 		const Vec3 l = field->local(u.pos), d = field->turned(f, true);
 		along = d.x > 0.0f ? 0.0f : kPi;
 		middle = d.x > 0.0f ? l.y : -l.y;
 		cleared = std::fabs(l.y) < 30.0f && std::fabs(d.x) > 0.90f;
+		left = cleared ? field->half - (d.x > 0.0f ? l.x : -l.x) : 0.0f;
 		if (field->north) along += kPi * 0.5f;
 	}
 	const float steer = clampf(in.roll + in.yaw, -1.0f, 1.0f);
@@ -132,7 +133,7 @@ void World::rollPlayer(Unit& u, const PilotInput& in, float dt) {
 	const float want = top * in.accelerate;
 	float rate = 0.0f;
 	if (in.brake > 0.05f) rate = -hold * in.brake;
-	else if (kit.rolledOut && in.accelerate < 0.05f) rate = -hold * 0.55f; // after a landing the brakes come on by themselves
+	else if (kit.rolledOut && in.accelerate < 0.05f) rate = -clampf(left > 0.0f ? u.speed * u.speed / (2.0f * std::max(left - 90.0f, 1.0f)) : 0.0f, hold * 0.55f, hold * 1.3f); // after a landing the brakes come on by themselves, harder when the runway is short
 	else if (u.speed < want) rate = std::min(cleared ? push * in.accelerate : 5.0f, (want - u.speed) / std::max(dt, 1e-4f));
 	else rate = -(u.speed > top + 1.0f ? (paved ? 7.0f : 11.0f) : 1.6f);
 	const float before = u.speed;

@@ -1170,6 +1170,31 @@ void base(MissionId id) {
 		CHECK(g.world.kit.score >= score + 300);
 		if (std::getenv("SG_TALK")) std::printf("%s: rolled %.0f m in %.0f s, there after %.0f s, home in %.0f s, sink %.1f\n", context.c_str(), rolled, left, out, t, sink);
 	}
+	// In direct flight the glide path is flown just the same when the stick is left alone.
+	for (const int frame : {0, 5, 8, 10}) {
+		context = std::string("direct landing, sortie ") + std::to_string(static_cast<int>(id) + 1) + ", " + airframe(frame).name;
+		g.launch(id, frame, 0, true);
+		g.autoFly = false;
+		g.mission->skip();
+		someone.wait(1.0f);
+		g.mission->finish();
+		someone.wait(0.2f);
+		CHECK(g.mission->phase == Mission::Phase::Return);
+		World& w = g.world;
+		w.kit.assisted = false;
+		w.playerImmortal = false;
+		Unit& p = w.player();
+		p.invulnerable = true;
+		const Vec2 d = dirFromAngle(w.strip.yaw);
+		p.pos = w.strip.aim - Vec3(d.x, d.y, 0.0f) * 2800.0f + Vec3(-d.y * 60.0f, d.x * 60.0f, 2800.0f * w.strip.slope + 20.0f);
+		p.rot = yawRotation(w.strip.yaw);
+		p.speed = w.spec().minSpeed * 1.3f;
+		p.vel = p.forward() * p.speed;
+		w.kit.grounded = false;
+		w.kit.climbOut = 0.0f;
+		for (float t = 0.0f; t < 120.0f && g.mission->result == Mission::Result::Running; t += kStep) someone.tick(someone.idle());
+		CHECK(g.mission->result == Mission::Result::Won && g.mission->landed && p.alive);
+	}
 	// Skipping both ways, and a crash on the ground.
 	g.launch(id, 0, 0, true);
 	g.autoFly = false;
@@ -1197,9 +1222,11 @@ void anywhere(MissionId id) {
 	Person someone(Device::Keyboard, shapes[0]);
 	Game& g = *someone.g;
 	int tried = 0, wet = 0, steep = 0;
-	for (const int frame : {0, 5, 8, 10}) {
-		context = std::string("open ground, sortie ") + std::to_string(static_cast<int>(id) + 1) + ", " + airframe(frame).name;
+	for (const int turn : {0, 5, 8, 10, 100, 105, 108, 110}) { // assisted, then direct flight
+		const int frame = turn % 100;
+		context = std::string("open ground, sortie ") + std::to_string(static_cast<int>(id) + 1) + ", " + airframe(frame).name + (turn < 100 ? "" : " direct");
 		g.launch(id, frame);
+		g.world.kit.assisted = turn < 100;
 		someone.wait(0.2f);
 		World& w = g.world;
 		Vec3 spot;
@@ -1248,6 +1275,7 @@ void anywhere(MissionId id) {
 			go.down[static_cast<size_t>(Key::Up)] = p.speed > w.liftSpeed() * 0.9f;
 			someone.tick(go);
 		}
+		if (!w.kit.assisted) go.down[static_cast<size_t>(Key::Up)] = false; // held on, it would fly a loop
 		for (t = 0.0f; t < 9.0f && p.alive; t += kStep) { p.hp = whole; someone.tick(go); }
 		if (std::getenv("SG_TALK")) std::printf("%s: away, alive %d, grounded %d, gear %.2f, speed %.0f, above %.0f, slope %.2f\n", airframe(frame).name, p.alive, w.kit.grounded, w.kit.gear, p.speed, p.pos.z - w.groundAt(p.pos), w.kit.tilt.x);
 		CHECK(p.alive && !w.kit.grounded && w.kit.gear < 0.1f);

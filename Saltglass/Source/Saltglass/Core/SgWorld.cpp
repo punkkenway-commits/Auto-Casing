@@ -445,7 +445,8 @@ void World::flyPlayer(Unit& u, const PilotInput& in, float dt) {
 	if (u.stalled) auth *= 0.35f;
 	if (u.highG) auth *= 1.5f;
 
-	if (kit.assisted) {
+	const bool handsOff = std::fabs(in.pitch) < 0.04f && std::fabs(in.roll) + std::fabs(in.yaw) < 0.06f;
+	if (kit.assisted || (handsOff && (landing || kit.climbOut > 0.0f))) { // near the ground direct flight has the same help, as long as the stick is left alone
 		// Sideways asks for a turn, vertical for a climb; the aircraft works out the rest.
 		const float yaw = std::atan2(f.y, f.x), climb = std::asin(clampf(f.z, -1.0f, 1.0f)), bank = std::atan2(-r.z, up.z);
 		u.yawRate = damp(u.yawRate, in.roll * a.pitch * 0.86f * auth + in.yaw * a.yaw, 5.0f, dt);

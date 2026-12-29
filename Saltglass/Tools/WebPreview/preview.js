@@ -260,7 +260,7 @@ function buildScene() {
 	scene.b = Float32Array.from({ length: 16 }, (_, i) => paint[(i >> 2) * 8 + 4 + (i & 3)]);
 	scene.shore = paint[32];
 	scene.box = map ? [paint[35], paint[36], 1 / paint[37], 1 / paint[38]] : [1e9, 1e9, 1, 1];
-	for (let i = 0; i < core.sg_chunk_count(); ++i) { const c = upload(core.sg_chunk(i)); if (c) c.near = core.sg_chunk_seen(i); scene.chunks.push(c); }
+	for (let i = 0; i < core.sg_chunk_count(); ++i) { const c = upload(core.sg_chunk(i)); if (c) { c.near = core.sg_chunk_seen(i); c.lies = core.sg_chunk_lies(i); } scene.chunks.push(c); }
 	scene.water = upload(core.sg_water());
 	G.farAt = null;
 }
@@ -409,7 +409,7 @@ function draw() {
 		gl.clear(gl.DEPTH_BUFFER_BIT);
 		const q = use(G.farShadow);
 		for (const c of scene.chunks) {
-			if (!c || Math.hypot(c.x - farWant[0], c.y - farWant[1]) > WIDE * 1.5 + c.radius) continue;
+			if (!c || c.lies || Math.hypot(c.x - farWant[0], c.y - farWant[1]) > WIDE * 1.5 + c.radius) continue;
 			gl.uniform3f(q.uOffset, c.x - eye[0], c.y - eye[1], c.z - eye[2]);
 			gl.bindVertexArray(c.vao);
 			gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_INT, 0);
@@ -457,7 +457,9 @@ function draw() {
 			if (!seen(x, y, z, c.radius) || (c.near && Math.hypot(x, y, z) > c.near + c.radius)) continue;
 			gl.uniform3f(q.uOffset, x, y, z);
 			gl.bindVertexArray(c.vao);
+			if (c.lies === 2) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1.5, -4); } // paint wins over what it lies on
 			gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_INT, 0);
+			if (c.lies === 2) gl.disable(gl.POLYGON_OFFSET_FILL);
 		}
 		// A block is out of view when all its corners are beyond one side of the picture.
 		const g = use(G.landPaint), hidden = (x0, y0, x1, y1, low, high) => {

@@ -229,6 +229,7 @@ SG_EXPORT(sg_chunk) const MeshOut* sg_chunk(int i) {
 	return give(c.mesh, c.origin);
 }
 SG_EXPORT(sg_chunk_seen) float sg_chunk_seen(int i) { return game->world.scenery.chunks[static_cast<size_t>(i)].seen; }
+SG_EXPORT(sg_chunk_lies) int sg_chunk_lies(int i) { return static_cast<int>(game->world.scenery.chunks[static_cast<size_t>(i)].lies); }
 SG_EXPORT(sg_water) const MeshOut* sg_water() {
 	scratch.clear();
 	if (game->world.scenery.terrain.hasWater()) game->world.scenery.terrain.buildWater(scratch);

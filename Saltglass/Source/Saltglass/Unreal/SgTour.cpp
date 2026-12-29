@@ -141,6 +141,7 @@ bool FSgTour::Next(sg::Game& Game)
 		}
 		Game.launch(static_cast<sg::MissionId>(Here.Sortie), Here.Frame < 0 ? Looked : Here.Frame, 0, Roll && !Roll->bHome);
 		Game.world.playerImmortal = true;
+		Game.world.kit.assisted = true; // whatever the person at the computer has chosen: the autopilot flies this way
 		if (Roll && Roll->bHome)
 		{
 			Game.mission->homeward = true;

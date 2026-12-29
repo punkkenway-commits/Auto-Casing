@@ -13,6 +13,7 @@ struct StaticChunk {
 	MeshData mesh; // relative to origin
 	Vec3 origin;
 	float seen = 0.0f; // not drawn from further away; 0: always drawn
+	enum class Lies : uint8_t { Up, Flat, Painted } lies = Lies::Up; // things that stand; paving, which needs no shadow; paint, a finger above what it lies on
 };
 
 // Axis-aligned building volume used for crashes.
