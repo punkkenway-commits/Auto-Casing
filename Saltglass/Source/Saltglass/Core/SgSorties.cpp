@@ -1289,8 +1289,8 @@ class OldIron final : public Mission {
 			for (int i = 0; i < 7; ++i) {
 				if ((r * 5 + i * 3) % 7 == 0) continue; // some are missing already
 				const float x = kYardX - 520.0f + 34.0f * static_cast<float>(i), y = kYardY - 330.0f + 40.0f * static_cast<float>(r);
-				const ModelId id = rows[r];
-				s.model(modelInfo(id).distant, {x, y, s.terrain.surface(x, y) - modelInfo(id).ground - 0.9f}, 1.35f + 0.09f * static_cast<float>((i * 5 + r) % 4));
+				const ModelId kind = rows[r];
+				s.model(modelInfo(kind).distant, {x, y, s.terrain.surface(x, y) - modelInfo(kind).ground - 0.9f}, 1.35f + 0.09f * static_cast<float>((i * 5 + r) % 4));
 			}
 		s.wreck({3300.0f, -2600.0f}, 0.9f, 0.36f, 5.0f, 1.2f, 41);
 		s.wreck({-2600.0f, 2900.0f}, 2.1f, -0.40f, 5.0f, 1.0f, 42);
