@@ -945,8 +945,8 @@ void outfit(MeshBuilder& b, const Pit& c, const Seat& seat, const Board& desk, f
 	case Office::F18: indexer(-beside, {0x40E070, 0xFFB040, 0xFF4020}); standby(beside + 0.012f); break;
 	case Office::A10: indexer(-beside, {0xFF4020, 0x40E070, 0xFFB040}); standby(beside + 0.012f); break;
 	case Office::F4: indexer(-beside, {0x40E070, 0xFFB040, 0xFF4020}); indexer(beside, {0x40E070, 0xFFB040, 0xFF4020}); break;
-	case Office::F15: case Office::MirageF1: case Office::Mirage2000: case Office::Gripen: case Office::Su24: standby(beside + 0.012f); break;
-	case Office::Typhoon: case Office::F22: break;
+	case Office::F15: case Office::MirageF1: case Office::Mirage2000: case Office::Su24: standby(beside + 0.012f); break;
+	case Office::Typhoon: case Office::F22: case Office::Gripen: break;
 	case Office::MiG29: case Office::MiG31: case Office::Su25: case Office::MiG21: case Office::MiG23: case Office::MiG25: standby(beside + 0.012f); indexer(-beside, {0xFF4020, 0x40E070, 0xFFB040}); break; // the angle-of-attack lamps
 	case Office::Tu95: standby(0.0f); break;
 	default: break;
@@ -1015,7 +1015,7 @@ void pit(Craft& k, const Pit& c) {
 				b.quad(desk.on(ya, edge(ya), 0.0f), desk.on(yb, edge(yb), 0.0f), desk.on(yb, top - low, 0.0f), desk.on(ya, top - low, 0.0f), {-1.0f, 0.0f, 0.1f}, board);
 			}
 		}
-		furnish(desk, c.office, i > 0, half);
+		furnish(desk, c.office, i > 0 || (c.guest && c.office == Office::Su24), half);
 		outfit(b, c, seat, desk, top, i == 0);
 
 		// ---- Glare shield: a hood with a rounded lip, in matt cloth
@@ -4149,6 +4149,9 @@ void middleBoard(MeshBuilder& b, float seat, float eye, float half, Office who, 
 		p.dial(0.050f, 0.135f, 0.034f, show::Compass);
 		p.gearHandle(-0.050f, 0.215f);
 		p.screen(0.045f, 0.245f, 0.042f, 0.050f, show::Captions, false);
+	} else if (who == Office::Su24) { // no colour display in the seventies: a column of dials for each of the two engines
+		for (int i = 0; i < 8; ++i) p.dial((static_cast<float>(i % 2) - 0.5f) * 0.092f, 0.050f + 0.074f * static_cast<float>(i / 2), 0.030f, i < 2 ? show::Rpm : (i < 4 ? show::Heat : show::Pressure), true);
+		p.lamps(-0.08f, 0.08f, 0.335f, 5, 0xFFB040, 0.5f);
 	} else {
 		p.screen(0.0f, 0.120f, 0.078f, 0.100f, show::Engines, true);
 		for (int i = 0; i < 3; ++i) p.dial((static_cast<float>(i) - 1.0f) * 0.072f, 0.285f, 0.027f, i == 0 ? show::Rpm : (i == 1 ? show::Heat : show::Pressure), true);

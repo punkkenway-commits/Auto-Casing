@@ -496,7 +496,7 @@ void buildMig25(Craft& k) {
 	p.seats = {{6.36f, 0.82f}};
 	p.helmet = hexColor(0xE2E4E0);
 	p.office = Office::MiG25; p.glass = 0.074f; p.posts = 0.0070f;
-	p.wall = hexColor(0x5E7476); p.board = hexColor(0x6A8284);
+	p.wall = hexColor(0x45716F); p.board = hexColor(0x4F8280);
 	pit(k, p);
 	boom(k, 0.0f, 1.05f, 0.0f, -0.20f, 0.028f, true);
 	if (!k.distant) {

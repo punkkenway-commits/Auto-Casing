@@ -25,7 +25,8 @@ void furnishMore(const Board& p, Office who, bool rear, float h) {
 		p.dial(0.112f, 0.318f, 0.030f, Pressure, true);
 		p.dial(0.195f, 0.085f, 0.032f, Pressure, true);
 		p.dial(0.195f, 0.172f, 0.032f, Pressure, true);
-		p.screen(0.200f, 0.262f, 0.040f, 0.040f, WarnerEast, false);
+		p.block(0.200f, 0.262f, 0.040f, 0.040f, 0.0f, 0.014f, p.plate, 0.004f); // the older radar warner: a lamp for each quarter, no picture
+		for (const float z : {0.246f, 0.278f}) p.lamps(0.184f, 0.216f, z, 2, 0xFFB040, 0.45f, 0.014f);
 		p.block(-0.200f, 0.272f, 0.050f, 0.050f, 0.0f, 0.012f, p.plate, 0.003f);
 		p.knob(-0.220f, 0.262f, 0.011f, 0.012f);
 		p.knob(-0.180f, 0.262f, 0.011f, 0.012f);
@@ -48,19 +49,20 @@ void furnishMore(const Board& p, Office who, bool rear, float h) {
 		p.dial(-0.115f, 0.246f, 0.036f, Climb, true);
 		p.dial(-0.205f, 0.065f, 0.034f, Load, true);
 		p.dial(-0.205f, 0.152f, 0.034f, Pressure, true); // sweep of the wings
-		p.dial(-0.205f, 0.238f, 0.032f, Clock, true);
+		p.screen(-0.222f, 0.252f, 0.046f, 0.046f, WarnerEast, false);
 		p.dial(0.115f, 0.052f, 0.038f, Rpm, true);
 		p.dial(0.115f, 0.148f, 0.036f, Heat, true);
 		p.dial(0.115f, 0.240f, 0.034f, Pressure, true);
 		p.dial(0.203f, 0.052f, 0.032f, Pressure, true);
 		p.dial(0.203f, 0.136f, 0.032f, Pressure, true);
-		p.screen(0.220f, 0.232f, 0.050f, 0.048f, WarnerEast, false);
+		p.dial(0.203f, 0.218f, 0.030f, Clock, true);
+		p.block(0.215f, 0.298f, 0.075f, 0.040f, 0.0f, 0.010f, p.plate, 0.003f); // the board of warning lamps
+		for (int i = 0; i < 3; ++i) p.lamps(0.155f, 0.275f, 0.276f + 0.022f * static_cast<float>(i), 5, i == 0 ? 0xFF4020 : 0xFFB040, 0.45f, 0.010f);
 		p.block(0.0f, 0.330f, 0.075f, 0.042f, 0.0f, 0.014f, p.plate, 0.004f);
 		p.lamps(-0.055f, 0.055f, 0.312f, 5, 0x40E070, 0.6f, 0.014f);
 		p.toggles(-0.055f, 0.055f, 0.342f, 5, 0.014f);
 		p.gearHandle(-h + 0.045f, 0.110f);
 		p.lamps(-0.30f, -0.10f, 0.325f, 7, 0xFFB040, 0.5f);
-		p.lamps(0.10f, 0.30f, 0.325f, 7, 0xFF4020, 0.4f);
 		p.toggles(-0.31f, -0.05f, 0.395f, 9);
 		p.toggles(0.05f, 0.31f, 0.395f, 9);
 		break;
@@ -69,8 +71,8 @@ void furnishMore(const Board& p, Office who, bool rear, float h) {
 		// The radar under a rubber hood at the top on the right; two of everything for two engines; a big gauge of Mach.
 		p.strip(0.0f, 0.0f, 0.0f, 0.50f, 0.0065f, p.white);
 		shield(0.27f, 0xFF4020);
-		p.block(0.150f, 0.058f, 0.072f, 0.072f, 0.0f, 0.045f, p.black, 0.008f);
-		p.screen(0.150f, 0.058f, 0.050f, 0.050f, Scope, false, 0.045f);
+		p.block(0.140f, 0.058f, 0.072f, 0.072f, 0.0f, 0.040f, p.black, 0.008f);
+		p.screen(0.140f, 0.058f, 0.050f, 0.050f, Scope, false, 0.040f);
 		p.dial(0.0f, 0.100f, 0.055f, Director, true);
 		p.dial(0.0f, 0.232f, 0.055f, Compass, true);
 		p.dial(-0.122f, 0.065f, 0.050f, Airspeed, true);
@@ -79,13 +81,14 @@ void furnishMore(const Board& p, Office who, bool rear, float h) {
 		p.dial(-0.228f, 0.060f, 0.036f, Load, true);
 		p.dial(-0.228f, 0.152f, 0.036f, Pressure, true);
 		p.dial(-0.228f, 0.242f, 0.034f, Clock, true);
-		p.dial(0.115f, 0.190f, 0.036f, Rpm, true);
-		p.dial(0.200f, 0.190f, 0.036f, Rpm, true);
-		p.dial(0.115f, 0.280f, 0.034f, Heat, true);
-		p.dial(0.200f, 0.280f, 0.034f, Heat, true);
-		p.dial(0.285f, 0.110f, 0.032f, Pressure, true);
-		p.dial(0.285f, 0.195f, 0.032f, Pressure, true);
-		p.screen(0.294f, 0.285f, 0.044f, 0.044f, WarnerEast, false);
+		p.dial(0.102f, 0.196f, 0.034f, Rpm, true);
+		p.dial(0.180f, 0.196f, 0.034f, Rpm, true);
+		p.dial(0.102f, 0.278f, 0.034f, Heat, true);
+		p.dial(0.180f, 0.278f, 0.034f, Heat, true);
+		p.dial(0.247f, 0.150f, 0.026f, Pressure, true);
+		p.dial(0.247f, 0.214f, 0.026f, Pressure, true);
+		p.block(0.247f, 0.282f, 0.028f, 0.032f, 0.0f, 0.014f, p.plate, 0.004f); // the radar warner: a lamp for each quarter
+		for (const float z : {0.270f, 0.294f}) p.lamps(0.236f, 0.258f, z, 2, 0xFFB040, 0.45f, 0.014f);
 		p.gearHandle(-h + 0.050f, 0.090f);
 		p.lamps(-0.31f, -0.05f, 0.355f, 10, 0xFFB040, 0.5f);
 		p.lamps(0.05f, 0.31f, 0.355f, 10, 0x40E070, 0.4f);
@@ -94,7 +97,27 @@ void furnishMore(const Board& p, Office who, bool rear, float h) {
 		break;
 	}
 	case Office::Su24: {
-		// The same board in front of both: flight instruments for the pilot, a television tube for the one beside him.
+		if (rear) { // the navigator, on the right: a big hooded tube for radar and television, a chart, few flight instruments
+			shield(0.25f, 0xFF4020);
+			p.block(0.0f, 0.118f, 0.118f, 0.114f, 0.0f, 0.060f, p.black, 0.010f);
+			p.screen(0.0f, 0.112f, 0.090f, 0.086f, Scope, false, 0.060f);
+			for (int i = 0; i < 5; ++i) p.knob(-0.080f + 0.040f * static_cast<float>(i), 0.217f, 0.008f, 0.060f);
+			p.dial(-0.175f, 0.062f, 0.038f, Airspeed, true);
+			p.dial(-0.175f, 0.156f, 0.038f, Altimeter, true);
+			p.dial(-0.265f, 0.100f, 0.034f, Clock, true);
+			p.dial(0.175f, 0.062f, 0.038f, Compass, true);
+			p.dial(0.175f, 0.156f, 0.036f, Director, true);
+			p.screen(0.266f, 0.110f, 0.040f, 0.044f, WarnerEast, false);
+			p.block(-0.180f, 0.276f, 0.100f, 0.046f, 0.0f, 0.012f, p.plate, 0.004f);
+			p.keypad(-0.180f, 0.276f, 7, 3, 0.025f, 0.024f, 0.012f);
+			p.block(0.180f, 0.276f, 0.100f, 0.046f, 0.0f, 0.012f, p.plate, 0.004f); // the weapons
+			p.lamps(0.105f, 0.255f, 0.254f, 7, 0x40E070, 0.6f, 0.012f);
+			p.toggles(0.105f, 0.255f, 0.288f, 7, 0.012f);
+			p.lamps(-0.30f, 0.30f, 0.345f, 16, 0xFFB040, 0.4f);
+			p.toggles(-0.30f, 0.30f, 0.385f, 16);
+			break;
+		}
+		// The pilot, on the left: flight instruments, and a tube that shows the ground ahead when flying low.
 		shield(0.25f, 0xFF4020);
 		p.dial(-0.058f, 0.085f, 0.053f, Director, true);
 		p.dial(-0.058f, 0.215f, 0.053f, Compass, true);
@@ -116,51 +139,55 @@ void furnishMore(const Board& p, Office who, bool rear, float h) {
 		break;
 	}
 	case Office::MirageF1: {
-		// A tall radar tube in the middle of the board, black dials in two columns, warning lights in a block on the right.
+		// The ball in the middle; the radar tube stands out under a hood at the top on the right, above the engine's dials.
 		shield(0.24f, 0xFF4020);
-		p.block(0.0f, 0.066f, 0.070f, 0.078f, 0.0f, 0.045f, p.black, 0.008f);
-		p.screen(0.0f, 0.060f, 0.050f, 0.054f, Scope, false, 0.045f);
-		for (int i = 0; i < 3; ++i) p.knob(-0.040f + 0.040f * static_cast<float>(i), 0.133f, 0.008f, 0.045f);
-		p.dial(0.0f, 0.212f, 0.056f, Ball);
-		p.dial(0.0f, 0.338f, 0.054f, Compass);
+		p.block(0.170f, 0.066f, 0.072f, 0.078f, 0.0f, 0.040f, p.black, 0.008f);
+		p.screen(0.170f, 0.060f, 0.052f, 0.054f, Scope, false, 0.040f);
+		for (int i = 0; i < 3; ++i) p.knob(0.130f + 0.040f * static_cast<float>(i), 0.134f, 0.008f, 0.040f);
+		p.dial(0.0f, 0.088f, 0.060f, Ball);
+		p.dial(0.0f, 0.228f, 0.058f, Compass);
 		p.dial(-0.120f, 0.060f, 0.040f, Airspeed);
 		p.dial(-0.120f, 0.160f, 0.040f, Altimeter);
 		p.dial(-0.120f, 0.256f, 0.036f, Climb);
-		p.dial(-0.205f, 0.095f, 0.032f, Load);
-		p.dial(-0.205f, 0.180f, 0.032f, Clock);
-		p.dial(0.120f, 0.060f, 0.036f, Rpm);
-		p.dial(0.120f, 0.150f, 0.036f, Heat);
-		p.dial(0.120f, 0.240f, 0.034f, Pressure);
-		p.screen(0.222f, 0.070f, 0.050f, 0.056f, Captions, false);
-		p.dial(0.205f, 0.175f, 0.032f, Warner);
-		p.dial(0.205f, 0.258f, 0.030f, Pressure);
+		p.dial(-0.205f, 0.088f, 0.032f, Load);
+		p.dial(-0.205f, 0.168f, 0.032f, Clock);
+		p.dial(-0.205f, 0.248f, 0.032f, Warner);
+		p.dial(0.118f, 0.204f, 0.035f, Rpm);
+		p.dial(0.205f, 0.204f, 0.035f, Heat);
+		p.dial(0.118f, 0.286f, 0.032f, Pressure);
+		p.screen(0.212f, 0.292f, 0.044f, 0.032f, Captions, false);
 		p.gearHandle(-h + 0.042f, 0.085f);
-		p.lamps(-0.24f, -0.16f, 0.255f, 4, 0x40E070, 0.6f);
-		p.toggles(-0.28f, -0.09f, 0.330f, 7);
-		p.toggles(0.09f, 0.28f, 0.330f, 7);
+		p.lamps(-0.24f, -0.16f, 0.302f, 4, 0x40E070, 0.6f);
+		p.toggles(-0.28f, -0.09f, 0.345f, 7);
+		p.toggles(0.09f, 0.28f, 0.345f, 7);
 		p.keypad(-0.180f, 0.395f, 6, 2, 0.024f, 0.022f, 0.004f);
 		p.keypad(0.180f, 0.395f, 6, 2, 0.024f, 0.022f, 0.004f);
 		break;
 	}
 	case Office::Mirage2000: {
-		// The radar in colour right below the glass, a tactical tube on the left, engine and weapons on the right.
+		// One tube only, for the radar, right below the glass. Flight dials on the left above the board that chooses
+		// the weapons; the right half belongs to the engine, the systems and the radar warner.
 		p.block(0.0f, 0.005f, 0.090f, 0.026f, 0.0f, 0.030f, p.plate, 0.005f);
 		p.keypad(0.0f, 0.005f, 7, 2, 0.022f, 0.018f, 0.030f);
 		shield(0.23f, 0xFF4020);
 		p.screen(0.0f, 0.112f, 0.066f, 0.066f, Radar, true);
 		p.dial(0.0f, 0.250f, 0.050f, Ball);
 		p.dial(0.0f, 0.362f, 0.048f, Compass);
-		p.screen(-0.168f, 0.090f, 0.054f, 0.054f, Lines, true);
-		p.dial(-0.118f, 0.205f, 0.036f, Airspeed);
-		p.dial(-0.200f, 0.205f, 0.034f, Altimeter);
-		p.dial(-0.118f, 0.292f, 0.032f, Climb);
-		p.dial(-0.200f, 0.288f, 0.030f, Clock);
-		p.screen(0.168f, 0.090f, 0.054f, 0.054f, Stores, true);
-		p.dial(0.118f, 0.205f, 0.036f, Rpm);
-		p.dial(0.200f, 0.205f, 0.034f, Heat);
-		p.dial(0.118f, 0.292f, 0.032f, Pressure);
-		p.screen(0.214f, 0.300f, 0.044f, 0.044f, Captions, false);
-		p.dial(0.258f, 0.080f, 0.026f, Warner);
+		p.dial(-0.134f, 0.068f, 0.038f, Airspeed);
+		p.dial(-0.222f, 0.068f, 0.036f, Altimeter);
+		p.dial(-0.134f, 0.158f, 0.036f, Climb);
+		p.dial(-0.222f, 0.154f, 0.034f, Load);
+		p.block(-0.170f, 0.272f, 0.092f, 0.058f, 0.0f, 0.012f, p.plate, 0.004f);
+		p.glass(-0.170f, 0.236f, 0.070f, 0.011f, 0.0132f, Readout);
+		p.lamps(-0.236f, -0.104f, 0.262f, 6, 0x40E070, 0.6f, 0.012f);
+		p.keypad(-0.170f, 0.296f, 6, 2, 0.026f, 0.022f, 0.012f);
+		p.dial(0.134f, 0.068f, 0.038f, Rpm);
+		p.dial(0.222f, 0.068f, 0.036f, Heat);
+		p.dial(0.134f, 0.158f, 0.034f, Pressure);
+		p.dial(0.222f, 0.154f, 0.034f, Warner);
+		p.dial(0.122f, 0.250f, 0.032f, Pressure);
+		p.dial(0.122f, 0.330f, 0.030f, Clock);
+		p.screen(0.216f, 0.268f, 0.046f, 0.050f, Captions, false);
 		p.gearHandle(-h + 0.040f, 0.070f);
 		p.toggles(-0.28f, -0.08f, 0.395f, 8);
 		p.toggles(0.08f, 0.28f, 0.395f, 8);
@@ -229,19 +256,21 @@ void furnishMore(const Board& p, Office who, bool rear, float h) {
 		shield(0.28f, 0xFF4020);
 		p.block(0.0f, 0.006f, 0.084f, 0.034f, 0.0f, 0.040f, p.plate, 0.005f);
 		p.keypad(0.0f, 0.006f, 7, 3, 0.022f, 0.016f, 0.040f);
-		p.screen(-0.206f, 0.150f, 0.064f, 0.064f, Compass, true);
-		p.screen(0.182f, 0.150f, 0.064f, 0.064f, Stores, true);
-		p.dial(0.0f, 0.128f, 0.050f, Ball);
-		p.dial(0.0f, 0.246f, 0.050f, Compass);
-		p.dial(-0.100f, 0.090f, 0.034f, Airspeed);
-		p.dial(-0.100f, 0.170f, 0.032f, Load);
-		p.dial(-0.100f, 0.250f, 0.032f, Clock);
-		p.dial(0.092f, 0.090f, 0.030f, Climb);
-		p.dial(0.092f, 0.245f, 0.034f, Altimeter);
-		p.dial(-0.300f, 0.060f, 0.032f, Warner);
+		p.screen(-0.222f, 0.150f, 0.064f, 0.064f, Compass, true);
+		p.screen(0.188f, 0.150f, 0.064f, 0.064f, Stores, true);
+		p.dial(-0.016f, 0.128f, 0.045f, Ball);
+		p.dial(-0.016f, 0.244f, 0.045f, Compass);
+		p.dial(-0.102f, 0.086f, 0.029f, Warner);
+		p.dial(-0.102f, 0.160f, 0.029f, Airspeed);
+		p.dial(-0.102f, 0.234f, 0.029f, Load);
+		p.dial(0.068f, 0.086f, 0.028f, Climb);
+		p.dial(0.068f, 0.160f, 0.028f, Altimeter);
+		p.dial(0.068f, 0.234f, 0.028f, Clock);
 		for (int i = 0; i < 4; ++i) for (int q = 0; q < 2; ++q) p.dial(h - 0.082f + 0.050f * static_cast<float>(q), 0.062f + 0.056f * static_cast<float>(i), 0.0225f, i == 0 ? Heat : (i == 1 ? Rpm : (i == 2 ? Pressure : Rpm)));
-		p.screen(-0.206f, 0.290f, 0.062f, 0.040f, Lines, false);
-		p.keypad(-0.206f, 0.348f, 6, 1, 0.022f, 0.016f, 0.004f);
+		p.block(-0.222f, 0.304f, 0.078f, 0.050f, 0.0f, 0.012f, p.plate, 0.004f); // arms the weapons and the sight, beside the lever of the wheels
+		p.toggles(-0.276f, -0.168f, 0.284f, 5, 0.012f);
+		p.toggles(-0.276f, -0.168f, 0.322f, 5, 0.012f);
+		p.lamps(-0.276f, -0.168f, 0.344f, 4, 0x40E070, 0.4f, 0.012f);
 		p.screen(0.195f, 0.300f, 0.066f, 0.046f, Captions, false);
 		p.gearHandle(-h + 0.040f, 0.215f);
 		p.toggles(-0.30f, -0.06f, 0.400f, 10);
@@ -292,7 +321,7 @@ void furnishMore(const Board& p, Office who, bool rear, float h) {
 		break;
 	}
 	case Office::Gripen: {
-		// Three upright displays of the same size, side by side, and hardly a switch between them.
+		// Three upright displays of the same size, side by side; no needle anywhere, not even a spare one.
 		p.block(0.0f, 0.002f, 0.092f, 0.030f, 0.0f, 0.036f, p.plate, 0.005f);
 		p.glass(0.0f, -0.010f, 0.070f, 0.011f, 0.0372f, Readout);
 		p.keypad(0.0f, 0.014f, 8, 1, 0.022f, 0.016f, 0.036f);
@@ -300,9 +329,6 @@ void furnishMore(const Board& p, Office who, bool rear, float h) {
 		p.screen(-0.196f, 0.160f, 0.080f, 0.106f, Flight, true);
 		p.screen(0.0f, 0.176f, 0.080f, 0.106f, Panorama, true);
 		p.screen(0.196f, 0.160f, 0.080f, 0.106f, Radar, true);
-		p.dial(-0.060f, 0.345f, 0.028f, Airspeed);
-		p.dial(0.0f, 0.345f, 0.028f, Ball);
-		p.dial(0.060f, 0.345f, 0.028f, Altimeter);
 		p.gearHandle(-h + 0.060f, 0.320f);
 		p.screen(0.205f, 0.335f, 0.060f, 0.036f, Captions, false);
 		p.toggles(-0.215f, -0.110f, 0.335f, 5);
