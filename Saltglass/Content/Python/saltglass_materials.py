@@ -190,10 +190,10 @@ else if (Detail == 4) // metal that has been hot: straw, violet and blue bands
 {
 	float Heat = Texture2DSample(Noise, NoiseSampler, float2(L.x * 0.32, atan2(L.z, L.y) * 0.6)).r * 0.7 + 0.35 * frac(L.x * 0.37);
 	float3 Tint = lerp(float3(1.0, 0.90, 0.74), lerp(float3(0.82, 0.72, 0.84), float3(0.66, 0.78, 0.95), smoothstep(0.55, 0.8, Heat)), smoothstep(0.35, 0.6, Heat));
-	Base = lerp(dot(Base, float3(0.30, 0.59, 0.11)), Base, 0.90) * lerp(1.0, Tint, 0.30) * (0.85 + 0.3 * Texture2DSample(Noise, NoiseSampler, L.xy * float2(0.5, 3.0)).g);
+	Base = lerp(dot(Base, float3(0.30, 0.59, 0.11)), Base, 0.42) * lerp(1.0, Tint, 0.34) * (0.85 + 0.3 * Texture2DSample(Noise, NoiseSampler, L.xy * float2(0.5, 3.0)).g);
 	float4 Photo = Texture2DSample(Steel, SteelSampler, float2(atan2(L.z, L.y) * 0.8, L.x * 0.7)) - 0.5;
-	Base *= 1.0 + Photo.a * 3.0;
-	Rough = clamp(Rough + (Heat - 0.5) * 0.25 + Photo.b * 0.8, 0.12, 1.0);
+	Base *= 1.0 + Photo.a * 0.9;
+	Rough = clamp(Rough - 0.12 + (Heat - 0.5) * 0.25 + Photo.b * 0.5, 0.16, 1.0);
 }
 else if (Detail == 7) // a display that is switched on
 {
@@ -224,7 +224,7 @@ else if (Detail == 9) // tarmac and concrete in the open: stones, patches, seale
 	float Mended = step(0.86, H) * step(Edge, 0.0) * (1.0 - Painted), Seal = step(0.86, H) * (1.0 - smoothstep(0.03, 0.07 + fwidth(U.x), abs(Edge)));
 	float Crack = (1.0 - smoothstep(0.004, 0.009 + fwidth(Run), abs(Run - 0.5))) * smoothstep(0.56, 0.70, Wide);
 	Base = lerp(Base, float3(0.055, 0.057, 0.062), Painted * smoothstep(0.50, 0.66, Fine * 0.55 + Mid * 0.45) * 0.75 * Middle);
-	Base *= lerp(1.0, (0.72 + 0.56 * Mid) * (0.85 + 0.30 * Wide), Middle) * (1.0 + (Fine - 0.5) * 0.7 * Close) * (1.0 - 0.38 * Mended * Middle) * (1.0 - 0.42 * max(Crack, Seal) * (1.0 - Painted) * Middle);
+	Base *= lerp(1.0, (0.83 + 0.34 * Mid) * (0.87 + 0.26 * Wide), Middle) * (1.0 + (Fine - 0.5) * 0.7 * Close) * (1.0 - 0.38 * Mended * Middle) * (1.0 - 0.42 * max(Crack, Seal) * (1.0 - Painted) * Middle);
 	Rough = clamp(Rough - 0.22 * Mended + (Fine - 0.5) * 0.3 * Close - 0.35 * Crack, 0.25, 1.0);
 	// Photographs of tarmac and concrete, twice as large the second time, so that they neither blur nor repeat.
 	float Pale = smoothstep(0.09, 0.17, dot(Paint * Paint, float3(0.3, 0.6, 0.1))), Tight = 1.0 - smoothstep(12.0, 70.0, Dist), Loose = 1.0 - smoothstep(60.0, 420.0, Dist);
