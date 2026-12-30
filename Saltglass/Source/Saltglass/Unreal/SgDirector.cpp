@@ -794,7 +794,9 @@ void ASgDirector::ApplyWeather(const FLinearColor& Above, const FLinearColor& Be
 	const float Deep = FMath::Max(Env.cloudTop - Env.cloudBase, 200.0f) * 0.001f;
 	const float Closed = sg::smoothstep(0.55f, 0.97f, Env.cloudCover); // from heaps to a sheet
 	const float Repeat = FMath::Lerp(22.0f, 17.0f, Closed);
-	const float Wet = 0.5f * Env.rain;
+	const float Wet = 0.18f * Env.rain;
+	// The shapes close up sooner than the game's numbers say: leave gaps until the deck is meant to be shut.
+	const float Cover = Env.cloudCover - 0.24f * sg::smoothstep(0.6f, 0.84f, Env.cloudCover) * (1.0f - sg::smoothstep(0.9f, 0.97f, Env.cloudCover));
 
 	// With rain the volume reaches down to the sea.
 	const float Bottom = Wet > 0.0f ? 0.045f : Base;
@@ -820,8 +822,8 @@ void ASgDirector::ApplyWeather(const FLinearColor& Above, const FLinearColor& Be
 
 	WeatherPaint->SetVectorParameterValue(TEXT("Above"), Above);
 	WeatherPaint->SetVectorParameterValue(TEXT("Beneath"), Beneath);
-	WeatherPaint->SetVectorParameterValue(TEXT("OcDeck"), FLinearColor(Base, Deep, Repeat, Env.cloudCover));
-	WeatherPaint->SetVectorParameterValue(TEXT("OcOptics"), FLinearColor(1.4f * Dense, FMath::Lerp(0.97f, Env.storm > 0.5f ? 0.45f : 0.74f, Closed), FMath::Lerp(0.0f, 0.09f, Closed), 0.0f));
+	WeatherPaint->SetVectorParameterValue(TEXT("OcDeck"), FLinearColor(Base, Deep, Repeat, Cover));
+	WeatherPaint->SetVectorParameterValue(TEXT("OcOptics"), FLinearColor(1.4f * Dense, FMath::Lerp(0.97f, 0.80f, Closed), FMath::Lerp(0.0f, 0.09f, Closed), 0.0f));
 	WeatherPaint->SetVectorParameterValue(TEXT("OcDrift"), Drift);
 	WeatherPaint->SetVectorParameterValue(TEXT("OcFlow"), Flow);
 	WeatherPaint->SetVectorParameterValue(TEXT("OcForm"), FLinearColor(0.0f, 0.0f, 0.7f, 0.0f));

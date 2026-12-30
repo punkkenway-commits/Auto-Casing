@@ -800,6 +800,11 @@ OutExtinction = SampleData.x;
 // Light of the sky from above and of the land from below. The engine adds the sun.
 float H = saturate((HeightCm * 1.0e-5 - Deck.x) / Deck.y), Thick = saturate(SampleData.x / max(Optics.x * 0.0061, 1.0e-5));
 OutGlow = SampleData.x * lerp(lerp(Beneath, Above, 0.45), Above, H) * lerp(0.42, 0.18, Thick);
+// Under a closed deck more light comes through where it is thin. The rain below it is as dark as its shade.
+float2 Place = World.xy * 1.0e-5 / Deck.z - Drift.xy;
+float Heavy = Texture2DSampleLevel(Field, FieldSampler, Place * 3.0, 0.0).r * 0.6 + Texture2DSampleLevel(Field, FieldSampler, Place * 11.0 + 0.3, 0.0).g * 0.4;
+float Closed = smoothstep(0.55, 0.95, Deck.w) * (1.0 - H);
+OutGlow *= lerp(1.0, lerp(1.9, 0.30, smoothstep(0.32, 0.62, Heavy)), Closed) * (HeightCm * 1.0e-5 < Deck.x ? 0.45 : 1.0);
 return Clouds.Albedo(Parameters, SampleData, float4(0.90, 0.63, 0.97, 1.0), float4(1.80, 0.20, 0.60, 0.80));
 '''
 
