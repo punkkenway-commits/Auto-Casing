@@ -14,7 +14,7 @@ namespace {
 // A Craft moves everything so that the centre of gravity becomes the origin of the model.
 
 Paint skinPaint(const Color& c, float rough = 0.46f, float metal = 0.0f) { return {c, metal, rough, 0.0f, Detail::Airframe}; }
-Paint hot(const Color& c, float rough = 0.34f) { return {c, 0.88f, rough, 0.0f, Detail::Hot}; }
+Paint hot(const Color& c, float rough = 0.42f) { return {c, 0.88f, rough, 0.0f, Detail::Hot}; }
 Paint dull(const Color& c, float rough = 0.8f) { return {c, 0.0f, rough}; }
 Paint steelPaint(const Color& c, float rough = 0.35f) { return {c, 0.85f, rough}; }
 Paint lamp_(const Color& c, float power) { return {c, 0.0f, 0.5f, power}; }
@@ -1145,64 +1145,150 @@ void pit(Craft& k, const Pit& c) {
 	if (!c.guest) k.info.eye = k.at(c.seats[0].s, c.aside, c.seats[0].z) + Vec3(0.03f, 0.0f, 0.02f);
 }
 
-// An engine nozzle made of overlapping petals, which open and close with the throttle. `c` is the centre
-// where the petals start; `vectoring` is how far the whole nozzle turns with the elevators.
-void petals(Craft& k, float side, const Vec3& c, float r0, float r1, float len, int count, const Color& tone, float glowDepth = 0.75f, float vectoring = 0.0f, bool tiled = false) {
-	// tiled: the nozzle of the AL-31 family, two slotted rings and then petals of plates, each coloured by its own share of heat
+// Engine nozzles. They open and close with the throttle. How each family is built:
+// Plates: the AL-31, two slotted rings and then rows of plates, each coloured by its own share of heat;
+// Feathers: broad outer flaps that lap over one another (F110, F404, EJ200, M88, F135, RD-33, D-30);
+// Links: the F100 without its outer covers: narrow flaps in the open, with the ring and the rods that pull them;
+// Ejector: a ring of flaps deep inside a second, wider one, with a gap for cooling air (J79, Atar, M53, R-25, R-35, R-15, AL-21).
+enum class Burner { Plates, Feathers, Links, Ejector };
+
+// `c` is the centre where the flaps start; `count` of them; `vectoring` is how far the whole nozzle turns with the elevators.
+void petals(Craft& k, float side, const Vec3& c, float r0, float r1, float len, int count, const Color& tone, Burner kind, float glowDepth = 0.75f, float vectoring = 0.0f, bool teeth = false) {
 	MeshBuilder& whole = k.body;
-	const bool rough = k.distant;
-	const int n = rough ? 10 : (tiled ? count : count * 2), steps = rough ? 1 : (tiled ? 10 : 8);
+	const bool rough = k.distant, tiled = kind == Burner::Plates, ejector = kind == Burner::Ejector, links = kind == Burner::Links;
+	const int n = rough ? 10 : count, steps = rough ? 1 : (tiled ? 10 : 8);
 	auto burnt = [&](int i, int j) { // straw, tan, blue-grey or soot, plate by plate
 		static const uint32_t hues[8] = {0xC2A884, 0xA08A6E, 0x8A7E70, 0xB49C78, 0x8296A4, 0x6E6458, 0x6A8092, 0x7A6A58};
-		const Color c = hexColor(hues[static_cast<int>(latticeHash(i, j, 91) * 7.99f)]);
-		return lerp(c, tone, 0.18f) * (0.80f + 0.30f * latticeHash(i, j, 92));
+		const Color q = hexColor(hues[static_cast<int>(latticeHash(i, j, 91) * 7.99f)]);
+		return lerp(q, tone, 0.18f) * (0.80f + 0.30f * latticeHash(i, j, 92));
 	};
 	auto ring = [&](float a, float t, float r) { return c + Vec3(-t * len, std::cos(a) * r, std::sin(a) * r); };
 	auto outer = [&](float t) { return lerpf(r0, r1, t * t * (1.7f - 0.7f * t)); };
+	// The way out for the gas: it narrows to a throat and widens again.
+	const float throat = ejector ? 0.60f : 0.36f, narrow = ejector ? r1 * 0.80f : r1 * 0.83f, mouth = ejector ? r1 * 0.965f : r1 * 0.955f;
+	auto inner = [&](float t) {
+		if (t < throat) return lerpf(r0 * 0.82f, narrow, smoothstep(0.0f, 1.0f, t / throat));
+		return ejector ? r1 * 0.84f : lerpf(narrow, mouth, std::pow((t - throat) / (1.0f - throat), 0.8f));
+	};
+	const Paint black = dull(hexColor(0x15110F)), steel = steelPaint(hexColor(0x4A4744), 0.4f), rod = steelPaint(hexColor(0x8A8883), 0.32f);
 	k.info.vectoring = std::max(k.info.vectoring, vectoring);
 	k.moving(Drive::Nozzle, c, {0.0f, 1.0f, 0.0f}, side, vectoring, 0.0f, 0.0f, [&](MeshBuilder& b) {
-		for (int i = 0; i < n; ++i) {
-			const float a0 = kTau * static_cast<float>(i) / static_cast<float>(n), a1 = kTau * static_cast<float>(i + 1) / static_cast<float>(n), gap = (a1 - a0) * 0.10f;
-			const float shade = 0.82f + 0.36f * latticeHash(i, count, 21);
+		// One flap seen from outside: flat across, with thick edges, laid over the seals beside it.
+		auto flap = [&](int i, float a0, float a1, float gap, float lift, float tip) {
+			const float am = 0.5f * (a0 + a1), dw = a1 - a0;
+			const Vec3 mid = normalize(ring(am, 0.0f, 1.0f) - c);
 			for (int j = 0; j < steps; ++j) {
 				const float t0 = static_cast<float>(j) / static_cast<float>(steps), t1 = static_cast<float>(j + 1) / static_cast<float>(steps);
-				const Vec3 mid = normalize(ring(0.5f * (a0 + a1), 0.0f, 1.0f) - c);
-				auto way = [&](float a) { return Vec3(-(r1 - r0) / len, std::cos(a), std::sin(a)); };
-				const int plate = j < 2 ? j : (j < 5 ? 2 : (j < 8 ? 3 : 4));
-				const Color hue = tiled && !rough ? burnt(i, plate) * (j == 9 ? 0.75f : 1.0f) : lerp(lerp(tone, kBurnt, t0 * 0.7f) * shade, burnt(i, j / 3), rough ? 0.0f : 0.15f);
-				const Vec3 pos[4] = {ring(a0 + gap, t0, outer(t0)), ring(a1 - gap, t0, outer(t0)), ring(a1 - gap, t1, outer(t1)), ring(a0 + gap, t1, outer(t1))};
-				const Vec3 nrm[4] = {lerp(way(a0), mid, 0.4f), lerp(way(a1), mid, 0.4f), lerp(way(a1), mid, 0.4f), lerp(way(a0), mid, 0.4f)};
-				b.quadSmooth(pos, nrm, hot(hue));
-				if (tiled && !rough) {
-					const float am = 0.5f * (a0 + a1), dw = (a1 - a0);
-					auto inlay = [&](float ta, float tb, float half, float lift, const Paint& paint) {
-						b.quad(ring(am - dw * half, ta, outer(ta) + lift), ring(am + dw * half, ta, outer(ta) + lift), ring(am + dw * half, tb, outer(tb) + lift), ring(am - dw * half, tb, outer(tb) + lift), mid, paint);
-					};
-					if (j < 2) inlay(lerpf(t0, t1, 0.34f), lerpf(t0, t1, 0.66f), 0.15f, 0.0025f, hot(hexColor(0x1C1815), 0.6f)); // a slot through each plate of the two rings
-					if (j > 1 && j < 5) inlay(t0, t1, 0.27f, 0.004f, hot(hexColor(i % 2 ? 0x3A332D : (i % 4 ? 0x5F7484 : 0x7E8E98)), 0.42f)); // the actuator's guide
-					if (j == 0 || j == 2 || j == 5 || j == 8) { // the raised edge where one plate overlaps the next
-						const float h = j < 3 ? 0.014f : 0.007f;
-						const Vec3 e[4] = {ring(a0, t0, outer(t0) - 0.004f), ring(a1, t0, outer(t0) - 0.004f), ring(a1, t0, outer(t0) + h), ring(a0, t0, outer(t0) + h)};
-						const float tb = t0 + 0.022f;
-						b.quad(e[0], e[1], e[2], e[3], {1.0f, 0.0f, 0.0f}, hot(hue * 0.6f));
-						b.quad(e[3], e[2], ring(a1, tb, outer(tb) + h), ring(a0, tb, outer(tb) + h), mid, hot(hue * 1.12f));
-						b.quad(ring(a0, tb, outer(tb) + h), ring(a1, tb, outer(tb) + h), ring(a1, tb, outer(tb) - 0.004f), ring(a0, tb, outer(tb) - 0.004f), {-1.0f, 0.0f, 0.0f}, hot(hue * 0.4f));
-						for (const float x : {-0.30f, 0.0f, 0.30f}) stud(b, ring(am + dw * x, t0 + 0.011f, outer(t0 + 0.011f) + h), mid, 0.006f, steelPaint(hexColor(0x4A4744), 0.4f));
-					}
-				} else if (!rough) { // a stiffener along the middle of every petal
-					const float am = 0.5f * (a0 + a1), dw = (a1 - a0) * 0.07f, h0 = 0.012f * (1.0f - t0) + 0.004f, h1 = 0.012f * (1.0f - t1) + 0.004f;
-					b.quad(ring(am - dw, t0, outer(t0) + h0), ring(am + dw, t0, outer(t0) + h0), ring(am + dw, t1, outer(t1) + h1), ring(am - dw, t1, outer(t1) + h1), mid, hot(hue * 0.85f));
-					for (const float e : {-1.0f, 1.0f}) b.quad(ring(am + dw * e, t0, outer(t0) + h0), ring(am + dw * e, t0, outer(t0)), ring(am + dw * e, t1, outer(t1)), ring(am + dw * e, t1, outer(t1) + h1), {0.0f, -std::sin(am) * e, std::cos(am) * e}, hot(hue * 0.5f));
+				auto at = [&](float x, float t, float h) { // x: -1..1 across the flap; its end is cut to a shallow curve
+					const float a = am + (0.5f * dw - gap) * x, r = outer(t) + h, flat = r * std::cos(0.5f * dw) / std::cos(a - am);
+					return ring(a, t < 1.0f ? t : 1.0f - tip * x * x, lerpf(r, flat, 0.55f) + 0.003f);
+				};
+				const Color shade = lerp(lerp(tone, kBurnt, t0 * 0.45f) * (0.60f + 0.26f * latticeHash(i, count, 21)), burnt(i, j / 3), 0.07f) * (j == steps - 1 ? 0.66f : 1.0f); // dark, heat-stained metal
+				for (int x = 0; x < 4; ++x) {
+					const float x0 = -1.0f + 0.5f * static_cast<float>(x), x1 = x0 + 0.5f;
+					const Vec3 pos[4] = {at(x0, t0, lift), at(x1, t0, lift), at(x1, t1, lift), at(x0, t1, lift)};
+					auto way = [&](float q) { return normalize(lerp(normalize(ring(am + 0.5f * dw * q, 0.0f, 1.0f) - c), mid, 0.6f) + Vec3((outer(t1) - outer(t0)) * static_cast<float>(steps) / len, 0.0f, 0.0f)); };
+					const Vec3 nrm[4] = {way(x0), way(x1), way(x1), way(x0)};
+					b.quadSmooth(pos, nrm, hot(shade));
 				}
-				// Seals between the petals lie deeper.
-				b.quad(ring(a1 - gap, t0, outer(t0) - 0.012f), ring(a1 + gap, t0, outer(t0) - 0.012f), ring(a1 + gap, t1, outer(t1) - 0.006f), ring(a1 - gap, t1, outer(t1) - 0.006f), way(a1), hot(hue * 0.30f, 0.5f));
-				// Inside, seen from behind
-				const float throat = 0.80f, in0 = lerpf(r0 * throat, r1 * 0.95f, t0), in1 = lerpf(r0 * throat, r1 * 0.95f, t1);
-				const Vec3 inPos[4] = {ring(a0, t0, in0), ring(a1, t0, in0), ring(a1, t1, in1), ring(a0, t1, in1)}, inNrm[4] = {-way(a0 + gap * 2.0f), -way(a1 - gap * 2.0f), -way(a1 - gap * 2.0f), -way(a0 + gap * 2.0f)};
-				b.quadSmooth(inPos, inNrm, hot(tiled ? lerp(hexColor(0x2C3854), hexColor(0xB4A99C), t1) * shade : lerp(hexColor(0x2B2522), hexColor(0x9A8E80), t1) * shade, 0.55f));
+				for (const float e : {-1.0f, 1.0f}) b.quad(at(e, t0, lift), at(e, t1, lift), at(e, t1, -0.012f), at(e, t0, -0.012f), {0.0f, -std::sin(am) * e, std::cos(am) * e}, hot(shade * 0.55f));
+				if (j == steps - 1) for (int x = 0; x < 4; ++x) { // the thickness of the end
+					const float x0 = -1.0f + 0.5f * static_cast<float>(x), x1 = x0 + 0.5f;
+					b.quad(at(x0, 1.0f, lift), at(x1, 1.0f, lift), at(x1, 1.0f, -0.014f), at(x0, 1.0f, -0.014f), {-1.0f, 0.0f, 0.0f}, hot(kBurnt * 0.45f));
+				}
 			}
-			b.quad(ring(a0, 1.0f, r1), ring(a1, 1.0f, r1), ring(a1, 1.0f, r1 * 0.95f), ring(a0, 1.0f, r1 * 0.95f), {-1.0f, 0.0f, 0.0f}, hot(kBurnt * 0.6f));
+			for (const float t : {0.035f, 0.30f, 0.62f}) // rows of rivets, and a doubler plate at the hinge
+				for (const float x : {-0.32f, -0.11f, 0.11f, 0.32f}) stud(b, ring(am + dw * x, t, outer(t) + lift + 0.002f), mid, 0.005f, steel);
+			const float h = lift + 0.007f;
+			b.quad(ring(am - dw * 0.24f, 0.08f, outer(0.08f) + h), ring(am + dw * 0.24f, 0.08f, outer(0.08f) + h), ring(am + dw * 0.12f, 0.24f, outer(0.24f) + h - 0.004f), ring(am - dw * 0.12f, 0.24f, outer(0.24f) + h - 0.004f), mid, hot(tone * 0.72f));
+		};
+		for (int i = 0; i < n; ++i) {
+			const float a0 = kTau * static_cast<float>(i) / static_cast<float>(n), a1 = kTau * static_cast<float>(i + 1) / static_cast<float>(n), am = 0.5f * (a0 + a1), dw = a1 - a0;
+			const float gap = dw * (links ? 0.19f : (tiled || rough ? 0.10f : 0.055f));
+			const float shade = 0.82f + 0.36f * latticeHash(i, count, 21);
+			const Vec3 mid = normalize(ring(am, 0.0f, 1.0f) - c);
+			auto way = [&](float a) { return Vec3(-(r1 - r0) / len, std::cos(a), std::sin(a)); };
+			if (!tiled && !rough) flap(i, a0, a1, gap, links ? 0.004f : 0.006f + 0.006f * static_cast<float>(i % 2), teeth ? 0.0f : (ejector ? 0.012f : 0.035f));
+			for (int j = 0; j < steps; ++j) {
+				const float t0 = static_cast<float>(j) / static_cast<float>(steps), t1 = static_cast<float>(j + 1) / static_cast<float>(steps);
+				if (tiled || rough) {
+					const int plate = j < 2 ? j : (j < 5 ? 2 : (j < 8 ? 3 : 4));
+					const Color hue = tiled && !rough ? burnt(i, plate) * (j == 9 ? 0.75f : 1.0f) : lerp(tone, kBurnt, t0 * 0.7f) * shade;
+					const Vec3 pos[4] = {ring(a0 + gap, t0, outer(t0)), ring(a1 - gap, t0, outer(t0)), ring(a1 - gap, t1, outer(t1)), ring(a0 + gap, t1, outer(t1))};
+					const Vec3 nrm[4] = {lerp(way(a0), mid, 0.4f), lerp(way(a1), mid, 0.4f), lerp(way(a1), mid, 0.4f), lerp(way(a0), mid, 0.4f)};
+					b.quadSmooth(pos, nrm, hot(hue));
+					if (!rough) {
+						auto inlay = [&](float ta, float tb, float half, float lift, const Paint& paint) {
+							b.quad(ring(am - dw * half, ta, outer(ta) + lift), ring(am + dw * half, ta, outer(ta) + lift), ring(am + dw * half, tb, outer(tb) + lift), ring(am - dw * half, tb, outer(tb) + lift), mid, paint);
+						};
+						if (j < 2) inlay(lerpf(t0, t1, 0.34f), lerpf(t0, t1, 0.66f), 0.15f, 0.0025f, hot(hexColor(0x1C1815), 0.6f)); // a slot through each plate of the two rings
+						if (j > 1 && j < 5) inlay(t0, t1, 0.27f, 0.004f, hot(hexColor(i % 2 ? 0x3A332D : (i % 4 ? 0x5F7484 : 0x7E8E98)), 0.42f)); // the actuator's guide
+						if (j == 0 || j == 2 || j == 5 || j == 8) { // the raised edge where one plate overlaps the next
+							const float h = j < 3 ? 0.014f : 0.007f;
+							const Vec3 e[4] = {ring(a0, t0, outer(t0) - 0.004f), ring(a1, t0, outer(t0) - 0.004f), ring(a1, t0, outer(t0) + h), ring(a0, t0, outer(t0) + h)};
+							const float tb = t0 + 0.022f;
+							b.quad(e[0], e[1], e[2], e[3], {1.0f, 0.0f, 0.0f}, hot(hue * 0.6f));
+							b.quad(e[3], e[2], ring(a1, tb, outer(tb) + h), ring(a0, tb, outer(tb) + h), mid, hot(hue * 1.12f));
+							b.quad(ring(a0, tb, outer(tb) + h), ring(a1, tb, outer(tb) + h), ring(a1, tb, outer(tb) - 0.004f), ring(a0, tb, outer(tb) - 0.004f), {-1.0f, 0.0f, 0.0f}, hot(hue * 0.4f));
+							for (const float x : {-0.30f, 0.0f, 0.30f}) stud(b, ring(am + dw * x, t0 + 0.011f, outer(t0 + 0.011f) + h), mid, 0.006f, steel);
+						}
+					}
+				}
+				// Seals between the flaps lie deeper.
+				const float deep = links ? 0.026f : 0.012f, end = tiled || rough ? 1.0f : 0.965f, s0 = t0 * end, s1 = t1 * end;
+				b.quad(ring(a1 - gap * 1.3f, s0, outer(s0) - deep), ring(a1 + gap * 1.3f, s0, outer(s0) - deep), ring(a1 + gap * 1.3f, s1, outer(s1) - deep * 0.6f), ring(a1 - gap * 1.3f, s1, outer(s1) - deep * 0.6f), way(a1), hot((tiled || rough ? lerp(tone, kBurnt, t0) * 0.30f : lerp(tone, kBurnt, t0) * 0.42f), 0.5f));
+				if (rough) {
+					const Vec3 in[4] = {ring(a0, t0, r0 * 0.8f), ring(a1, t0, r0 * 0.8f), ring(a1, t1, r1 * 0.95f), ring(a0, t1, r1 * 0.95f)}, inWay[4] = {-way(a0), -way(a1), -way(a1), -way(a0)};
+					b.quadSmooth(in, inWay, hot(hexColor(0x3A322C), 0.55f));
+				} else if (ejector) { // the wall of the wide ring, behind the gap
+					b.quad(ring(a0, t0, outer(t0) - 0.030f), ring(a1, t0, outer(t0) - 0.030f), ring(a1, t1, outer(t1) - 0.018f), ring(a0, t1, outer(t1) - 0.018f), -mid, hot(lerp(hexColor(0x221F1D), hexColor(0x6E6963), t1) * shade, 0.55f));
+				}
+			}
+			if (rough) continue;
+			// Inside, seen from behind: flaps and the seals between them, pale where the lining is clean, sooty at the throat.
+			const int rows = 12;
+			const float last = ejector ? 0.72f : 1.0f;
+			for (int j = 0; j < rows; ++j) {
+				const float t0 = last * static_cast<float>(j) / static_cast<float>(rows), t1 = last * static_cast<float>(j + 1) / static_cast<float>(rows), tm = 0.5f * (t0 + t1);
+				const float soot = 0.55f + 0.45f * smoothstep(0.02f, 0.30f, std::fabs(tm - throat)), streak = 0.80f + 0.35f * latticeHash(i * 3, j / 4, 77);
+				const Color lining = (tiled ? lerp(hexColor(0x2C3854), hexColor(0xB4A99C), smoothstep(0.2f, 1.0f, tm)) : lerp(hexColor(0x2E2A28), links ? hexColor(0x85807A) : hexColor(0x9C9892), smoothstep(0.1f, 0.95f, tm))) * (soot * streak);
+				auto wall = [&](float from, float to, float up, const Color& hue) {
+					const Vec3 p[4] = {ring(from, t0, inner(t0) - up), ring(to, t0, inner(t0) - up), ring(to, t1, inner(t1) - up), ring(from, t1, inner(t1) - up)};
+					const Vec3 lean((inner(t1) - inner(t0)) / std::max(t1 - t0, 0.01f) / len, 0.0f, 0.0f);
+					auto in = [&](float a) { return normalize(-lerp(way(a), mid, 0.55f) * 1.0f - lean); };
+					const Vec3 w[4] = {in(from), in(to), in(to), in(from)};
+					b.quadSmooth(p, w, hot(hue, 0.55f));
+				};
+				wall(a0 + dw * 0.17f, a1 - dw * 0.17f, 0.0f, lining);
+				wall(a1 - dw * 0.19f, a1 + dw * 0.19f, -0.010f, lining * 0.62f);
+				for (const float e : {-1.0f, 1.0f}) { // the edge of the flap casts a line
+					const float a = am + dw * 0.33f * e;
+					b.quad(ring(a, t0, inner(t0)), ring(a, t1, inner(t1)), ring(a, t1, inner(t1) + 0.012f), ring(a, t0, inner(t0) + 0.012f), {0.0f, -std::sin(a) * e, std::cos(a) * e}, black);
+				}
+				if (ejector && tm > 0.12f) b.quad(ring(a0 + dw * 0.05f, t0, inner(t0) + 0.016f), ring(a1 - dw * 0.05f, t0, inner(t0) + 0.016f), ring(a1 - dw * 0.05f, t1, inner(t1) + 0.014f), ring(a0 + dw * 0.05f, t1, inner(t1) + 0.014f), mid, hot(hexColor(0x3B342E) * shade, 0.5f)); // the back of the inner ring
+			}
+			if (ejector) {
+				b.quad(ring(a0 + dw * 0.05f, last, inner(last) + 0.014f), ring(a1 - dw * 0.05f, last, inner(last) + 0.014f), ring(a1 - dw * 0.05f, last, inner(last)), ring(a0 + dw * 0.05f, last, inner(last)), {-1.0f, 0.0f, 0.0f}, hot(kBurnt * 0.8f));
+				b.tube(ring(am, 0.30f, inner(0.30f) + 0.02f), ring(am, 0.62f, outer(0.62f) - 0.03f), 0.008f, 0.008f, 5, steel, false, false); // struts across the gap
+			}
+			b.quad(ring(a0, tiled ? 1.0f : 0.965f, r1 - (tiled ? 0.0f : 0.010f)), ring(a1, tiled ? 1.0f : 0.965f, r1 - (tiled ? 0.0f : 0.010f)), ring(a1, tiled ? 1.0f : 0.965f, r1 * 0.95f), ring(a0, tiled ? 1.0f : 0.965f, r1 * 0.95f), {-1.0f, 0.0f, 0.0f}, hot(kBurnt * 0.6f));
+			if (teeth) b.tri(ring(a0 + gap, 0.99f, r1 + 0.004f), ring(a1 - gap, 0.99f, r1 + 0.004f), ring(am, 1.0f + 0.16f / len, r1 * 0.985f), mid, hot(tone * 0.7f)), b.tri(ring(a0 + gap, 0.99f, r1 - 0.012f), ring(a1 - gap, 0.99f, r1 - 0.012f), ring(am, 1.0f + 0.16f / len, r1 * 0.975f), -mid, hot(hexColor(0x9A8E80)));
+			if (links) { // what the covers used to hide: two ribs on every flap, cross-pieces, and the rods from the ring
+				for (const float x : {-0.17f, 0.17f}) {
+					const Vec3 p = ring(am + dw * x, 0.10f, outer(0.10f) + 0.014f), q = ring(am + dw * x, 0.55f, outer(0.55f) + 0.016f), z = ring(am + dw * x, 0.96f, outer(0.96f) + 0.006f);
+					b.tube(p, q, 0.009f, 0.010f, 5, hot(tone * 0.8f), false, false);
+					b.tube(q, z, 0.010f, 0.005f, 5, hot(tone * 0.7f), false, true);
+				}
+				for (const float t : {0.34f, 0.55f, 0.76f}) b.tube(ring(am - dw * 0.26f, t, outer(t) + 0.010f), ring(am + dw * 0.26f, t, outer(t) + 0.010f), 0.009f, 0.009f, 5, hot(tone * 0.85f));
+				const Vec3 pull = ring(a1, 0.02f, r0 + 0.030f), eye = ring(a1, 0.40f, outer(0.40f) + 0.022f);
+				b.tube(pull, eye, 0.013f, 0.011f, 7, rod, false, false);
+				b.ellipsoid(eye, {0.024f, 0.020f, 0.020f}, 7, plain(steel));
+				b.ellipsoid(pull, {0.026f, 0.022f, 0.022f}, 7, plain(steel));
+				b.tube(eye, ring(a1 - dw * 0.30f, 0.44f, outer(0.44f) + 0.006f), 0.008f, 0.008f, 5, steel, false, false);
+				b.tube(eye, ring(a1 + dw * 0.30f, 0.44f, outer(0.44f) + 0.006f), 0.008f, 0.008f, 5, steel, false, false);
+			}
 		}
+		if (links && !rough) for (const float t : {0.015f, 0.20f}) b.ring(c - Vec3(t * len, 0.0f, 0.0f), {1.0f, 0.0f, 0.0f}, outer(t) + 0.024f, 0.013f, 48, 6, rod);
 	}, 0.0f, 0.10f);
 	// Jet pipe, darker towards the turbine; its lining is a row of shallow waves
 	std::vector<Vec2> pipe;
@@ -1213,21 +1299,36 @@ void petals(Craft& k, float side, const Vec3& c, float r0, float r1, float len, 
 	}
 	turned(whole, c, {1.0f, 0.0f, 0.0f}, pipe, rough ? n : 40, [&](size_t i) { return hot(lerp(hexColor(0x241D1A), hexColor(0x5A4C42), static_cast<float>(i) / static_cast<float>(waves)), 0.6f); }, 0.3f);
 	const Vec3 disc = c + Vec3(glowDepth * len, 0.0f, 0.0f);
-	whole.tube(disc + Vec3(0.02f, 0.0f, 0.0f), disc, r0 * 0.76f, r0 * 0.76f, std::max(10, whole.parts(24.0f)), lamp_(hexColor(0xE0581E), 0.22f), false, true);
+	whole.tube(disc + Vec3(0.02f, 0.0f, 0.0f), disc, r0 * 0.76f, r0 * 0.76f, std::max(10, whole.parts(24.0f)), lamp_(hexColor(0xE0581E), 0.16f), false, true);
 	if (rough) return;
+	whole.tube(disc + Vec3(0.04f, 0.0f, 0.0f), c, r0 * 0.88f, r0 * 0.90f, 32, black, true, false); // the casing around the pipe
+	for (int i = 0; i < 40; ++i) { // and what closes the space between the pipe and the outer flaps
+		const float a0 = kTau * static_cast<float>(i) / 40.0f, a1 = kTau * static_cast<float>(i + 1) / 40.0f;
+		whole.quad(ring(a0, 0.0f, r0 * 0.815f), ring(a1, 0.0f, r0 * 0.815f), ring(a1, 0.0f, r0 * 1.01f), ring(a0, 0.0f, r0 * 1.01f), {-1.0f, 0.0f, 0.0f}, black);
+	}
 	for (int i = 0; i < 48; ++i) {
 		const float a = kTau * static_cast<float>(i) / 48.0f;
 		const Vec3 d(0.0f, std::cos(a), std::sin(a));
-		stud(whole, c + Vec3(0.05f, 0.0f, 0.0f) + d * (r0 * 1.016f), d, 0.008f, steelPaint(hexColor(0x4A4744), 0.4f));
+		stud(whole, c + Vec3(0.05f, 0.0f, 0.0f) + d * (r0 * 1.016f), d, 0.008f, steel);
 	}
 	turned(whole, c, {-1.0f, 0.0f, 0.0f}, {{-0.10f, r0 * 1.015f}, {0.0f, r0 * 1.015f}, {0.05f, r0 * 0.96f}}, 40, [&](size_t) { return hot(tone * 0.7f, 0.4f); }); // the collar that the petals slide under
-	for (const float at : {0.46f, 0.22f}) whole.ring(disc - Vec3(0.12f, 0.0f, 0.0f), {1.0f, 0.0f, 0.0f}, r0 * at, 0.024f, 24, 6, dull(hexColor(0x1A1512)));
-	for (int i = 0; i < 12; ++i) {
-		const float a = kTau * static_cast<float>(i) / 12.0f;
-		const Vec3 d(0.0f, std::cos(a), std::sin(a));
-		whole.tube(disc - Vec3(0.11f, 0.0f, 0.0f) + d * (r0 * 0.05f), disc - Vec3(0.11f, 0.0f, 0.0f) + d * (r0 * 0.74f), 0.014f, 0.014f, 4, dull(hexColor(0x1A1512)), false, false);
+	// The last wheel of the turbine, and in front of it the gutters that hold the flame
+	for (int i = 0; i < 36; ++i) {
+		const float a = kTau * static_cast<float>(i) / 36.0f, w = 0.055f;
+		auto spot = [&](float r, float turn, float x) { return disc + Vec3(-x, std::cos(a + turn) * r, std::sin(a + turn) * r); };
+		whole.quad(spot(r0 * 0.20f, -w, 0.012f), spot(r0 * 0.20f, w, 0.045f), spot(r0 * 0.74f, w * 0.9f, 0.050f), spot(r0 * 0.74f, -w * 0.6f, 0.012f), {-1.0f, 0.0f, 0.0f}, hot(hexColor(0x5A4A3E), 0.45f));
 	}
-	whole.ellipsoid(disc, {0.20f, r0 * 0.16f, r0 * 0.16f}, 12, plain(dull(hexColor(0x241C18))));
+	for (const float at : {0.58f, 0.34f}) {
+		const Vec3 rim = disc - Vec3(0.17f, 0.0f, 0.0f);
+		turned(whole, rim, {-1.0f, 0.0f, 0.0f}, {{0.05f, r0 * at - 0.030f}, {0.0f, r0 * at}, {0.05f, r0 * at + 0.030f}}, 36, [&](size_t) { return black; });
+		whole.ring(rim - Vec3(0.05f, 0.0f, 0.0f), {1.0f, 0.0f, 0.0f}, r0 * at, 0.012f, 30, 5, dull(hexColor(0x2A231E)));
+	}
+	for (int i = 0; i < 16; ++i) {
+		const float a = kTau * (static_cast<float>(i) + 0.5f) / 16.0f;
+		const Vec3 d(0.0f, std::cos(a), std::sin(a));
+		whole.tube(disc - Vec3(0.13f, 0.0f, 0.0f) + d * (r0 * (i % 2 ? 0.32f : 0.05f)), disc - Vec3(0.17f, 0.0f, 0.0f) + d * (r0 * 0.75f), 0.012f, 0.012f, 5, black, false, false);
+	}
+	whole.ellipsoid(disc, {0.26f, r0 * 0.19f, r0 * 0.19f}, 16, plain(hot(hexColor(0x3A302A), 0.5f)));
 }
 
 // ---- Doors ---------------------------------------------------------------------------------------
@@ -2220,7 +2321,7 @@ void buildF16(Craft& k) {
 	b.foil(fillet, 0.0f, 1.0f, 0.0f, 1.0f, 5.0f, 12.0f, finPaint);
 	k.flap(fin, 0.03f, 0.84f, 0.74f, 1.0f, Drive::Rudder, 0.0f, 0.0f, -0.42f, finPaint);
 	b.loft({{-11.6f, 0.0f, 0.78f, 0.05f, 0.05f, 0.1f, 2.5f}, {-12.3f, 0.0f, 0.78f, 0.135f, 0.17f, 0.2f, 2.5f}, {-14.0f, 0.0f, 0.74f, 0.13f, 0.17f, 0.2f, 2.5f}, {-14.5f, 0.0f, 0.74f, 0.06f, 0.10f, 0.1f, 2.5f}}, b.parts(3.0f), b.parts(12.0f), section);
-	petals(k, 1.0f, st(13.9f, 0.0f, 0.01f), 0.585f, 0.455f, 1.05f, 16, hexColor(0x6D6A66));
+	petals(k, 1.0f, st(13.9f, 0.0f, 0.01f), 0.585f, 0.455f, 1.05f, 12, hexColor(0x6D6A66), Burner::Feathers);
 
 	Canopy c;
 	c.crown = {{3.36f, 0.53f}, {3.62f, 0.735f}, {4.0f, 0.97f}, {4.5f, 1.17f}, {5.0f, 1.245f}, {5.6f, 1.215f}, {6.3f, 1.06f}, {6.94f, 0.842f}};
@@ -2334,7 +2435,7 @@ void buildTyphoon(Craft& k) {
 		Foil strake;
 		strake.st = {ws(5.1f, 0.78f, 0.17f, 1.0f, 0.03f), ws(5.65f, 1.08f, 0.21f, 0.4f, 0.03f)};
 		b.foil(strake, 0.0f, 1.0f, 0.0f, 1.0f, 3.0f, 12.0f, wingPaint);
-		petals(k, side, st(14.45f, 0.445f, 0.02f), 0.435f, 0.355f, 1.25f, 15, hexColor(0x5F5A55));
+		petals(k, side, st(14.45f, 0.445f, 0.02f), 0.435f, 0.355f, 1.25f, 15, hexColor(0x5F5A55), Burner::Feathers);
 		pylon(b, 10.95f, 3.95f, -0.38f, 1.7f, 0.22f, under);
 		buildStore(b, Store::Aim9, st(12.0f, 3.95f, -0.66f));
 		pylon(b, 9.75f, 3.05f, -0.38f, 2.3f, 0.28f, under);
@@ -2483,7 +2584,7 @@ void buildF15(Craft& k) {
 		k.flap(fin, 0.16f, 0.62f, 0.68f, side, Drive::Rudder, 0.0f, 0.0f, -0.45f, finPaint);
 		const float pod = side > 0.0f ? 0.075f : 0.12f;
 		b.loft({{-16.45f, 1.92f, 3.44f, 0.01f, 0.01f, 0.01f, 2.0f}, {-16.8f, 1.92f, 3.44f, pod, pod, pod, 2.0f}, {-17.7f, 1.92f, 3.44f, pod, pod, pod, 2.0f}, {-18.1f, 1.92f, 3.44f, 0.03f, 0.03f, 0.03f, 2.0f}}, b.parts(4.0f), b.parts(12.0f), section);
-		petals(k, side, st(17.2f, 0.665f, 0.02f), 0.565f, 0.45f, 1.35f, 15, hexColor(0x6F6A64));
+		petals(k, side, st(17.2f, 0.665f, 0.02f), 0.565f, 0.45f, 1.35f, 15, hexColor(0x6F6A64), Burner::Links);
 		pylon(b, 10.7f, 3.35f, 0.32f, 2.9f, 0.42f, dark);
 		buildStore(b, Store::Jdam, st(12.1f, 3.35f, -0.34f));
 		buildStore(b, Store::Aim120, st(12.2f, 3.72f, 0.02f));
@@ -2859,7 +2960,7 @@ void buildSu57(Craft& k) {
 		// The whole fin turns; it stands on a fairing.
 		b.loft({{-13.2f, 2.08f, 0.24f, 0.05f, 0.12f, 0.1f, 2.4f}, {-14.2f, 2.10f, 0.24f, 0.17f, 0.22f, 0.2f, 2.6f}, {-16.6f, 2.10f, 0.18f, 0.19f, 0.22f, 0.2f, 2.6f}, {-18.3f, 2.06f, 0.08f, 0.10f, 0.08f, 0.1f, 2.4f}}, b.parts(4.0f), b.parts(16.0f), section);
 		k.moving(Drive::Rudder, st(15.9f, 2.20f, 0.44f), {0.0f, std::sin(cant), std::cos(cant)}, side, 0.0f, 0.0f, -0.35f, [&](MeshBuilder& m) { m.foil(fin, 0.0f, 1.0f, 0.0f, 1.0f, 9.0f, 18.0f, finPaint); });
-		petals(k, side, st(17.5f, 1.42f, 0.05f), 0.55f, 0.43f, 1.75f, 28, hexColor(0x8A8074), 0.75f, 0.26f, true);
+		petals(k, side, st(17.5f, 1.42f, 0.05f), 0.55f, 0.43f, 1.75f, 28, hexColor(0x8A8074), Burner::Plates, 0.75f, 0.26f);
 		trimmings(k, b, wing, 2.1f, side);
 		weaponBay(k, b, side, hull, bay0, bay1, 0.12f, 2, Store::R77, pale, dull(hexColor(0xB9C0BE), 0.5f));
 		if (!k.distant) {
@@ -2990,7 +3091,7 @@ void buildMig29(Craft& k) {
 		b.foil(fin, 1.12f, 1.78f, 0.0f, 0.72f, 6.0f, 18.0f, finPaint);
 		b.foil(fin, 1.78f, 2.0f, 0.0f, 1.0f, 8.0f, 18.0f, finPaint);
 		k.flap(fin, 1.12f, 1.78f, 0.72f, side, Drive::Rudder, 0.0f, 0.0f, -0.42f, finPaint);
-		petals(k, side, st(14.9f, 0.99f, -0.06f), 0.49f, 0.37f, 1.30f, 15, hexColor(0x625C55));
+		petals(k, side, st(14.9f, 0.99f, -0.06f), 0.49f, 0.37f, 1.30f, 16, hexColor(0x625C55), Burner::Feathers);
 		pylon(b, 9.65f, 2.75f, 0.03f, 2.0f, 0.24f, under);
 		buildStore(b, Store::R77, st(11.0f, 2.75f, -0.32f));
 		pylon(b, 10.55f, 3.75f, 0.0f, 1.6f, 0.20f, under);
@@ -3337,7 +3438,7 @@ void buildSu35(Craft& k) {
 		keel.up = {0.0f, 1.0f, 0.0f};
 		keel.st = {ws(15.6f, 2.36f, -0.10f, 2.1f, 0.03f), ws(16.5f, 2.36f, -0.95f, 1.0f, 0.03f)};
 		b.foil(keel, 0.0f, 1.0f, 0.0f, 1.0f, 3.0f, 12.0f, all(skinPaint(under)));
-		petals(k, side, st(18.1f, 1.32f, -0.12f), 0.61f, 0.47f, 1.85f, 30, hexColor(0x9A8C7A), 0.75f, 0.26f, true);
+		petals(k, side, st(18.1f, 1.32f, -0.12f), 0.61f, 0.47f, 1.85f, 30, hexColor(0x9A8C7A), Burner::Plates, 0.75f, 0.26f);
 		// Jammer pods on the wing tips
 		b.loft({{-14.0f, 7.50f, 0.10f, 0.02f, 0.02f, 0.02f, 2.0f}, {-14.35f, 7.50f, 0.10f, 0.125f, 0.13f, 0.13f, 2.4f}, {-16.9f, 7.50f, 0.10f, 0.14f, 0.14f, 0.14f, 2.4f}, {-17.3f, 7.50f, 0.10f, 0.06f, 0.06f, 0.06f, 2.0f}}, b.parts(4.0f), b.parts(14.0f), section);
 		pylon(b, 13.3f, 6.35f, 0.08f, 1.6f, 0.20f, under);
@@ -3483,7 +3584,7 @@ void buildMig31(Craft& k) {
 		keel.up = normalize(Vec3(0.0f, 0.97f, 0.24f));
 		keel.st = {ws(16.3f, 1.12f, -0.50f, 3.6f, 0.03f), ws(17.9f, 1.36f, -1.42f, 1.7f, 0.03f)};
 		b.foil(keel, 0.0f, 1.0f, 0.0f, 1.0f, 5.0f, 12.0f, all(skinPaint(under)));
-		petals(k, side, st(20.35f, 0.78f, -0.02f), 0.70f, 0.60f, 1.95f, 18, hexColor(0x6E675F), 0.6f);
+		petals(k, side, st(20.35f, 0.78f, -0.02f), 0.70f, 0.60f, 1.95f, 18, hexColor(0x6E675F), Burner::Feathers, 0.6f);
 		// Long-range missiles half sunk into the belly
 		buildStore(b, Store::R33, st(10.9f, 0.48f, -0.98f));
 		buildStore(b, Store::R33, st(15.4f, 0.48f, -0.96f));
@@ -3889,7 +3990,7 @@ void buildS70(Craft& k) {
 	MeshBuilder& b = k.body;
 	b.loft(duct, b.parts(9.0f), b.parts(72.0f), section, false, false);
 	intake(b, mouth, {-5.2f, 0.0f, 0.42f, 0.45f, 0.45f, 0.45f, 2.0f}, rim);
-	petals(k, 1.0f, st(12.5f, 0.0f, 0.18f), 0.60f, 0.45f, 1.5f, 16, hexColor(0x5E5953));
+	petals(k, 1.0f, st(12.5f, 0.0f, 0.18f), 0.60f, 0.45f, 1.5f, 30, hexColor(0x8A8074), Burner::Plates);
 	if (!k.distant) {
 		b.ellipsoid(st(1.35f, 0.0f, -0.42f), {0.22f, 0.17f, 0.16f}, 12, plain({hexColor(0x15191D), 0.3f, 0.06f}));
 		blade(b, 7.6f, 0.0f, 1.10f, 0.30f, 0.18f, kDark);
@@ -3987,7 +4088,7 @@ void buildF14(Craft& k) {
 		strake.up = {0.0f, 1.0f, 0.0f};
 		strake.st = {ws(14.5f, 1.62f, -0.50f, 2.5f, 0.03f), ws(15.35f, 1.80f, -0.98f, 1.5f, 0.03f)};
 		b.foil(strake, 0.0f, 1.0f, 0.0f, 1.0f, 3.0f, 12.0f, all(skinPaint(under)));
-		petals(k, side, st(17.15f, 1.37f, 0.02f), 0.565f, 0.45f, 1.45f, 12, hexColor(0x67625C));
+		petals(k, side, st(17.15f, 1.37f, 0.02f), 0.565f, 0.45f, 1.45f, 12, hexColor(0x67625C), Burner::Feathers);
 		// Four Phoenix missiles in the tunnel between the engines, Sidewinders below the gloves
 		for (const float s : {11.25f, 15.30f}) {
 			const float z = s < 12.0f ? -0.72f : -0.40f;
@@ -4280,7 +4381,7 @@ void buildSu34(Craft& k) {
 		b.foil(fin, 0.22f, 0.82f, 0.0f, 0.70f, 9.0f, 18.0f, finPaint);
 		b.foil(fin, 0.82f, 2.0f, 0.0f, 1.0f, 9.0f, 18.0f, finPaint);
 		k.flap(fin, 0.22f, 0.82f, 0.70f, side, Drive::Rudder, 0.0f, 0.0f, -0.42f, finPaint);
-		petals(k, side, st(d + 18.1f, 1.32f, -0.12f), 0.61f, 0.47f, 1.65f, 30, hexColor(0x9A8C7A), 0.75f, 0.0f, true);
+		petals(k, side, st(d + 18.1f, 1.32f, -0.12f), 0.61f, 0.47f, 1.65f, 30, hexColor(0x9A8C7A), Burner::Plates);
 		// Jammer pods on the wing tips
 		b.loft({{-d - 13.8f, 7.21f, 0.10f, 0.02f, 0.02f, 0.02f, 2.0f}, {-d - 14.15f, 7.21f, 0.10f, 0.125f, 0.13f, 0.13f, 2.4f}, {-d - 16.7f, 7.21f, 0.10f, 0.14f, 0.14f, 0.14f, 2.4f}, {-d - 17.1f, 7.21f, 0.10f, 0.06f, 0.06f, 0.06f, 2.0f}}, b.parts(4.0f), b.parts(14.0f), section);
 		pylon(b, d + 13.1f, 6.20f, 0.08f, 1.6f, 0.20f, under);

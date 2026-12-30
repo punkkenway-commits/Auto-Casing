@@ -698,6 +698,8 @@ void Effects::build(const World& w, const CameraView& cam) {
 	}
 	for (const Missile& m : w.missiles)
 		if (m.kind != Ordnance::Shell && m.kind != Ordnance::Hammer && m.drop <= 0.0f && distance(m.pos, cam.pos) < 900.0f) lights.push_back({m.pos, m.team == Team::Lantern ? kHot : kEnemy, 60.0f, 0.8f});
+	for (const FxJet& j : jets) // afterburners light the tail, the runway and whoever flies behind
+		if (j.power > 0.35f && distance(j.pos, cam.pos) < 500.0f) lights.push_back({j.pos + j.back * (j.radius * 3.0f), hexColor(0xFF9A5A), 16.0f + 20.0f * j.radius, 2.2f * (j.power - 0.33f)});
 	std::sort(lights.begin(), lights.end(), [&](const FxLight& a, const FxLight& b) { return a.power * a.radius / (distance(a.pos, cam.pos) + 50.0f) > b.power * b.radius / (distance(b.pos, cam.pos) + 50.0f); });
 	if (lights.size() > 4) lights.resize(4);
 }

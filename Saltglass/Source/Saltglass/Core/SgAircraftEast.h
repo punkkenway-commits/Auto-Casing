@@ -184,7 +184,7 @@ void buildMig21(Craft& k) {
 	keel.up = fin.up;
 	keel.st = {ws(9.95f, 0.0f, -0.56f, 2.85f, 0.03f), ws(10.75f, 0.0f, -0.98f, 1.80f, 0.025f)};
 	b.foil(keel, 0.0f, 1.0f, 0.0f, 1.0f, 3.0f, 14.0f, all(section(st(11.0f, 0.0f, -0.8f), {0.0f, 1.0f, 0.0f})));
-	petals(k, 1.0f, st(13.95f, 0.0f, 0.0f), 0.485f, 0.405f, 0.66f, 14, hexColor(0x6C665E), 1.1f);
+	petals(k, 1.0f, st(13.95f, 0.0f, 0.0f), 0.485f, 0.405f, 0.66f, 14, hexColor(0x6C665E), Burner::Ejector, 1.1f);
 	b.loft({{-12.6f, 0.0f, 0.80f, 0.05f, 0.05f, 0.05f, 2.2f}, {-13.2f, 0.0f, 0.79f, 0.14f, 0.13f, 0.14f, 2.2f}, {-14.4f, 0.0f, 0.76f, 0.135f, 0.13f, 0.13f, 2.1f}, {-14.68f, 0.0f, 0.75f, 0.08f, 0.08f, 0.08f, 2.0f}}, b.parts(5.0f), b.parts(22.0f), section); // holds the brake parachute
 	b.boxTapered(st(8.3f, 0.0f, -0.68f), {0.85f, 0.045f, 0.05f}, 0.92f, 1.0f, skinPaint(under), skinPaint(under));
 	buildStore(b, Store::Drop800, st(8.5f, 0.0f, -0.97f));
@@ -341,7 +341,7 @@ void buildMig23(Craft& k) {
 	const auto lowFin = [&](MeshBuilder& m) { m.foil(keel, 0.0f, 1.0f, 0.0f, 1.0f, 5.0f, 16.0f, all(skinPaint(under, 0.55f))); if (!k.distant) spars(m, keel, 0.10f, 0.95f, {0.14f, 0.5f, 0.84f}, 0.12f); };
 	if (k.distant) lowFin(b);
 	else k.moving(Drive::LegDoor, st(12.05f, 0.0f, -0.72f), {1.0f, 0.0f, 0.0f}, 1.0f, 0.0f, 0.0f, 0.0f, lowFin, 1.62f);
-	petals(k, 1.0f, st(14.95f, 0.0f, 0.0f), 0.61f, 0.485f, 1.02f, 16, hexColor(0x6A635B), 0.9f);
+	petals(k, 1.0f, st(14.95f, 0.0f, 0.0f), 0.61f, 0.485f, 1.02f, 16, hexColor(0x6A635B), Burner::Ejector, 0.9f);
 
 	Canopy c;
 	c.crown = {{3.71f, 0.505f}, {4.0f, 0.77f}, {4.38f, 0.98f}, {4.85f, 1.10f}, {5.4f, 1.10f}, {6.09f, 0.985f}};
@@ -441,7 +441,7 @@ void buildMig25(Craft& k) {
 		keel.up = normalize(Vec3(0.0f, 0.97f, 0.24f));
 		keel.st = {ws(16.9f, 1.12f, -0.52f, 3.6f, 0.03f), ws(18.6f, 1.38f, -1.46f, 1.65f, 0.03f)};
 		b.foil(keel, 0.0f, 1.0f, 0.0f, 1.0f, 5.0f, 12.0f, all(skinPaint(under, 0.42f, 0.2f)));
-		petals(k, side, st(20.9f, 0.82f, -0.02f), 0.75f, 0.665f, 1.45f, 18, hexColor(0x767067), 0.9f);
+		petals(k, side, st(20.9f, 0.82f, -0.02f), 0.75f, 0.665f, 1.45f, 18, hexColor(0x767067), Burner::Ejector, 0.9f);
 		// Weights against flutter at the wing tips
 		b.loft({{-14.30f, 6.96f, 0.14f, 0.010f, 0.010f, 0.010f, 2.0f}, {-14.70f, 6.96f, 0.14f, 0.055f, 0.062f, 0.062f, 2.2f}, {-16.60f, 6.96f, 0.14f, 0.055f, 0.062f, 0.062f, 2.2f}, {-17.05f, 6.96f, 0.14f, 0.012f, 0.012f, 0.012f, 2.0f}}, b.parts(4.0f), b.parts(16.0f), section);
 		// Four of the largest missiles a fighter ever carried
@@ -587,7 +587,7 @@ void buildSu24(Craft& k) {
 		keel.up = normalize(Vec3(0.0f, 0.92f, 0.38f));
 		keel.st = {ws(16.7f, 1.16f, -0.62f, 3.3f, 0.03f), ws(17.9f, 1.50f, -1.32f, 1.7f, 0.03f)};
 		b.foil(keel, 0.0f, 1.0f, 0.0f, 1.0f, 4.0f, 12.0f, all(skinPaint(low, 0.5f)));
-		petals(k, side, st(21.35f, 0.76f, 0.04f), 0.645f, 0.525f, 1.40f, 16, hexColor(0x6A635B), 0.8f);
+		petals(k, side, st(21.35f, 0.76f, 0.04f), 0.645f, 0.525f, 1.40f, 16, hexColor(0x6A635B), Burner::Ejector, 0.8f);
 		pylon(b, 9.95f, 2.0f, 0.80f, 2.9f, 0.36f, low);
 		buildStore(b, Store::Kab500, st(11.4f, 2.05f, 0.20f));
 		buildStore(b, Store::Fab500, st(10.3f, 0.42f, -1.30f));

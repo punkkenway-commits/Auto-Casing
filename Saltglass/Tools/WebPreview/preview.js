@@ -604,7 +604,7 @@ function draw() {
 		gl.bufferData(gl.ARRAY_BUFFER, m.u8.subarray(u[50], u[50] + quads * 176), gl.STREAM_DRAW);
 		gl.drawElements(gl.TRIANGLES, quads * 6, gl.UNSIGNED_SHORT, 0);
 	}
-	gl.blendFunc(gl.ONE, gl.ONE);
+	gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 	use(G.flame);
 	for (const r of runs) if (r.id === FLAME) copies(r);
 	if (nose) { // the cockpit, in a depth range of its own
@@ -631,7 +631,7 @@ function draw() {
 	if (tier > 0 && outdoors) for (let i = 0; i < count; ++i) {
 		const o = i * 14;
 		if (src[o] !== FLAME) continue;
-		const at = [src[o + 1], src[o + 2], src[o + 3]], back = turn([src[o + 4], src[o + 5], src[o + 6], src[o + 7]], [-1, 0, 0]), long = src[o + 8] * 0.9 + 9 * src[o + 9], wide = src[o + 9];
+		const at = [src[o + 1], src[o + 2], src[o + 3]], back = turn([src[o + 4], src[o + 5], src[o + 6], src[o + 7]], [-1, 0, 0]), long = (9 + 10 * Math.min(1, src[o + 11])) * src[o + 9], wide = src[o + 9];
 		const flat = p => { const z = p[0] * fwd[0] + p[1] * fwd[1] + p[2] * fwd[2]; return [0.5 + 0.5 * xs * (p[0] * right[0] + p[1] * right[1] + p[2] * right[2]) / z, 0.5 + 0.5 * ys * (p[0] * up[0] + p[1] * up[1] + p[2] * up[2]) / z, z]; };
 		const a = flat(at), b = flat(at.map((v, k) => v + back[k] * long));
 		if (a[2] > 1.5 && b[2] > 1.5 && a[2] < 260) jets.push({ a, b, r0: wide * 1.25 * ys / 2 / a[2], r1: wide * 3.4 * ys / 2 / b[2], k: Math.min(1, src[o + 11]) * Math.min(1, 60 / a[2]), z: Math.min(a[2], b[2]) });

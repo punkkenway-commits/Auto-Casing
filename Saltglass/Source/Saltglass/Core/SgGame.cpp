@@ -236,7 +236,14 @@ void Game::update(float dt, const RawInput& raw, float aspect) {
 	fx.softFlashes = camp.softFlashes;
 	rig.view.aspect = aspect;
 	view = rig.view;
-	if (stand) { view.pos = standAt; view.rot = standRot; }
+	if (stand && standRide && world.hasPlayer()) {
+		const Unit& me = world.player();
+		const ModelInfo& info = modelInfo(world.spec().model);
+		Vec3 tail;
+		for (const Vec3& q : info.nozzles) tail = tail + Vec3(q.x, 0.0f, q.z) * (1.0f / static_cast<float>(info.nozzles.size()));
+		view.pos = me.pos + me.rot.rotate(tail + standAt);
+		view.rot = me.rot * standRot;
+	} else if (stand) { view.pos = standAt; view.rot = standRot; }
 	light = world.env;
 	if (screen == Screen::Hangar) gatherHangar(dt);
 	else if (showWorld) {
@@ -460,13 +467,14 @@ void Game::gather() {
 	readGauges();
 	const Vec3 eye = view.pos;
 	const bool nose = rig.seated() && !demo && world.hasPlayer() && world.player().alive;
-	auto flame = [&](const Vec3& at, const Quat& rot, float len, float r, float glow, uint32_t key) {
+	auto flame = [&](const Vec3& at, const Quat& rot, float r, float glow, uint32_t key, bool rocket = false) {
 		Instance f;
 		f.model = ModelId::Flame;
 		f.pos = at;
 		f.rot = rot;
-		f.scale = Vec3(len, r, r);
+		f.scale = Vec3(kFlameRoom * r, r, r);
 		f.glow = glow;
+		f.flash = rocket ? 1.0f : 0.0f;
 		f.key = key;
 		instances.push_back(f);
 		fx.jets.push_back({at, rot.forward() * -1.0f, r, saturate(0.45f * glow)});
@@ -512,12 +520,11 @@ void Game::gather() {
 			if (i.inside) continue;
 		} else instances.push_back(i);
 		if (!u.alive || info.nozzles.empty() || info.nozzleRadius <= 0.0f || dist > 3500.0f + info.radius * 20.0f) continue;
-		const float flick = 0.88f + 0.24f * latticeHash(static_cast<int>(uiTime * 60.0f), u.id, 9);
-		const float reheat = u.def().cls == UnitClass::Fighter ? saturate(u.throttle) * (info.reheat ? 1.0f : 0.08f) : (u.def().cls == UnitClass::Bomber ? 0.15f : 0.0f);
+		const float flick = 0.96f + 0.08f * latticeHash(static_cast<int>(uiTime * 60.0f), u.id, 9);
+		const float reheat = u.def().cls == UnitClass::Fighter ? saturate(me && stand && standRide ? 1.0f : u.throttle) * (info.reheat ? 1.0f : 0.08f) : (u.def().cls == UnitClass::Bomber ? 0.15f : 0.0f);
 		const float idle = (me ? world.kit.grounded : u.gear > 0.5f) ? smoothstep(-0.7f, 0.1f, u.throttle) : 1.0f; // rolling, the engines hardly glow
-		const float len = info.nozzleRadius * (4.0f + 11.0f * reheat) * flick * (0.25f + 0.75f * idle);
 		uint32_t part = 0;
-		for (const Vec3& q : info.nozzles) flame(u.pos + u.rot.rotate(q), jet, len, info.nozzleRadius * (0.82f + 0.12f * reheat), (0.55f + 0.75f * reheat) * (0.2f + 0.8f * idle), i.key + std::min(++part, 19U));
+		for (const Vec3& q : info.nozzles) flame(u.pos + u.rot.rotate(q), jet, info.nozzleRadius * (0.94f + 0.08f * reheat), (0.55f + 0.75f * reheat) * (0.2f + 0.8f * idle) * flick, i.key + std::min(++part, 19U));
 	}
 	for (const AirField& f : world.scenery.fields) { // aircraft parked at the base
 		if (lengthSq(f.world({}) - eye) > 9.0e6f) continue;
@@ -568,9 +575,8 @@ void Game::gather() {
 		addAircraft(i, pose, dist * view.fov > info.radius * 24.0f);
 		if (info.nozzleRadius <= 0.0f || dist > 3500.0f + info.radius * 20.0f) continue;
 		const float reheat = saturate(m.throttle) * (info.reheat ? 1.0f : 0.08f), idle = m.gear > 0.5f ? smoothstep(-0.7f, 0.1f, m.throttle) : 1.0f;
-		const float len = info.nozzleRadius * (4.0f + 11.0f * reheat) * (0.88f + 0.24f * latticeHash(static_cast<int>(uiTime * 60.0f), static_cast<int>(m.number), 9)) * (0.25f + 0.75f * idle);
 		uint32_t part = 0;
-		for (const Vec3& q : info.nozzles) flame(m.pos + m.rot.rotate(q), m.rot, len, info.nozzleRadius * (0.82f + 0.12f * reheat), (0.55f + 0.75f * reheat) * (0.2f + 0.8f * idle), i.key + std::min(++part, 19U));
+		for (const Vec3& q : info.nozzles) flame(m.pos + m.rot.rotate(q), m.rot, info.nozzleRadius * (0.94f + 0.08f * reheat), (0.55f + 0.75f * reheat) * (0.2f + 0.8f * idle), i.key + std::min(++part, 19U));
 	}
 	for (const Missile& m : world.missiles) {
 		if (distance(m.pos, eye) > 1800.0f || m.kind == Ordnance::Shell) continue;
@@ -580,7 +586,7 @@ void Game::gather() {
 		i.rot = lookRotation(m.dir);
 		i.key = 0x80000000U | (static_cast<uint32_t>(m.id) * 2U);
 		instances.push_back(i);
-		if (m.kind != Ordnance::Hammer && m.drop <= 0.0f) flame(m.pos - m.dir * 1.6f, i.rot, 5.0f, 0.22f, 1.3f, i.key + 1U);
+		if (m.kind != Ordnance::Hammer && m.drop <= 0.0f) flame(m.pos - m.dir * 1.6f, i.rot, 0.24f, 1.3f, i.key + 1U, true);
 	}
 }
 

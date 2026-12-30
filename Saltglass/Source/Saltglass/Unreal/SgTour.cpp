@@ -24,6 +24,7 @@ namespace
 		float From[5] = {}; // a camera that stands still: place in metres, yaw, pitch
 		float Bang[4] = {}; // an explosion: how long before the picture, then its place
 		bool bJet = false;  // an engine runs in front of the camera: hot air
+		bool bRide = false; // the camera flies beside the lit engines; `From` counts from them
 	};
 
 	// The way out from the base and the way home, seconds after the start
@@ -82,6 +83,9 @@ namespace
 		{ TEXT("base_hangar"), 2, 5, TEXT(""), 4.0f, false, { 4412.0f, 5410.0f, 6.0f, 1.75f, -0.03f } },
 		{ TEXT("base_apron"), 0, 1, TEXT(""), 4.0f, false, { 5282.0f, 2890.0f, 32.0f, 0.9f, -0.12f } },
 		{ TEXT("look_flight"), 3, -1, TEXT("B"), 10.0f, false },
+		{ TEXT("look_burner"), 2, -1, TEXT(""), 6.0f, false, { -8.0f, 5.5f, 1.8f, -0.80f, -0.17f }, {}, false, true },
+		{ TEXT("look_burnside"), 2, -1, TEXT(""), 6.0f, false, { -3.5f, 9.0f, 1.0f, -1.5708f, -0.10f }, {}, false, true },
+		{ TEXT("look_burnnight"), 7, -1, TEXT(""), 6.0f, false, { -8.0f, 5.5f, 1.8f, -0.80f, -0.17f }, {}, false, true },
 	};
 
 	constexpr float MeasureFor = 3.0f;
@@ -125,6 +129,7 @@ bool FSgTour::Next(sg::Game& Game)
 	bShot = false;
 	bBang = false;
 	Game.stand = Here.From[2] > 0.0f;
+	Game.standRide = Here.bRide;
 	Game.standJet = Here.bJet;
 	Game.standAt = sg::Vec3(Here.From[0], Here.From[1], Here.From[2]);
 	Game.standRot = sg::bodyRotation(Here.From[4], 0.0f, Here.From[3]);

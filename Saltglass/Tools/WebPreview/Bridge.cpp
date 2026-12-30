@@ -276,6 +276,7 @@ SG_EXPORT(sg_test_look) void sg_test_look(float x, float y, float z, float yaw, 
 	game->standAt = Vec3(x, y, z);
 	game->standRot = bodyRotation(pitch, 0.0f, yaw);
 }
+SG_EXPORT(sg_test_tail) void sg_test_tail(float x, float y, float z, float yaw, float pitch) { sg_test_look(x, y, z, yaw, pitch); game->standRide = true; } // beside the lit engines
 SG_EXPORT(sg_test_burst) void sg_test_burst(int type, float x, float y, float z) { game->burst(static_cast<Ev>(type), {x, y, z}); }
 SG_EXPORT(sg_test_event) void sg_test_event(int type, float ahead, float side, float up) { // something happens beside the player
 	const Unit& p = game->world.player();

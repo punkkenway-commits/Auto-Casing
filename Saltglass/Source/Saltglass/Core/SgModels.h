@@ -25,6 +25,8 @@ enum class ModelId : uint16_t {
 	Count
 };
 
+constexpr float kFlameRoom = 16.0f; // the exhaust has room for 16 nozzle radii (buildFlame and the flame shaders)
+
 // Pieces of aircraft that move. They are models of their own, numbered after the ones above.
 enum class Drive : uint8_t {
 	Elevator, Rudder, Flap, Propeller,

@@ -598,15 +598,43 @@ void main() {
 	o = vec4(haze(light(base, 0.0, max(rough, 0.06), shine, n, rel, 1.0), rel), 1.0);
 }`;
 
+// The exhaust: a volume of burning gas, walked through from front to back inside a cylinder that is 16 nozzle
+// radii long. Lengths below are in nozzle radii: x down the stream, yz across it. vGlow: how hard it burns; 1: a rocket.
 const FLAME_FS = COMMON + `
-in vec3 vRel, vLocal, vN, vLN; in vec4 vCol, vMat; in vec2 vGlow; out vec4 o;
+in vec3 vRel, vLocal, vN, vLN; in vec4 vCol, vMat; in vec2 vGlow; flat in vec3 vEyeL; out vec4 o; uniform sampler2D uDepth; uniform vec2 uPixel;
+vec3 burning(vec3 q, float burn, float rocket) {
+	float s = q.x, r = length(q.yz), w = atan(q.z, q.y) / 6.28318;
+	float n = textureLod(uNoise, vec2(s * 0.055 - uTime * 2.3, w * 2.0 + s * 0.02), 0.0).r, m = textureLod(uNoise, vec2(s * 0.16 - uTime * 4.1, w * 3.0), 0.0).g;
+	float gas = 0.6 * n + 0.4 * m, reach = mix(mix(2.4, 11.5, burn), 13.0, rocket) * (0.86 + 0.28 * gas), u = clamp(s / reach, 0.0, 1.0), out_ = smoothstep(-0.25, 0.1, s);
+	float edge = 0.86 * (1.0 - 0.80 * pow(max(u, 1e-5), 1.25)) + (gas - 0.5) * 0.26 * smoothstep(0.05, 0.7, u);
+	float fade = pow(max(1.0 - u, 1e-5), 1.1) * burn, body = (1.0 - smoothstep(edge * 0.30, edge, r)) * fade, off = (r - edge * 0.90) / (0.10 + 0.16 * u), skin = exp(-off * off) * fade;
+	float torn = mix(1.0, smoothstep(0.22, 0.75, gas) * 1.8, smoothstep(0.05, 0.6, u));
+	vec3 c = body * mix(vec3(0.14, 0.20, 0.80), vec3(1.0, 0.34, 0.09), smoothstep(0.02, 0.42, u)) * 0.20 * torn;
+	c += skin * mix(vec3(0.50, 0.20, 0.34), vec3(1.0, 0.33, 0.07), smoothstep(0.0, 0.20, u)) * 0.42 * torn;
+	c += (1.0 - smoothstep(0.0, edge * 0.62, r)) * pow(max(1.0 - u, 1e-5), 2.6) * burn * vec3(1.0, 0.58, 0.28) * 0.75; // one smooth, hot core
+	c = mix(c, (body * vec3(1.0, 0.62, 0.30) * 1.4 + skin * vec3(1.0, 0.40, 0.12)) * torn, rocket);
+	c *= out_;
+	c += (1.0 - out_) * (1.0 - smoothstep(0.75, 0.95, r)) * (0.10 + 0.9 * smoothstep(0.3, 0.8, r)) * vec3(1.0, 0.36, 0.10) * (0.05 + 0.75 * burn) * (0.6 + 0.8 * m); // fire inside the pipe
+	return c;
+}
 void main() {
-	float n = texture(uNoise, vec2(vLocal.x * 0.7 + uTime * 3.0, vLocal.y + vLocal.z)).r;
-	vec3 V = normalize(-vRel); float rim = pow(abs(dot(normalize(vN), V)), 0.8), f = exp(-length(vRel) / uHaze);
-	float burn = smoothstep(0.75, 1.2, vGlow.x), u = clamp(-vLocal.x, 0.0, 1.0);
-	float knots = mix(1.0, 0.55 + 1.9 * pow(0.5 + 0.5 * cos((u * 7.5 - 0.35) * 6.2832), 5.0) * (1.0 - u), burn); // shock diamonds in the reheated jet
-	vec3 c = mix(vCol.rgb * vCol.rgb, vec3(1.0, 0.62, 0.42), 0.25) + vec3(0.10, 0.18, 0.55) * burn * smoothstep(0.35, 0.0, u);
-	o = vec4(c * vMat.z * 8.0 * vCol.a * vGlow.x * rim * knots * (0.75 + 0.5 * n) * f, 0.0);
+	float burn = smoothstep(0.58, 1.22, vGlow.x), rocket = step(0.5, vGlow.y);
+	vec3 E = vEyeL, D = vLocal - E; // the cylinder has the nozzle's radius for its unit across, and 16 of them along
+	E.x *= -16.0; D.x *= -16.0;
+	float a = dot(D.yz, D.yz), b = dot(E.yz, D.yz), h = b * b - a * (dot(E.yz, E.yz) - 1.5);
+	if (h <= 0.0 || a < 1e-9) discard;
+	h = sqrt(h);
+	float x0 = (-1.6 - E.x) / D.x, x1 = (15.9 - E.x) / D.x, t0 = max(max((-b - h) / a, min(x0, x1)), 0.0), t1 = min((-b + h) / a, max(x0, x1));
+	float z = textureLod(uDepth, gl_FragCoord.xy * uPixel, 0.0).r * 2.0 - 1.0;
+	t1 = min(t1, uProj.w / (z - uProj.z) / max(dot(vRel, uFwd), 0.01)); // up to the first solid thing
+	if (t1 <= t0) discard;
+	const int N = 30;
+	float dt = (t1 - t0) / float(N), t = t0 + dt * hash(gl_FragCoord.xy + fract(uTime) * 61.0), run = dt * length(D);
+	vec3 c = vec3(0.0);
+	for (int i = 0; i < N; ++i, t += dt) c += burning(E + D * t, burn, rocket) * run;
+	float top = max(max(c.r, c.g), c.b) + 1e-4;
+	float seen = (1.0 - exp(-top * 0.8)) * exp(-length(vRel) / uHaze);
+	o = vec4(pow(c / top, vec3(1.45)) * seen * (1.2 + 2.6 * max(burn, rocket)) * (0.6 + 0.9 * seen), seen * 0.92); // dense fire hides what is behind it, or it would drown in daylight
 }`;
 
 const WATER_FS = COMMON + `

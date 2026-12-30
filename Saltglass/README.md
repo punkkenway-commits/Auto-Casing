@@ -125,6 +125,7 @@ To package a build, open the project in the editor once first, so that the mater
 - Nanite needs Windows with DirectX 12 and Shader Model 6; the project asks for both. Elsewhere the engine draws a simplified copy of each mesh.
 - The game also runs without the baked meshes. It then builds the models while it runs, without Nanite.
 - Glass and engine flames are see-through, which Nanite does not support, so they stay ordinary meshes.
+- The afterburner flame is a volume: its material walks through the burning gas inside a cylinder (`FLAME_CODE`), and nearby jets light the tail at night. Nozzles come in four families (`Burner` in `SgAircraft.cpp`): plates, lapped flaps, the open links of the F100, and two rings with a cooling gap. The numbers of flaps are best estimates, except for the F135.
 - The ground, the towns and the sea are built while the game runs. Nanite cannot draw them, and Lumen only knows the part of them that is on screen.
 - **GRAPHICS > LOW** switches Lumen off.
 

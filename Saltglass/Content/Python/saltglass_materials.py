@@ -749,13 +749,42 @@ return 0.98;
 '''
 
 FLAME_CODE = '''
-float3 L = Local * 0.01;
-float N = Texture2DSampleLevel(Noise, NoiseSampler, float2(L.x * 0.7 + Seconds * 3.0, L.y + L.z), 0.0).r;
-float Rim = pow(max(abs(dot(normalize(WorldNormal), normalize(ToEye))), 0.0001), 0.8);
-float Burn = smoothstep(0.75, 1.2, Glow), U = saturate(-L.x);
-float Knots = lerp(1.0, 0.55 + 1.9 * pow(0.5 + 0.5 * cos((U * 7.5 - 0.35) * 6.2832), 5.0) * (1.0 - U), Burn); // shock diamonds in the reheated jet
-float3 C = lerp(Paint * Paint, float3(1.0, 0.62, 0.42), 0.25) + float3(0.10, 0.18, 0.55) * Burn * smoothstep(0.35, 0.0, U);
-return C * Kind.x * Cover * Glow * Rim * Knots * (0.75 + 0.5 * N);
+// A volume of burning gas, walked through from front to back inside a cylinder that is 16 nozzle radii long.
+// Lengths are in nozzle radii: x down the stream, yz across it. Glow: how hard it burns; Flash 1: a rocket.
+float Burn = smoothstep(0.58, 1.22, Glow), Rocket = step(0.5, Flash);
+float3 E = LocalEye * 0.01, D = Local * 0.01 - E;
+E.x *= -16.0; D.x *= -16.0;
+float A = dot(D.yz, D.yz), B = dot(E.yz, D.yz), H = B * B - A * (dot(E.yz, E.yz) - 1.5);
+OutOpacity = 0.0;
+if (H <= 0.0 || A < 1.0e-9) return 0.0;
+H = sqrt(H);
+float X0 = (-1.6 - E.x) / D.x, X1 = (15.9 - E.x) / D.x;
+float From = max(max((-B - H) / A, min(X0, X1)), 0.0), To = min(min((-B + H) / A, max(X0, X1)), Behind / max(Here, 1.0)); // up to the first solid thing
+if (To <= From) return 0.0;
+const int N = 28;
+float Dt = (To - From) / N, T = From + Dt * frac(52.9829189 * frac(dot(Parameters.SvPosition.xy, float2(0.06711056, 0.00583715))) + frac(Seconds * 7.0)), Run = Dt * length(D);
+float3 Sum = 0.0;
+for (int I = 0; I < N; ++I, T += Dt)
+{
+	float3 Q = E + D * T;
+	float S = Q.x, R = length(Q.yz), W = atan2(Q.z, Q.y) / 6.28318;
+	float N0 = Texture2DSampleLevel(Noise, NoiseSampler, float2(S * 0.055 - Seconds * 2.3, W * 2.0 + S * 0.02), 0.0).r, N1 = Texture2DSampleLevel(Noise, NoiseSampler, float2(S * 0.16 - Seconds * 4.1, W * 3.0), 0.0).g;
+	float Gas = 0.6 * N0 + 0.4 * N1, Reach = lerp(lerp(2.4, 11.5, Burn), 13.0, Rocket) * (0.86 + 0.28 * Gas), U = saturate(S / Reach), Free = smoothstep(-0.25, 0.1, S);
+	float Edge = 0.86 * (1.0 - 0.80 * pow(max(U, 1.0e-5), 1.25)) + (Gas - 0.5) * 0.26 * smoothstep(0.05, 0.7, U);
+	float Fade = pow(max(1.0 - U, 1.0e-5), 1.1) * Burn, Body = (1.0 - smoothstep(Edge * 0.30, Edge, R)) * Fade, Off = (R - Edge * 0.90) / (0.10 + 0.16 * U), Rind = exp(-Off * Off) * Fade;
+	float Torn = lerp(1.0, smoothstep(0.22, 0.75, Gas) * 1.8, smoothstep(0.05, 0.6, U));
+	float3 C = Body * lerp(float3(0.14, 0.20, 0.80), float3(1.0, 0.34, 0.09), smoothstep(0.02, 0.42, U)) * 0.20 * Torn;
+	C += Rind * lerp(float3(0.50, 0.20, 0.34), float3(1.0, 0.33, 0.07), smoothstep(0.0, 0.20, U)) * 0.42 * Torn;
+	C += (1.0 - smoothstep(0.0, Edge * 0.62, R)) * pow(max(1.0 - U, 1.0e-5), 2.6) * Burn * float3(1.0, 0.58, 0.28) * 0.75; // one smooth, hot core
+	C = lerp(C, (Body * float3(1.0, 0.62, 0.30) * 1.4 + Rind * float3(1.0, 0.40, 0.12)) * Torn, Rocket);
+	C *= Free;
+	C += (1.0 - Free) * (1.0 - smoothstep(0.75, 0.95, R)) * (0.10 + 0.9 * smoothstep(0.3, 0.8, R)) * float3(1.0, 0.36, 0.10) * (0.05 + 0.75 * Burn) * (0.6 + 0.8 * N1); // fire inside the pipe
+	Sum += C * Run;
+}
+float Top = max(max(Sum.r, Sum.g), Sum.b) + 1.0e-4;
+float Seen = 1.0 - exp(-Top * 0.8);
+OutOpacity = Seen * 0.92; // dense fire hides what is behind it, or it would drown in daylight
+return pow(Sum / Top, 1.45) * Seen * (1.2 + 2.6 * max(Burn, Rocket)) * (0.6 + 0.9 * Seen) * 1.6;
 '''
 
 # Hot air bends the light: how far the picture behind is shifted. At: along the plume and across it.
@@ -1022,8 +1051,8 @@ def build():
 		m.finish(mark)
 
 		work.enter_progress_frame(1)
-		m = Builder('M_SgFlame', plain, shading_model=unlit, two_sided=True, blend_mode=unreal.BlendMode.BLEND_ADDITIVE)
-		m.code('Exhaust', FLAME_CODE, ['Local', 'WorldNormal', 'ToEye', 'Paint', ('Cover', 'Coverage'), 'Kind', 'Glow', 'Seconds', 'Noise'], (to.MP_EMISSIVE_COLOR, three))
+		m = Builder('M_SgFlame', plain, shading_model=unlit, two_sided=False, blend_mode=unreal.BlendMode.BLEND_ALPHA_COMPOSITE, enable_responsive_aa=True)
+		m.code('Exhaust', FLAME_CODE, ['Local', 'LocalEye', 'Glow', 'Flash', 'Seconds', 'Behind', 'Here', 'Noise'], (to.MP_EMISSIVE_COLOR, three), [('OutOpacity', to.MP_OPACITY, one)])
 		m.finish(mark)
 	unreal.log('SALTGLASS: the materials are ready.')
 

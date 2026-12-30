@@ -126,7 +126,7 @@ void buildMirageF1(Craft& k) {
 	b.foil(fin, 0.06f, 0.82f, 0.0f, 0.76f, 10.0f, 18.0f, finPaint);
 	b.foil(fin, 0.82f, 1.0f, 0.0f, 1.0f, 9.0f, 18.0f, finPaint);
 	k.flap(fin, 0.06f, 0.82f, 0.76f, 1.0f, Drive::Rudder, 0.0f, 0.0f, -0.42f, finPaint);
-	petals(k, 1.0f, st(14.05f, 0.0f, 0.02f), 0.505f, 0.435f, 0.72f, 18, hexColor(0x6A645C), 0.95f);
+	petals(k, 1.0f, st(14.05f, 0.0f, 0.02f), 0.505f, 0.435f, 0.72f, 18, hexColor(0x6A645C), Burner::Ejector, 0.95f);
 	Canopy c;
 	c.crown = {{3.31f, 0.475f}, {3.58f, 0.72f}, {3.95f, 0.93f}, {4.4f, 1.04f}, {4.9f, 1.02f}, {5.44f, 0.905f}};
 	c.bows = {{3.92f, 3.965f}, {4.98f, 5.43f}};
@@ -252,7 +252,7 @@ void buildMirage2000(Craft& k) {
 	b.foil(fin, 0.06f, 0.82f, 0.0f, 0.78f, 10.0f, 18.0f, finPaint);
 	b.foil(fin, 0.82f, 2.0f, 0.0f, 1.0f, 9.0f, 18.0f, finPaint);
 	k.flap(fin, 0.06f, 0.82f, 0.78f, 1.0f, Drive::Rudder, 0.0f, 0.0f, -0.42f, finPaint);
-	petals(k, 1.0f, st(13.05f, 0.0f, 0.02f), 0.57f, 0.475f, 1.29f, 18, hexColor(0x6A645C), 0.95f);
+	petals(k, 1.0f, st(13.05f, 0.0f, 0.02f), 0.57f, 0.475f, 1.29f, 18, hexColor(0x6A645C), Burner::Ejector, 0.95f);
 	buildStore(b, Store::Tank, st(7.6f, 0.0f, -1.25f));
 	b.boxTapered(st(7.6f, 0.0f, -0.86f), {0.75f, 0.045f, 0.10f}, 0.92f, 1.0f, skinPaint(under), skinPaint(under));
 	Canopy c;
@@ -343,7 +343,7 @@ void buildRafale(Craft& k) {
 			m.foil(fore, 0.0f, 2.0f, 0.0f, 1.0f, 7.0f, 18.0f, wingPaint);
 			if (!k.distant) spars(m, fore, 0.06f, 0.96f, {0.16f, 0.48f, 0.80f}, 0.09f);
 		});
-		petals(k, side, st(13.92f, 0.435f, 0.02f), 0.425f, 0.335f, 1.33f, 15, hexColor(0x5F5A55));
+		petals(k, side, st(13.92f, 0.435f, 0.02f), 0.425f, 0.335f, 1.33f, 15, hexColor(0x5F5A55), Burner::Feathers);
 		tipRail(b, 10.75f, 5.20f, 0.09f, 1.75f, section);
 		buildStore(b, Store::Mica, st(11.35f, 5.305f, 0.09f));
 		pylon(b, 9.25f, 3.75f, 0.09f, 1.95f, 0.24f, under);
@@ -484,7 +484,7 @@ void buildF18(Craft& k) {
 		b.foil(fin, 0.10f, 0.62f, 0.0f, 0.74f, 10.0f, 18.0f, finPaint);
 		b.foil(fin, 0.62f, 1.0f, 0.0f, 1.0f, 9.0f, 18.0f, finPaint);
 		k.flap(fin, 0.10f, 0.62f, 0.74f, side, Drive::Rudder, 0.0f, 0.0f, -0.42f, finPaint);
-		petals(k, side, st(15.45f, 0.50f, 0.02f), 0.455f, 0.355f, 1.12f, 12, hexColor(0x5F5A55));
+		petals(k, side, st(15.45f, 0.50f, 0.02f), 0.455f, 0.355f, 1.12f, 12, hexColor(0x5F5A55), Burner::Feathers);
 		tipRail(b, 9.90f, 5.68f, 0.11f, 2.35f, section);
 		buildStore(b, Store::Aim9, st(10.95f, 5.86f, 0.11f));
 		pylon(b, 9.35f, 4.05f, 0.17f, 2.0f, 0.36f, under);
@@ -655,8 +655,9 @@ void buildF35(Craft& k) {
 	});
 	gear(k, 1.0f, st(3.85f, 0.0f, -0.74f), st(3.95f, 0.0f, -1.51f), 0.29f, 0.20f, false, light);
 	MeshBuilder& b = k.body;
-	petals(k, 1.0f, st(13.25f, 0.0f, 0.03f), 0.655f, 0.525f, 1.55f, 15, hexColor(0x5C5852), 0.9f);
+	petals(k, 1.0f, st(13.25f, 0.0f, 0.03f), 0.655f, 0.525f, 1.55f, 15, hexColor(0x5C5852), Burner::Feathers, 0.9f, 0.0f, true);
 	if (!k.distant) { // a ring of teeth closes the gap around the nozzle
+		b.tube(st(12.0f, 0.0f, 0.03f), st(13.26f, 0.0f, 0.03f), 0.660f, 0.668f, 40, skinPaint(rim, 0.5f, 0.2f), false, false); // the fairing that runs into it
 		for (int i = 0; i < 24; ++i) {
 			const float a0 = kTau * static_cast<float>(i) / 24.0f, a1 = kTau * static_cast<float>(i + 1) / 24.0f, m = (a0 + a1) * 0.5f;
 			auto at = [](float s, float r, float a) { return st(s, std::sin(a) * r, 0.03f + std::cos(a) * r); };
@@ -931,7 +932,7 @@ void buildF4(Craft& k) {
 			m.foil(tail, 0.0f, 1.0f, 0.0f, 1.0f, 8.0f, 18.0f, [&](const SkinSpot& q) { return metal(q.p, q.n); });
 			if (!k.distant) spars(m, tail, 0.06f, 0.95f, {0.15f, 0.45f, 0.78f}, 0.11f);
 		});
-		petals(k, side, st(14.98f, 0.62f, -0.26f), 0.505f, 0.425f, 0.88f, 14, hexColor(0x6A635B), 0.9f);
+		petals(k, side, st(14.98f, 0.62f, -0.26f), 0.505f, 0.425f, 0.88f, 14, hexColor(0x6A635B), Burner::Ejector, 0.9f);
 		pylon(b, 10.0f, 2.05f, -0.58f, 2.3f, 0.32f, under);
 		for (const float e : {-0.21f, 0.21f}) buildStore(b, Store::Aim9, st(11.0f, 2.05f + e, -0.88f));
 		pylon(b, 11.4f, 3.60f, -0.56f, 2.3f, 0.26f, under);
@@ -1108,7 +1109,7 @@ void buildGripen(Craft& k) {
 	b.foil(fin, 0.06f, 0.80f, 0.0f, 0.75f, 10.0f, 18.0f, finPaint);
 	b.foil(fin, 0.80f, 2.0f, 0.0f, 1.0f, 9.0f, 18.0f, finPaint);
 	k.flap(fin, 0.06f, 0.80f, 0.75f, 1.0f, Drive::Rudder, 0.0f, 0.0f, -0.42f, finPaint);
-	petals(k, 1.0f, st(12.65f, 0.0f, 0.02f), 0.525f, 0.405f, 1.40f, 15, hexColor(0x625D57));
+	petals(k, 1.0f, st(12.65f, 0.0f, 0.02f), 0.525f, 0.405f, 1.40f, 12, hexColor(0x625D57), Burner::Feathers);
 	Canopy c;
 	c.crown = {{2.76f, 0.445f}, {3.05f, 0.70f}, {3.45f, 0.94f}, {3.95f, 1.11f}, {4.5f, 1.13f}, {5.0f, 1.055f}, {5.34f, 0.975f}};
 	c.bows = {{3.42f, 3.47f}, {4.96f, 5.02f}};

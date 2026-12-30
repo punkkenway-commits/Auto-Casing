@@ -62,6 +62,7 @@ public:
 	Vec3 standAt;
 	Quat standRot;
 	bool standJet = false;         // and an engine runs in front of it
+	bool standRide = false;        // or it flies along: `standAt` counts from the player's nozzles, whose afterburners are lit
 	void burst(Ev type, const Vec3& at); // for pictures: something blows up there
 	Gauges gauges;
 	bool showWorld = true;         // false: the UI covers the whole screen

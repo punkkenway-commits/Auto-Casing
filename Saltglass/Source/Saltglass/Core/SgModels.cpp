@@ -393,23 +393,9 @@ void buildSearchlight(MeshBuilder& b, ModelInfo&) {
 }
 
 void buildFlame(MeshBuilder& b, ModelInfo&) {
-	// Unit exhaust plume along -X. Alpha carries the fade.
-	const int seg = 14, rows = 8;
-	auto ringAt = [](float t) { return Vec2(-t, (0.92f + 0.35f * std::sin(t * 3.0f)) * (1.0f - t * t)); };
-	for (int layer = 0; layer < 2; ++layer)
-		for (int r = 0; r < rows; ++r)
-			for (int i = 0; i < seg; ++i) {
-				const float t0 = static_cast<float>(r) / static_cast<float>(rows), t1 = static_cast<float>(r + 1) / static_cast<float>(rows);
-				const float k = layer == 0 ? 1.0f : 0.55f, len = layer == 0 ? 1.0f : 0.6f;
-				const Vec2 p0 = ringAt(t0), p1 = ringAt(t1);
-				const float a0 = kTau * static_cast<float>(i) / static_cast<float>(seg), a1 = kTau * static_cast<float>(i + 1) / static_cast<float>(seg);
-				const Vec3 d0(0.0f, std::cos(a0), std::sin(a0)), d1(0.0f, std::cos(a1), std::sin(a1));
-				const Vec3 pos[4] = {Vec3(p0.x * len, 0.0f, 0.0f) + d0 * (p0.y * k), Vec3(p0.x * len, 0.0f, 0.0f) + d1 * (p0.y * k), Vec3(p1.x * len, 0.0f, 0.0f) + d1 * (p1.y * k), Vec3(p1.x * len, 0.0f, 0.0f) + d0 * (p1.y * k)};
-				const Vec3 nrm[4] = {d0, d1, d1, d0};
-				Paint p = light(layer == 0 ? hexColor(0xFF7A2E) : hexColor(0xCFE2FF), layer == 0 ? 2.0f : 6.0f);
-				p.c.a = (1.0f - t0) * (layer == 0 ? 0.55f : 1.0f);
-				b.quadSmooth(pos, nrm, p);
-			}
+	// Only the room that the burning gas may fill, along -X: a nozzle's radius for the unit across, 16 of them along.
+	// The material walks through it and works out the fire itself.
+	b.tube({0.1f, 0.0f, 0.0f}, {-1.0f, 0.0f, 0.0f}, 1.26f, 1.26f, 20, light(hexColor(0xFF7A2E), 2.0f));
 }
 
 // The hangar deck of the Perennial. +X looks out through the open gate. The lamps hang where the reflection
