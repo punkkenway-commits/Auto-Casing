@@ -6,7 +6,7 @@ const PAD = [29, 30, 31, 32, 33, 34, -1, -1, 36, 35, 37, 38, 39, 40, 41, 42]; //
 const FONTS = ['400 {}px B612, sans-serif', '700 {}px B612, sans-serif', '400 {}px "B612 Mono", monospace', '400 {}px Marcellus, serif', '500 {}px "Alegreya Sans", sans-serif'];
 const view = document.getElementById('view'), hud = document.getElementById('hud'), note = document.getElementById('note');
 const gl = view.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }), ink = hud.getContext('2d');
-const full = document.getElementById('full'), tools = document.getElementById('tools'), SAVE = 'saltglass.save';
+const full = document.getElementById('full'), tools = document.getElementById('tools'), build = document.getElementById('build'), SAVE = 'saltglass.save';
 let core, mem = {}, frame, clock = 0, scene = null, serial = -1, quality = 1, slowFrames = 0;
 // From the best picture to the lightest: what is drawn, and at which share of the resolution.
 const LADDER = [[2, 1], [2, 0.85], [1, 0.85], [1, 0.7], [0, 0.7], [0, 0.55]];
@@ -828,6 +828,7 @@ function step(dt) {
 	const at = frame >> 2, wanted = fresh().u32[at + 42];
 	if (wanted !== serial && !lost) { serial = wanted; buildScene(); }
 	const u = fresh().u32; // only now: building a scene can grow the memory, which empties older views
+	build.hidden = u[at + 47] !== 0; // the date of this version, on the title screen only
 	if (u[at + 43]) try { localStorage.setItem(SAVE, words(core.sg_save_buffer())); } catch { /* private window: progress lasts until the page closes */ }
 	if (u[at + 40] && !lost) draw();
 	drawInk();
@@ -862,7 +863,7 @@ async function boot(old) {
 	try { saved = saved || localStorage.getItem(SAVE) || ''; } catch { /* no storage */ }
 	new TextEncoder().encodeInto(saved.slice(0, 500), fresh().u8.subarray(core.sg_save_buffer()));
 	core.sg_start();
-	if (old.flight?.[0] >= 0) { core.sg_launch(...old.flight); core.sg_suspend(); }
+	if (old.flight?.[0] >= 0) { core.sg_resume(...old.flight); core.sg_suspend(); }
 	await Promise.all(FONTS.map(f => document.fonts.load(f.replace('{}', 32), 'Salt').catch(() => {})));
 	setup();
 	openAudio();

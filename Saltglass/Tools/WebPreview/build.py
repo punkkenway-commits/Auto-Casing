@@ -6,7 +6,7 @@
 
 The page needs nothing else: the game core is compiled to WebAssembly and embedded with its fonts.
 """
-import base64, concurrent.futures, hashlib, pathlib, subprocess, sys
+import base64, concurrent.futures, hashlib, pathlib, subprocess, sys, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -41,7 +41,7 @@ def main():
         f'@font-face {{ font-family: "{family}"; font-weight: {weight}; src: url(data:font/ttf;base64,{b64((ROOT / "Content" / "Fonts" / f"{name}.ttf").read_bytes())}); }}'
         for family, weight, name in FONTS)
     script = f'const WASM = "{b64(wasm.read_bytes())}";\n' + (HERE / "shaders.js").read_text("utf-8") + (HERE / "preview.js").read_text("utf-8")
-    page = (HERE / "shell.html").read_text("utf-8").replace("/*FONTS*/", faces).replace("/*SCRIPT*/", script)
+    page = (HERE / "shell.html").read_text("utf-8").replace("/*FONTS*/", faces).replace("/*BUILD*/", time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())).replace("/*SCRIPT*/", script)
     target = OUT / "saltglass.html"
     target.write_text(page, "utf-8", newline="\n")
     print(f"{target}  {target.stat().st_size // 1024} KB")

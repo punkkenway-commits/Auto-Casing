@@ -256,6 +256,8 @@ SG_EXPORT(sg_flight) const int* sg_flight() {
 SG_EXPORT(sg_launch) void sg_launch(int mission, int frame, int stage) { game->launch(static_cast<MissionId>(mission), frame, stage); }
 
 // ---- Shortcuts for automated screenshots
+// After the page was updated under a player: from the base again, or from the last checkpoint with the landing still to come.
+SG_EXPORT(sg_resume) void sg_resume(int mission, int frame, int stage) { game->launch(static_cast<MissionId>(mission), frame, stage, true); }
 SG_EXPORT(sg_test_base) void sg_test_base(int mission, int frame) { game->launch(static_cast<MissionId>(mission), frame, 0, true); }
 SG_EXPORT(sg_test_finish) void sg_test_finish() { game->mission->homeward = true; game->mission->finish(); }
 SG_EXPORT(sg_test_auto) void sg_test_auto(int on) { game->autoFly = on != 0; game->world.playerImmortal = on == 2; }
