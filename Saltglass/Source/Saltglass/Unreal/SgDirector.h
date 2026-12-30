@@ -120,6 +120,8 @@ private:
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> BillowPaint; // none without its material
 	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> WeatherPaint; // clouds from the OpenClouds plugin; none without it
+	UPROPERTY()
 	TObjectPtr<UVolumeTexture> CloudShape;
 
 	UPROPERTY()
@@ -173,6 +175,7 @@ private:
 	FVector LastEye = FVector::ZeroVector;
 	bool bSeaInUse = false;
 	bool bLandShown = true;
+	bool bShowsWeather = false; // which clouds the volume draws
 
 	void Prepare(UPrimitiveComponent& Mesh, bool bCastShadow) const;
 	void LoadPaint();
@@ -180,6 +183,8 @@ private:
 	UMaterialInstanceDynamic* MakePaint(const TCHAR* Name, UProceduralMeshComponent* Mesh);
 	void BuildDome();
 	void BuildCloudDeck();
+	/** Clouds and curtains of rain with the shapes of OpenClouds. */
+	void ApplyWeather(const FLinearColor& Above, const FLinearColor& Beneath);
 	void BuildLand();
 	UProceduralMeshComponent& NextLandPiece();
 	void ShowLand(bool bShow);

@@ -11,6 +11,7 @@ Positions arrive in centimetres; the code works in metres.
 """
 import hashlib
 import os
+import re
 
 import unreal
 
@@ -775,6 +776,43 @@ if (H > 0.0 && H < 1.0 && Room > 0.02)
 return 0.98;
 '''
 
+# Clouds from the OpenClouds plugin (Plugins/OpenClouds, MIT license): its shapes and its scattering, in this game's light.
+# The defaults of the parameters that SgDirector.cpp sets, by the names they have in its shaders.
+OPEN_CLOUDS = {'OcOrigin': (0.0, 0.0, 0.0, 0.0), 'OcDeck': (2.4, 1.0, 22.0, 0.4), 'OcOptics': (1.4, 0.97, 0.0, 0.0), 'OcDrift': (0.0, 0.0, 0.0, 0.0), 'OcFlow': (0.0, 0.0, 0.0, 0.0),
+	'OcForm': (0.0, 0.0, 0.7, 0.0), 'OcCell': (0.0, 0.0, 0.22, 0.0), 'OcWind': (1.0, 0.0, 0.0, 0.0), 'OcPrecip': (0.0, 0.0, 0.0, 0.0), 'OcMedium': (0.0, 1.0, 0.0, 0.0)}
+OPEN_CLOUDS_INPUTS = [(name[2:].replace('Form', 'Shape'), name) for name in OPEN_CLOUDS]
+OPEN_CLOUDS_CODE = '''
+struct FOpenClouds
+{
+	float3 Water(float HeightCm, float3 WorldCm, float4 Origin, float4 Deck, float4 Optics, float4 Drift, float4 Flow, float4 Shape, float4 Cell, float4 Wind, float4 Precip, float4 Medium,
+		Texture2D Field, SamplerState FieldSampler, Texture3D VolumeTex, SamplerState VolumeTexSampler)
+	{
+/*VOLUME*/
+	}
+	float3 Albedo(FMaterialPixelParameters Parameters, float3 SampleData, float4 Phase, float4 Repeat)
+	{
+/*ALBEDO*/
+	}
+};
+FOpenClouds Clouds;
+float3 SampleData = Clouds.Water(HeightCm, World, Origin, Deck, Optics, Drift, Flow, Shape, Cell, Wind, Precip, Medium, Field, FieldSampler, VolumeTex, VolumeTexSampler);
+OutExtinction = SampleData.x;
+// Light of the sky from above and of the land from below. The engine adds the sun.
+float H = saturate((HeightCm * 1.0e-5 - Deck.x) / Deck.y), Thick = saturate(SampleData.x / max(Optics.x * 0.0061, 1.0e-5));
+OutGlow = SampleData.x * lerp(lerp(Beneath, Above, 0.45), Above, H) * lerp(0.42, 0.18, Thick);
+return Clouds.Albedo(Parameters, SampleData, float4(0.90, 0.63, 0.97, 1.0), float4(1.80, 0.20, 0.60, 0.80));
+'''
+
+
+def open_clouds(name):
+	"""A shader of the plugin with the files it names put in, or nothing without the plugin."""
+	path = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), 'Plugins', 'OpenClouds', 'Shading', name + '.hlsl')
+	if not os.path.isfile(path):
+		return None
+	with open(path, encoding='utf-8') as f:
+		return re.sub(r'// @([A-Za-z]\w*)', lambda found: open_clouds(found.group(1)), f.read())
+
+
 FLAME_CODE = '''
 // A volume of burning gas, walked through from front to back inside a cylinder that is 16 nozzle radii long.
 // Lengths are in nozzle radii: x down the stream, yz across it. Glow: how hard it burns; Flash 1: a rocket.
@@ -886,6 +924,14 @@ class Builder:
 			return self.node(unreal.MaterialExpressionVectorParameter, 0, parameter_name=name, default_value=unreal.LinearColor(*(vector[name] + (0.0,))[:4])), ''
 		if name.endswith('W') and name[:-1] in vector:  # the fourth number
 			return self.fetch(name[:-1])[0], 'A'
+		if name == 'Altitude':  # above the sea, for a volume
+			return self.node(unreal.MaterialExpressionCloudSampleAttribute, 0), 'Altitude'
+		if name in OPEN_CLOUDS:  # all four numbers of a vector
+			node = self.node(unreal.MaterialExpressionVectorParameter, 0, parameter_name=name, default_value=unreal.LinearColor(*OPEN_CLOUDS[name]))
+			whole = self.node(unreal.MaterialExpressionAppendVector, 1)
+			self.wire((node, ''), whole, 'A')
+			self.wire((node, 'A'), whole, 'B')
+			return whole, ''
 		if name in uv:
 			return self.node(unreal.MaterialExpressionTextureCoordinate, 0, coordinate_index=uv[name]), ''
 		if name in self.textures:
@@ -952,14 +998,15 @@ class Builder:
 
 	def loose(self, description, text, inputs, kind, target, pin):
 		"""A Custom node that feeds a pin of another node."""
+		pairs = [(i, i) if isinstance(i, str) else i for i in inputs]
 		pins = []
-		for name in inputs:
+		for name, _ in pairs:
 			item = unreal.CustomInput()
 			item.set_editor_property('input_name', name)
 			pins.append(item)
 		node = self.node(unreal.MaterialExpressionCustom, 3, description=description, code=text.strip() + '\n', output_type=kind, inputs=pins)
-		for name in inputs:
-			self.wire(self.fetch(name), node, name)
+		for name, source in pairs:
+			self.wire(self.fetch(source), node, name)
 		self.wire((node, ''), target, pin)
 
 	def finish(self, stamp):
@@ -1001,7 +1048,7 @@ def build():
 	one, three = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3
 	to = unreal.MaterialProperty
 	unlit, lit = unreal.MaterialShadingModel.MSM_UNLIT, unreal.MaterialShadingModel.MSM_DEFAULT_LIT
-	with unreal.ScopedSlowTask(11, 'Building the materials of SALTGLASS') as work:
+	with unreal.ScopedSlowTask(12, 'Building the materials of SALTGLASS') as work:
 		work.make_dialog()
 
 		work.enter_progress_frame(1)
@@ -1066,6 +1113,22 @@ def build():
 			multi_scattering_approximation_octave_count=1, const_multi_scattering_contribution=0.55, const_multi_scattering_occlusion=0.28, const_multi_scattering_eccentricity=0.4)
 		m.loose('Empty sky', BILLOW_SKIP_CODE, ['World', 'Seconds', 'Cover', 'Noise'], unreal.CustomMaterialOutputType.CMOT_FLOAT4, lobes, 'ConservativeDensity')
 		m.finish(mark)
+
+		work.enter_progress_frame(1)
+		field, vapour = (unreal.load_asset(path) if open_clouds('Volume') else None for path in ('/OpenClouds/Sky/T_Weather', '/OpenClouds/Native/T_Vapour'))
+		if field and vapour:
+			m = Builder('M_SgOpenClouds', dict(plain, Field=field, VolumeTex=vapour), blend_mode=unreal.BlendMode.BLEND_ADDITIVE, material_domain=unreal.MaterialDomain.MD_VOLUME, used_with_volumetric_cloud=True,
+				float_precision_mode=unreal.MaterialFloatPrecisionMode.MFPM_FULL)
+			m.code('Clouds and rain', OPEN_CLOUDS_CODE.replace('/*VOLUME*/', open_clouds('Volume')).replace('/*ALBEDO*/', open_clouds('CloudAlbedo')),
+				[('HeightCm', 'Altitude'), 'World', 'Above', 'Beneath', 'Field', 'VolumeTex'] + OPEN_CLOUDS_INPUTS,
+				(to.MP_BASE_COLOR, three), [('OutExtinction', to.MP_SUBSURFACE_COLOR, three), ('OutGlow', to.MP_EMISSIVE_COLOR, three)])
+			lobes = m.node(unreal.MaterialExpressionVolumetricAdvancedMaterialOutput, 4, const_phase_g=0.90, const_phase_g2=0.63, const_phase_blend=0.97, gray_scale_material=False, ray_march_volume_shadow=True,
+				multi_scattering_approximation_octave_count=1, clamp_multi_scattering_contribution=False, const_multi_scattering_occlusion=0.20, const_multi_scattering_eccentricity=0.60)
+			m.loose('Empty sky', open_clouds('Conservative'), [('HeightCm', 'Altitude')] + [pair for pair in OPEN_CLOUDS_INPUTS if pair[0] in ('Deck', 'Optics', 'Precip', 'Medium')], three, lobes, 'ConservativeDensity')
+			m.loose('Repeated scattering', 'float4 Repeat = float4(1.80, 0.20, 0.60, 0.80);\n' + open_clouds('Repeated'), [('HeightCm', 'Altitude')], one, lobes, 'MultiScatteringContribution')
+			m.finish(mark)
+		else:
+			unreal.log_warning('SALTGLASS: without the OpenClouds plugin the game draws its own clouds.')
 
 		work.enter_progress_frame(1)
 		m = Builder('M_SgEffects', plain, shading_model=unlit, two_sided=True, blend_mode=unreal.BlendMode.BLEND_ALPHA_COMPOSITE, use_translucency_vertex_fog=False, enable_responsive_aa=True)

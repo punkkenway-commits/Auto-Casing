@@ -126,6 +126,7 @@ To package a build, open the project in the editor once first, so that the mater
 - The game also runs without the baked meshes. It then builds the models while it runs, without Nanite.
 - Glass and engine flames are see-through, which Nanite does not support, so they stay ordinary meshes.
 - The afterburner flame is a volume: its material walks through the burning gas inside a cylinder (`FLAME_CODE`), and nearby jets light the tail at night. Nozzles come in four families (`Burner` in `SgAircraft.cpp`): plates, lapped flaps, the open links of the F100, and two rings with a cooling gap. The numbers of flaps are best estimates, except for the F135.
+- Clouds and the rain under them take their shapes and scattering from [OpenClouds](https://github.com/OpenLevelKit/OpenClouds) in Unreal (MIT license, `Plugins/OpenClouds`), lit by the game's own sun and sky. The console command `sg.OpenClouds 0` goes back to the clouds the game had before. The browser version keeps those.
 - Tarmac, concrete, metal, rock and sand carry photographed detail in Unreal (`Art/Photo`), packed from ambientCG.com's Asphalt031, Concrete042A, Metal055A, Rock030 and Ground080 by `Art/make_photo.py`. ambientCG releases them under CC0, free for any use. The browser version does not have them.
 - The ground, the towns and the sea are built while the game runs. Nanite cannot draw them, and Lumen only knows the part of them that is on screen.
 - **GRAPHICS > LOW** switches Lumen off.

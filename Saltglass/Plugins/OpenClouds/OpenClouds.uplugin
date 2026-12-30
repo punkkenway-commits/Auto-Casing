@@ -1,0 +1,14 @@
+{
+	"FileVersion": 3,
+	"Version": 2,
+	"VersionName": "0.2.0-dev",
+	"FriendlyName": "OpenClouds (cloud fields and shading)",
+	"Description": "The cloud and weather fields and the cloud shading of OpenClouds, without its actors and editor tools. See README.md.",
+	"CreatedBy": "OpenLevelKit",
+	"CreatedByURL": "https://openlevelkit.dev/",
+	"DocsURL": "https://github.com/OpenLevelKit/OpenClouds",
+	"Category": "World Creation",
+	"EnabledByDefault": true,
+	"CanContainContent": true,
+	"IsExperimentalVersion": true
+}

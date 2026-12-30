@@ -23,6 +23,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "MaterialDomain.h"
 #include "Materials/Material.h"
+#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Math/Float16Color.h"
 #include "Math/SHMath.h"
@@ -51,6 +52,8 @@ namespace
 	constexpr double DomeSize = 4.0e7;        // half an edge of the box that carries the sky
 	constexpr float FogEnds = 3.0e7f;         // nearer than the sky, farther than any land
 	constexpr float FogForHaze = 20.8f;       // density at which fog hides 63 % at a distance of one metre
+
+	TAutoConsoleVariable<int32> OpenCloudsWanted(TEXT("sg.OpenClouds"), 1, TEXT("1: clouds and rain with the shapes of the OpenClouds plugin. 0: the clouds the game had before."));
 
 	const FName GlowName(TEXT("Glow"));
 	const FName FlashName(TEXT("Flash"));
@@ -445,6 +448,10 @@ void ASgDirector::LoadPaint()
 		BillowPaint->SetTextureParameterValue(TEXT("Shape3"), CloudShape);
 		Billows->SetMaterial(BillowPaint);
 	}
+	if (UMaterialInterface* WeatherBase = Find(TEXT("M_SgOpenClouds")))
+	{
+		WeatherPaint = UMaterialInstanceDynamic::Create(WeatherBase, this);
+	}
 	SeaPaint = MakePaint(TEXT("M_SgWater"), Sea);
 	SparkPaint = MakePaint(TEXT("M_SgEffects"), Sparks);
 	HeatPaint = Find(TEXT("M_SgHeat")); // without it the air stays still
@@ -695,7 +702,9 @@ void ASgDirector::ApplyLight()
 	const sg::Environment& Env = Game->light;
 	const float Flash = Game->fx.skyFlash;
 	const float Eye = Game->view.pos.z;
-	const float Overcast = Game->outdoors && Eye < Env.cloudBase ? 1.0f - 0.72f * sg::smoothstep(0.55f, 1.0f, Env.cloudCover) : 1.0f;
+	const bool bWeather = Game->outdoors && Env.cloudCover > 0.02f && WeatherPaint && GraphicsInUse != 3 && OpenCloudsWanted.GetValueOnGameThread() != 0;
+	// Under a deck of real volumes the shadow of the clouds takes the light away instead.
+	const float Overcast = Game->outdoors && !bWeather && Eye < Env.cloudBase ? 1.0f - 0.72f * sg::smoothstep(0.55f, 1.0f, Env.cloudCover) : 1.0f;
 
 	Sun->SetWorldRotation((-SgConvert::Direction(Env.sunDir)).Rotation());
 	Sun->SetLightColor(SgConvert::Colour(Env.sun));
@@ -730,18 +739,38 @@ void ASgDirector::ApplyLight()
 	SparkPaint->SetScalarParameterValue(TEXT("Haze"), FMath::Max(Env.haze, 200.0f)); // these do their own fogging
 
 	// A solid layer of cloud. A thinner cover is made of single clouds: volumes, or sprites at the LOW setting.
-	const bool bDeck = Game->outdoors && Env.cloudCover > 0.93f;
-	const bool bBillows = Game->outdoors && !bDeck && Env.cloudCover > 0.02f && BillowPaint && GraphicsInUse != 3;
-	Game->fx.cloudSprites = !bBillows;
-	Billows->SetVisibility(bBillows);
+	const bool bDeck = Game->outdoors && Env.cloudCover > 0.93f && !bWeather;
+	const bool bBillows = Game->outdoors && !bDeck && Env.cloudCover > 0.02f && BillowPaint && GraphicsInUse != 3 && !bWeather;
+	Game->fx.cloudSprites = !bBillows && !bWeather;
+	if (bShowsWeather != bWeather)
+	{
+		bShowsWeather = bWeather;
+		Billows->SetMaterial(bWeather ? WeatherPaint : BillowPaint);
+		Billows->SetViewSampleCountScale(bWeather ? 1.5f : 1.0f);
+		Billows->SetShadowViewSampleCountScale(bWeather ? 0.6f : 1.0f);
+		Billows->SetShadowTracingDistance(bWeather ? 4.0f : 15.0f);
+	}
+	Billows->SetVisibility(bBillows || bWeather);
+	const FLinearColor Strike = FLinearColor(0.6f, 0.7f, 0.95f) * (0.6f * Flash);
+	const FLinearColor Above = SgConvert::Colour(Game->sky().ambient(sg::Vec3(0.0f, 0.0f, 1.0f))) + Strike;
+	const FLinearColor Beneath = SgConvert::Colour(Game->sky().ambient(sg::Vec3(0.0f, 0.0f, -1.0f))) + Strike;
+	// A closed deck leaves the land as much light as it did when the deck was a sheet.
+	const float Shade = bWeather ? FMath::Lerp(1.0f, 0.72f, sg::smoothstep(0.55f, 1.0f, Env.cloudCover)) : 1.0f;
+	if (Sun->CloudShadowOnSurfaceStrength != Shade)
+	{
+		Sun->CloudShadowOnSurfaceStrength = Shade;
+		Sun->MarkRenderStateDirty();
+	}
+	if (bWeather)
+	{
+		ApplyWeather(Above, Beneath);
+	}
 	if (bBillows)
 	{
 		Billows->SetLayerBottomAltitude(Env.cloudBase * 0.001f);
 		Billows->SetLayerHeight(FMath::Max(Env.cloudTop - Env.cloudBase, 200.0f) * 0.001f);
-		const sg::Atmosphere& Air = Game->sky();
-		const FLinearColor Strike = FLinearColor(0.6f, 0.7f, 0.95f) * (0.6f * Flash);
-		BillowPaint->SetVectorParameterValue(TEXT("Above"), SgConvert::Colour(Air.ambient(sg::Vec3(0.0f, 0.0f, 1.0f))) + Strike);
-		BillowPaint->SetVectorParameterValue(TEXT("Beneath"), SgConvert::Colour(Air.ambient(sg::Vec3(0.0f, 0.0f, -1.0f))) + Strike);
+		BillowPaint->SetVectorParameterValue(TEXT("Above"), Above);
+		BillowPaint->SetVectorParameterValue(TEXT("Beneath"), Beneath);
 		BillowPaint->SetScalarParameterValue(TEXT("Cover"), Env.cloudCover);
 		BillowPaint->SetScalarParameterValue(TEXT("CloudBase"), Env.cloudBase);
 		BillowPaint->SetScalarParameterValue(TEXT("CloudTop"), Env.cloudTop);
@@ -755,6 +784,49 @@ void ASgDirector::ApplyLight()
 		CloudPaint->SetScalarParameterValue(TEXT("Swell"), bBelow ? 260.0f : 520.0f);
 		CloudPaint->SetScalarParameterValue(TEXT("Cover"), Env.cloudCover);
 	}
+}
+
+void ASgDirector::ApplyWeather(const FLinearColor& Above, const FLinearColor& Beneath)
+{
+	// The names and the units are those of the plugin's shaders: kilometres, and offsets in repeats of its weather map.
+	const sg::Environment& Env = Game->light;
+	const float Base = Env.cloudBase * 0.001f;
+	const float Deep = FMath::Max(Env.cloudTop - Env.cloudBase, 200.0f) * 0.001f;
+	const float Closed = sg::smoothstep(0.55f, 0.97f, Env.cloudCover); // from heaps to a sheet
+	const float Repeat = FMath::Lerp(22.0f, 17.0f, Closed);
+	const float Wet = 0.5f * Env.rain;
+
+	// With rain the volume reaches down to the sea.
+	const float Bottom = Wet > 0.0f ? 0.045f : Base;
+	const float Height = Base + Deep - Bottom;
+	if (Billows->LayerBottomAltitude != Bottom)
+	{
+		Billows->SetLayerBottomAltitude(Bottom);
+	}
+	if (Billows->LayerHeight != Height)
+	{
+		Billows->SetLayerHeight(Height);
+	}
+
+	const double Seconds = GetWorld()->GetTimeSeconds();
+	const double Kilometres = Seconds * 0.001;
+	const FVector2D Wind(0.914, 0.406);
+	const double Speed = 10.0 + 14.0 * Env.storm;
+	const double Shift = FMath::Frac(0.37 * static_cast<double>(static_cast<int32>(Game->picked)) + 0.17); // another sky for every sortie
+	const FLinearColor Drift(FMath::Frac(Wind.X * Speed * Kilometres / Repeat + Shift), FMath::Frac(Wind.Y * Speed * Kilometres / Repeat + Shift * 3.7), 0.0f, 0.0f);
+	const FLinearColor Flow(FMath::Frac(Kilometres * 0.079 + Shift), FMath::Frac(Kilometres * 0.143), FMath::Frac(Kilometres * 0.154), 0.0f);
+	// Thin layers hold as much water as the deeper ones that the shapes were made for.
+	const float Dense = FMath::Clamp(2.0f / Deep, 1.0f, 3.0f);
+
+	WeatherPaint->SetVectorParameterValue(TEXT("Above"), Above);
+	WeatherPaint->SetVectorParameterValue(TEXT("Beneath"), Beneath);
+	WeatherPaint->SetVectorParameterValue(TEXT("OcDeck"), FLinearColor(Base, Deep, Repeat, Env.cloudCover));
+	WeatherPaint->SetVectorParameterValue(TEXT("OcOptics"), FLinearColor(1.4f * Dense, FMath::Lerp(0.97f, Env.storm > 0.5f ? 0.45f : 0.74f, Closed), FMath::Lerp(0.0f, 0.09f, Closed), 0.0f));
+	WeatherPaint->SetVectorParameterValue(TEXT("OcDrift"), Drift);
+	WeatherPaint->SetVectorParameterValue(TEXT("OcFlow"), Flow);
+	WeatherPaint->SetVectorParameterValue(TEXT("OcForm"), FLinearColor(0.0f, 0.0f, 0.7f, 0.0f));
+	WeatherPaint->SetVectorParameterValue(TEXT("OcWind"), FLinearColor(Wind.X, Wind.Y, 0.0f, 0.0f));
+	WeatherPaint->SetVectorParameterValue(TEXT("OcPrecip"), FLinearColor(Wet, 0.0f, 0.0f, 0.0f));
 }
 
 void ASgDirector::ApplyCamera(ASgPlayerController& Player, float Aspect, bool bCut)
