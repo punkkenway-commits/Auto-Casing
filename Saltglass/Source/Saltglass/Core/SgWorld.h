@@ -18,6 +18,7 @@ enum class TypeId : uint8_t {
 	Flak, Sam, Radar, Crawler, TrainEngine, TrainCar, SiegeCar,
 	Corvette, Cruiser, Tanker,
 	ClampTower, JammerMast, RelayTower, FuelTank, VaultTower, Governor, Searchlight,
+	MiG21, MiG23, MiG25, MirageF1, Su24, F4,
 	Count
 };
 
@@ -61,7 +62,7 @@ struct AirframeSpec {
 	float stealth;          // 0..1, slows enemy lock-on
 	int barSpeed, barAgility, barArmour, barStrike; // hangar bars, 1..10
 };
-constexpr int kAirframeCount = 14;
+constexpr int kAirframeCount = 26;
 const AirframeSpec& airframe(int index);
 const char* specialHint(Special s);
 

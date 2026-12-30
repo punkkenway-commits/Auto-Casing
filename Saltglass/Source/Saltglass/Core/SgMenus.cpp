@@ -445,15 +445,21 @@ void Game::drawChart() {
 	for (int i = 0; i < kMissionCount; ++i) {
 		const MissionId id = static_cast<MissionId>(i);
 		const Vec2 p = at(missionInfo(id).chart);
-		const bool can = canPick(id), on = i == chartAt, isNext = can && !camp.flown(id);
+		const bool job = i >= kStoryCount, can = canPick(id), on = i == chartAt, isNext = can && !camp.flown(id) && !job; // jobs are drawn as squares and never insist
 		if (can && !busy() && length(in.pointer - p) < 46.0f) {
 			if (in.moved && !on) { chartAt = i; audio.play(Sfx::Move, 0.6f); }
 			if (in.click) { if (on) chosen = true; else { chartAt = i; audio.play(Sfx::Move, 0.8f); } }
 		}
 		if (!can) { ui.circle(p, 9.0f, pen.alpha(0.35f), 2.0f); continue; }
-		ui.disc(p, 21.0f, paper, 28);
-		ui.disc(p, 15.0f, isNext ? red : pen, 24);
-		ui.circle(p, 21.0f, isNext ? red : pen, 2.6f);
+		if (job) {
+			const Color c = camp.flown(id) ? pen : hexColor(0x1E7A78);
+			for (const float r : {23.0f, 14.0f}) ui.poly({p + Vec2(0.0f, -r), p + Vec2(r, 0.0f), p + Vec2(0.0f, r), p + Vec2(-r, 0.0f)}, r > 20.0f ? paper : c);
+			ui.polyline({p + Vec2(0.0f, -23.0f), p + Vec2(23.0f, 0.0f), p + Vec2(0.0f, 23.0f), p + Vec2(-23.0f, 0.0f)}, c, 2.6f, true);
+		} else {
+			ui.disc(p, 21.0f, paper, 28);
+			ui.disc(p, 15.0f, isNext ? red : pen, 24);
+			ui.circle(p, 21.0f, isNext ? red : pen, 2.6f);
+		}
 		if (isNext) ui.circle(p, 21.0f + 20.0f * fractf(uiTime * 0.7f), red.alpha(1.0f - fractf(uiTime * 0.7f)), 2.6f);
 		if (on)
 			for (int k = 0; k < 4; ++k) {
@@ -480,10 +486,10 @@ void Game::drawChart() {
 		ui.paragraph(mid, by + 30.0f, w * 0.27f, sel == MissionId::MirrorRoad || sel == MissionId::LowCeiling ? "The road divides here. Only one of the two can be flown." : info.reward, Font::Body, 24.0f, paper.alpha(0.85f), 1.35f);
 	}
 	const bool press = button("BRIEFING", w - 390.0f, by + 32.0f, 300.0f, 64.0f, paper, red, true);
-	ui.text(70.0f, 78.0f, camp.next >= kMissionCount ? "WIND CHART   Every road is open" : "WIND CHART", Font::DataBold, 24.0f, pen.alpha(0.75f));
+	ui.text(70.0f, 78.0f, camp.next >= kStoryCount ? "WIND CHART   Every road is open" : "WIND CHART", Font::DataBold, 24.0f, pen.alpha(0.75f));
 	ui.text(w - 70.0f, 78.0f, controls.device == Device::Touch ? "" : (controls.device == Device::Gamepad ? "A  Select        B  Title" : "ENTER  Select        ESC  Title"), Font::Data, 19.0f, pen.alpha(0.65f), Align::Right);
 	if ((chosen || press) && canPick(sel) && !busy()) {
-		if (camp.next < kMissionCount && !camp.flown(sel)) { // taking one side of the fork
+		if (chartAt < kStoryCount && camp.next < kStoryCount && !camp.flown(sel)) { // taking one side of the fork
 			camp.next = chartAt;
 			if (sel == MissionId::MirrorRoad) camp.route = Route::Glass;
 			if (sel == MissionId::LowCeiling) camp.route = Route::Ribs;
@@ -672,6 +678,45 @@ void Game::sketch(MissionId id, float x, float y, float w, float h) {
 		ui.text(x + w * 0.97f, y + h * 0.45f, "THE GAP", Font::DataBold, 18.0f, red, Align::Right);
 		break;
 	}
+	case MissionId::OldIron:
+		ui.line(at(0.0f, 0.80f), at(1.0f, 0.80f), line, 2.4f);
+		for (int r = 0; r < 3; ++r)
+			for (int i = 0; i < 6; ++i) kite(0.12f + 0.075f * static_cast<float>(i) + 0.02f * static_cast<float>(r), 0.56f + 0.09f * static_cast<float>(r), 11.0f, -kPi * 0.5f, (r * 4 + i) % 5 == 0 ? faint : pen.alpha(0.7f));
+		for (int i = 0; i < 3; ++i) { ui.rectLines(x + w * (0.68f + 0.08f * static_cast<float>(i)), y + h * 0.66f, w * 0.055f, h * 0.10f, line, 2.4f); cross(0.707f + 0.08f * static_cast<float>(i), 0.70f, 10.0f); }
+		for (int i = 0; i < 3; ++i) kite(0.50f + 0.13f * static_cast<float>(i), 0.26f + 0.05f * static_cast<float>(i % 2), 17.0f, kPi, red);
+		kite(0.12f, 0.30f, 20.0f, 0.0f, pen);
+		break;
+	case MissionId::SpeedLimit: {
+		std::vector<Vec2> peaks;
+		for (int i = 0; i <= 12; ++i) peaks.push_back(at(static_cast<float>(i) / 12.0f, (i % 2 ? 0.62f : 0.84f) + 0.05f * std::sin(static_cast<float>(i) * 2.3f)));
+		ui.polyline(peaks, line, 2.8f);
+		for (int i = 0; i < 3; ++i) {
+			const float v = 0.20f + 0.11f * static_cast<float>(i), u = 1.1f - 1.2f * fractf(t * 0.22f + 0.21f * static_cast<float>(i));
+			ui.line(at(std::min(u + 0.03f, 1.0f), v), at(std::min(u + 0.30f, 1.0f), v), faint, 2.4f);
+			if (u > 0.02f && u < 0.98f) kite(u, v, 18.0f, kPi, red);
+		}
+		kite(0.16f, 0.46f, 20.0f, -0.5f, pen);
+		tower(0.88f, 0.70f, h * 0.24f);
+		break;
+	}
+	case MissionId::LastFerry:
+		waves(0.60f); waves(0.82f);
+		for (int i = 0; i < 3; ++i) ship(0.18f + 0.19f * static_cast<float>(i), 0.62f + 0.05f * static_cast<float>(i % 2), w * 0.062f);
+		for (int i = 0; i < 2; ++i) { ship(0.82f, 0.50f + 0.26f * static_cast<float>(i), w * 0.05f); cross(0.82f, 0.48f + 0.26f * static_cast<float>(i), 11.0f); }
+		ui.dashedLine(at(0.64f, 0.66f), at(0.98f, 0.66f), pen, 2.8f, 14.0f, 10.0f, 100000.0f - t * 30.0f);
+		for (int i = 0; i < 3; ++i) kite(0.70f + 0.10f * static_cast<float>(i), 0.22f + 0.04f * static_cast<float>(i % 2), 16.0f, 2.8f, red);
+		break;
+	case MissionId::LongDike:
+		ui.poly({at(0.36f, 0.78f), at(0.40f, 0.56f), at(0.43f, 0.56f), at(0.47f, 0.78f)}, pen.alpha(0.75f));
+		ui.line(at(0.0f, 0.78f), at(1.0f, 0.78f), line, 2.4f);
+		for (int i = 0; i < 5; ++i) { // houses behind it
+			const float u = 0.05f + 0.06f * static_cast<float>(i), top = 0.66f - 0.03f * static_cast<float>(i % 2);
+			ui.polyline({at(u, 0.78f), at(u, top), at(u + 0.021f, top - 0.06f), at(u + 0.042f, top), at(u + 0.042f, 0.78f)}, line, 2.2f);
+		}
+		for (int i = 0; i < 5; ++i) { ui.rectLines(x + w * (0.58f + 0.08f * static_cast<float>(i)), y + h * 0.72f, w * 0.05f, h * 0.055f, line, 2.4f); if (i % 2 == 0) cross(0.605f + 0.08f * static_cast<float>(i), 0.70f, 10.0f); }
+		for (int i = 0; i < 12; ++i) { const float u = fractf(0.083f * static_cast<float>(i) + t * 0.05f), v = 0.10f + 0.035f * static_cast<float>((i * 5) % 7); ui.line(at(u, v), at(std::max(u - 0.012f, 0.0f), v + 0.07f), sea.alpha(0.5f), 2.0f); }
+		kite(0.34f, 0.32f, 19.0f, 0.35f, pen);
+		break;
 	case MissionId::Count: break;
 	}
 	ui.rectLines(x, y, w, h, pen, 2.4f);
@@ -794,12 +839,13 @@ void Game::drawHangar() {
 	// Choose
 	const float cy = h - 104.0f, cx = std::min(w * 0.62f, w - 700.0f); // clear of the launch button on narrow screens
 	int dir = controls.menu.right ? 1 : (controls.menu.left ? -1 : 0);
+	const float step = std::min(36.0f, 440.0f / static_cast<float>(kAirframeCount - 1)); // all of them fit between the two arrows
 	for (int i = 0; i < kAirframeCount; ++i) {
-		const Vec2 p(cx - 32.0f + (static_cast<float>(i) - 0.5f * static_cast<float>(kAirframeCount - 1)) * 36.0f, cy);
+		const Vec2 p(cx - 32.0f + (static_cast<float>(i) - 0.5f * static_cast<float>(kAirframeCount - 1)) * step, cy);
 		const bool on = i == hangarAt;
-		ui.disc(p, on ? 12.0f : 7.5f, on ? saffron : ivory.alpha(0.75f), 20);
-		if (on) ui.circle(p, 17.0f, saffron, 2.2f);
-		if (controls.menu.click && std::fabs(controls.menu.pointer.x - p.x) < 18.0f && std::fabs(controls.menu.pointer.y - p.y) < 34.0f && !on) { hangarAt = i; screenTime = 0.0f; audio.play(Sfx::Move, 0.9f); }
+		ui.disc(p, on ? step * 0.34f : step * 0.22f, on ? saffron : ivory.alpha(0.75f), 20);
+		if (on) ui.circle(p, step * 0.48f, saffron, 2.2f);
+		if (controls.menu.click && std::fabs(controls.menu.pointer.x - p.x) < step * 0.5f && std::fabs(controls.menu.pointer.y - p.y) < 34.0f && !on) { hangarAt = i; screenTime = 0.0f; audio.play(Sfx::Move, 0.9f); }
 	}
 	if (button("<", cx - 350.0f, cy - 32.0f, 64.0f, 64.0f, ivory, saffron, false)) dir = -1;
 	if (button(">", cx + 222.0f, cy - 32.0f, 64.0f, 64.0f, ivory, saffron, false)) dir = 1;

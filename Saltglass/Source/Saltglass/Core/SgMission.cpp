@@ -28,8 +28,8 @@ void Campaign::complete(MissionId id, int force) {
 	case MissionId::NightAudit:
 	case MissionId::HardCurrency: next = static_cast<int>(MissionId::Shamal); break;
 	case MissionId::Shamal: next = static_cast<int>(MissionId::TheEye); break;
-	case MissionId::TheEye:
-	case MissionId::Count: next = kMissionCount; break;
+	case MissionId::TheEye: next = kStoryCount; break;
+	default: break; // open jobs leave the story where it is
 	}
 }
 
@@ -37,9 +37,10 @@ std::string Campaign::save() const {
 	std::string s = "SALTGLASS1";
 	auto put = [&](long v) { s += ' '; s += std::to_string(v); };
 	put(next); put(static_cast<int>(route)); put(static_cast<int>(roake));
-	for (const int b : best) put(b);
+	for (int i = 0; i < kStoryCount; ++i) put(best[i]);
 	put(1); put(static_cast<long>(endings)); put(frame); put(difficulty);
 	put(assisted); put(invertPitch); put(mouseFlight); put(shake); put(music); put(effects); put(softFlashes); put(graphics); put(motionBlur);
+	for (int i = kStoryCount; i < kMissionCount; ++i) put(best[i]);
 	return s;
 }
 
@@ -54,14 +55,14 @@ bool Campaign::load(const std::string& text) {
 		v.push_back(n);
 		p = end;
 	}
-	const size_t old = static_cast<size_t>(3 + kMissionCount + 11); // before there were options for the picture
-	if (v.size() != old && v.size() != old + 2) return false;
+	const size_t old = static_cast<size_t>(3 + kStoryCount + 11); // before there were options for the picture
+	if (v.size() != old && v.size() != old + 2 && v.size() != old + 2 + static_cast<size_t>(kMissionCount - kStoryCount)) return false; // the last ones: open jobs
 	auto in = [](long n, long lo, long hi) { return static_cast<int>(n < lo ? lo : (n > hi ? hi : n)); };
 	size_t i = 0;
-	next = in(v[i++], 0, kMissionCount);
+	next = in(v[i++], 0, kStoryCount);
 	route = static_cast<Route>(in(v[i++], 0, 2));
 	roake = static_cast<RoakeFate>(in(v[i++], 0, 2));
-	for (int& b : best) b = in(v[i++], 0, 12);
+	for (int k = 0; k < kStoryCount; ++k) best[k] = in(v[i++], 0, 12);
 	++i; // once: which aircraft were unlocked. Now all of them are.
 	endings = static_cast<uint32_t>(in(v[i++], 0, 15));
 	frame = in(v[i++], 0, kAirframeCount - 1);
@@ -77,6 +78,7 @@ bool Campaign::load(const std::string& text) {
 		graphics = in(v[i++], 0, 3);
 		motionBlur = v[i++] != 0;
 	}
+	for (int k = kStoryCount; k < kMissionCount; ++k) best[k] = i < v.size() ? in(v[i++], 0, 12) : 0;
 	return true;
 }
 

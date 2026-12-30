@@ -399,7 +399,7 @@ constexpr int Radar = 0, Flight = 1, Engines = 2, Stores = 3, Readout = 4, Ball 
 }
 
 // Whose instruments they are. Layouts follow the arrangement of the real types; what is shown is the game's own.
-enum class Office : uint8_t { F16, Typhoon, F15, F22, Su57, MiG29, Su35, Su25, MiG31, Tu95, B2, F14, Su34 };
+enum class Office : uint8_t { F16, Typhoon, F15, F22, Su57, MiG29, Su35, Su25, MiG31, Tu95, B2, F14, Su34, MiG25, MiG23, MirageF1, MiG21, Su24, Mirage2000, Rafale, F18, F35, A10, F4, Gripen };
 
 // An instrument panel that leans away from the pilot. Places on it: y to the right, d downwards from its top, `out` towards the pilot.
 struct Board {
@@ -524,6 +524,8 @@ void tablet(MeshBuilder& b, const Vec3& at, const Vec3& n, const Vec3& up, float
 }
 
 // The front of each type's cockpit, and the back seat where there is one. h: half the width of the board.
+#include "SgAircraftBoards.h"
+
 void furnish(const Board& p, Office who, bool rear, float h) {
 	using namespace show;
 	auto shield = [&](float hw, uint32_t color) { for (const float y : {-1.0f, 1.0f}) p.lamps(y * hw - 0.022f, y * hw + 0.022f, -0.008f, 3, color, 0.7f, 0.006f); }; // warning lamps below the hood
@@ -832,6 +834,7 @@ void furnish(const Board& p, Office who, bool rear, float h) {
 		p.lamps(-0.30f, 0.30f, 0.410f, 14, 0x40E070, 0.4f);
 		break;
 	}
+	default: furnishMore(p, who, rear, h); break;
 	}
 	for (const float y : {-h * 0.985f, h * 0.985f}) for (int q = 0; q < 5; ++q) p.screw(y, 0.02f + 0.1f * static_cast<float>(q), 0.0f);
 }
@@ -859,8 +862,8 @@ struct Pit {
 // The room under the canopy. Every switch is geometry; the displays are drawn live by the materials.
 Pull pullOf(Office who) {
 	switch (who) {
-	case Office::F15: case Office::F22: case Office::B2: return Pull::Sides;
-	case Office::F16: case Office::F14: case Office::Typhoon: return Pull::Loop;
+	case Office::F15: case Office::F22: case Office::B2: case Office::A10: return Pull::Sides;
+	case Office::F16: case Office::F14: case Office::Typhoon: case Office::MirageF1: case Office::Mirage2000: case Office::Rafale: case Office::F18: case Office::F35: case Office::F4: case Office::Gripen: return Pull::Loop;
 	case Office::Tu95: return Pull::None;
 	default: return Pull::Twin;
 	}
@@ -870,7 +873,7 @@ Pull pullOf(Office who) {
 void outfit(MeshBuilder& b, const Pit& c, const Seat& seat, const Board& desk, float top, bool first) {
 	const Paint plate = dull(hexColor(0x1C1F21), 0.55f), black = dull(hexColor(0x141618), 0.88f), metal = steelPaint(hexColor(0x8D9294), 0.35f), white = dull(hexColor(0xC9CCC4), 0.5f), grey = dull(hexColor(0x6A7276), 0.55f);
 	const Paint yellow = dull(hexColor(0xD8A81C), 0.5f), red = dull(hexColor(0xB8241A), 0.45f);
-	const bool east = c.office == Office::Su57 || c.office == Office::MiG29 || c.office == Office::Su35 || c.office == Office::Su25 || c.office == Office::MiG31 || c.office == Office::Tu95 || c.office == Office::Su34;
+	const bool east = c.office == Office::Su57 || c.office == Office::MiG29 || c.office == Office::Su35 || c.office == Office::Su25 || c.office == Office::MiG31 || c.office == Office::Tu95 || c.office == Office::Su34 || c.office == Office::MiG25 || c.office == Office::MiG23 || c.office == Office::MiG21 || c.office == Office::Su24;
 	const float w = c.halfWidth, high = seat.z - 0.62f, panel = seat.s - 0.74f;
 	auto wallAt = [&](float s) { return w * lerpf(0.72f, 1.0f, (s - c.front) / (c.back - c.front)) - 0.012f; };
 	// A box on a wall, with its lid towards the pilot, screws in the corners and a plate with its name
@@ -939,9 +942,12 @@ void outfit(MeshBuilder& b, const Pit& c, const Seat& seat, const Board& desk, f
 	switch (c.office) {
 	case Office::F16: indexer(-beside, {0xFF4020, 0x40E070, 0xFFB040}); indexer(beside, {0x50A0FF, 0x40E070, 0xFFB040}); break;
 	case Office::F14: indexer(-beside, {0x40E070, 0xFFB040, 0xFF4020}); standby(beside + 0.012f); break;
-	case Office::F15: standby(beside + 0.012f); break;
+	case Office::F18: indexer(-beside, {0x40E070, 0xFFB040, 0xFF4020}); standby(beside + 0.012f); break;
+	case Office::A10: indexer(-beside, {0xFF4020, 0x40E070, 0xFFB040}); standby(beside + 0.012f); break;
+	case Office::F4: indexer(-beside, {0x40E070, 0xFFB040, 0xFF4020}); indexer(beside, {0x40E070, 0xFFB040, 0xFF4020}); break;
+	case Office::F15: case Office::MirageF1: case Office::Mirage2000: case Office::Gripen: case Office::Su24: standby(beside + 0.012f); break;
 	case Office::Typhoon: case Office::F22: break;
-	case Office::MiG29: case Office::MiG31: case Office::Su25: standby(beside + 0.012f); indexer(-beside, {0xFF4020, 0x40E070, 0xFFB040}); break; // the angle-of-attack lamps
+	case Office::MiG29: case Office::MiG31: case Office::Su25: case Office::MiG21: case Office::MiG23: case Office::MiG25: standby(beside + 0.012f); indexer(-beside, {0xFF4020, 0x40E070, 0xFFB040}); break; // the angle-of-attack lamps
 	case Office::Tu95: standby(0.0f); break;
 	default: break;
 	}
@@ -1983,6 +1989,57 @@ void buildStore(MeshBuilder& b, Store s, const Vec3& c) {
 		band(1.02f, 0.05f, 0.19f, hexColor(0x8E9498)); band(0.62f, 0.06f, 0.19f, hexColor(0xC9A227)); band(-0.35f, 0.06f, 0.19f, hexColor(0x7A5230)); band(-1.34f, 0.04f, 0.19f, hexColor(0x8E9498));
 		break;
 	}
+	case Store::R3: // R-13M: 2.87 m long, 0.127 m thick
+		body(b, c, 2.87f, 0.0635f, 0.13f, glassy, white, true);
+		blades(b, c, 0.06f, 1.10f, 0.92f, 0.265f, 0.98f, 0.92f, q, dark);
+		blades(b, c, 0.06f, -0.98f, -1.42f, 0.315f, -1.20f, -1.42f, q, white);
+		band(0.60f, 0.05f, 0.0635f, hexColor(0xC9A227)); band(-0.25f, 0.05f, 0.0635f, hexColor(0x7A5230));
+		break;
+	case Store::R24: // 4.49 m, 0.223 m; four wings in front of the middle of the body, small fins behind them
+		body(b, c, 4.49f, 0.1115f, 0.85f, white, white);
+		blades(b, c, 0.11f, 1.50f, 1.22f, 0.24f, 1.30f, 1.22f, q, grey);
+		blades(b, c, 0.11f, 0.28f, -0.62f, 0.50f, -0.42f, -0.72f, q, white);
+		blades(b, c, 0.11f, -1.72f, -2.12f, 0.38f, -1.94f, -2.18f, q, white);
+		band(1.05f, 0.05f, 0.1115f, hexColor(0x3C4043)); band(-0.95f, 0.05f, 0.1115f, hexColor(0xC9A227));
+		break;
+	case Store::R40: // 6.22 m, 0.31 m; very large, with its own rounded nose of ceramic
+		body(b, c, 6.22f, 0.155f, 1.35f, dull(hexColor(0x8C9490), 0.4f), white);
+		blades(b, c, 0.15f, 2.02f, 1.56f, 0.31f, 1.72f, 1.56f, q, grey);
+		blades(b, c, 0.15f, 0.10f, -2.05f, 0.72f, -1.60f, -2.15f, q, white);
+		blades(b, c, 0.15f, -2.30f, -2.86f, 0.62f, -2.52f, -2.90f, q, grey);
+		band(1.20f, 0.06f, 0.155f, hexColor(0x3C4043)); band(0.45f, 0.06f, 0.155f, hexColor(0xC9A227));
+		break;
+	case Store::Magic: // 2.75 m, 0.157 m; two sets of small fins close behind the nose
+		body(b, c, 2.75f, 0.0785f, 0.20f, glassy, grey, true);
+		blades(b, c, 0.076f, 0.98f, 0.86f, 0.185f, 0.92f, 0.86f, q, dark);
+		blades(b, c, 0.076f, 0.76f, 0.56f, 0.235f, 0.62f, 0.52f, q, grey);
+		blades(b, c, 0.076f, -0.98f, -1.34f, 0.33f, -1.12f, -1.36f, q, grey);
+		band(0.38f, 0.05f, 0.0785f, hexColor(0xC9A227));
+		break;
+	case Store::Super530: // 3.80 m, 0.27 m, with very long low wings
+		body(b, c, 3.80f, 0.135f, 0.85f, white, white);
+		blades(b, c, 0.13f, 0.35f, -1.28f, 0.31f, -0.62f, -1.28f, q, white);
+		blades(b, c, 0.13f, -1.46f, -1.84f, 0.45f, -1.66f, -1.88f, q, grey);
+		band(0.62f, 0.06f, 0.135f, hexColor(0xC9A227)); band(-0.20f, 0.05f, 0.135f, hexColor(0x7A5230));
+		break;
+	case Store::Mica: // 3.10 m, 0.16 m
+		body(b, c, 3.10f, 0.080f, 0.36f, dark, grey);
+		blades(b, c, 0.078f, 0.42f, -0.72f, 0.155f, 0.20f, -0.72f, q, grey);
+		blades(b, c, 0.078f, -1.14f, -1.46f, 0.28f, -1.28f, -1.50f, q, grey);
+		band(0.72f, 0.05f, 0.080f, hexColor(0xC9A227));
+		break;
+	case Store::Aim7: // 3.66 m, 0.203 m, its wings at the middle
+		body(b, c, 3.66f, 0.1015f, 0.72f, white, white);
+		blades(b, c, 0.10f, 0.42f, -0.12f, 0.51f, -0.02f, -0.12f, q, white);
+		blades(b, c, 0.10f, -1.28f, -1.74f, 0.405f, -1.62f, -1.74f, q, white);
+		band(0.98f, 0.05f, 0.1015f, hexColor(0xC9A227)); band(-0.55f, 0.05f, 0.1015f, hexColor(0x7A5230));
+		break;
+	case Store::Agm65: // 2.49 m, 0.305 m; a camera behind a glass dome, broad wings far back
+		body(b, c, 2.49f, 0.1525f, 0.24f, glassy, olive, true);
+		blades(b, c, 0.15f, 0.42f, -0.92f, 0.355f, -0.70f, -0.92f, q, olive);
+		blades(b, c, 0.15f, -1.00f, -1.22f, 0.355f, -1.02f, -1.22f, q, olive);
+		band(0.92f, 0.03f, 0.1525f, hexColor(0x9A9EA2)); band(0.62f, 0.05f, 0.1525f, hexColor(0xC9A227));
+		break;
 	case Store::Kh31: { // 4.70 m, 0.36 m; four ramjet intakes along the rear half
 		body(b, c, 4.70f, 0.18f, 0.85f, dull(hexColor(0xC4C6BE), 0.4f), white);
 		for (int i = 0; i < 4; ++i) {
@@ -4476,6 +4533,9 @@ void buildB2(Craft& k) {
 	k.info.ground = -2.88f;
 }
 
+#include "SgAircraftEast.h"
+#include "SgAircraftWest.h"
+
 } // namespace
 
 AircraftFacts aircraftFacts(ModelId id) {
@@ -4494,6 +4554,18 @@ AircraftFacts aircraftFacts(ModelId id) {
 	case ModelId::B2: return {21.03f, 52.43f, 5.18f};
 	case ModelId::F14: return {19.10f, 19.54f, 4.88f};
 	case ModelId::Su34: return {23.34f, 14.70f, 6.09f};
+	case ModelId::MiG25: return {23.82f, 14.02f, 6.10f};
+	case ModelId::MiG23: return {16.70f, 13.97f, 4.82f}; // wings spread
+	case ModelId::MirageF1: return {15.30f, 9.32f, 4.50f}; // over the missiles at its tips
+	case ModelId::MiG21: return {15.76f, 7.15f, 4.10f};
+	case ModelId::Su24: return {24.53f, 17.64f, 6.19f}; // wings spread
+	case ModelId::Mirage2000: return {14.36f, 9.13f, 5.20f};
+	case ModelId::Rafale: return {15.27f, 10.90f, 5.34f}; // the same
+	case ModelId::F18: return {17.07f, 12.31f, 4.66f}; // the same
+	case ModelId::F35: return {15.70f, 10.67f, 4.38f};
+	case ModelId::A10: return {16.26f, 17.53f, 4.47f};
+	case ModelId::F4: return {19.20f, 11.70f, 5.02f};
+	case ModelId::Gripen: return {14.10f, 8.40f, 4.50f};
 	default: return {};
 	}
 }
@@ -4504,6 +4576,7 @@ bool buildAircraft(ModelId id, AircraftMeshes& out) {
 		{ModelId::F16C, buildF16, 8.75f}, {ModelId::Typhoon, buildTyphoon, 9.1f}, {ModelId::F15E, buildF15, 11.2f}, {ModelId::F22A, buildF22, 10.6f}, {ModelId::Su57, buildSu57, 11.4f},
 		{ModelId::MiG29, buildMig29, 10.1f}, {ModelId::Su35, buildSu35, 12.6f}, {ModelId::MiG31, buildMig31, 13.2f}, {ModelId::Tu95, buildTu95, 23.6f}, {ModelId::S70, buildS70, 7.6f}, {ModelId::Su25, buildSu25, 7.6f},
 		{ModelId::B2, buildB2, 11.2f}, {ModelId::F14, buildF14, 11.3f}, {ModelId::Su34, buildSu34, 13.4f},
+		{ModelId::MiG25, buildMig25, 13.6f}, {ModelId::MiG23, buildMig23, 9.3f}, {ModelId::MirageF1, buildMirageF1, 8.4f}, {ModelId::MiG21, buildMig21, 8.2f}, {ModelId::Su24, buildSu24, 13.2f}, {ModelId::Mirage2000, buildMirage2000, 8.3f}, {ModelId::Rafale, buildRafale, 8.9f}, {ModelId::F18, buildF18, 9.9f}, {ModelId::F35, buildF35, 8.8f}, {ModelId::A10, buildA10, 7.3f}, {ModelId::F4, buildF4, 10.6f}, {ModelId::Gripen, buildGripen, 8.1f},
 	};
 	for (const Type& t : types) {
 		if (t.id != id) continue;

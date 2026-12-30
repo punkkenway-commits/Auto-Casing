@@ -1,4 +1,4 @@
-// The nine sorties of the campaign.
+// The nine sorties of the campaign, and the open jobs beside it.
 #include "SgMission.h"
 
 namespace sg {
@@ -1263,6 +1263,440 @@ class TheEye final : public Mission {
 	}
 };
 
+// ---- Open jobs: sorties outside the story ------------------------------------------------------
+
+void lastOnesLeave(World& w, const Vec3& to) {
+	for (Unit& u : w.units)
+		if (u.alive && u.team == Team::Authority && u.flying()) { u.mode = AiMode::Leave; u.point = to; }
+}
+
+// ---- 10. Old Iron ------------------------------------------------------------------------------
+class OldIron final : public Mission {
+	std::vector<int> dump, defences, old;
+	static constexpr float kYardX = 7600.0f, kYardY = 1500.0f;
+
+	void scene() override {
+		TerrainDesc d;
+		d.biome = Biome::SaltFlat;
+		d.seed = 83;
+		d.flats = {{{-9800.0f, -1900.0f}, 1450.0f, 600.0f, 1.0f}, {{kYardX, kYardY}, 1900.0f, 700.0f, 1.0f}};
+		Scenery& s = w->scenery;
+		s.reset(d);
+		s.airbase({-9800.0f, -2100.0f}, false, 2400.0f, {ModelId::Mirage2000, ModelId::F18}, 131);
+		// The yard: rows of retired aircraft on the salt, and hulls nobody came back for
+		const ModelId rows[4] = {ModelId::MiG21, ModelId::MirageF1, ModelId::MiG23, ModelId::F4};
+		for (int r = 0; r < 4; ++r)
+			for (int i = 0; i < 7; ++i) {
+				if ((r * 5 + i * 3) % 7 == 0) continue; // some are missing already
+				const float x = kYardX - 520.0f + 34.0f * static_cast<float>(i), y = kYardY - 330.0f + 40.0f * static_cast<float>(r);
+				const ModelId id = rows[r];
+				s.model(modelInfo(id).distant, {x, y, s.terrain.surface(x, y) - modelInfo(id).ground - 0.9f}, 1.35f + 0.09f * static_cast<float>((i * 5 + r) % 4));
+			}
+		s.wreck({3300.0f, -2600.0f}, 0.9f, 0.36f, 5.0f, 1.2f, 41);
+		s.wreck({-2600.0f, 2900.0f}, 2.1f, -0.40f, 5.0f, 1.0f, 42);
+		s.rocks({2000.0f, 0.0f}, 9000.0f, 220, 18, 5.0f, hexColor(0xD8CDBF));
+	}
+	void setting() override {
+		Environment& e = w->env;
+		e.sunDir = normalize(Vec3(0.80f, 0.42f, 0.24f));
+		e.sun = hexColor(0xFFD2A0);
+		e.sunPower = 1.05f;
+		e.zenith = hexColor(0x3A6298);
+		e.horizon = hexColor(0xF1C9A4);
+		e.fog = hexColor(0xE4C0A2);
+		e.haze = 24000.0f;
+		e.cloudCover = 0.30f;
+		e.heat = 0.3f;
+		e.hour = 6.6f;
+	}
+	void arrive(int s) override {
+		startPlayer(s == 0 ? Vec3(-1200.0f, 300.0f, 900.0f) : Vec3(1800.0f, 0.0f, 1000.0f), 0.16f);
+		lanterns();
+		if (s > 1) return;
+		if (s == 0)
+			for (int i = 0; i < 6; ++i) {
+				Unit& u = w->place(TypeId::FuelTank, kYardX + 60.0f + 62.0f * static_cast<float>(i % 3), kYardY + 240.0f + 66.0f * static_cast<float>(i / 3), 0.0f);
+				u.objective = true;
+				dump.push_back(u.id);
+			}
+		const Vec2 at[5] = {{-560.0f, 420.0f}, {-420.0f, -760.0f}, {620.0f, -240.0f}, {-880.0f, -120.0f}, {380.0f, 720.0f}};
+		const TypeId kind[5] = {TypeId::Sam, TypeId::Sam, TypeId::Radar, TypeId::Flak, TypeId::Flak};
+		for (int i = 0; i < 5; ++i) {
+			const int uid = w->place(kind[i], kYardX + at[i].x, kYardY + at[i].y, kPi).id;
+			if (kind[i] != TypeId::Flak) defences.push_back(uid);
+		}
+	}
+	void enter(int s) override {
+		if (s == 0) {
+			goal("Destroy the fuel dump");
+			old = flight(TypeId::MiG21, 2, {4600.0f, 1200.0f, 1300.0f}, kPi, 220.0f);
+			radio->say(S::Hada, "Good morning, flying garden. My cousins counted forty wings under the sheets. Somebody has been polishing them.", 1.0f);
+			radio->say(S::Almanac, "They're buying back scrap by weight. It's cheaper than answering letters.");
+			radio->say(S::Tinder, "Half of those are older than Samar.");
+			radio->say(S::Samar, "And still flying. Think about that, Tinder. Wick, start with the fuel.");
+		} else if (s == 1) {
+			goal("Break the launchers and the radar");
+			for (const int q : defences)
+				if (Unit* u = w->live(q)) u->objective = true;
+			flight(TypeId::MiG21, 3, {9200.0f, 2600.0f, 1500.0f}, kPi, 240.0f);
+			radio->say(S::Almanac, "That was the breakfast they were saving. Two launchers and a radar left on the ground.");
+			radio->say(S::Tinder, "Three more in the air! One of them still has the sheet on.");
+		} else {
+			goal("Beat the old fighters");
+			old = flight(TypeId::MiG23, 3, {9000.0f, 1800.0f, 1700.0f}, kPi, 260.0f, true);
+			const std::vector<int> more = flight(TypeId::F4, 2, {10800.0f, 600.0f, 2100.0f}, kPi, 300.0f, true);
+			old.insert(old.end(), more.begin(), more.end());
+			radio->say(S::Authority, "Salvage crew to all pilots. Anyone who brings one back may keep it.");
+			radio->say(S::Samar, "That lot can fly. Swing wings first, then the two heavy ones behind them. They come in fast and they turn wide.");
+		}
+	}
+	void tick(float) override {
+		if (stage == 0) {
+			setGoal(counted("Destroy the fuel dump", 6 - alive(dump), 6));
+			if (alive(dump) == 0) { finishGoal(); go(1, true); }
+		} else if (stage == 1) {
+			setGoal(counted("Break the launchers and the radar", 3 - alive(defences), 3));
+			if (alive(defences) == 0) { finishGoal(); go(2, true); }
+		} else {
+			setGoal(counted("Beat the old fighters", 5 - alive(old), 5));
+			if (alive(old) == 0 && endTime < 0.0f) {
+				finishGoal();
+				lastOnesLeave(*w, {24000.0f, 9000.0f, 3000.0f});
+				radio->say(S::Hada, "It is quiet again. The children want to know if they can have the ones without engines.");
+				radio->say(S::Captain, "Tell them yes. That is what they should have been for.");
+				win();
+			}
+		}
+	}
+	void on(const SimEvent& e) override {
+		if (e.type != Ev::Kill) return;
+		if (stage == 0 && alive(dump) == 3 && std::find(dump.begin(), dump.end(), e.a) != dump.end()) radio->chatter(S::Tinder, "Look at that go up! I can feel it from here.");
+		if (stage == 2 && alive(old) == 2) radio->chatter(S::Samar, "Two left. Don't admire them.");
+	}
+};
+
+// ---- 11. Speed Limit ---------------------------------------------------------------------------
+class SpeedLimit final : public Mission {
+	std::vector<int> couriers, escort;
+	bool warned = false;
+	static constexpr float kLimit = 230.0f; // seconds until they are over the ridge
+
+	void scene() override {
+		TerrainDesc d;
+		d.biome = Biome::CloudPeaks;
+		d.seed = 97;
+		d.flats = {{{-9400.0f, 1700.0f}, 900.0f, 1500.0f, 1850.0f}, {{9500.0f, -600.0f}, 260.0f, 800.0f, 1720.0f}};
+		Scenery& s = w->scenery;
+		s.reset(d);
+		s.airbase({-9400.0f, 1600.0f}, false, 1400.0f, {ModelId::Rafale}, 137);
+		s.model(ModelId::TollSpire, {9500.0f, -600.0f, 1715.0f}, 1.1f);
+		s.boxes.push_back({9500.0f, -600.0f, 32.0f, 32.0f, 2530.0f});
+	}
+	void setting() override {
+		Environment& e = w->env;
+		e.sunDir = normalize(Vec3(0.22f, 0.45f, 0.86f));
+		e.sun = hexColor(0xFFF8EC);
+		e.sunPower = 1.12f;
+		e.zenith = hexColor(0x1B4688);
+		e.horizon = hexColor(0xBCD6EE);
+		e.fog = hexColor(0xBDD2E8);
+		e.haze = 34000.0f;
+		e.cloudCover = 0.90f;
+		e.cloudBase = 900.0f;
+		e.cloudTop = 1400.0f;
+		e.hour = 11.7f;
+		w->windRoads.push_back({{{-5200.0f, -1800.0f, 3000.0f}, {-1000.0f, -2600.0f, 3300.0f}, {3400.0f, -2000.0f, 3400.0f}, {6800.0f, -900.0f, 3300.0f}}, 190.0f});
+	}
+	void arrive(int s) override {
+		startPlayer(s == 0 ? Vec3(-5200.0f, 0.0f, 3000.0f) : Vec3(-1500.0f, 800.0f, 3000.0f), 0.0f);
+		lanterns();
+	}
+	void enter(int s) override {
+		if (s == 0) {
+			goal("Shoot down the MiG-25 couriers");
+			couriers = flight(TypeId::MiG25, 3, {9800.0f, 900.0f, 3500.0f}, kPi, 420.0f, true);
+			for (size_t i = 0; i < couriers.size(); ++i) { // long legs up and down the ridge, never a turn they can avoid
+				Unit& u = *w->live(couriers[i]);
+				const float lane = 620.0f * static_cast<float>(i);
+				u.mode = AiMode::Path;
+				u.pathLoop = true;
+				u.path = {{-7800.0f, 700.0f + lane, 3300.0f}, {-9800.0f, -3400.0f - lane, 3600.0f}, {8200.0f, -4300.0f - lane, 3500.0f}, {11000.0f, 200.0f + lane, 3400.0f}};
+			}
+			flight(TypeId::MiG21, 3, {4200.0f, -700.0f, 2800.0f}, kPi, 240.0f);
+			radio->say(S::Almanac, "Three contacts, very high, and I'd like to complain to somebody about the speed.", 1.0f);
+			radio->say(S::Samar, "MiG-25s. You can't catch one, so don't try. Turn towards them and let them come to you.");
+			radio->say(S::Tinder, "What are they carrying?");
+			radio->say(S::Almanac, "Paper. The new prices. A shower is up eleven percent.");
+		} else {
+			goal("Defeat the escort");
+			escort = flight(TypeId::MiG23, 4, {8200.0f, 1400.0f, 3000.0f}, kPi, 280.0f, true);
+			const std::vector<int> more = flight(TypeId::MiG25, 1, {11500.0f, 0.0f, 3500.0f}, kPi, 300.0f, true);
+			escort.insert(escort.end(), more.begin(), more.end());
+			radio->say(S::Authority, "Tariff office to escort. The couriers are late. Find out why.");
+			radio->say(S::Samar, "Here's the why. Four with swinging wings, and one more of the big ones high up behind.");
+		}
+	}
+	void tick(float) override {
+		if (stage == 0) {
+			const int n = alive(couriers);
+			setGoal(counted("Shoot down the MiG-25 couriers", 3 - n, 3));
+			if (gauges.empty()) gauges.push_back({});
+			const float left = saturate(1.0f - stageTime / kLimit);
+			gauges[0] = {"TIME TO THE RIDGE", left, left < 0.25f};
+			if (!warned && left < 0.3f && n > 0) { warned = true; radio->say(S::Almanac, "They're nearly done with their rounds, Wick. After this they go home, and the prices with them."); }
+			if (n == 0) { finishGoal(); gauges.clear(); radio->say(S::Tinder, "It's snowing invoices!"); go(1, true); }
+			else if (stageTime > kLimit && endTime < 0.0f && failTime < 0.0f) lose("The couriers crossed the ridge.");
+		} else {
+			setGoal(counted("Defeat the escort", 5 - alive(escort), 5));
+			if (alive(escort) == 0 && endTime < 0.0f) {
+				finishGoal();
+				radio->say(S::Almanac, "Sky's empty. For the record, the price of rain is now unknown. I like it that way.");
+				radio->say(S::Captain, "Come down when you're ready, Lantern. Mind the peaks.");
+				win();
+			}
+		}
+	}
+	void on(const SimEvent& e) override {
+		if (e.type != Ev::Kill) return;
+		if (stage == 0 && alive(couriers) == 2 && std::find(couriers.begin(), couriers.end(), e.a) != couriers.end()) radio->say(S::Samar, "One courier down. The others won't slow for him.");
+	}
+};
+
+// ---- 12. Last Ferry ----------------------------------------------------------------------------
+class LastFerry final : public Mission {
+	std::vector<int> ferries, ships, raid;
+	int lost = 0;
+
+	void scene() override {
+		TerrainDesc d;
+		d.biome = Biome::Archipelago;
+		d.seed = 113;
+		d.flats = {{{-3800.0f, 3300.0f}, 700.0f, 1100.0f, 8.0f}, {{-8800.0f, -3800.0f}, 900.0f, 900.0f, 6.0f}};
+		Scenery& s = w->scenery;
+		s.reset(d);
+		s.city({-3800.0f, 3300.0f}, 660.0f, 22.0f, 45, CityStyle::Village);
+		s.pier({-3800.0f, 2700.0f}, {-3800.0f, 1700.0f}, 30.0f, 7.0f);
+		s.model(ModelId::Lighthouse, {-2900.0f, 2900.0f, s.terrain.surface(-2900.0f, 2900.0f)}, 0.0f, 1.2f);
+		s.airbase({-8800.0f, -3900.0f}, false, 1400.0f, {ModelId::Gripen}, 139);
+		s.trees({-3800.0f, 3500.0f}, 1500.0f, 1500, 14);
+		s.trees({-8800.0f, -3400.0f}, 1500.0f, 900, 15);
+	}
+	void setting() override {
+		Environment& e = w->env;
+		e.sunDir = normalize(Vec3(-0.86f, -0.30f, 0.09f));
+		e.sun = hexColor(0xFF9A5C);
+		e.sunPower = 0.80f;
+		e.zenith = hexColor(0x2E4A7E);
+		e.horizon = hexColor(0xF09A72);
+		e.fog = hexColor(0xC98A7C);
+		e.water = hexColor(0x12384A);
+		e.haze = 22000.0f;
+		e.night = 0.55f;
+		e.cloudCover = 0.50f;
+		e.hour = 19.4f;
+		e.air = 0.5f;
+	}
+	void arrive(int s) override {
+		startPlayer(s == 2 ? Vec3(-1500.0f, -1800.0f, 800.0f) : Vec3(-4200.0f, -1600.0f, 800.0f), 0.25f);
+		lanterns();
+		for (int i = 0; i < 3; ++i) { // the same broad ship that carries oil elsewhere, with benches on deck
+			Unit& u = w->spawn(TypeId::Tanker, {-900.0f + 1300.0f * static_cast<float>(s) - 330.0f * static_cast<float>(i), -260.0f + 260.0f * static_cast<float>(i % 2), 0.0f}, 0.0f, Team::Lantern);
+			u.name = "Ferry";
+			u.targetable = false;
+			u.hp = u.maxHp = 800.0f;
+			u.mode = AiMode::Path;
+			u.path = {{u.pos.x + 9000.0f, u.pos.y, 0.0f}};
+			ferries.push_back(u.id);
+		}
+	}
+	void raiders(int count, const Vec3& from, float yaw) {
+		raid = flight(TypeId::Su24, count, from, yaw, 320.0f, true);
+		for (size_t i = 0; i < raid.size(); ++i) {
+			Unit& u = *w->live(raid[i]);
+			u.mode = AiMode::Bomb;
+			u.focus = ferries[i % ferries.size()];
+		}
+	}
+	void enter(int s) override {
+		if (s == 0) {
+			goal("Shoot down the Su-24 raid");
+			raiders(3, {8600.0f, -3600.0f, 700.0f}, 2.7f);
+			flight(TypeId::MirageF1, 2, {7200.0f, -2600.0f, 1200.0f}, 2.8f, 260.0f);
+			radio->say(S::Captain, "Three ferries, eleven hundred people, one piano. Please be careful with the piano.", 1.0f);
+			radio->say(S::Almanac, "Low contacts from the east, wings swept. Su-24s. They'd like everyone to stay and be locked out properly.");
+			radio->say(S::Samar, "Bombers come for the ships. Meet them early, Wick.");
+		} else if (s == 1) {
+			goal("Sink the Bailiff corvettes");
+			for (const float y : {-1100.0f, 900.0f}) {
+				Unit& u = w->spawn(TypeId::Corvette, {5600.0f, y, 0.0f}, kPi);
+				u.objective = true;
+				u.mode = AiMode::Path;
+				u.path = {{1200.0f, y * 0.7f, 0.0f}};
+				ships.push_back(u.id);
+			}
+			flight(TypeId::MirageF1, 3, {7600.0f, 600.0f, 1300.0f}, kPi, 280.0f);
+			radio->say(S::Tinder, "Two Bailiffs across the channel. They're stringing a chain!");
+			radio->say(S::Samar, "Then there'll be nobody to hold the ends of it.");
+		} else {
+			goal("Stop the last raid");
+			raiders(4, {11500.0f, 3200.0f, 800.0f}, -2.8f);
+			flight(TypeId::MirageF1, 3, {10200.0f, 2400.0f, 1500.0f}, -2.9f, 280.0f);
+			radio->say(S::Almanac, "One more wave, bigger. After that it's too dark for them and just right for us.");
+		}
+	}
+	void tick(float) override {
+		const int left = alive(ferries);
+		if (gauges.empty()) gauges.push_back({});
+		float health = 0.0f;
+		for (const int f : ferries)
+			if (const Unit* u = w->live(f)) health += u->health() / 3.0f;
+		gauges[0] = {"FERRIES  " + std::to_string(left) + "/3", health, health < 0.45f};
+		markers.clear();
+		for (const int f : ferries)
+			if (const Unit* u = w->live(f)) markers.push_back({u->aim() + Vec3(0.0f, 0.0f, 30.0f), "FERRY"});
+		for (const int r : raid) // whoever has lost his ship looks for the next
+			if (Unit* u = w->live(r))
+				if (!w->live(u->focus))
+					for (const int f : ferries)
+						if (w->live(f)) { u->focus = f; break; }
+		if (stage == 0) {
+			setGoal(counted("Shoot down the Su-24 raid", 3 - alive(raid), 3));
+			if (alive(raid) == 0) { finishGoal(); radio->say(S::Captain, "The piano is unharmed. Somebody is playing it, badly."); go(1, true); }
+		} else if (stage == 1) {
+			setGoal(counted("Sink the Bailiff corvettes", 2 - alive(ships), 2));
+			if (alive(ships) == 0) { finishGoal(); go(2, true); }
+		} else {
+			setGoal(counted("Stop the last raid", 4 - alive(raid), 4));
+			if (alive(raid) == 0 && endTime < 0.0f) {
+				finishGoal();
+				lastOnesLeave(*w, {22000.0f, 6000.0f, 3000.0f});
+				radio->say(S::Captain, left == 3 ? "All three through the channel. They're waving lamps. Wave yours back, Lantern." : "They're through the channel. Not all of them. Wave your lamps, Lantern. They need to see it.");
+				radio->say(S::Almanac, "The bailiffs get here tomorrow. They'll find four hundred front doors, all unlocked.");
+				win();
+			}
+		}
+	}
+	void on(const SimEvent& e) override {
+		if (e.type != Ev::Kill || std::find(ferries.begin(), ferries.end(), e.a) == ferries.end()) return;
+		++lost;
+		if (alive(ferries) == 0) { radio->clear(); radio->say(S::Captain, "That was the last of them. Lantern... come home."); lose("Every ferry was sunk."); }
+		else radio->say(S::Captain, lost == 1 ? "We've lost a ferry! Boats are in the water. Keep them off the others!" : "Another one gone. One left, Wick. One.");
+	}
+};
+
+// ---- 13. The Long Dike -------------------------------------------------------------------------
+class LongDike final : public Mission {
+	std::vector<int> column, raid, fighters;
+	int village = -1;
+	static constexpr float kDikeX = 2600.0f, kRoadY = 2300.0f;
+
+	void scene() override {
+		TerrainDesc d;
+		d.biome = Biome::Coast;
+		d.seed = 127;
+		d.flats = {{{kDikeX - 2300.0f, kRoadY}, 1500.0f, 1100.0f, 10.0f}, {{kDikeX + 1900.0f, kRoadY}, 2100.0f, 900.0f, 10.0f}, {{kDikeX + 5200.0f, kRoadY}, 2100.0f, 1000.0f, 10.0f}, {{-6400.0f, 3900.0f}, 1450.0f, 900.0f, 22.0f}};
+		Scenery& s = w->scenery;
+		s.reset(d);
+		s.city({kDikeX - 2300.0f, kRoadY}, 900.0f, 20.0f, 57, CityStyle::Village);
+		s.pier({kDikeX, kRoadY - 1500.0f}, {kDikeX, kRoadY + 1500.0f}, 26.0f, 19.0f); // the dike itself, with a road along the top
+		s.airbase({-6400.0f, 3700.0f}, false, 2400.0f, {ModelId::A10, ModelId::F4}, 149);
+		s.trees({kDikeX - 2300.0f, kRoadY + 300.0f}, 2200.0f, 2200, 16);
+		s.trees({kDikeX + 4200.0f, kRoadY + 1700.0f}, 2600.0f, 1800, 17);
+	}
+	void setting() override {
+		Environment& e = w->env;
+		e.sunDir = normalize(Vec3(-0.45f, 0.35f, 0.50f));
+		e.sun = hexColor(0xE6E2D4);
+		e.sunPower = 0.62f;
+		e.zenith = hexColor(0x5C7086);
+		e.horizon = hexColor(0xB4BFC2);
+		e.fog = hexColor(0xA4B0B2);
+		e.haze = 13000.0f;
+		e.cloudCover = 0.88f;
+		e.cloudBase = 1500.0f;
+		e.cloudTop = 2600.0f;
+		e.rain = 0.45f;
+		e.hour = 15.2f;
+		e.air = 0.4f;
+	}
+	void arrive(int s) override {
+		startPlayer(s == 0 ? Vec3(-1800.0f, 1500.0f, 700.0f) : Vec3(-600.0f, 1200.0f, 900.0f), 0.10f);
+		lanterns();
+	}
+	void enter(int s) override {
+		if (s == 0) {
+			goal("Stop the crawlers");
+			for (int i = 0; i < 9; ++i) { // three groups on the road, one behind the other
+				const float x = kDikeX + 3300.0f + 900.0f * static_cast<float>(i / 3) + 60.0f * static_cast<float>(i % 3), y = kRoadY + 55.0f * static_cast<float>(i % 3 - 1);
+				Unit& u = w->place(TypeId::Crawler, x, y, kPi);
+				u.objective = true;
+				u.mode = AiMode::Path;
+				u.path = {{kDikeX + 40.0f, y, 0.0f}};
+				u.cruiseScale = 0.75f;
+				column.push_back(u.id);
+			}
+			w->place(TypeId::Sam, kDikeX + 5900.0f, kRoadY + 380.0f, kPi);
+			flight(TypeId::S70, 3, {kDikeX + 3000.0f, kRoadY - 700.0f, 700.0f}, kPi, 220.0f);
+			radio->say(S::Almanac, "Low Country. Nine crawlers on the dike road, and it's raining on all of them for nothing. Lovely.", 1.0f);
+			radio->say(S::Hada, "The bakery says it will stay open until you are finished.");
+			radio->say(S::Samar, "They shoot back. Come across the road, not along it.");
+		} else if (s == 1) {
+			goal("Shoot down the Su-24 raid");
+			Unit& v = w->place(TypeId::RelayTower, kDikeX - 40.0f, kRoadY, 0.0f, Team::Lantern); // the sluice tower the bombers are after
+			v.name = "Sluice";
+			v.targetable = false;
+			v.hp = v.maxHp = 900.0f;
+			village = v.id;
+			raid = flight(TypeId::Su24, 3, {kDikeX + 9300.0f, kRoadY - 2600.0f, 900.0f}, 2.85f, 360.0f, true);
+			for (const int r : raid) { w->live(r)->mode = AiMode::Bomb; w->live(r)->focus = village; }
+			flight(TypeId::MiG21, 3, {kDikeX + 7600.0f, kRoadY - 1500.0f, 1300.0f}, 2.9f, 240.0f);
+			radio->say(S::Authority, "Ground party has stopped responding. Open the sluice from the air.");
+			radio->say(S::Almanac, "Su-24s, three, in the cloud base. If that tower goes, so does the bakery.");
+		} else {
+			goal("Defeat the fighters");
+			fighters = flight(TypeId::MirageF1, 3, {kDikeX + 6800.0f, kRoadY + 900.0f, 1500.0f}, kPi, 260.0f, true);
+			const std::vector<int> more = flight(TypeId::F4, 2, {kDikeX + 8300.0f, kRoadY - 300.0f, 1700.0f}, kPi, 320.0f, true);
+			fighters.insert(fighters.end(), more.begin(), more.end());
+			radio->say(S::Samar, "They sent fighters to look after bombers that aren't there. Say hello.");
+		}
+	}
+	void tick(float) override {
+		if (stage == 0) {
+			float nearest = 1e9f;
+			for (const int c : column)
+				if (const Unit* u = w->live(c)) nearest = std::min(nearest, u->pos.x - kDikeX);
+			if (gauges.empty()) gauges.push_back({});
+			gauges[0] = {"ROAD TO THE DIKE", saturate(nearest / 3300.0f), nearest < 900.0f};
+			setGoal(counted("Stop the crawlers", 9 - alive(column), 9));
+			if (alive(column) == 0) { finishGoal(); gauges.clear(); go(1, true); }
+			else if (nearest < 130.0f && failTime < 0.0f && endTime < 0.0f) { radio->clear(); radio->say(S::Hada, "They are on the dike. Everybody is running upstairs."); lose("The crawlers reached the dike."); }
+		} else if (stage == 1) {
+			const Unit* v = w->live(village);
+			if (gauges.empty()) gauges.push_back({});
+			gauges[0] = {"SLUICE TOWER", v ? v->health() : 0.0f, !v || v->health() < 0.4f};
+			markers.clear();
+			if (v) markers.push_back({v->aim() + Vec3(0.0f, 0.0f, 60.0f), "SLUICE"});
+			setGoal(counted("Shoot down the Su-24 raid", 3 - alive(raid), 3));
+			if (alive(raid) == 0) { finishGoal(); gauges.clear(); markers.clear(); go(2, true); }
+			else if (!v && failTime < 0.0f && endTime < 0.0f) { radio->clear(); radio->say(S::Hada, "The sluice is open. The road is a river now."); lose("The sluice tower was destroyed."); }
+		} else {
+			setGoal(counted("Defeat the fighters", 5 - alive(fighters), 5));
+			if (alive(fighters) == 0 && endTime < 0.0f) {
+				finishGoal();
+				lastOnesLeave(*w, {24000.0f, 0.0f, 3000.0f});
+				radio->say(S::Hada, "Four hundred people say thank you. The bakery says come back at six, the good ones are gone by seven.");
+				radio->say(S::Tinder, "I am never late for anything ever again.");
+				win();
+			}
+		}
+	}
+	void on(const SimEvent& e) override {
+		if (e.type != Ev::Kill) return;
+		if (stage == 0 && alive(column) == 6) radio->chatter(S::Tinder, "First group's off the road!");
+		if (stage == 0 && alive(column) == 3) radio->chatter(S::Samar, "One group left. Keep crossing the road.");
+	}
+};
+
 } // namespace
 
 std::unique_ptr<Mission> Mission::create(MissionId which) {
@@ -1275,6 +1709,10 @@ std::unique_ptr<Mission> Mission::create(MissionId which) {
 	case MissionId::NightAudit: return std::unique_ptr<Mission>(new NightAudit());
 	case MissionId::HardCurrency: return std::unique_ptr<Mission>(new HardCurrency());
 	case MissionId::Shamal: return std::unique_ptr<Mission>(new ShamalNight());
+	case MissionId::OldIron: return std::unique_ptr<Mission>(new OldIron());
+	case MissionId::SpeedLimit: return std::unique_ptr<Mission>(new SpeedLimit());
+	case MissionId::LastFerry: return std::unique_ptr<Mission>(new LastFerry());
+	case MissionId::LongDike: return std::unique_ptr<Mission>(new LongDike());
 	case MissionId::TheEye:
 	case MissionId::Count: break;
 	}

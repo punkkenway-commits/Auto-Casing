@@ -12,6 +12,7 @@ enum class ModelId : uint16_t {
 	None = 0,
 	// Aircraft
 	F16C, Typhoon, F15E, F22A, Su57, S70, MiG29, MiG31, Tu95, Su35, Su25, B2, F14, Su34,
+	MiG25, MiG23, MirageF1, MiG21, Su24, Mirage2000, Rafale, F18, F35, A10, F4, Gripen,
 	// Lantern Flight
 	Perennial,
 	// Corridor Authority
@@ -20,7 +21,7 @@ enum class ModelId : uint16_t {
 	Corvette, Cruiser, Tanker,
 	ClampTower, Crane, TollSpire, JammerMast, RelayTower, FuelTank, VaultTower, Governor, Searchlight,
 	// Ordnance and shared pieces
-	Aim9, Aim120, Meteor, R73, R77, R33, Gbu31, R60, Fab500, Kab500, Kh101, Aim54, Kh31, MissileWrit, Flame, HangarFloor, Lighthouse,
+	Aim9, Aim120, Meteor, R73, R77, R33, Gbu31, R60, Fab500, Kab500, Kh101, Aim54, Kh31, R3, R24, R40, Magic, Super530, Mica, Aim7, Agm65, MissileWrit, Flame, HangarFloor, Lighthouse,
 	Count
 };
 
@@ -71,9 +72,9 @@ struct ModelInfo {
 	ModelId distant = ModelId::None; // one light mesh for a distant aircraft
 };
 
-constexpr int kAircraftModels = 14, kPartsEach = 40;
+constexpr int kAircraftModels = 26, kPartsEach = 40;
 constexpr int kModelTotal = static_cast<int>(ModelId::Count) + kAircraftModels * (kPartsEach + 1);
-constexpr bool isAircraft(ModelId id) { return id >= ModelId::F16C && id <= ModelId::Su34; }
+constexpr bool isAircraft(ModelId id) { return id >= ModelId::F16C && id <= ModelId::Gripen; }
 
 // How far swing wings are swept back at a speed in m/s.
 inline float sweepAt(float speed) { return smoothstep(215.0f, 400.0f, speed); }

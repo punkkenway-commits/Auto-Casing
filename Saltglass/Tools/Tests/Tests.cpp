@@ -73,9 +73,12 @@ void saves() {
 	CHECK(d.save() == c.save());
 	c.graphics = 3; c.motionBlur = false;
 	CHECK(d.load(c.save()) && d.graphics == 3 && !d.motionBlur);
-	std::string before = c.save(); // progress kept by an older version has no picture options
-	for (int i = 0; i < 2; ++i) before.erase(before.rfind(' '));
+	std::string before = c.save(); // progress kept by an older version has no open jobs, and before that no picture options
+	for (int i = kStoryCount; i < kMissionCount; ++i) before.erase(before.rfind(' '));
 	Campaign old;
+	CHECK(old.load(before) && old.next == c.next && old.best[8] == 12 && old.graphics == 3 && !old.motionBlur && old.best[kStoryCount] == 0);
+	for (int i = 0; i < 2; ++i) before.erase(before.rfind(' '));
+	old = Campaign();
 	CHECK(old.load(before) && old.next == c.next && old.frame == c.frame && old.graphics == 0 && old.motionBlur);
 	CHECK(!Campaign().load(""));
 	CHECK(!Campaign().load("SALTGLASS1"));
@@ -96,7 +99,7 @@ void saves() {
 		}
 		Campaign e;
 		e.load(s);
-		CHECK(e.next >= 0 && e.next <= kMissionCount && e.frame >= 0 && e.frame < kAirframeCount && e.difficulty >= 0 && e.difficulty <= 2);
+		CHECK(e.next >= 0 && e.next <= kStoryCount && e.frame >= 0 && e.frame < kAirframeCount && e.difficulty >= 0 && e.difficulty <= 2);
 		CHECK(static_cast<int>(e.route) <= 2 && static_cast<int>(e.roake) <= 2 && e.music >= 0 && e.music <= 10 && e.effects >= 0 && e.effects <= 10);
 		for (const int b : e.best) CHECK(b >= 0 && b <= 12);
 	}
@@ -109,7 +112,7 @@ void story() {
 			Campaign c;
 			c.route = route ? Route::Ribs : Route::Glass;
 			std::vector<int> flown;
-			while (c.next < kMissionCount && flown.size() < 20) {
+			while (c.next < kStoryCount && flown.size() < 20) {
 				const MissionId id = static_cast<MissionId>(c.next);
 				if (id == MissionId::CollectorNine) c.roake = static_cast<RoakeFate>(fate);
 				flown.push_back(c.next);
@@ -118,6 +121,15 @@ void story() {
 			CHECK(flown.size() == 7);
 			CHECK(flown[2] == static_cast<int>(route ? MissionId::LowCeiling : MissionId::MirrorRoad));
 			CHECK(flown[4] == static_cast<int>(fate == 1 ? MissionId::NightAudit : MissionId::HardCurrency));
+		}
+	for (int i = kStoryCount; i < kMissionCount; ++i) // nor do the open jobs, wherever the story stands
+		for (int at = 0; at <= kStoryCount; ++at) {
+			Campaign j;
+			j.next = at;
+			j.complete(static_cast<MissionId>(i), 7);
+			CHECK(j.next == at && j.best[i] == 7);
+			Campaign back;
+			CHECK(back.load(j.save()) && back.best[i] == 7 && back.next == at);
 		}
 	Campaign c; // replays do not move the story
 	c.next = static_cast<int>(MissionId::Shamal);
@@ -202,7 +214,7 @@ void models() {
 		CHECK(!m.nozzles.empty() && !m.wingtips.empty() && !m.rails.empty());
 	}
 	// The aircraft measure what the real ones do, and all their pieces are there.
-	for (int i = static_cast<int>(ModelId::F16C); i <= static_cast<int>(ModelId::Su34); ++i) {
+	for (int i = static_cast<int>(ModelId::F16C); i <= static_cast<int>(ModelId::Gripen); ++i) {
 		const ModelId id = static_cast<ModelId>(i);
 		context = modelName(id);
 		const AircraftFacts real = aircraftFacts(id);
@@ -237,8 +249,8 @@ void models() {
 			if (p.drive == Drive::Leg) CHECK(std::fabs(turned.w) > 0.9999f);
 			if (p.drive == Drive::LegDoor || p.drive == Drive::BayDoor) CHECK(std::fabs(turned.w) < 0.9f);
 		}
-		CHECK(wheels >= 3 && doors == 6);
-		CHECK(bays == (id == ModelId::F22A || id == ModelId::Su57 || id == ModelId::S70 || id == ModelId::B2 ? 2 : 0) && (bays == 0) == m.racks.empty());
+		CHECK(wheels >= 3 && doors == (id == ModelId::MiG23 ? 7 : 6)); // the fin under its tail folds up with the wheels
+		CHECK(bays == (id == ModelId::F22A || id == ModelId::Su57 || id == ModelId::S70 || id == ModelId::B2 || id == ModelId::F35 ? 2 : 0) && (bays == 0) == m.racks.empty());
 		CHECK(std::fabs(low.z - m.ground) < 0.12f); // the wheels touch the ground
 		CHECK(std::fabs((high.x - low.x) / real.length - 1.0f) < 0.025f);
 		CHECK(std::fabs((high.y - low.y) / real.span - 1.0f) < (id == ModelId::F16C ? 0.09f : 0.025f)); // published without its wing-tip missiles
@@ -383,7 +395,7 @@ void landscape(MissionId id) {
 				for (float y = -3000.0f; y < 3000.0f; y += 40.0f)
 					if (t.canyonDistance(x, y) < -150.0f && t.height(x, y) > 75.0f) { CHECK(t.height(x, y) <= 75.0f); x = 1e9f; break; }
 	}
-	const bool town = id == MissionId::CastOff || id == MissionId::MirrorRoad || id == MissionId::CollectorNine || id == MissionId::NightAudit;
+	const bool town = id == MissionId::CastOff || id == MissionId::MirrorRoad || id == MissionId::CollectorNine || id == MissionId::NightAudit || id == MissionId::LastFerry || id == MissionId::LongDike;
 	CHECK(s.streets.empty() != town);
 	if (town) CHECK(s.boxes.size() > 150);
 	for (size_t k = 0; k < s.boxes.size(); k += 13) CHECK(s.obstacle(s.boxes[k].x, s.boxes[k].y) >= s.boxes[k].top - 0.01f);
@@ -644,6 +656,10 @@ const Branch branches[] = {
 	{"the-eye-far-shore", MissionId::TheEye, RoakeFate::Killed, true, false, Ending::FarShore},
 	{"the-eye-open-sky", MissionId::TheEye, RoakeFate::Killed, true, true, Ending::OpenSky},
 	{"the-eye-first-rain", MissionId::TheEye, RoakeFate::Spared, true, true, Ending::FirstRain},
+	{"old-iron", MissionId::OldIron, RoakeFate::Unknown, true, false, Ending::None},
+	{"speed-limit", MissionId::SpeedLimit, RoakeFate::Unknown, true, false, Ending::None},
+	{"last-ferry", MissionId::LastFerry, RoakeFate::Unknown, true, false, Ending::None},
+	{"long-dike", MissionId::LongDike, RoakeFate::Unknown, true, false, Ending::None},
 	{"the-eye-together", MissionId::TheEye, RoakeFate::Spared, true, false, Ending::FarShore},
 };
 
@@ -651,8 +667,9 @@ void sortie(const Branch& b, int level) {
 	Campaign c;
 	c.difficulty = level;
 	c.route = b.road;
-	while (c.next != static_cast<int>(b.id) && c.next < kMissionCount) { c.roake = b.fate; c.complete(static_cast<MissionId>(c.next), 6); }
-	CHECK(c.next == static_cast<int>(b.id));
+	const bool job = static_cast<int>(b.id) >= kStoryCount;
+	while (!job && c.next != static_cast<int>(b.id) && c.next < kStoryCount) { c.roake = b.fate; c.complete(static_cast<MissionId>(c.next), 6); }
+	CHECK(job ? c.next == 0 : c.next == static_cast<int>(b.id));
 	c.roake = b.fate;
 	bot::Plan plan;
 	plan.spareRoake = b.spare;
@@ -1003,7 +1020,7 @@ void pages(const Shape& shape) {
 	Game& g = *p.g;
 	auto open = [&](Screen s) { g.go(s); p.arrive(s, 6.0f); };
 	for (int i = 0; i < kMissionCount; ++i) {
-		g.camp.next = i;
+		g.camp.next = std::min(i, kStoryCount);
 		g.picked = static_cast<MissionId>(i);
 		open(Screen::Chart);
 		p.readable();
@@ -1126,10 +1143,10 @@ void cameras() {
 }
 
 // From the taxiway into the air, on to the fight, and after it back on to the runway.
-void base(MissionId id) {
+void base(MissionId id, int half) { // in two halves, the aircraft with even and with odd numbers
 	Person someone(Device::Keyboard, shapes[0]);
 	Game& g = *someone.g;
-	for (int frame = 0; frame < kAirframeCount; ++frame) {
+	for (int frame = half; frame < kAirframeCount; frame += 2) {
 		context = std::string("sortie ") + std::to_string(static_cast<int>(id) + 1) + ", " + airframe(frame).name;
 		g.launch(id, frame, 0, true);
 		g.autoFly = true;
@@ -1170,6 +1187,7 @@ void base(MissionId id) {
 		CHECK(g.world.kit.score >= score + 300);
 		if (std::getenv("SG_TALK")) std::printf("%s: rolled %.0f m in %.0f s, there after %.0f s, home in %.0f s, sink %.1f\n", context.c_str(), rolled, left, out, t, sink);
 	}
+	if (half) { context.clear(); return; }
 	// In direct flight the glide path is flown just the same when the stick is left alone.
 	for (const int frame : {0, 5, 8, 10}) {
 		context = std::string("direct landing, sortie ") + std::to_string(static_cast<int>(id) + 1) + ", " + airframe(frame).name;
@@ -1322,16 +1340,37 @@ void traffic(MissionId id) {
 	context.clear();
 }
 
+// Wherever the story stands, the arrow keys lead from the marked sortie to every other one that is open.
+void chart() {
+	Person p(Device::Keyboard, shapes[0]);
+	Game& g = *p.g;
+	for (int next = 0; next <= kStoryCount; ++next) {
+		context = "story at " + std::to_string(next);
+		g.camp.next = next;
+		g.go(Screen::Chart);
+		p.arrive(Screen::Chart, 3.0f);
+		std::vector<int> seen = {g.chartAt};
+		for (size_t i = 0; i < seen.size(); ++i)
+			for (const Key k : {Key::Left, Key::Right, Key::Up, Key::Down}) {
+				g.chartAt = seen[i];
+				p.press(k);
+				if (std::find(seen.begin(), seen.end(), g.chartAt) == seen.end()) seen.push_back(g.chartAt);
+			}
+		for (int i = 0; i < kMissionCount; ++i) CHECK(!g.canPick(static_cast<MissionId>(i)) || std::find(seen.begin(), seen.end(), i) != seen.end());
+	}
+	context.clear();
+}
+
 struct Job { std::string name; std::function<void()> run; };
 
 std::vector<Job> jobs() {
-	std::vector<Job> j = {{"maths", maths}, {"wave", wave}, {"air", air}, {"saves", saves}, {"story", story}, {"drawing", drawing}, {"models", models}, {"flight", flight}, {"weapons", weapons}, {"repeats", repeats}, {"cameras", cameras}, {"title", titleAlone}};
+	std::vector<Job> j = {{"maths", maths}, {"wave", wave}, {"air", air}, {"saves", saves}, {"story", story}, {"chart", chart}, {"drawing", drawing}, {"models", models}, {"flight", flight}, {"weapons", weapons}, {"repeats", repeats}, {"cameras", cameras}, {"title", titleAlone}};
 	for (const int rate : {44100, 48000}) j.push_back({"audio-" + std::to_string(rate), [rate] { audio(rate); }});
 	for (int i = 0; i < kMissionCount; ++i) {
 		const MissionId id = static_cast<MissionId>(i);
 		j.push_back({"landscape-" + std::to_string(i + 1), [id] { landscape(id); }});
 		j.push_back({"restarts-" + std::to_string(i + 1), [id] { restarts(id); }});
-		j.push_back({"base-" + std::to_string(i + 1), [id] { base(id); }});
+		for (int half = 0; half < 2; ++half) j.push_back({"base-" + std::to_string(i + 1) + (half ? "-odd" : "-even"), [id, half] { base(id, half); }});
 		j.push_back({"anywhere-" + std::to_string(i + 1), [id] { anywhere(id); }});
 		j.push_back({"traffic-" + std::to_string(i + 1), [id] { traffic(id); }});
 		j.push_back({"display-" + std::to_string(i + 1), [id] { display(id); }});

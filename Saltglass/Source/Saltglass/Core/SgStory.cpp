@@ -73,6 +73,18 @@ const MissionInfo& missionInfo(MissionId id) {
 		{"THE EYE", "Centre of the Shamal", "05:55",
 			"Ten miles of morning with a wall around it. The gap is due east and closing. Four governors ring the eye, braking the wind so that it can be sold. What happens next is not an order.",
 			"Reach the end of the storm", "", 1, {0.95f, 0.50f}, 4, 420.0f, 9000},
+		{"OLD IRON", "Kettle Flats", "06:35",
+			"The Authority has run short of pilots, so it is digging up aeroplanes instead. Hada's people found the yard: forty old fighters, a new fuel dump, and lights on all night. Go at breakfast, before the paint dries.",
+			"Destroy the fuel dump\nBreak the launchers and the radar\nBeat whatever still flies", "Open job. Fly it whenever you like.", 10, {0.35f, 0.86f}, 1, 360.0f, 5600},
+		{"SPEED LIMIT", "The High Toll", "11:40",
+			"Three couriers are bringing the new price list for rain across the peaks. They fly higher and faster than anything else on the ridge, and they do not turn. Be in front of them. Behind them there is only noise.",
+			"Shoot down the three MiG-25 couriers\nDefeat the escort", "Open job. Bring something quick.", 2, {0.29f, 0.24f}, 2, 340.0f, 5400},
+		{"LAST FERRY", "Sallow Reach", "19:20",
+			"Three ferries are taking a whole island somewhere else, one evening before the bailiffs arrive with the locks. They are slow, they are full, and the sea is very flat. Stay between them and everybody.",
+			"Protect the ferries\nSink the two Bailiff corvettes\nStop the last raid", "Open job. At least one ferry must get away.", 20, {0.62f, 0.72f}, 3, 420.0f, 7600},
+		{"THE LONG DIKE", "Low Country", "15:10",
+			"It rained here for free last week, and the Authority has sent a column to take it back. If the crawlers reach the dike they will open it. There are four hundred people and one very good bakery behind it.",
+			"Stop the crawlers before they reach the dike\nShoot down the Su-24 raid\nDefeat the fighters", "Open job. A big gun helps.", 23, {0.14f, 0.40f}, 1, 420.0f, 7000},
 	};
 	static_assert(sizeof(table) / sizeof(table[0]) == static_cast<size_t>(kMissionCount), "one row per mission");
 	return table[static_cast<size_t>(id)];

@@ -44,8 +44,9 @@ private:
 	uint32_t count = 0;
 };
 
-enum class MissionId : uint8_t { CastOff = 0, ExactChange, MirrorRoad, LowCeiling, CollectorNine, NightAudit, HardCurrency, Shamal, TheEye, Count };
+enum class MissionId : uint8_t { CastOff = 0, ExactChange, MirrorRoad, LowCeiling, CollectorNine, NightAudit, HardCurrency, Shamal, TheEye, OldIron, SpeedLimit, LastFerry, LongDike, Count };
 constexpr int kMissionCount = static_cast<int>(MissionId::Count);
+constexpr int kStoryCount = static_cast<int>(MissionId::TheEye) + 1; // the rest are open jobs: flown at any time, outside the story
 
 struct MissionInfo {
 	const char* title;

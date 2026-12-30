@@ -88,6 +88,7 @@ public:
 	void go(Screen s);             // fade out, switch, fade in
 	void launch(MissionId id, int frame, int stage = 0, bool fromBase = false); // immediately, without menus
 	bool canPick(MissionId id) const;
+	int chartAt = 0; // the sortie marked on the chart
 
 private:
 	Atmosphere outside, inside;
@@ -100,7 +101,7 @@ private:
 
 	// Menus
 	Panel panelBack = Panel::None;
-	int cursor = 0, chartAt = 0, hangarAt = 0;
+	int cursor = 0, hangarAt = 0;
 	float panelTime = 0.0f, spin = 0.0f;
 	int inspect = 0;               // which view of the aircraft the hangar shows
 	Vec3 lens, lensAt;             // the camera there, and the place it looks at

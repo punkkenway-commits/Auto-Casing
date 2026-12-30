@@ -33,7 +33,7 @@ Game::Game() {
 
 void Game::start(const std::string& savedText) {
 	camp.load(savedText);
-	chartAt = std::min(camp.next, kMissionCount - 1);
+	chartAt = std::min(camp.next, kStoryCount - 1);
 	enterScreen(Screen::Title);
 	fade = 1.0f;
 }
@@ -60,7 +60,7 @@ void Game::launch(MissionId id, int frame, int stage, bool fromBase) {
 
 bool Game::canPick(MissionId id) const {
 	const int i = static_cast<int>(id);
-	if (camp.next >= kMissionCount || camp.flown(id) || i == camp.next) return true;
+	if (i >= kStoryCount || camp.next >= kStoryCount || camp.flown(id) || i == camp.next) return true;
 	// The road divides after the toll spire.
 	const bool forked = camp.next == static_cast<int>(MissionId::MirrorRoad) || camp.next == static_cast<int>(MissionId::LowCeiling);
 	return forked && (id == MissionId::MirrorRoad || id == MissionId::LowCeiling);
@@ -86,7 +86,7 @@ void Game::enterScreen(Screen s) {
 	case Screen::Title:
 		if (!demo) startDemo();
 		break;
-	case Screen::Chart: chartAt = std::min(camp.next, kMissionCount - 1); break;
+	case Screen::Chart: chartAt = std::min(camp.next, kStoryCount - 1); break;
 	case Screen::Hangar:
 		hangarAt = camp.frame;
 		spin = 0.6f;

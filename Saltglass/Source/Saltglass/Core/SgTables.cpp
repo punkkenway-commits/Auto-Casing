@@ -39,6 +39,12 @@ const UnitType& unitType(TypeId t) {
 		{"Vault", M::VaultTower, C::Structure, 460.0f, 1200, {0.0f, 0.0f, 140.0f}, 115.0f, 32.0f, true, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false},
 		{"Governor", M::Governor, C::Structure, 520.0f, 1500, {0.0f, 0.0f, 210.0f}, 165.0f, 40.0f, true, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false},
 		{"Searchlight", M::Searchlight, C::Ground, 35.0f, 100, {0.0f, 0.0f, 14.0f}, 1.0f, 11.0f, false, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false},
+		{"MiG-21", M::MiG21, C::Fighter, 70.0f, 160, {}, 4.5f, 6.0f, false, 240.0f, 320.0f, 0.50f, 850.0f, 1.2f, 1700.0f, 11.0f, false},
+		{"MiG-23", M::MiG23, C::Fighter, 95.0f, 230, {}, 5.0f, 6.5f, false, 250.0f, 370.0f, 0.48f, 900.0f, 1.4f, 2500.0f, 9.0f, false},
+		{"MiG-25", M::MiG25, C::Fighter, 130.0f, 380, {}, 8.0f, 7.0f, false, 310.0f, 470.0f, 0.34f, 0.0f, 0.0f, 3000.0f, 9.0f, false},
+		{"Mirage F1", M::MirageF1, C::Fighter, 95.0f, 240, {}, 4.5f, 6.5f, false, 240.0f, 340.0f, 0.60f, 950.0f, 1.4f, 2200.0f, 9.0f, false},
+		{"Su-24", M::Su24, C::Bomber, 190.0f, 420, {}, 8.0f, 7.5f, false, 215.0f, 290.0f, 0.30f, 0.0f, 0.0f, 0.0f, 0.0f, false},
+		{"F-4", M::F4, C::Fighter, 130.0f, 280, {}, 6.0f, 7.0f, false, 250.0f, 360.0f, 0.44f, 1000.0f, 1.7f, 2400.0f, 9.0f, false},
 	};
 	static_assert(sizeof(table) / sizeof(table[0]) == static_cast<size_t>(TypeId::Count), "one row per unit type");
 	return table[static_cast<size_t>(t)];
@@ -75,6 +81,30 @@ const AirframeSpec& airframe(int index) {
 			ModelId::F14, ModelId::Aim9, ModelId::Aim54, "AIM-9M", "AIM-54C", Special::Lance, 26, 4, 68, 6, 130.0f, 78.0f, 240.0f, 590.0f, 70.0f, 86.0f, 1.10f, 3.3f, 0.28f, 0.0f, 9, 7, 7, 8},
 		{"SU-34", "Fighter bomber", "The crew sits side by side in an armoured cabin behind a nose like a duck's bill. It arrives with everything and leaves with nothing.",
 			ModelId::Su34, ModelId::R73, ModelId::Kh31, "R-73", "KH-31", Special::Lance, 34, 2, 72, 6, 180.0f, 86.0f, 232.0f, 510.0f, 56.0f, 72.0f, 1.02f, 3.0f, 0.24f, 0.0f, 7, 5, 9, 10},
+		{"MIG-25PD", "Interceptor", "Mostly steel, because anything lighter would soften at its speed. Point it, light it and leave. The missiles are as long as a car.",
+			ModelId::MiG25, ModelId::R60, ModelId::R40, "R-60", "R-40", Special::Lance, 24, 2, 56, 4, 150.0f, 102.0f, 280.0f, 690.0f, 74.0f, 58.0f, 0.82f, 2.3f, 0.18f, 0.0f, 10, 3, 9, 8},
+		{"MIG-23MLD", "Swing-wing fighter", "One big engine and wings that fold back when it is time to hurry. It lands on roads that would break anything more delicate.",
+			ModelId::MiG23, ModelId::R60, ModelId::R24, "R-60", "R-24R", Special::Volley, 24, 2, 62, 4, 105.0f, 80.0f, 238.0f, 560.0f, 76.0f, 82.0f, 1.10f, 3.4f, 0.28f, 0.0f, 8, 6, 5, 5},
+		{"MIRAGE F1", "Multirole fighter", "A high wing, half-cones in its intakes and manners that never surprise. Half the pilots on the Seven Roads learned to fight in one.",
+			ModelId::MirageF1, ModelId::Magic, ModelId::Super530, "MAGIC II", "SUPER 530F", Special::Lance, 22, 2, 64, 4, 100.0f, 80.0f, 232.0f, 525.0f, 62.0f, 78.0f, 1.14f, 3.6f, 0.28f, 0.0f, 7, 7, 5, 6},
+		{"MIG-21BIS", "Light fighter", "A tube with an engine in it and just enough wing. Older than everyone on the deck, and still first off the ground.",
+			ModelId::MiG21, ModelId::R60, ModelId::R3, "R-60", "R-13M", Special::Volley, 18, 2, 56, 4, 88.0f, 84.0f, 235.0f, 540.0f, 74.0f, 74.0f, 1.12f, 4.0f, 0.26f, 0.0f, 7, 7, 3, 4},
+		{"SU-24M", "Low-level bomber", "Two seats next to each other, wings that sweep, and a radar that reads the ground in the dark. It prefers weather nobody else flies in.",
+			ModelId::Su24, ModelId::R60, ModelId::Kab500, "R-60", "KAB-500", Special::Hammer, 34, 1, 60, 6, 165.0f, 88.0f, 235.0f, 525.0f, 56.0f, 66.0f, 0.92f, 2.6f, 0.22f, 0.0f, 7, 3, 8, 10},
+		{"MIRAGE 2000C", "Air defence fighter", "A pure delta with a tall fin. It climbs like a lift, and it bleeds speed in a turn, so finish the turn quickly.",
+			ModelId::Mirage2000, ModelId::Magic, ModelId::Super530, "MAGIC II", "SUPER 530D", Special::Lance, 22, 2, 68, 4, 95.0f, 82.0f, 236.0f, 550.0f, 72.0f, 86.0f, 1.26f, 4.1f, 0.30f, 0.0f, 8, 8, 4, 6},
+		{"RAFALE C", "Omnirole fighter", "Foreplanes tucked against the wing and two small engines that never seem to tire. Good at everything, and it knows it.",
+			ModelId::Rafale, ModelId::Mica, ModelId::Meteor, "MICA", "METEOR", Special::Lance, 26, 3, 76, 5, 105.0f, 76.0f, 234.0f, 520.0f, 70.0f, 90.0f, 1.36f, 4.2f, 0.32f, 0.10f, 7, 9, 5, 8},
+		{"F/A-18C", "Carrier fighter", "Built to be thrown off a ship and caught by it again. It points its nose wherever you like, fast or slow.",
+			ModelId::F18, ModelId::Aim9, ModelId::Aim120, "AIM-9X", "AIM-120C", Special::Volley, 30, 4, 78, 5, 112.0f, 74.0f, 228.0f, 500.0f, 64.0f, 90.0f, 1.28f, 3.7f, 0.32f, 0.0f, 6, 8, 6, 7},
+		{"F-35A", "Stealth fighter", "No glass in front of you: everything is painted inside the helmet. Two bays, one engine, and a radar picture that belongs to everyone.",
+			ModelId::F35, ModelId::Aim9, ModelId::Aim120, "AIM-9X", "AIM-120D", Special::Volley, 28, 4, 58, 5, 95.0f, 80.0f, 232.0f, 505.0f, 60.0f, 76.0f, 1.08f, 3.2f, 0.26f, 0.45f, 6, 6, 5, 8},
+		{"A-10C", "Ground attack", "A gun with an aircraft around it. Straight wings, engines out of reach, and a pilot who has stopped worrying about paint.",
+			ModelId::A10, ModelId::Aim9, ModelId::Agm65, "AIM-9M", "AGM-65", Special::Hammer, 40, 1, 74, 8, 215.0f, 64.0f, 175.0f, 270.0f, 38.0f, 84.0f, 1.12f, 2.9f, 0.28f, 0.0f, 2, 6, 10, 10},
+		{"F-4E", "Strike fighter", "Two seats, two smoking engines and wings bent as if someone had stood on them. It wins arguments by weight.",
+			ModelId::F4, ModelId::Aim9, ModelId::Aim7, "AIM-9L", "AIM-7M", Special::Volley, 28, 2, 72, 5, 135.0f, 88.0f, 235.0f, 560.0f, 66.0f, 70.0f, 0.98f, 3.0f, 0.22f, 0.0f, 8, 4, 8, 7},
+		{"JAS 39C", "Light multirole fighter", "Small, quick to turn round, and happy on eight hundred metres of road. Six people and a truck keep it flying.",
+			ModelId::Gripen, ModelId::Aim9, ModelId::Meteor, "AIM-9L", "METEOR", Special::Lance, 20, 2, 66, 4, 90.0f, 72.0f, 228.0f, 505.0f, 64.0f, 90.0f, 1.32f, 4.1f, 0.32f, 0.0f, 6, 9, 3, 6},
 	};
 	return table[std::max(0, std::min(index, kAirframeCount - 1))];
 }

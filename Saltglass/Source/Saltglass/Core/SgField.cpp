@@ -132,8 +132,9 @@ void World::rollPlayer(Unit& u, const PilotInput& in, float dt) {
 	const float push = lift * lift / (2.0f * 420.0f), hold = lift * lift / (2.0f * 380.0f); // off the ground, or at a halt, within some four hundred metres
 	const float want = top * in.accelerate;
 	float rate = 0.0f;
-	if (in.brake > 0.05f) rate = -hold * in.brake;
-	else if (kit.rolledOut && in.accelerate < 0.05f) rate = -clampf(left > 0.0f ? u.speed * u.speed / (2.0f * std::max(left - 90.0f, 1.0f)) : 0.0f, hold * 0.55f, hold * 1.3f); // after a landing the brakes come on by themselves, harder when the runway is short
+	const float stop = left > 0.0f ? u.speed * u.speed / (2.0f * std::max(left - 90.0f, 1.0f)) : 0.0f; // what it takes to stay on the runway
+	if (in.brake > 0.05f) rate = -std::max(hold, kit.rolledOut ? std::min(stop, hold * 1.3f) : 0.0f) * in.brake;
+	else if (kit.rolledOut && in.accelerate < 0.05f) rate = -clampf(stop, hold * 0.55f, hold * 1.3f); // after a landing the brakes come on by themselves, harder when the runway is short
 	else if (u.speed < want) rate = std::min(cleared ? push * in.accelerate : 5.0f, (want - u.speed) / std::max(dt, 1e-4f));
 	else rate = -(u.speed > top + 1.0f ? (paved ? 7.0f : 11.0f) : 1.6f);
 	const float before = u.speed;
@@ -417,7 +418,8 @@ void Mission::groundWork(float dt) {
 	const Vec2 at = w->onStrip(p.pos);
 	if (!onFinal && (length(area.xy() - p.pos.xy()) < 1300.0f || (w->approaching(p) && at.x > 1200.0f))) onFinal = true;
 	if (onFinal && !w->kit.grounded && (at.x < -w->strip.run || at.x > 9500.0f || (at.x < 3000.0f && !w->approaching(p)))) onFinal = false; // round again
-	if (w->kit.grounded && !w->scenery.fieldAt(p.pos.x, p.pos.y)) { // down, but not at home
+	const bool home = w->scenery.fieldAt(p.pos.x, p.pos.y) || (std::fabs(l.x) < f.half + 420.0f && std::fabs(l.y) < 90.0f); // a little past the end of the runway counts too
+	if (w->kit.grounded && !home) { // down, but somewhere else
 		markers = {{area, "APPROACH"}};
 		return;
 	}
