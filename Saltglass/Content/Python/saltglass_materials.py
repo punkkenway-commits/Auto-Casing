@@ -91,6 +91,11 @@ if (Detail == 1) // plated metal
 	float Seam = smoothstep(0.0, W.x, 0.5 - Q.x), Clear = 1.0 - smoothstep(20.0, 130.0, Dist);
 	Base *= lerp(1.0, 0.72 + 0.28 * Seam, Clear * 0.8) * (0.93 + 0.14 * Texture2DSample(Noise, NoiseSampler, L.xy * 0.13 + L.z * 0.1).g);
 	Rough = clamp(Rough + (Texture2DSample(Noise, NoiseSampler, L.xz * 0.21).r - 0.5) * 0.18, 0.08, 1.0);
+	float3 Facing = abs(LocalNormal);
+	float2 Side = Facing.z > max(Facing.x, Facing.y) ? L.xy : (Facing.x > Facing.y ? L.yz : L.xz);
+	float4 Photo = Texture2DSample(Steel, SteelSampler, Side / 2.3) - 0.5;
+	Base *= 1.0 + Photo.a * 3.0 * Clear;
+	Rough = clamp(Rough + Photo.b * 0.8 * Clear, 0.08, 1.0);
 }
 else if (Detail == 2 && abs(LocalNormal.z) < 0.5) // walls with windows
 {
@@ -186,7 +191,9 @@ else if (Detail == 4) // metal that has been hot: straw, violet and blue bands
 	float Heat = Texture2DSample(Noise, NoiseSampler, float2(L.x * 0.32, atan2(L.z, L.y) * 0.6)).r * 0.7 + 0.35 * frac(L.x * 0.37);
 	float3 Tint = lerp(float3(1.0, 0.90, 0.74), lerp(float3(0.82, 0.72, 0.84), float3(0.66, 0.78, 0.95), smoothstep(0.55, 0.8, Heat)), smoothstep(0.35, 0.6, Heat));
 	Base = lerp(dot(Base, float3(0.30, 0.59, 0.11)), Base, 0.90) * lerp(1.0, Tint, 0.30) * (0.85 + 0.3 * Texture2DSample(Noise, NoiseSampler, L.xy * float2(0.5, 3.0)).g);
-	Rough = clamp(Rough + (Heat - 0.5) * 0.25, 0.12, 1.0);
+	float4 Photo = Texture2DSample(Steel, SteelSampler, float2(atan2(L.z, L.y) * 0.8, L.x * 0.7)) - 0.5;
+	Base *= 1.0 + Photo.a * 3.0;
+	Rough = clamp(Rough + (Heat - 0.5) * 0.25 + Photo.b * 0.8, 0.12, 1.0);
 }
 else if (Detail == 7) // a display that is switched on
 {
@@ -202,6 +209,10 @@ else if (Detail == 8) // the painted floor of the hangar: worn, and a little wet
 	float Wear = Texture2DSample(Noise, NoiseSampler, L.xy / 9.0).r, Stain = Texture2DSample(Noise, NoiseSampler, L.yx / 23.0).g;
 	Base *= (0.80 + 0.35 * Wear) * (1.0 - 0.45 * Joint) * lerp(1.0, 0.72, smoothstep(0.60, 0.85, Stain));
 	Rough = clamp(0.20 + 0.40 * smoothstep(0.35, 0.75, Wear) + 0.15 * Texture2DSample(Noise, NoiseSampler, L.xy / 1.7).r - 0.18 * smoothstep(0.62, 0.8, Stain), 0.06, 0.9);
+	float4 Photo = Texture2DSample(Concrete, ConcreteSampler, L.xy / 3.0) - 0.5;
+	Base *= 1.0 + Photo.a * 1.6;
+	Rough = clamp(Rough + Photo.b * 0.5, 0.06, 0.9);
+	Normal = normalize(Normal + float3(Photo.rg, 0.0) * 0.5 * step(0.7, Normal.z));
 }
 else if (Detail == 9) // tarmac and concrete in the open: stones, patches, sealed cracks; paint on it wears off
 {
@@ -215,6 +226,13 @@ else if (Detail == 9) // tarmac and concrete in the open: stones, patches, seale
 	Base = lerp(Base, float3(0.055, 0.057, 0.062), Painted * smoothstep(0.50, 0.66, Fine * 0.55 + Mid * 0.45) * 0.75 * Middle);
 	Base *= lerp(1.0, (0.72 + 0.56 * Mid) * (0.85 + 0.30 * Wide), Middle) * (1.0 + (Fine - 0.5) * 0.7 * Close) * (1.0 - 0.38 * Mended * Middle) * (1.0 - 0.42 * max(Crack, Seal) * (1.0 - Painted) * Middle);
 	Rough = clamp(Rough - 0.22 * Mended + (Fine - 0.5) * 0.3 * Close - 0.35 * Crack, 0.25, 1.0);
+	// Photographs of tarmac and concrete, twice as large the second time, so that they neither blur nor repeat.
+	float Pale = smoothstep(0.09, 0.17, dot(Paint * Paint, float3(0.3, 0.6, 0.1))), Tight = 1.0 - smoothstep(12.0, 70.0, Dist), Loose = 1.0 - smoothstep(60.0, 420.0, Dist);
+	float4 Photo = lerp(Texture2DSample(Tarmac, TarmacSampler, U / 2.7), Texture2DSample(Concrete, ConcreteSampler, U / 4.1), Pale) - 0.5;
+	float4 Broad = lerp(Texture2DSample(Tarmac, TarmacSampler, U.yx / 17.0 + 0.3), Texture2DSample(Concrete, ConcreteSampler, U.yx / 23.0 + 0.3), Pale) - 0.5;
+	Base *= max(1.0 + lerp(1.1, 2.4, Pale) * (Photo.a * Tight + 0.7 * Broad.a * Loose), 0.2);
+	Rough = clamp(Rough + (Photo.b * Tight + 0.5 * Broad.b * Loose) * 0.7, 0.25, 1.0);
+	Normal = normalize(Normal + float3(Photo.rg * Tight + 0.5 * Broad.gr * Loose, 0.0) * lerp(1.3, 2.2, Pale) * step(0.7, Normal.z));
 }
 
 OutMetal = saturate(Metal);
@@ -530,6 +548,14 @@ if (Farm > 0.01)
 float4 Dust = Texture2DSample(Patterns, PatternsSampler, P.xy / 3.1);
 Base *= 1.0 + (dot(Used, Dust) - 0.5) * 0.55 * (1.0 - smoothstep(20.0, 160.0, Dist)) * (1.0 - Salt * 0.6);
 
+// Photographs of sand and rock: slopes in RG, roughness in B, brightness in A, all about 0.5.
+float Tight = 1.0 - smoothstep(25.0, 150.0, Dist), Loose = 1.0 - smoothstep(180.0, 1500.0, Dist);
+float4 SandNear = (Texture2DSample(SandPhoto, SandPhotoSampler, P.xy / 3.7) - 0.5) * Tight * Used.r, SandFar = (Texture2DSample(SandPhoto, SandPhotoSampler, P.yx / 29.0 + 0.3) - 0.5) * Loose * Used.r;
+float4 RockNear = (Ground.Pattern(RockPhoto, RockPhotoSampler, P.xy, Wall, Cliff, 6.5) - 0.5) * Tight * Used.b, RockFar = (Ground.Pattern(RockPhoto, RockPhotoSampler, P.xy + 9.0, Wall + 9.0, Cliff, 47.0) - 0.5) * Loose * Used.b;
+Base *= max(1.0 + 2.2 * (SandNear.a + 0.7 * SandFar.a) + 1.3 * (RockNear.a + 0.8 * RockFar.a), 0.2);
+Rough = clamp(Rough + 0.7 * (SandNear.b + SandFar.b * 0.5 + RockNear.b + RockFar.b * 0.5), 0.2, 1.0);
+float2 Fine = SandNear.rg + 0.7 * SandFar.gr + RockNear.rg * 1.2 + RockFar.rg;
+
 // Bedding planes bend gently; warm rock shows them most.
 float Warm = clamp((Base.r - Base.b) * 4.0, 0.15, 1.0), Bed = P.z + (Texture2DSample(Noise, NoiseSampler, P.xy / 3100.0).g - 0.5) * 160.0 + (B.r - 0.5) * 22.0;
 float Strata = Texture2DSample(Noise, NoiseSampler, float2(0.31, Bed / 420.0)).r * 0.6 + Texture2DSample(Noise, NoiseSampler, float2(0.77 + Run / 90000.0, Bed / 130.0)).r * 0.4;
@@ -541,6 +567,7 @@ float2 AlongX = float2(1.2, 0.0), AlongY = float2(0.0, 1.2);
 float BumpX = dot(Used, Ground.Pattern(Patterns, PatternsSampler, P.xy + AlongX, Wall + AlongX, Cliff, 83.0) - Mid), BumpY = dot(Used, Ground.Pattern(Patterns, PatternsSampler, P.xy + AlongY, Wall + AlongY, Cliff, 83.0) - Mid);
 float3 Sideways = normalize(lerp(float3(1.0, 0.0, 0.0), float3(0.7, -0.7, 0.0), Cliff)), Upwards = lerp(float3(0.0, 1.0, 0.0), float3(0.0, 0.0, 1.0), Cliff);
 N = normalize(N - (Sideways * BumpX + Upwards * BumpY) * (1.9 - 1.1 * Used.r - 1.45 * Used.g - 1.6 * Salt) * K1);
+N = normalize(N + (Sideways * Fine.x + Upwards * Fine.y) * 1.3 * (1.0 - Farm * 0.8));
 
 // Salt pans: plates with raised edges, and brine that mirrors the sky.
 float Ridge = smoothstep(0.55, 0.75, Mid.a), Brine = smoothstep(0.38, 0.60, Big.g + (B.r - 0.5) * 0.35) * (1.0 - 0.8 * Ridge * K1);
@@ -943,9 +970,9 @@ class Builder:
 			raise RuntimeError('could not save ' + self.name)
 
 
-def import_picture(name):
-	"""Art/<name>.png as the texture T_Sg<name>."""
-	source = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), 'Art', name + '.png')
+def import_picture(name, folder='', packed=False):
+	"""Art/<folder><name>.png as the texture T_Sg<name>. packed: compressed, for the large photographs."""
+	source = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), 'Art', folder + name + '.png')
 	if not os.path.isfile(source):
 		raise RuntimeError('missing ' + source)
 	task = unreal.AssetImportTask()
@@ -957,7 +984,7 @@ def import_picture(name):
 	if not texture:
 		raise RuntimeError('could not import ' + source)
 	texture.set_editor_property('srgb', False)  # plain numbers, not colours
-	texture.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)
+	texture.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_BC7 if packed else unreal.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)
 	assets.save_loaded_asset(texture, False)
 	return texture
 
@@ -980,17 +1007,19 @@ def build():
 		work.enter_progress_frame(1)
 		noise, patterns = import_picture('Noise'), import_picture('Ground')
 		plain = {'Noise': noise}
+		photo = {name: import_picture(name, 'Photo/', True) for name in ('Tarmac', 'Concrete', 'Steel', 'Rock', 'Sand')}
+		solid = dict(plain, Tarmac=photo['Tarmac'], Concrete=photo['Concrete'], Steel=photo['Steel'])
 		# The game puts its own pictures in place of the last two (SgDirector.cpp).
-		sky, ground = dict(plain, SkyMap=noise), dict(plain, Patterns=patterns, Relief=noise)
+		sky, ground = dict(plain, SkyMap=noise), dict(plain, Patterns=patterns, Relief=noise, SandPhoto=photo['Sand'], RockPhoto=photo['Rock'])
 
 		work.enter_progress_frame(1)
-		surface = ['World', 'Eye', 'WorldNormal', 'Local', 'LocalEye', 'LocalNormal', 'Paint', 'Coat', 'Kind', 'Glow', 'Flash', 'Night', 'Daylight', 'Noise']
+		surface = ['World', 'Eye', 'WorldNormal', 'Local', 'LocalEye', 'LocalNormal', 'Paint', 'Coat', 'Kind', 'Glow', 'Flash', 'Night', 'Daylight', 'Noise', 'Tarmac', 'Concrete', 'Steel']
 		gauges = ['Seconds'] + ['%s%d%s' % (name, k, w) for name, count in (('Gauge', 4), ('Contact', 8)) for k in range(count) for w in ('', 'W')]
 		dark = '/*SCREEN*/Shine = float3(0.02, 0.10, 0.09);\n'
 		if dark not in SURFACE_CODE:
 			raise RuntimeError('the place of the displays is missing in SURFACE_CODE')
 		for name, text, inputs in (('M_SgSurface', SURFACE_CODE.replace('/*SCREEN*/', ''), surface), ('M_SgCockpit', DISPLAY_CODE + SURFACE_CODE.replace(dark, SCREEN_CODE), surface + gauges)):
-			m = Builder(name, plain, shading_model=lit, tangent_space_normal=False, used_with_nanite=True)
+			m = Builder(name, solid, shading_model=lit, tangent_space_normal=False, used_with_nanite=True)
 			m.code('Metal and walls', text, inputs,
 				(to.MP_BASE_COLOR, three), [('OutMetal', to.MP_METALLIC, one), ('OutRough', to.MP_ROUGHNESS, one), ('OutShine', to.MP_EMISSIVE_COLOR, three), ('OutNormal', to.MP_NORMAL, three)])
 			m.finish(mark)
@@ -1003,7 +1032,7 @@ def build():
 
 		work.enter_progress_frame(1)
 		m = Builder('M_SgGround', ground, shading_model=lit, tangent_space_normal=False)
-		m.code('Ground', GROUND_CODE, ['World', 'Eye', 'WorldNormal', ('Weights', 'Paint'), ('Weight3', 'Coverage'), 'ReliefBox', 'ReliefBoxW', 'Shore', 'Patterns', 'Relief', 'Noise'] + ['Layer%s%d%s' % (s, k, w) for s in 'AB' for k in range(4) for w in ('', 'W')],
+		m.code('Ground', GROUND_CODE, ['World', 'Eye', 'WorldNormal', ('Weights', 'Paint'), ('Weight3', 'Coverage'), 'ReliefBox', 'ReliefBoxW', 'Shore', 'Patterns', 'Relief', 'Noise', 'SandPhoto', 'RockPhoto'] + ['Layer%s%d%s' % (s, k, w) for s in 'AB' for k in range(4) for w in ('', 'W')],
 			(to.MP_BASE_COLOR, three), [('OutMetal', to.MP_METALLIC, one), ('OutRough', to.MP_ROUGHNESS, one), ('OutNormal', to.MP_NORMAL, three)])
 		m.finish(mark)
 
