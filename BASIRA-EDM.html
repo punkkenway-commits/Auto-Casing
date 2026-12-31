@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BASIRA EDM v4.0 — Well Path, CasingSeat™ &amp; StressCheck™ Engine</title>
+<title>BASIRA EDM v4.1 — Well Path, CasingSeat™ &amp; StressCheck™ Engine</title>
 <!-- v3.24: Chart.js bundled with the app (was loaded from a CDN — the page could not draw at all
      until that download finished, and never offline) -->
 <script id="chartjs">/* Chart.js 4.4.1 (MIT) — inlined */
@@ -128,7 +128,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
   <div class="title-bar">
     <div class="flex gap2" style="align-items:center">
       <span>▦</span>
-      <span><strong>BASIRA EDM</strong> — Well Path · CasingSeat™ &amp; StressCheck™ Engine&nbsp; <span style="opacity:.8;font-weight:400">v4.0 · metric · API TR 5C3 / 5CT / ISO 10400 / NACE MR0175</span></span>
+      <span><strong>BASIRA EDM</strong> — Well Path · CasingSeat™ &amp; StressCheck™ Engine&nbsp; <span style="opacity:.8;font-weight:400">v4.1 · metric · API TR 5C3 / 5CT / ISO 10400 / NACE MR0175</span></span>
     </div>
     <div class="flex gap1" style="align-items:center;font-size:10px">
       <span>Well: <strong id="tbWellName">Well-1</strong></span>
@@ -220,16 +220,23 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
               <div class="grow"><label class="fld" title="Gas gradient of influx column">Gas grad, psi/ft</label><input id="csGasGrad" class="inp" type="number" value="0.10" step="0.01"></div>
             </div>
             <div>
+              <label class="fld" title="Pore pressure: the formation kicks at pore pressure + kick intensity, as Landmark CasingSeat does; the trip margin already covers part of it. Mud weight: the kick intensity is added on top of the mud weight (BASIRA v4.0) — more severe, gives deeper or more strings.">Kick intensity is added to</label>
+              <select id="csKIBase" class="inp">
+                <option value="pore" selected>Pore pressure (CasingSeat)</option>
+                <option value="mud">Mud weight (more severe)</option>
+              </select>
+            </div>
+            <div>
               <label class="fld" title="Maximum allowed overbalance across a normally-pressured permeable zone">Differential sticking limit, psi</label>
               <input id="csDiffLimit" class="inp" type="number" value="2200" step="100">
               <label class="chk" title="CasingSeat practice: when the next-hole mud would exceed the differential-sticking limit against the pore pressure of the open hole, the shoe is set deeper to case off that zone. Untick to only report the overbalance."><input type="checkbox" id="csEnforceDS" checked> Enforce sticking limit in seat selection</label>
             </div>
             <div class="sec-h" style="margin:2px -10px 0"><span>Kick tolerance (volume)</span></div>
             <div>
-              <label class="fld" title="Intensity (EMW): a zero-volume kick of the given intensity must not exceed frac − kick margin at the shoe (classic graphical method). Volume: the shoe must also tolerate a gas influx of at least the minimum kick tolerance (bbl) — the CasingSeat kick-volume criterion; bottom-up method only.">Kick criterion for seat selection</label>
+              <label class="fld" title="Intensity (EMW): a zero-volume kick of the given intensity must not exceed frac − kick margin at the shoe (classic graphical method). Volume: the shoe must also tolerate a gas influx of at least the minimum kick tolerance (bbl), as CasingSeat's fixed gas-influx check does. Intensity alone, added to pore pressure, leaves almost no volume.">Kick criterion for seat selection</label>
               <select id="csKickBasis" class="inp">
-                <option value="emw" selected>Kick intensity (EMW at shoe)</option>
-                <option value="volume">Kick intensity + volume ≥ min KT</option>
+                <option value="volume" selected>Kick intensity + volume (CasingSeat)</option>
+                <option value="emw">Kick intensity only (EMW at shoe)</option>
               </select>
             </div>
             <div class="flex gap1">
@@ -260,7 +267,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
             <div class="hr"></div>
             <button class="btn primary" onclick="runCasingSeat()">⚙ Calculate Casing Seats</button>
             <button class="btn" onclick="applySeatsToDesign()" title="Copies the computed seats into the string designs used by StressCheck">↧ Apply Seats to String Designs</button>
-            <div class="note">Bottom-up: from TD upward, each shoe is set at the shallowest depth where (1) the gas-kick EMW (mud + KI·D/S) stays below frac − kick margin, (2) the next-hole mud stays below frac − kick margin over the whole open hole and (3) — when enforced — its overbalance stays within the differential-sticking limit. The table shows which criterion governs each shoe and the volumetric kick tolerance of the hole drilled below it. Formation inputs come from the Formation Data tab.</div>
+            <div class="note">Bottom-up: from TD upward, each shoe is set at the shallowest depth where (1) the gas-kick EMW at the shoe stays below frac − kick margin, (2) the next-hole mud stays below frac − kick margin over the whole open hole and (3) — when enforced — its overbalance stays within the differential-sticking limit. The table shows which criterion governs each shoe and the volumetric kick tolerance of the hole drilled below it. Formation inputs come from the Formation Data tab.</div>
           </div>
         </div>
 
@@ -399,7 +406,18 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
             <button class="btn" onclick="pasteFm('append')">＋ Append rows</button>
           </div>
           <div id="fmPasteInfo" class="note" style="margin-top:5px"></div>
-          <div id="fmWarn" class="note" style="margin-top:6px;line-height:1.4"></div></div>
+          <div id="fmWarn" class="note" style="margin-top:6px;line-height:1.4"></div>
+          <div class="hr"></div>
+          <div class="sec-h" style="margin:0 -6px 6px"><span>Interpolation and temperature</span></div>
+          <label class="fld" title="CasingSeat and StressCheck interpolate the pressure in psi between table rows. EMW interpolation is the BASIRA v4.0 behaviour. The two agree when rows are close together.">Between table rows, interpolate</label>
+          <select id="fmInterp" class="inp" onchange="well.interp = this.value; recalcAll()">
+            <option value="psi">Pressure (Landmark)</option><option value="emw">EMW</option>
+          </select>
+          <div class="flex gap1" style="margin-top:5px">
+            <div class="grow"><label class="fld" title="Undisturbed temperature at surface, for the yield deration in StressCheck">Surface temperature, °C</label><input id="geoSurf" class="inp" type="text" inputmode="decimal" onchange="geoEdit('surfC', this.value)"></div>
+            <div class="grow"><label class="fld" title="Geothermal gradient per 100 m of true vertical depth">Gradient, °C/100 m</label><input id="geoGrad" class="inp" type="text" inputmode="decimal" onchange="geoEdit('gradC', this.value)"></div>
+          </div>
+          <div id="geoInfo" class="note" style="margin-top:4px"></div></div>
         </div>
         <div class="panel grow flex col" style="min-height:420px">
           <div class="plot-title"><span>Formation pressure preview</span></div>
@@ -424,7 +442,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
 
             <div class="sec-h" style="margin:6px -6px 6px"><span>⌖ Targets</span><button class="btn small" onclick="tgtAdd()">+ Target</button></div>
             <table class="grid"><thead><tr><th>Name</th><th>TVD m</th><th>N m</th><th>E m</th><th title="Target radius (hit tolerance)">Radius m</th>
-              <th title="Horizontal distance from the well path at the target TVD">Miss m</th><th>Status</th><th></th></tr></thead><tbody id="tgtBody"></tbody></table>
+              <th title="Distance from the target centre to the closest point of the well path (3-D), as COMPASS reports it">Miss m</th><th>Status</th><th></th></tr></thead><tbody id="tgtBody"></tbody></table>
 
             <div class="sec-h" style="margin:8px -6px 6px"><span>Plan to target — build &amp; hold (2D)</span></div>
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px 8px">
@@ -738,18 +756,32 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
         The OD program is built upward from the chosen production OD along 30″ · 20″ · 13-3/8″ · 9-5/8″ · 7″ · 4-1/2″.
       </div>
 
-      <h4 style="font-size:11.5px;color:#6b3a12;margin:10px 0 3px">CasingSeat — v4.0 criteria</h4>
+      <h4 style="font-size:11.5px;color:#6b3a12;margin:10px 0 3px">CasingSeat criteria</h4>
       <div class="note">
         Each shoe is set at the shallowest depth meeting every enabled criterion for the hole drilled below it:
-        <b>(1) kick intensity</b> — mud + KI·D/S ≤ frac − KM at the shoe; <b>(2) open-hole fracture</b> — the next-hole mud
+        <b>(1) kick intensity</b> — mud + u·D/S ≤ frac − KM at the shoe, where u is the underbalance of the kick:
+        (pore + KI) − mud when KI is added to pore pressure (default, as CasingSeat), or KI when it is added to the mud weight (v4.0); <b>(2) open-hole fracture</b> — the next-hole mud
         ≤ frac − KM over the whole open hole (catches a weak zone below the shoe); <b>(3) differential sticking</b> (when enforced) —
         the overbalance against the open-hole pore pressure ≤ the limit, which pushes the shoe deeper to case off a normally
-        pressured zone; <b>(4) kick volume</b> (optional) — kick tolerance ≥ the minimum. The <i>Governed by</i> column names the
+        pressured zone; <b>(4) kick volume</b> (default) — kick tolerance ≥ the minimum, or gas over the whole open hole does not fracture the shoe. The <i>Governed by</i> column names the
         criterion that set each depth. Shoes are rounded to whole metres on the safe side.<br>
-        <b>Kick tolerance</b> (bbl, bottom-hole conditions): P<sub>f</sub> = G·(mud + KI)·D;
+        <b>Kick tolerance</b> (bbl, bottom-hole conditions): P<sub>f</sub> = G·(mud + u)·D;
         h = [P<sub>frac,shoe</sub> − P<sub>f</sub> + G<sub>m</sub>(D − S)] / (G<sub>m</sub> − G<sub>g</sub>);
         V<sub>1</sub> = h around the BHA then the drill pipe at TD; V<sub>2</sub> = h around the drill pipe below the shoe × P<sub>frac</sub>/P<sub>f</sub>;
         KT = min(V<sub>1</sub>, V<sub>2</sub>). Capacities (D<sub>h</sub>² − d²)/1029.4 bbl/ft, divided by cos(inc) in a deviated hole.
+      </div>
+
+      <h4 style="font-size:11.5px;color:#6b3a12;margin:10px 0 3px">Triaxial, axial and temperature — StressCheck method (v4.1)</h4>
+      <div class="note">
+        <b>Axial force of each load case</b> = post-cement force + ballooning 2ν(Δp<sub>i</sub>A<sub>i</sub> − Δp<sub>o</sub>A<sub>o</sub>) − αEA<sub>s</sub>ΔT,
+        local in cemented pipe and averaged from hanger to TOC in free pipe. Δp is taken from the fluids present when the cement was placed.
+        Cementing and green-cement cases get no ballooning; the green-cement test adds its piston force.<br>
+        <b>Triaxial</b>: von Mises with Lamé stresses at the inner and the outer wall and dogleg bending σ<sub>b</sub>·r/r<sub>o</sub> on both sides, for every
+        burst, collapse and axial case with its own pressures. <i>Use burst wall thickness in triaxial</i> takes the pipe at 87.5 % wall.<br>
+        <b>Temperature deration</b>: Y<sub>p</sub>(T) = Y<sub>p</sub>·[1 − 0.0003·(T − 70 °F)], applied to burst, collapse, tension and triaxial.<br>
+        <b>Collapse</b> is reduced with the axial stress of the same load case, without bending.<br>
+        These were worked out from published StressCheck output, not from Landmark documentation. Options are set per string in the load-case panel;
+        projects saved before v4.1 open with them off, so their results do not change.
       </div>
 
       <h4 style="font-size:11.5px;color:#6b3a12;margin:10px 0 3px">Collapse load basis (v4.0)</h4>
@@ -774,7 +806,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
         Vertical section V = N·cos(A<sub>VS</sub>) + E·sin(A<sub>VS</sub>) (A<sub>VS</sub> = user, else towards target 1, else closure);
         closure = √(N² + E²) at atan2(E, N); build and turn rates per 30 m; toolface at the start of each arc from the curvature
         vector (gravity toolface, magnetic when the start is vertical). <b>Plan to target</b>: vertical to KOP, build at a constant rate
-        and hold, with R = 30·180/(π·BUR) and (2R − H)·tan²(θ/2) − 2D·tan(θ/2) + H = 0. Targets report the horizontal miss at the target TVD.
+        and hold, with R = 30·180/(π·BUR) and (2R − H)·tan²(θ/2) − 2D·tan(θ/2) + H = 0. Targets report the distance from the target centre to the closest point of the path (v4.1).
       </div>
 
       <h4 style="font-size:11.5px;color:#6b3a12;margin:10px 0 3px">Sour service</h4>
@@ -787,7 +819,9 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
             bubble-migration circulation with a Redlich-Kwong gas EOS.</li>
         <li>Buckling is a check on the free pipe above TOC (v4.0); its helical bending stress is reported but not added to the
             triaxial safety factor. Landing pick-up / slack-off is not yet an input; the service temperature change is uniform.</li>
-        <li>Ratings use nominal yield — temperature de-rating of yield strength is not applied.</li>
+        <li>One temperature change per string is used for all its load cases. StressCheck gives each case its own profile (circulating,
+            injection), which changes the axial force; on one published string this overstated the triaxial factor by 10 %.</li>
+        <li>Temperature deration assumes a linear geothermal gradient and the generic 0.03 %/°F loss of yield, not mill data.</li>
         <li>Deviated wells: axial loads are frictionless (no drag while running or pulling), and bending
             uses the survey dogleg without a stress-magnification (connection/wall-contact) factor.</li>
         <li>Kick tolerance assumes a single gas bubble at constant bottom-hole pressure (Driller's method), Z = 1 and
@@ -890,7 +924,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
 
 "use strict";
 
-const APP_VERSION = "4.0";
+const APP_VERSION = "4.1";
 const FT = 3.28084;                       // ft per meter
 /* v4.0: exact hydrostatic gradient of 1 sg — 9.80665 kPa/m = 1.422334 psi/m = 0.433527 psi/ft.
    It was the rounded 0.433, which under-stated every pressure by 0.12 % (≈ 15 psi at 3,800 m). */
@@ -1089,6 +1123,25 @@ function vmeStress(od, id, pi, po, fa){
   return Math.sqrt(0.5*(Math.pow(sz-sh,2) + Math.pow(sh-sr,2) + Math.pow(sr-sz,2)));
 }
 
+/* v4.1 triaxial stress the way StressCheck evaluates it: Lamé at the inner AND outer wall, dogleg bending
+   scaled to the radius of each wall (σb·r/ro), both bending sides. burstWall = StressCheck's "Use Burst
+   Wall Thickness in Triaxial": the pipe is taken at 87.5 % wall (metal lost inside) for hoop, radial and
+   axial stress. Of 60 variants tested, this one returns 28 of 29 published StressCheck triaxial SFs to
+   the printed second decimal (test/BENCHMARK-REPORT.md). fa = true axial force, sb = bending at the OD. */
+function triaxialParts(od, id, pi, po, fa, sb, burstWall){
+  const ro = od/2, ri = ro - (od - id)/2*(burstWall ? 0.875 : 1), d = ro*ro - ri*ri, As = Math.PI*d;
+  let w = null;
+  for (const r of [ri, ro]){
+    const k = (pi*ri*ri - po*ro*ro)/d, m = (pi - po)*ri*ri*ro*ro/(d*r*r), sh = k + m, sr = k - m;
+    for (const q of (sb > 0 ? [1, -1] : [1])){
+      const sz = fa/As + q*sb*r/ro;
+      const vme = Math.sqrt(0.5*((sz-sh)**2 + (sh-sr)**2 + (sr-sz)**2));
+      if (!w || vme > w.vme) w = {sh, sr, sz, vme, wall: r === ri ? "inner" : "outer"};
+    }
+  }
+  return w;
+}
+
 /* Per-case stress components at a depth — used by the Debug table. Same inner-wall
    Lamé basis as vmeStress so the numbers reconcile exactly with the triaxial check. */
 function stressParts(od, id, pi, po, fa){
@@ -1164,8 +1217,33 @@ function interp(table, ix, iy, x){
   }
   return table[table.length-1][iy];
 }
-const pore = z => interp(well.formations, 0, 1, z);
-const frac = z => interp(well.formations, 0, 2, z);
+/* v4.1: between two table rows CasingSeat and StressCheck interpolate the PRESSURE, not the EMW
+   (published Eshqurbon-2 case: rows 2,000 ft apart move a shoe by hundreds of feet). A row at depth 0
+   carries no pressure, so that first interval keeps the EMW line. well.interp === "emw" restores v4.0. */
+function emwAt(iy, z){
+  const t = well.formations;
+  if (well.interp === "emw" || z <= t[0][0]) return interp(t, 0, iy, z);
+  for (let i = 1; i < t.length; i++) if (z <= t[i][0]){
+    const [x0, x1] = [t[i-1][0], t[i][0]];
+    if (x0 <= 0 || x1 <= x0) return interp(t, 0, iy, z);
+    const p0 = t[i-1][iy]*x0, p1 = t[i][iy]*x1;
+    return (p0 + (p1 - p0)*(z - x0)/(x1 - x0))/z;
+  }
+  return t[t.length-1][iy];
+}
+const pore = z => emwAt(1, z);
+const frac = z => emwAt(2, z);
+
+/* v4.1 undisturbed formation temperature, °C at a TVD in metres (well-level: surface value + gradient) */
+const GEO_DEFAULT = {surfC: 27, gradC: 2.7};
+function geoTherm(){ return {...GEO_DEFAULT, ...(well.geo || {})}; }
+function tempCAt(tvd){ const g = geoTherm(); return g.surfC + g.gradC*Math.max(0, tvd)/100; }
+/* StressCheck temperature deration of the minimum yield strength: 0.03 % per °F above 70 °F.
+   Read off a published StressCheck table (29 depths, 178–182 °F): burst and axial SF within 0.2 %. */
+function yieldFactor(st, md){
+  if (!(st.lc && st.lc.tDerate)) return 1;
+  return Math.max(0.5, 1 - 0.0003*Math.max(0, tempCAt(tvdAt(md))*1.8 + 32 - 70));
+}
 const maxPore = (z0,z1)=>{ let m=0; for(let z=z0; z<=z1; z+=8) m=Math.max(m,pore(z)); return Math.max(m,pore(z1)); };
 
 /* ================= v3.26 Well path (directional survey) =================
@@ -1333,9 +1411,10 @@ function seatParams(){
     trip: numOr("csTrip", 0.04),         // 0 is a legitimate value
     km: numOr("csKickMargin", 0.06),     // 0 = no kick margin (classic graphical method)
     ki: numOr("csKI", 0.06),             // 0 = no kick intensity
+    kiBase: (document.getElementById("csKIBase") || {}).value || "pore",   // v4.1: what KI is added to
     diffLim: numOr("csDiffLimit", 2200),
     enforceDS: ds ? ds.checked : true,   // v4.0: CasingSeat sets the shoe deeper to honour the sticking limit
-    kickBasis: (document.getElementById("csKickBasis") || {}).value || "emw",
+    kickBasis: (document.getElementById("csKickBasis") || {}).value || "volume",
     gasGrad: numOr("csGasGrad", 0.10),   // psi/ft, influx gradient for the volumetric kick tolerance
     bhaLen: Math.max(0, numOr("csBHALen", 150)),
     minKT: Math.max(0, numOr("csMinKT", 25)),
@@ -1344,6 +1423,10 @@ function seatParams(){
   };
 }
 function kickEMWatShoe(S, D, mud, ki){ return mud + ki*(D/S); }   // ratio is unit-free
+/* v4.1: the underbalance of the kick, sg = kick EMW at the influx depth − mud weight.
+   "pore" (CasingSeat): the formation kicks at pore pressure + KI, so a trip margin already covers part of it
+   — five published CasingSeat shoes only fit this reading. "mud" (v4.0): KI is added to the mud weight. */
+function kickUnderbalance(z, D, mud, p){ return p.kiBase === "pore" ? maxPore(z, D) + p.ki - mud : p.ki; }
 /* weakest fracture gradient of an open-hole interval (TVD m) */
 const minFrac = (z0, z1)=>{ let m = 99; for (let z = z0; z <= z1; z += 8) m = Math.min(m, frac(z)); return Math.min(m, frac(z1)); };
 
@@ -1377,6 +1460,10 @@ function kickTolerance(S, D, mud, p, hole){
   return {bbl: Math.min(V1, V2), V1, V2, h: h/FT, hole, dp, bha, capped: hRaw > Dft - Sft,
           gov: V1 <= V2 ? "shut-in (BHA)" : "circulating (shoe)"};
 }
+
+/* v4.1: when even gas over the whole open hole keeps the shoe below fracture (capped), volume is not the
+   limit — the hole passes whatever its size. v4.0 failed short holes that simply hold less than min KT. */
+const ktPass = (kt, p) => !kt || kt.capped || kt.bbl >= p.minKT - 1e-6;
 
 /* Worst overbalance (psi) of a mud against the pore pressure of one open-hole interval. */
 function worstOverbalance(z0, z1, mud){
@@ -1417,7 +1504,7 @@ function deriveSeats(shoes, p, govMap){
     // v3.25: the mud for the next hole only has to hold the pore pressure of THAT open hole
     // (shoe → next TD); a shallow over-pressure already behind casing no longer drives it.
     const mud = maxPore(shoe, nextTD) + p.trip;
-    const kickEMW = isDeepest ? null : kickEMWatShoe(shoe, nextTD, mud, p.ki);
+    const kickEMW = isDeepest ? null : Math.max(mud, kickEMWatShoe(shoe, nextTD, mud, kickUnderbalance(shoe, nextTD, mud, p)));
     const limitEMW = frac(shoe) - p.km;
     const ds = isDeepest ? null : worstOverbalance(shoe, nextTD, mud);
     // v4.0: the next-hole mud must also stay below frac − KM over the WHOLE open hole (weak zones)
@@ -1435,10 +1522,10 @@ function deriveSeats(shoes, p, govMap){
   // v4.0: volumetric kick tolerance of the hole drilled below each shoe (bit of the next string)
   list.forEach((s,i)=>{
     s.hole = defaultHole(s.od);
-    if (!s.isDeepest){ s.kt = kickTolerance(s.shoe, s.nextTD, s.mud, p, defaultHole(list[i+1].od)); }
+    if (!s.isDeepest){ s.kt = kickTolerance(s.shoe, s.nextTD, s.mud, {...p, ki: kickUnderbalance(s.shoe, s.nextTD, s.mud, p)}, defaultHole(list[i+1].od)); }
     s.kickOK = s.isDeepest || (s.kickEMW <= s.limitEMW + 0.001 && s.mud <= s.ohFrac + 0.001);
     s.dsOK = s.isDeepest || !s.ds || s.ds.ob <= p.diffLim;
-    s.ktOK = s.isDeepest || !s.kt || s.kt.bbl >= p.minKT || s.role === "Conductor";   // conductor hole: diverter, KT informational
+    s.ktOK = s.isDeepest || ktPass(s.kt, p) || s.role === "Conductor";   // conductor hole: diverter, KT informational
   });
   return list;
 }
@@ -1447,9 +1534,9 @@ function deriveSeats(shoes, p, govMap){
    kick: kick-tolerance EMW at the shoe AND next-hole mud below frac − KM along the open hole.
    ds  : overbalance of the next-hole mud against the open-hole pore pressure within the limit. */
 function seatOK(z, D, p, hole){
-  const mud = maxPore(z, D) + p.trip;
-  let kick = kickEMWatShoe(z, D, mud, p.ki) <= frac(z) - p.km + 1e-9 && mud <= minFrac(z, D) - p.km + 1e-9;
-  if (kick && p.kickBasis === "volume" && hole){ const kt = kickTolerance(z, D, mud, p, hole); kick = !kt || kt.bbl >= p.minKT - 1e-6; }
+  const mud = maxPore(z, D) + p.trip, ub = kickUnderbalance(z, D, mud, p);
+  let kick = kickEMWatShoe(z, D, mud, ub) <= frac(z) - p.km + 1e-9 && mud <= minFrac(z, D) - p.km + 1e-9;
+  if (kick && p.kickBasis === "volume" && hole){ const kt = kickTolerance(z, D, mud, {...p, ki: ub}, hole); kick = ktPass(kt, p); }
   const ds = !p.enforceDS || worstOverbalance(z, D, mud).ob <= p.diffLim;
   return {kick, ds};
 }
@@ -1490,25 +1577,50 @@ function autoShoes(p, method){
     }
     if (shoes[shoes.length-1] > p.minSurf + 15){ shoes.push(p.minSurf); gov.set(Math.round(p.minSurf), "Min. surface depth"); }
   } else {
-    shoes = [p.minSurf]; gov.set(Math.round(p.minSurf), "Min. surface depth");
-    let S = p.minSurf, guard = 0;
-    while (S < p.TD - 30 && guard++ < 12){
-      // deepest drillable depth below shoe S: kick (and sticking) must hold for the hole S → z
-      let found = S + 30, why = "Kick tolerance";
-      for (let z = S + 30; z <= p.TD; z += 3){
-        const c = seatOK(S, z, p);
-        if (c.kick && c.ds) found = z;
-        else { // bisect between the last drillable depth and the first that fails
-          why = !c.kick ? "Kick tolerance" : "Differential sticking";
-          let lo = found, hi = z;
-          for (let k = 0; k < 40; k++){ const m = (lo+hi)/2, cm = seatOK(S, m, p); if (cm.kick && cm.ds) lo = m; else hi = m; }
-          found = lo; break;
+    /* v4.1: the volume criterion needs the bit of the hole below each shoe, which depends on how many
+       strings the programme ends up with. So assume 2, 3, 4 … strings and take the first count that works.
+       When the last-but-one hole already reaches TD, the extra string is set at the shallowest depth from
+       which the production hole can be drilled to TD. */
+    const walk = lad => {
+      const out = [p.minSurf], why = new Map([[Math.round(p.minSurf), "Min. surface depth"]]);
+      const label = "Kick tolerance" + (p.kickBasis === "volume" ? " (volume)" : "");
+      let S = p.minSurf, guard = 0, ok = true;
+      while (S < p.TD - 30 && guard++ < 12){
+        const hole = lad ? defaultHole(lad[Math.min(out.length, lad.length - 1)]) : null;
+        // deepest drillable depth below shoe S: kick (and sticking) must hold for the hole S → z
+        let found = S + 30, reason = label;
+        for (let z = S + 30; z <= p.TD; z += 3){
+          const c = seatOK(S, z, p, hole);
+          if (c.kick && c.ds) found = z;
+          else { // bisect between the last drillable depth and the first that fails
+            if (z === S + 30) ok = false;                            // not even 30 m can be drilled
+            reason = !c.kick ? label : "Differential sticking";
+            let lo = found, hi = z;
+            for (let k = 0; k < 40; k++){ const m = (lo+hi)/2, cm = seatOK(S, m, p, hole); if (cm.kick && cm.ds) lo = m; else hi = m; }
+            found = lo; break;
+          }
         }
+        if (found >= p.TD - 20){
+          if (lad && out.length < lad.length - 1){
+            const last = defaultHole(lad[lad.length - 1]);
+            const z = shallowestPass(S + 30, p.TD - 30, q=>{ const c = seatOK(q, p.TD, p, last); return c.kick && c.ds; });
+            if (z === null) ok = false; else { out.push(Math.ceil(z - 1e-6)); why.set(Math.ceil(z - 1e-6), label); }
+          }
+          out.push(p.TD); break;
+        }
+        found = Math.floor(found + 1e-6);     // whole metres, rounded to the safe (shallower) side
+        out.push(found); why.set(found, reason); S = found;
       }
-      if (found >= p.TD - 20){ shoes.push(p.TD); break; }
-      found = Math.floor(found + 1e-6);     // whole metres, rounded to the safe (shallower) side
-      shoes.push(found); gov.set(found, why); S = found;
-    }
+      return {out, why, ok};
+    };
+    let w = null;
+    if (p.kickBasis === "volume") for (let n = 2; n <= 8; n++){
+      const t = walk(odProgram(n, p.prodOD || "7"));
+      if (!w || t.ok || !w.ok) w = t;
+      if (t.ok && t.out.length <= n) break;
+    } else w = walk(null);
+    if (!w.ok) infeasible = true;
+    shoes = w.out; w.why.forEach((v, k)=> gov.set(k, v));
     if (shoes[shoes.length-1] < p.TD - 20){ shoes.push(p.TD); infeasible = true; }
   }
   shoes = [...new Set(shoes.map(s=>Math.round(s)))].sort((a,b)=>a-b);
@@ -1666,7 +1778,7 @@ function renderSeatTable(){
     const ok = it.kickOK;
     if (!ok) fails++;
     if (!it.ktOK) lowKT++;
-    const kt = it.kt, ktTxt = it.isDeepest || !kt ? "—" : (kt.bbl >= 999 ? "> 999" : kt.bbl.toFixed(1));
+    const kt = it.kt, ktTxt = it.isDeepest || !kt ? "—" : (kt.bbl >= 999 ? "> 999" : (kt.capped ? "≥ " : "") + kt.bbl.toFixed(1));
     const ktTip = kt ? `${fmtHole(kt.hole)} hole · ${kt.bha}" collars over ${p.bhaLen} m · ${kt.dp}" DP · max gas height ${Math.round(kt.h)} m TVD${kt.capped ? " (whole open hole)" : ""} · shut-in ${kt.V1.toFixed(1)} bbl / circulating ${kt.V2.toFixed(1)} bbl → ${kt.gov} governs` : "";
     const badge = it.isDeepest ? `<span class="badge ok">TD</span>`
       : !ok ? `<span class="badge bad">FAIL</span>`
@@ -1705,7 +1817,7 @@ function renderSeatTable(){
     ? `<span class="badge warn">MANUAL DEPTHS</span>`
     : `<span class="badge ok">AUTO</span>`;
   document.getElementById("csRankNote").textContent =
-    "KI " + p.ki + " sg · KM " + p.km + " sg" + (p.nStr && !s.manual ? " · fixed "+p.nStr+" strings" : "");
+    "KI " + p.ki + " sg over " + (p.kiBase === "pore" ? "pore" : "mud") + " · KM " + p.km + " sg" + (p.nStr && !s.manual ? " · fixed "+p.nStr+" strings" : "");
 }
 
 function applySeatsToDesign(silent){
@@ -1837,7 +1949,15 @@ function defaultLC(){
     // Burst Loads > Select tab. 'pp_sw' = Pore Pressure w/ Seawater Gradient (doc pp.68-69,
     // StressCheck's usual choice for surface/conductor strings); 'mud_mix' = Mud & Cement
     // Mix-Water (doc p.61); 'fixed' = constant gradient (legacy BASIRA behaviour).
-    extProfile:"pp_sw", extMixW:1.00
+    extProfile:"pp_sw", extMixW:1.00, extWH:0,
+    // v4.1 external profile for the collapse cases: 'fluid' = one gradient (collExtMW, v4.0 behaviour),
+    // 'mud_slurry' = Mud and Cement Slurry, 'mud_mix' = Mud and Cement Mix-Water, 'fluid_pp' = Fluid
+    // Gradients w/ Pore Pressure (names as in StressCheck Collapse Loads > Select)
+    collProfile:"fluid",
+    // v4.1 StressCheck "Analysis Options", per string
+    svcAx:true,        // each load case gets its own axial force (ballooning + ΔT); false = v4.0 method
+    tDerate:true,      // Temperature Deration
+    burstWall:false    // Use Burst Wall Thickness in Triaxial
   };
 }
 /* v3.24 helpers: the string drilled next (the one whose shoe is this string's next-hole TD). */
@@ -2016,10 +2136,30 @@ function renderLCPanel(){
       <select class="inp" style="width:100%" onchange="lcParamStr('extProfile',this.value)">
         <option value="pp_sw" ${sel('pp_sw')}>Pore pressure w/ seawater grad.</option>
         <option value="mud_mix" ${sel('mud_mix')}>Mud &amp; cement mix-water</option>
+        <option value="fluid_pp" ${sel('fluid_pp')}>Fluid gradients w/ pore pressure</option>
+        <option value="mud_slurry" ${sel('mud_slurry')}>Mud &amp; cement slurry</option>
         <option value="fixed" ${sel('fixed')}>Fixed gradient (backup, psi/ft)</option>
       </select></label>
     <label class="fld" style="font-size:9px;display:flex;flex-direction:column;gap:1px">Mix-water density <span style="color:#999">(sg)</span>
       <input class="inp" style="width:100%" type="text" inputmode="decimal" value="${lc.extMixW??1.00}" onchange="lcParam('extMixW',this.value)"></label>
+    ${lc.extProfile === "fluid_pp" || lc.collProfile === "fluid_pp" ? `<label class="fld" style="font-size:9px;display:flex;flex-direction:column;gap:1px" title="Pressure on the annulus at the wellhead, added above TOC and down to the prior shoe">Wellhead annulus pressure <span style="color:#999">(psi)</span>
+      <input class="inp" style="width:100%" type="text" inputmode="decimal" value="${lc.extWH||0}" onchange="lcParam('extWH',this.value)"></label>` : ""}
+    </div>`;
+  // v4.1 collapse external profile and StressCheck "Analysis Options"
+  const selC = v => lc.collProfile===v ? "selected" : "", chk = (k, lab, tip)=> `<label class="chk" title="${tip}"><input type="checkbox" ${lc[k]?"checked":""} onchange="lcToggle('${k}',this.checked)"> ${lab}</label>`;
+  html += `<div style="font-size:9.5px;font-weight:700;color:#123f6b;margin-top:2px">EXTERNAL PROFILE (collapse)</div>
+    <div style="margin:1px 0 4px 0;padding:4px 6px;background:#faf8f2;border:1px solid #e5ddc9;border-radius:3px">
+      <select class="inp" style="width:100%" title="Pressure behind the pipe for evacuation, lost returns, above/below packer and drill ahead. Wet cement is heavier than mud: choosing the single fluid gradient over the slurry can overstate the collapse safety factor by 15–30 %." onchange="lcParamStr('collProfile',this.value)">
+        <option value="fluid" ${selC('fluid')}>Single fluid gradient (set in each case)</option>
+        <option value="mud_slurry" ${selC('mud_slurry')}>Mud &amp; cement slurry</option>
+        <option value="mud_mix" ${selC('mud_mix')}>Mud &amp; cement mix-water</option>
+        <option value="fluid_pp" ${selC('fluid_pp')}>Fluid gradients w/ pore pressure</option>
+      </select></div>
+    <div style="font-size:9.5px;font-weight:700;color:#3a3a3a;margin-top:2px">ANALYSIS OPTIONS (as StressCheck)</div>
+    <div style="margin:1px 0 4px 0;padding:3px 6px;background:#faf8f2;border:1px solid #e5ddc9;border-radius:3px">
+      ${chk("svcAx","Load-case axial force (ballooning, ΔT)","Each burst and collapse case gets its own axial force in the triaxial, axial and collapse checks, and the axial cases enter the triaxial check. Untick for the BASIRA v4.0 method.")}
+      ${chk("tDerate",`Temperature deration · ${tempCAt(tvdAt(st.shoe)).toFixed(0)} °C at shoe`,"Minimum yield reduced 0.03 % per °F above 70 °F. Surface temperature and gradient are on the Formation Data tab.")}
+      ${chk("burstWall","Use burst wall thickness in triaxial","Triaxial stress on 87.5 % wall. Off is the usual pairing with a 1.25 triaxial design factor, which already allows for it (1.10 × 8/7).")}
     </div>`;
   for (const c of LC_SPEC){
     if (c.group !== lastGroup){
@@ -2290,11 +2430,26 @@ function buildProfiles(st){
      Green Cement keeps its own self-described external profile per doc p.45. */
   const tocB = tocV;
   const pPoreShoe = PSI(pore(S), S);
+  /* v4.1: one builder for every named StressCheck profile, used by burst and collapse.
+       fluid_pp : wellhead pressure + mud to TOC, fluid gradient TOC → prior shoe, pore pressure in the
+                  open hole below the prior shoe ("Pore Pressure In Open Hole: Yes")
+       mud_slurry : mud to TOC, wet cement (lead + tail) below */
+  const prior = well.strings.filter(x=> x !== st && x.shoe < Smd - 0.5).reduce((m, x)=> Math.max(m, V(x.shoe)), 0);
+  const profile = name => {
+    const mix = lc.extMixW || 1.00, wh = lc.extWH || 0;
+    const mudMix = z => z <= tocB ? PSI(st.mw, z) : PSI(st.mw, tocB) + PSI(mix, z - tocB);
+    if (name === "mud_mix") return mudMix;
+    if (name === "fluid_pp") return z => z > prior + 1e-6 && z > tocB ? PSI(pore(z), z) : wh + mudMix(z);
+    if (name === "mud_slurry") return slurryExt(lc.cmtW || st.mw);
+    return null;
+  };
+  /* pp_sw starts from 0 psig at ground level; v4.0 started it from the string top, which gave a liner
+     no backup at all at its hanger (kept only for projects on the v4.0 method). */
+  let peNamed = null;                                      // resolved on first use: slurryExt is defined below
   const peB = (lc.extProfile === "pp_sw")
-      ? (z => Math.max(0, (z - T) / Math.max(S - T, 1e-6)) * pPoreShoe)
-    : (lc.extProfile === "mud_mix")
-      ? (z => z <= tocB ? PSI(st.mw, z) : PSI(st.mw, tocB) + PSI(lc.extMixW || 1.00, z - tocB))
-      : (z => backup * z * FT);
+      ? (lc.svcAx ? (z => Math.max(0, z / Math.max(S, 1e-6)) * pPoreShoe)
+                  : (z => Math.max(0, (z - T) / Math.max(S - T, 1e-6)) * pPoreShoe))
+      : (z => (peNamed || (peNamed = profile(lc.extProfile) || (y => backup * y * FT)))(z));
 
   /* v3.24: cement column behind the pipe, used by Green Cement, Cementing and Post-Cement:
      mud hanger→TOC, lead slurry TOC→tail top, optional tail slurry over the bottom tailLen m. */
@@ -2309,6 +2464,7 @@ function buildProfiles(st){
   /* v3.24: external fluid behind pipe for evacuation / lost returns / above-below packer.
      Was hard-wired to the INTERNAL mud of each case, which over-loaded lost returns ~15%. */
   const collExt = lc.collExtMW || st.mw;
+  const peC = profile(lc.collProfile) || (z => PSI(collExt, z));       // v4.1 collapse external profile
 
   if (lc.disp){
     // Displacement to Gas — StressCheck doc (Load Case Overview pp.19-21):
@@ -2483,21 +2639,21 @@ function buildProfiles(st){
     // below an ESP) beneath it. v3.24: external = collExt fluid gradient, not the internal fluid.
     const lvl = V(lc.evacLevel != null ? lc.evacLevel : 0), mw = lc.evacMW || st.mw;
     cases.collapse.push({name: lvl >= S - 0.5 ? "Full evacuation" : "Partial evacuation",
-      pi: z=> z <= lvl ? 0 : PSI(mw, z - lvl), pe: z=> PSI(collExt, z)});
+      pi: z=> z <= lvl ? 0 : PSI(mw, z - lvl), pe: peC});
   }
   if (lc.lost){
     // Lost Returns with Mud Drop — mud drops to balance pore at the lost-returns depth.
     // v3.24: external = collExt (mud behind pipe), not the heavier next-hole mud.
     const zL = V(lc.lostDepth), poreL = lc.lostPore, mw = lc.lostMW || st.mw;
     const h = Math.max(0, zL - poreL/(G_SG*mw*FT));                         // mud drop level, m
-    cases.collapse.push({name:"Lost circulation", pi: z=> z < h ? 0 : PSI(mw, z - h), pe: z=> PSI(collExt, z)});
+    cases.collapse.push({name:"Lost circulation", pi: z=> z < h ? 0 : PSI(mw, z - h), pe: peC});
   }
   if (lc.abPkr && isProd){
     // v3.24 Above/Below Packer (production collapse): packer fluid above the packer, depleted
     // reservoir gas below it (P = P_res − G_g·(TVD_res − TVD)); external = collExt gradient.
     const pD = V(lc.abPkrDepth), Pr = lc.abResP, Dr = V(lc.abResDepth), gA = lc.abGasGrad || 0.10, pf = lc.abPkrFluid || pkr;
     cases.collapse.push({name:"Above/below packer",
-      pi: z=> z <= pD ? PSI(pf, z) : Math.max(0, Pr - gA*(Dr - z)*FT), pe: z=> PSI(collExt, z)});
+      pi: z=> z <= pD ? PSI(pf, z) : Math.max(0, Pr - gA*(Dr - z)*FT), pe: peC});
   }
   if (lc.cmt){
     // Cementing — doc pp.13-14: internal = DISPLACEMENT fluid (may be lighter than mud,
@@ -2523,7 +2679,7 @@ function buildProfiles(st){
     // depleted reservoir). v3.24 had the heavier next-hole mud outside and a hard-coded
     // +0.3 sg (an old ppg margin) on top, i.e. a load that cannot occur.
     const mwIn = lc.daMW || nextStringMW(st);
-    cases.collapse.push({name:"Drill ahead", pi: z=> PSI(mwIn, z), pe: z=> PSI(collExt, z)});
+    cases.collapse.push({name:"Drill ahead", pi: z=> PSI(mwIn, z), pe: peC});
   }
   const Fa = z=> axialBelow(st, z, BF);                                      // lbf, per-section weights
   /* Post-Cement Static (StressCheck doc): the string still hangs at the shoe immediately
@@ -2541,6 +2697,11 @@ function buildProfiles(st){
   const pzS = pipeAt(st, Smd), AiS = 0.7854*pzS.id*pzS.id, AoS = 0.7854*pzS.od*pzS.od;
   const FaPost = z => airBelow(z) + piShoeA*AiS - peShoeA*AoS;
 
+  // v4.1: pressures that go with the axial cases in the triaxial check. hyd: string hanging in mud — f is
+  // the buoyed (effective) weight, so the true force is f − p·As. init: fluids when the cement is placed.
+  const hyd = {pi: z=> PSI(st.mw, z), pe: z=> PSI(st.mw, z), eff: true};
+  const initPi = z=> PSI(displA, z);
+  const init = {pi: initPi, pe: slurryExt(slurA)};
   if (lc.rih){
     // Running in Hole (StressCheck doc pp.73-74): buoyed weight PLUS the shock load from
     // stopping the pipe instantaneously (slips close / obstruction), peak velocity taken
@@ -2550,17 +2711,17 @@ function buildProfiles(st){
     cases.axial.push({name:"Running in hole", f: z=>{
       const pz = pipeAt(st, z), As = 0.7854*(pz.od*pz.od - pz.id*pz.id);
       return Fa(z) + 0.9161 * (lc.rihSpeed || 0) * As * sqEr;
-    }});
+    }, ...hyd});
   } else {
-    cases.axial.push({name:"Running (buoyed wt)", f: Fa});
+    cases.axial.push({name:"Running (buoyed wt)", f: Fa, ...hyd});
   }
-  if (lc.op) cases.axial.push({name:"Overpull", f: z=> Fa(z) + OP});
+  if (lc.op) cases.axial.push({name:"Overpull", f: z=> Fa(z) + OP, ...hyd});
   if (lc.preCmt){
     // Pre-Cement Static (doc pp.70-71): buoyed weight just before the cement job, with an
     // optional applied surface force (pickup positive) felt over the whole string length.
-    cases.axial.push({name:"Pre-cement static", f: z=> Fa(z) + (lc.preCmtF || 0)});
+    cases.axial.push({name:"Pre-cement static", f: z=> Fa(z) + (lc.preCmtF || 0), ...hyd});
   }
-  if (lc.postCmt) cases.axial.push({name:"Post-cement static", f: FaPost});
+  if (lc.postCmt) cases.axial.push({name:"Post-cement static", f: FaPost, pi: init.pi, pe: init.pe});
   if (lc.greenAx){
     // Green Cement Pressure Test, axial branch (doc p.45): cement still fluid, so the test
     // pressure acting on the plug produces a full piston force  F = P_test · A_i.
@@ -2569,9 +2730,9 @@ function buildProfiles(st){
     // which ignored the heavier slurry and made this case 25–30% too severe vs StressCheck.
     const pz = pipeAt(st, Smd), Ai = 0.7854*pz.id*pz.id;
     const pGA = Number.isFinite(lc.greenAxP) ? lc.greenAxP : (lc.greenP || lc.testP || 0);
-    cases.axial.push({name:"Green cement test (piston)", f: z=> FaPost(z) + pGA * Ai});
+    cases.axial.push({name:"Green cement test (piston)", f: z=> FaPost(z) + pGA * Ai, pi: z=> initPi(z) + pGA, pe: init.pe});
   }
-  if (lc.svc){
+  if (lc.svc && !lc.svcAx){                                 // v4.0 method; v4.1 builds it in evaluateString
     // Service Loads (doc pp.75-76), SIMPLIFIED: aggregate worst axial after landing.
     // Implemented as the post-cement profile plus the Poisson ballooning force from the
     // largest enabled internal service pressure at the TOC:  ΔF = 2ν·Δp_i·A_i  (ν = 0.3).
@@ -2592,13 +2753,36 @@ function buildProfiles(st){
   }
 
   // v3.26: every pressure profile above takes TVD; callers pass MD stations, so wrap them.
-  if (isDeviated()) for (const c of [...cases.burst, ...cases.collapse]){
-    const pi = c.pi, pe = c.pe; c.pi = z => pi(V(z)); c.pe = z => pe(V(z));
+  if (isDeviated()) for (const c of [...cases.burst, ...cases.collapse, ...cases.axial, init]) if (c.pi && !c.md){
+    const pi = c.pi, pe = c.pe; c.pi = z => pi(V(z)); c.pe = z => pe(V(z)); c.md = true;
   }
   // v3.24: the post-cement (installed-string) axial profile is returned on its own so collapse
   // derating and triaxial always pair with it, whatever axial cases happen to be enabled.
   // v3.26: sb(z) = dogleg bending stress at the pipe surface (psi, 0 in a vertical well).
-  return {zArr, cases, S: Smd, axPost: FaPost, sb: z => bendingStress(pipeAt(st, z).od, z)};
+  const greenF = lc.greenCmt ? {P: lc.greenP || lc.testP || 0, Ai: AiS, flo: lc.greenFloat != null ? lc.greenFloat : Math.max(0, Smd - 13)} : null;
+  return {zArr, cases, S: Smd, axPost: FaPost, init, greenF, sb: z => bendingStress(pipeAt(st, z).od, z)};
+}
+
+/* v4.1 axial force of the installed string in each burst / collapse load case.
+   Once the cement has set the pipe cannot change length: cemented pipe is held at every depth, the free
+   pipe is held at the hanger and at TOC. A pressure or temperature change therefore adds
+     cemented :  ΔF(z) = 2ν·(Δpi·Ai − Δpo·Ao) − α·E·As·ΔT                     (local)
+     free     :  ΔF    = the same, averaged over hanger → TOC (one force, weighted by 1/As)
+   relative to the fluids present when the cement was placed. Checked against a published StressCheck
+   Triaxial Results table: within 14 lbf at 15 depths. Loads applied while the cement is wet get no
+   ballooning: Cementing keeps the post-cement force, Green Cement adds the test-pressure piston. */
+function loadCaseAxial(st, ctx, c){
+  const {zArr, pipes, axInst, init, greenF} = ctx;
+  if (/^Cementing/.test(c.name)) return axInst.slice();
+  if (/^Green cement/.test(c.name)) return axInst.map((F, i)=> F + (greenF && zArr[i] <= greenF.flo + 1e-6 ? greenF.P*greenF.Ai : 0));
+  const toc = Math.min(st.toc, st.shoe), dTF = (st.lc.svcDT || 0)*1.8;
+  const A = pipes.map(p=> { const Ai = 0.7854*p.id*p.id, Ao = 0.7854*p.od*p.od; return {Ai, Ao, As: Ao - Ai}; });
+  const d = zArr.map((z, i)=> 2*POISSON*((c.pi(z) - init.pi(z))*A[i].Ai - (c.pe(z) - init.pe(z))*A[i].Ao) - ALPHA_F*E_STEEL*A[i].As*dTF);
+  let num = 0, den = 0;
+  for (let i = 1; i < zArr.length; i++) if (zArr[i] < toc - 1e-6){
+    const L = zArr[i] - zArr[i-1]; num += L*(d[i]/A[i].As + d[i-1]/A[i-1].As)/2; den += L*(1/A[i].As + 1/A[i-1].As)/2; }
+  const free = den > 0 ? num/den : null;
+  return zArr.map((z, i)=> axInst[i] + (z < toc - 1e-6 && free !== null ? free : d[i]));
 }
 
 let lastSC = null;
@@ -2619,11 +2803,13 @@ function runStressCheck(quiet){
    string of the well can be checked (Well Summary, report) — not only the selected one. */
 function evaluateString(st){
   normalizeString(st);
-  const {zArr, cases, axPost, sb} = buildProfiles(st);
-  const df = DF();
+  const {zArr, cases, axPost, sb, init, greenF} = buildProfiles(st);
+  const df = DF(), lc = st.lc, svcAx = !!lc.svcAx;
 
   // per-depth pipe properties (tapered strings: these are step profiles, not constants)
-  const pipes  = zArr.map(z => pipeAt(st, z));
+  // v4.1: yp is the yield at formation temperature (StressCheck "Temperature Deration"), so burst, collapse,
+  // body yield and triaxial are all de-rated together; ypNom keeps the catalogue value
+  const pipes  = zArr.map(z => { const p = pipeAt(st, z), k = yieldFactor(st, z); return {...p, ypNom: p.yp, yp: p.yp*k}; });
   // v3.24: a connection rating, when entered, caps the body rating (StressCheck "L"/"J" flags)
   const brBody = pipes.map(p => burstRating(p.od, p.id, p.yp));
   const pyBody = pipes.map(p => bodyYield(p.od, p.id, p.yp));
@@ -2643,6 +2829,10 @@ function evaluateString(st){
      axial toggles (e.g. 13-3/8" evacuation 1.15 → 1.09). */
   const axInst = zArr.map(z=> axPost(z));
   const axColl = axInst.map((F,i)=> F + FbArr[i]);
+  /* v4.1: every burst / collapse case carries its own axial force (ballooning + ΔT), as in StressCheck.
+     It feeds the triaxial check, the axial check ("Service loads") and the collapse de-rating. */
+  const ctx = {zArr, pipes, axInst, init, greenF};
+  [...cases.burst, ...cases.collapse].forEach(c=> c.ax = svcAx ? loadCaseAxial(st, ctx, c) : axInst);
 
   const res = {burst:[], collapse:[], axial:[], vme:[], mins:{}};
   cases.burst.forEach(c=>{
@@ -2664,13 +2854,16 @@ function evaluateString(st){
     const piArr = zArr.map(z=> c.pi(z));                       // internal pressure for Feff
     const k = pipes.map(p=> apiBasis ? 1 - 2*((p.od - p.id)/2)/p.od : 1);
     const load = zArr.map((z,i)=> Math.max(0, c.pe(z) - k[i]*piArr[i]));
-    const rate = apiBasis
-      ? zArr.map((z,i)=> collapseRating(pipes[i].od, pipes[i].id, pipes[i].yp, Math.max(0, axColl[i]/AsArr[i] + Math.max(0, piArr[i]))).p)
+    // v4.1: de-rate with the axial force of this very case, without bending (API 5C3 / ISO 10400 define σa as
+    // the axial stress not due to bending); the v4.0 method uses the post-cement force plus bending
+    const axC = svcAx ? c.ax : axColl;
+    const rate = (svcAx || apiBasis)
+      ? zArr.map((z,i)=> collapseRating(pipes[i].od, pipes[i].id, pipes[i].yp, Math.max(0, axC[i]/AsArr[i] + (apiBasis ? Math.max(0, piArr[i]) : 0))).p)
       : cRate;
     const sf = load.map((L,i)=> {
       if (L <= 1) return 99;
       return useVector
-        ? vectorCollapseSF(pipes[i].od, pipes[i].id, pipes[i].yp, L, axColl[i], AsArr[i], piArr[i])
+        ? vectorCollapseSF(pipes[i].od, pipes[i].id, pipes[i].yp, L, axC[i], AsArr[i], piArr[i])
         : rate[i]/L;
     });
     res.collapse.push({name:c.name, load, sf, min: Math.min(...sf), c, rate});
@@ -2681,6 +2874,15 @@ function evaluateString(st){
     const sf = load.map((F,i)=> Math.abs(F) > 1 ? pyArr[i]/Math.abs(F) : 99);
     res.axial.push({name:c.name, load, sf, min: Math.min(...sf), c});
   });
+  if (svcAx && lc.svc && (cases.burst.length || cases.collapse.length)){      // v4.1 Service loads: worst load-case axial
+    let w = null;
+    for (const c of [...cases.burst, ...cases.collapse]){
+      const load = c.ax.map((F,i)=> F >= 0 ? F + FbArr[i] : F - FbArr[i]);
+      const sf = load.map((F,i)=> Math.abs(F) > 1 ? pyArr[i]/Math.abs(F) : 99), min = Math.min(...sf);
+      if (!w || min < w.min) w = {name: "Service loads — " + c.name.charAt(0).toLowerCase() + c.name.slice(1), load, sf, min, c: {...c, f: z=> c.ax[zArr.indexOf(z)]}};
+    }
+    res.axial.push(w);
+  }
 
   /* Triaxial — von Mises fix (v3.13):
      (1) every case is paired with ITS OWN external profile (the old generic backup
@@ -2691,7 +2893,9 @@ function evaluateString(st){
      Uses only res.axial data already in scope — no external variables. */
   // v3.24: always the post-cement installed-string profile (independent of which axial cases are on)
   const axSvc = axInst;
-  /* v3.24: coincident axial for triaxial = the installed (post-cement) profile, whatever axial
+  /* (v4.0 method, kept for projects saved before v4.1. The Balad-2 reading that ruled out ballooning here
+     came without StressCheck's burst-wall and temperature options; with them it is the right pairing.)
+     v3.24: coincident axial for triaxial = the installed (post-cement) profile, whatever axial
      cases are enabled. Benchmarked on 8 published strings (Ad Daimah ×7, Balad-2): never more
      than +2 % above StressCheck, up to −14 % below it (conservative). An end-cap / restrained-
      ballooning pairing matched Ad Daimah better but read +11 % UNCONSERVATIVE on Balad-2, so it
@@ -2701,7 +2905,17 @@ function evaluateString(st){
   const vmeB = (p, pi, po, fa, fb) => fb > 0
     ? Math.max(vmeStress(p.od, p.id, pi, po, fa + fb), vmeStress(p.od, p.id, pi, po, fa - fb))
     : vmeStress(p.od, p.id, pi, po, fa);
-  const vme = zArr.map((z,i)=>{
+  const vmeName = zArr.map(()=> "von Mises");
+  /* v4.1: every burst, collapse and axial case with its own pressures and force, both walls. Hydrostatic
+     running cases store the buoyed weight, so p·As is taken off to get the true force. */
+  const vme = svcAx ? zArr.map((z,i)=>{
+    const p = pipes[i], sbz = AsArr[i] > 0 ? FbArr[i]/AsArr[i] : 0;
+    let worst = 0;
+    const chk = (name, pi, pe, fa) => { const t = triaxialParts(p.od, p.id, pi, pe, fa, sbz, lc.burstWall).vme; if (t > worst){ worst = t; vmeName[i] = name; } };
+    [...cases.burst, ...cases.collapse].forEach(c=> chk(c.name, c.pi(z), c.pe(z), c.ax[i]));
+    cases.axial.forEach(c=>{ if (!c.pi) return; const pi = c.pi(z); chk(c.name, pi, c.pe(z), c.f(z) - (c.eff ? pi*AsArr[i] : 0)); });
+    return worst;
+  }) : zArr.map((z,i)=>{
     const p = pipes[i];
     let worst = 0;
     res.burst.forEach(b=>{ worst = Math.max(worst, vmeB(p, b.c.pi(z), b.c.pe(z), axFor(b.c, i), FbArr[i])); });
@@ -2710,7 +2924,7 @@ function evaluateString(st){
     return worst;
   });
   const vmeSF = vme.map((s,i)=> s > 1 ? pipes[i].yp/s : 99);
-  res.vme = {stress: vme, sf: vmeSF, min: Math.min(...vmeSF)};
+  res.vme = {stress: vme, sf: vmeSF, min: Math.min(...vmeSF), names: vmeName};
 
   res.mins = {
     burst: res.burst.length ? Math.min(...res.burst.map(x=>x.min)) : 99,
@@ -2718,7 +2932,7 @@ function evaluateString(st){
     axial: res.axial.length ? Math.min(...res.axial.map(x=>x.min)) : 99,
     vme: res.vme.min
   };
-  const buck = bucklingCheck(st, {zArr, pipes, axInst, cases});
+  const buck = bucklingCheck(st, {zArr, pipes, axInst, cases, svcAx});
   return {st, zArr, res, brate, cRate, py: pyArr, df, pipes, axMax, axSvc, As: AsArr, Fb: FbArr, useVector, connGovB, connGovT, buck};
 }
 
@@ -2747,7 +2961,7 @@ function confiningID(st, md, own){
   return d;
 }
 function bucklingCheck(st, ctx){
-  const {zArr, pipes, axInst, cases} = ctx;
+  const {zArr, pipes, axInst, cases, svcAx} = ctx;
   const lc = st.lc, tocMD = Math.min(st.toc, st.shoe), top = st.top || 0;
   const free = zArr.map((z,i)=> i).filter(i=> zArr[i] < tocMD - 1e-6 && zArr[i] >= top);
   const out = {status: "none", cases: [], freeFrom: top, freeTo: tocMD};
@@ -2775,7 +2989,8 @@ function bucklingCheck(st, ctx){
     const dpi = avg(geo.map(g=> c.pi(g.z) - pi0(g.z))), dpo = avg(geo.map(g=> c.pe(g.z) - po0(g.z)));
     let worst = null, np = null, prevFeff = null;
     geo.forEach(g=>{
-      const dF = 2*POISSON*(dpi*g.Ai - dpo*g.Ao) - ALPHA_F*E_STEEL*g.As*dTF;
+      const dF = svcAx ? c.ax[g.i] - axInst[g.i]            // v4.1: the same force the triaxial check uses
+                       : 2*POISSON*(dpi*g.Ai - dpo*g.Ao) - ALPHA_F*E_STEEL*g.As*dTF;
       const Fa = axInst[g.i] + dF;
       const Feff = Fa - c.pi(g.z)*g.Ai + c.pe(g.z)*g.Ao;
       const comp = -Feff;
@@ -2890,13 +3105,20 @@ function renderDebugTable(){
   if (!Number.isFinite(z) || z < 0 || z > S){ z = S; zEl.value = Math.round(S); }
   const i = zArr.reduce((bi,zz,ii)=> Math.abs(zz-z)<Math.abs(zArr[bi]-z)?ii:bi, 0);
   z = zArr[i];
-  const pz = pipeAt(st, z), yp = pz.yp;
+  const pz = lastSC.pipes[i], yp = pz.yp;
   const FaBase = lastSC.axSvc ? lastSC.axSvc[i] : (res.axial[0] ? res.axial[0].c.f(z) : 0);   // service axial — same pairing as triaxial
   const fmt = v => Math.round(v).toLocaleString();
   const sfv = v => { const s = sfView(v, df.vme); return {t: v>=99?"—":s.v.toFixed(2), ok: s.v>=s.thr}; };
   let rows = "";
   const Fb = lastSC.Fb ? lastSC.Fb[i] : 0;            // v3.26 dogleg bending — worst fibre, as in the triaxial check
   const add = (mode, name, pi, po, fa) => {
+    if (st.lc.svcAx){                                 // v4.1: the exact stresses of the triaxial check
+      const c = triaxialParts(pz.od, pz.id, pi, po, fa, lastSC.As[i] > 0 ? Fb/lastSC.As[i] : 0, st.lc.burstWall);
+      const sv = sfv(c.vme > 1 ? yp/c.vme : 99);
+      rows += `<tr><td class="l">${mode}</td><td class="l">${name}</td><td>${fmt(pi)}</td><td>${fmt(po)}</td>
+        <td>${fmt(c.sh)}</td><td>${fmt(c.sr)}</td><td>${fmt(c.sz)}</td><td title="${c.wall} wall"><b>${fmt(c.vme)}</b></td><td class="${sv.ok?"sf-ok":"sf-bad"}">${sv.t}</td></tr>`;
+      return;
+    }
     const c1 = stressParts(pz.od, pz.id, pi, po, fa + Fb), c2 = stressParts(pz.od, pz.id, pi, po, fa - Fb);
     const c = c2.vme > c1.vme ? c2 : c1;
     const sf = c.vme > 1 ? yp/c.vme : 99, sv = sfv(sf);
@@ -2905,16 +3127,19 @@ function renderDebugTable(){
       <td>${fmt(c.sh)}</td><td>${fmt(c.sr)}</td><td>${fmt(c.sz)}</td>
       <td><b>${fmt(c.vme)}</b></td><td class="${sv.ok?"sf-ok":"sf-bad"}">${sv.t}</td></tr>`;
   };
-  res.burst.forEach(b=> add("Burst", b.name, b.c.pi(z), b.c.pe(z), FaBase));
-  res.collapse.forEach(c=> add("Collapse", c.name, c.c.pi(z), c.c.pe(z), FaBase));
-  res.axial.forEach(a=> add("Axial", a.name, PSI(st.mw, tvdAt(z)), PSI(st.mw, tvdAt(z)), a.c.f(z)));
+  res.burst.forEach(b=> add("Burst", b.name, b.c.pi(z), b.c.pe(z), b.c.ax ? b.c.ax[i] : FaBase));
+  res.collapse.forEach(c=> add("Collapse", c.name, c.c.pi(z), c.c.pe(z), c.c.ax ? c.c.ax[i] : FaBase));
+  if (st.lc.svcAx) res.axial.forEach(a=>{ if (/^Service/.test(a.name) || !a.c.pi) return;
+    const pi = a.c.pi(z); add("Axial", a.name, pi, a.c.pe(z), a.c.f(z) - (a.c.eff ? pi*lastSC.As[i] : 0)); });
+  else res.axial.forEach(a=> add("Axial", a.name, PSI(st.mw, tvdAt(z)), PSI(st.mw, tvdAt(z)), a.c.f(z)));
   document.getElementById("dbgTable").innerHTML =
     `<thead><tr><th>Mode</th><th>Load case</th><th>pi</th><th>pe</th>
       <th>σh</th><th>σr</th><th>σa</th><th>Von Mises</th><th>SF${sfIsNorm()?" (Norm)":""}</th></tr></thead>
      <tbody>${rows}</tbody>
      <tbody><tr><td colspan="9" class="l" style="font-size:9px;color:#666">
        Pipe at ${Math.round(z).toLocaleString()} m: ${pz.od}″ ${pz.wt}# ${pz.grade} (Yp ${fmt(yp)} psi).
-       Burst/collapse rows use the installed (post-cement) axial profile, as the triaxial check does; axial rows use mud hydrostatic inside and out. Dogleg bending is applied to the worse fibre.
+       ${st.lc.svcAx ? `Each row uses its own axial force (post-cement + ballooning + ΔT) and pressures, at the worse of inner and outer wall${st.lc.burstWall ? ", on 87.5 % wall" : ""}. Yield at ${tempCAt(tvdAt(z)).toFixed(0)} °C: ${(100*yp/pz.ypNom).toFixed(1)} % of minimum.`
+         : "Burst/collapse rows use the installed (post-cement) axial profile (v4.0 method); axial rows use mud hydrostatic inside and out."} Dogleg bending is applied to the worse fibre.
        SF = Yp / σVME${sfIsNorm()?" ÷ triaxial DF":""}.</td></tr></tbody>`;
 }
 function renderLCTable(){
@@ -2955,7 +3180,7 @@ function lcTableHTML(sc){
   res.burst.forEach(b=> push("Burst", b.name, b.sf, b.load, i=>sc.brate[i], df.burst, sc.connGovB));
   res.collapse.forEach(c=> push("Collapse" + (sc.useVector?" (V)":""), c.name, c.sf, c.load, i=>(c.rate || sc.cRate)[i], df.collapse));
   res.axial.forEach(a=> push("Tension", a.name, a.sf, a.load.map(Math.abs), i=>sc.py[i], df.tension, sc.connGovT));
-  push("Triaxial", "von Mises envelope", res.vme.sf, res.vme.stress, i=>sc.pipes[i].yp, df.vme);
+  push("Triaxial", "von Mises" + (sc.st.lc.svcAx ? " — " + governing(sc, "vme").name.replace(/^./, x=> x.toLowerCase()) : " envelope"), res.vme.sf, res.vme.stress, i=>sc.pipes[i].yp, df.vme);
   return html + "</tbody>";
 }
 
@@ -2969,7 +3194,8 @@ let lastWell = null;
 function governing(sc, key){
   if (key === "vme"){
     const sf = sc.res.vme.sf;
-    return {name: "von Mises", min: sc.res.vme.min, z: sc.zArr[sf.indexOf(sc.res.vme.min)]};
+    const i = sf.indexOf(sc.res.vme.min);
+    return {name: (sc.res.vme.names || [])[i] || "von Mises", min: sc.res.vme.min, z: sc.zArr[i]};
   }
   let g = null;
   for (const c of sc.res[key]) if (!g || c.min < g.min) g = c;
@@ -3040,11 +3266,12 @@ function designChecks(evals){
     const nx = byShoe[k+1] && byShoe[k+1].st;
     if (nx && baseRole(st.role) !== "Conductor"){
       const sp = seatParams(), S = tvdAt(st.shoe), D = tvdAt(nx.shoe), hole = nextHoleSize(st);
-      const kEMW = kickEMWatShoe(S, D, nx.mw, sp.ki), lim = frac(S) - sp.km;
+      const ub = kickUnderbalance(S, D, nx.mw, sp);
+      const kEMW = Math.max(nx.mw, kickEMWatShoe(S, D, nx.mw, ub)), lim = frac(S) - sp.km;
       if (kEMW > lim + 0.001)
         add("bad", name, `A ${sp.ki} sg kick at the next TD (${fmtZ(nx.shoe)}) with ${nx.mw} sg mud gives ${kEMW.toFixed(2)} sg at the shoe > frac − KM ${lim.toFixed(2)} sg — the shoe would break down.`);
-      const kt = kickTolerance(S, D, nx.mw, sp, hole);
-      if (kt && kt.bbl < sp.minKT)
+      const kt = kickTolerance(S, D, nx.mw, {...sp, ki: ub}, hole);
+      if (!ktPass(kt, sp))
         add("warn", "Kick tolerance", `${fmtHole(hole)} hole below the ${name} shoe (${fmtZ(st.shoe)}) drilled with ${nx.mw} sg: kick tolerance ${kt.bbl.toFixed(1)} bbl < ${sp.minKT} bbl minimum.`);
     }
     // bit and casing through every casing already in the well
@@ -3191,8 +3418,9 @@ function drawSCCharts(){
   mkChart("burstChart", {type:"line", data:{datasets:bd}, options: depthOpts("Differential burst pressure (psi)", yT)});
 
   const cd = res.collapse.map((c,i)=>({label:c.name, data: xy(c.load, zArr), borderColor:PALETTE[i%5], borderWidth:2}));
-  cd.push({label:"Rating (axial-corr.)", data: xy(cRate, zArr), borderColor:"#1d4ed8", borderWidth:2, borderDash:[4,3]});
-  cd.push({label:"Rating / DF", data: xy(cRate.map(v=>v/df.collapse), zArr), borderColor:"#1d4ed8", borderWidth:1.2, borderDash:[2,3]});
+  const gC = res.collapse.reduce((g, c)=> !g || c.min < g.min ? c : g, null), cShow = gC ? gC.rate : cRate;   // v4.1: rating of the governing case
+  cd.push({label:"Rating (axial-corr.)", data: xy(cShow, zArr), borderColor:"#1d4ed8", borderWidth:2, borderDash:[4,3]});
+  cd.push({label:"Rating / DF", data: xy(cShow.map(v=>v/df.collapse), zArr), borderColor:"#1d4ed8", borderWidth:1.2, borderDash:[2,3]});
   mkChart("collapseChart", {type:"line", data:{datasets:cd}, options: depthOpts("Differential collapse pressure (psi)", yT)});
 
   const ad = res.axial.map((a,i)=>({label:a.name, data: xy(a.load.map(v=>v/1000), zArr), borderColor:PALETTE[i%5], borderWidth:2}));
@@ -3240,19 +3468,19 @@ function drawVMEEnvelope(){
 
   // load points: every enabled case, every depth station (burst +Δp, collapse −Δp)
   res.burst.forEach((b,i)=>{
-    ds.push({label:"● "+b.name, data: zArr.map((z,j)=>({x: (lastSC.axSvc?lastSC.axSvc[j]:axMax[j])/1000, y: b.c.pi(z)-b.c.pe(z)})),
+    ds.push({label:"● "+b.name, data: zArr.map((z,j)=>({x: (b.c.ax ? b.c.ax[j] : lastSC.axSvc[j])/1000, y: b.c.pi(z)-b.c.pe(z)})),
              showLine:false, pointRadius:2.4, pointBackgroundColor:PALETTE[i%5], borderColor:PALETTE[i%5]});
   });
   // v4.0: collapse points use the same coincident (installed, post-cement) axial as the triaxial
   // check — they were plotted at the maximum of every axial case, i.e. somewhere they are not checked
   res.collapse.forEach((c,i)=>{
-    ds.push({label:"● "+c.name, data: zArr.map((z,j)=>({x: (lastSC.axSvc?lastSC.axSvc[j]:axMax[j])/1000, y: -(c.c.pe(z)-c.c.pi(z))})),
+    ds.push({label:"● "+c.name, data: zArr.map((z,j)=>({x: (c.c.ax ? c.c.ax[j] : lastSC.axSvc[j])/1000, y: -(c.c.pe(z)-c.c.pi(z))})),
              showLine:false, pointRadius:2.4, pointStyle:"triangle", pointBackgroundColor:PALETTE[(i+2)%5], borderColor:PALETTE[(i+2)%5]});
   });
 
   mkChart("vmeChart", {type:"scatter", data:{datasets:ds}, options:{
     responsive:true, maintainAspectRatio:false, animation:false, parsing:false,
-    scales:{ x:{type:"linear", title:{display:true,text:"Axial force, installed string (klbf)",font:{size:9}}, ticks:{font:{size:9}}},
+    scales:{ x:{type:"linear", title:{display:true,text:"Axial force of the load case (klbf)",font:{size:9}}, ticks:{font:{size:9}}},
              y:{type:"linear", title:{display:true,text:"Δp  (+burst / −collapse, psi)",font:{size:9}}, ticks:{font:{size:9}}}},
     plugins:{legend:{position:"top",labels:{font:{size:9},boxWidth:12,
       filter:(l)=> l.text !== "env-collapse" && l.text !== "envdf-collapse"}}}
@@ -3311,7 +3539,15 @@ function pasteFm(mode){
   recalcAll();
 }
 function fmDataTD(){ return well.formations[well.formations.length-1][0]; }
+function geoEdit(k, v){ const n = parseNum(v); if (Number.isFinite(n)){ well.geo = {...geoTherm(), [k]: n}; recalcAll(false); } renderGeo(); }
+function renderGeo(){
+  const g = geoTherm(), put = (id, v)=>{ const e = document.getElementById(id); if (e && document.activeElement !== e) e.value = v; };
+  put("geoSurf", g.surfC); put("geoGrad", g.gradC); put("fmInterp", well.interp === "emw" ? "emw" : "psi");
+  const el = document.getElementById("geoInfo"), TD = numOr("csTD", 0);
+  if (el) el.textContent = `${tempCAt(TD).toFixed(0)} °C at ${Math.round(TD).toLocaleString()} m TVD — yield de-rated to ${(100*Math.max(0.5, 1 - 0.0003*Math.max(0, tempCAt(TD)*1.8 + 32 - 70))).toFixed(1)} % there in strings with temperature deration on.`;
+}
 function renderFmWarning(){
+  renderGeo();
   const el = document.getElementById("fmWarn"); if (!el) return;
   const dataTD = fmDataTD();
   const wellTD = numOr("csTD", 0);
@@ -3454,12 +3690,19 @@ function svSetVSAzi(v){
   renderSurvey(); buildReport();
 }
 
-/* ---- v4.0 targets: TVD / North / East with a hit radius; miss = horizontal distance from the path
-   at the target TVD (COMPASS "target analysis", 2D at the target plane). */
+/* ---- targets: TVD / North / East with a hit radius. v4.1: miss = distance from the target centre to the
+   closest point of the path (COMPASS "misses target center by"). v4.0 measured it where the path first
+   reached the target TVD, which is the heel of a horizontal well — kilometres from the target. */
 function targetMiss(t){
-  const md = mdAt(t.tvd), p = pathAt(md);
-  const miss = Math.hypot(p.n - t.n, p.e - t.e);
-  return {md, p, miss, hit: miss <= (t.radius || 0) + 1e-6};
+  // the path ends at the last survey station; a vertical well at its deepest string
+  const st = getPath().st, end = isDeviated() ? st[st.length-1].md : Math.max(numOr("csTD", 0), ...well.strings.map(x=> x.shoe || 0), 1);
+  const dist = md => { const p = pathAt(md); return Math.hypot(p.tvd - t.tvd, p.n - t.n, p.e - t.e); };
+  const N = 600, h = end/N; let k = 0, best = Infinity;
+  for (let i = 0; i <= N; i++){ const d = dist(i*h); if (d < best){ best = d; k = i; } }
+  let lo = Math.max(0, (k-1)*h), hi = Math.min(end, (k+1)*h);
+  for (let i = 0; i < 80; i++){ const a = lo + (hi-lo)*0.382, b = lo + (hi-lo)*0.618; if (dist(a) < dist(b)) hi = b; else lo = a; }
+  const md = [lo, hi, (lo+hi)/2, end].reduce((m, x)=> dist(x) < dist(m) - 1e-9 ? x : m, k*h), miss = dist(md);
+  return {md, p: pathAt(md), miss, hit: miss <= (t.radius || 0) + 1e-6};
 }
 function renderTargets(){
   const b = document.getElementById("tgtBody"); if (!b) return;
@@ -3469,7 +3712,7 @@ function renderTargets(){
     const m = targetMiss(t);
     const inp = (k, w, txt)=> `<input class="inp" style="width:${w}px" type="text" ${k === "name" ? "" : 'inputmode="decimal"'} value="${txt}" onchange="tgtEdit(${i},'${k}',this.value)">`;
     return `<tr><td>${inp("name", 80, t.name || "T" + (i+1))}</td><td>${inp("tvd", 56, t.tvd)}</td><td>${inp("n", 52, t.n)}</td><td>${inp("e", 52, t.e)}</td><td>${inp("radius", 40, t.radius || 0)}</td>` +
-           `<td title="path at ${f(m.md, 0)} m MD: N ${f(m.p.n)} · E ${f(m.p.e)}">${f(m.miss)}</td><td><span class="badge ${m.hit ? "ok" : "bad"}">${m.hit ? "HIT" : "MISS"}</span></td>` +
+           `<td title="closest point: ${f(m.md, 1)} m MD, TVD ${f(m.p.tvd)} · N ${f(m.p.n)} · E ${f(m.p.e)}">${f(m.miss)}</td><td><span class="badge ${m.hit ? "ok" : "bad"}">${m.hit ? "HIT" : "MISS"}</span></td>` +
            `<td><button class="btn small" onclick="tgtDel(${i})">✕</button></td></tr>`;
   }).join("") : `<tr><td colspan="8" class="l" style="text-align:center;color:#888">No targets — add one to plan to it and to check the hit.</td></tr>`;
   const sel = document.getElementById("ptTgt");
@@ -4091,7 +4334,7 @@ function printReport(){
 }
 
 /* ---------- Project I/O ---------- */
-const SEAT_INPUTS = ["csMethod","csTD","csMinSurf","csTrip","csKickMargin","csKI","csGasGrad","csDiffLimit","csNstr","csProdOD","csBHALen","csMinKT","csKickBasis"];
+const SEAT_INPUTS = ["csMethod","csTD","csMinSurf","csTrip","csKickMargin","csKI","csGasGrad","csDiffLimit","csNstr","csProdOD","csBHALen","csMinKT","csKickBasis","csKIBase"];
 function seatParamsForSave(){
   const o = {};
   SEAT_INPUTS.forEach(id=>{ const e = document.getElementById(id); if (e) o[id] = e.value; });
@@ -4136,6 +4379,14 @@ function loadProject(ev){
         });
         setStatus("Legacy ppg project detected — all densities converted to sg.");
       }
+      /* v4.1: a project saved by an earlier version keeps the method it was designed with — its safety
+         factors do not move until the engineer turns the new options on. */
+      const oldMethod = !(parseFloat(w.appVersion) >= 4.1);
+      if (oldMethod){
+        w.interp = "emw";
+        (w.strings||[]).forEach(st=>{ if (st.lc) Object.assign(st.lc, {svcAx: false, tDerate: false, burstWall: false, collProfile: "fluid"}); });
+        w.seatParams = {csKickBasis: "emw", ...(w.seatParams || {}), csKIBase: "mud"};
+      }
       (w.strings||[]).forEach(normalizeString);   // migrate legacy single-pipe projects
       // v3.24: restore saved design factors / display settings
       if (w.df){
@@ -4146,7 +4397,8 @@ function loadProject(ev){
         const cb = document.getElementById("scCollBasis"); if (cb && w.df.collapseBasis) cb.value = w.df.collapseBasis;
       }
       if (w.seatParams) restoreSeatParams(w.seatParams);
-      well = w; initAll(); setStatus("Project loaded: " + well.name + (w.df ? " (design factors restored)" : ""));
+      well = w; initAll(); setStatus("Project loaded: " + well.name + (w.df ? " (design factors restored)" : "") +
+        (oldMethod ? " — saved before v4.1, so it keeps the v4.0 method. StressCheck options are in each string's load-case panel." : ""));
     }catch(e){ setStatus("Could not read project file — expected BASIRA EDM JSON."); } };
   r.readAsText(f);
   ev.target.value = "";
@@ -4156,6 +4408,8 @@ function newProject(){
   well.name = prompt("Well name:", "New Well-1") || "New Well-1";
   well.survey = [];                                   // v3.26: a new project starts vertical
   well.targets = []; well.vsAzi = null;               // v4.0
+  well.interp = "psi"; well.geo = null;               // v4.1
+  for (const [id, v] of [["csKIBase", "pore"], ["csKickBasis", "volume"]]){ const e = document.getElementById(id); if (e) e.value = v; }
   seedDefaultStrings(); well.seats = null; initAll();
 }
 
@@ -4198,7 +4452,7 @@ function initAll(){
   drawMudChart(); runStressCheck(); drawSchematic(); renderSurvey();
 }
 ["csMethod","csTD","csMinSurf","csTrip","csKickMargin","csKI","csDiffLimit","csGasGrad","csNstr","csProdOD",
- "csEnforceDS","csBHALen","csMinKT","csKickBasis"].forEach(id=>{
+ "csEnforceDS","csBHALen","csMinKT","csKickBasis","csKIBase"].forEach(id=>{
   document.addEventListener("change", e=>{
     if (e.target.id !== id) return;
     if (id === "csTD" && well.strings.length){          // TD edited → deepest shoe follows, everywhere updates

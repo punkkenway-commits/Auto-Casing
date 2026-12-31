@@ -4,9 +4,28 @@ Single-file HTML applications; open them in a browser, no install needed.
 
 | File | What it is |
 |---|---|
-| `BASIRA-EDM.html` | **BASIRA EDM v4.0** — well path (COMPASS-style), casing seat selection (CasingSeat-style) and casing stress design (StressCheck-style), metric, API TR 5C3 / 5CT / ISO 10400 / NACE MR0175 |
+| `BASIRA-EDM.html` | **BASIRA EDM v4.1** — well path (COMPASS-style), casing seat selection (CasingSeat-style) and casing stress design (StressCheck-style), metric, API TR 5C3 / 5CT / ISO 10400 / NACE MR0175 |
 | `basira.html` | BASIRA autonomous casing architecture generator |
 | `CBL_VDL_Tool_v2_with_Fracture_Pressure.html` | CBL/VDL cement-bond analysis with fracture-pressure module |
+
+## BASIRA EDM v4.1 — Landmark calculation methods
+
+Worked out from published COMPASS, CasingSeat and StressCheck output (not from Landmark documentation):
+
+- **Axial force per load case**: ballooning and temperature change added to the post-cement force, used in the
+  triaxial, axial and collapse checks. Axial cases now enter the triaxial check.
+- **Triaxial** at the inner and outer wall, with StressCheck's *Use Burst Wall Thickness in Triaxial* option.
+- **Temperature deration** of yield, with surface temperature and gradient on the Formation Data tab.
+- **External pressure profiles**: mud and cement slurry, and fluid gradients with pore pressure, for burst and
+  collapse. The collapse default is still a single fluid gradient; pick the slurry profile to match StressCheck
+  runs made with it (the single gradient gave collapse factors 13–29 % higher in the benchmark).
+- **CasingSeat**: kick intensity is added to pore pressure (option: mud weight, as in v4.0), pore and fracture are
+  interpolated in pressure, and the kick-volume check is on by default. New automatic seats differ from v4.0.
+- **Targets**: miss is the distance to the closest point of the path. v4.0 was wrong for horizontal wells.
+
+Projects saved before v4.1 open with the v4.0 load and seat methods, so their safety factors and automatic seats
+do not change. Known gap: StressCheck gives each load case its own temperature profile; BASIRA uses one
+temperature change per string.
 
 ## BASIRA EDM v4.0 — changes from v3.26
 
@@ -29,7 +48,7 @@ free pipe above TOC (Lubinski / Paslay–Dawson), API coupling-OD clearance chec
 
 ## Verification
 
-`npm test` (or `node test/run-tests.js`) runs 129 checks against published API casing ratings, API 5C3
+`npm test` (or `node test/run-tests.js`) runs 134 checks against published API casing ratings, API 5C3
 Table 1, exact directional geometry and independent hand calculations. Latest results:
 [`test/TEST-REPORT.md`](test/TEST-REPORT.md).
 

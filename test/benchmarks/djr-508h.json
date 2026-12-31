@@ -1,0 +1,152 @@
+{
+ "well": "DJR Betonnie Tsosie Wash Unit #508H, San Juan County NM (drilling plan, 2020)",
+ "software": "The plan names its load cases as StressCheck does (Fracture at shoe with 1/3 BHP at surface, Injection down casing) but does not name the program",
+ "source": "https://ocdimage.emnrd.nm.gov/Imaging/FileStore/santafe/WF/20210430/30045382320000_04_30_2021_10_58_46.pdf",
+ "role": "The formulas were fixed on the OXY and Eshqurbon-2 data before this plan was run, and were not changed afterwards.",
+ "plan": [
+  [
+   0,
+   0,
+   239.387
+  ],
+  [
+   425,
+   0,
+   239.387
+  ],
+  [
+   713.48,
+   5.77,
+   239.387
+  ],
+  [
+   4220.55,
+   5.77,
+   239.387
+  ],
+  [
+   4300,
+   8.05,
+   179.599
+  ],
+  [
+   4400,
+   15.79,
+   155.939
+  ],
+  [
+   4500,
+   24.39,
+   148.123
+  ],
+  [
+   4600,
+   33.2,
+   144.25
+  ],
+  [
+   4700,
+   42.09,
+   141.864
+  ],
+  [
+   4800,
+   51.0,
+   140.183
+  ],
+  [
+   5240.6,
+   90.43,
+   135.583
+  ],
+  [
+   9078.7,
+   90.43,
+   135.583
+  ]
+ ],
+ "strings": [
+  {
+   "name": "Surface",
+   "od": "9.625",
+   "wt": 36,
+   "grade": "K-55",
+   "hole": 12.25,
+   "top": 0,
+   "shoe": 350,
+   "toc": 0,
+   "mw": 8.8,
+   "nextTD": 5180,
+   "lead": 14.5,
+   "test": 2816,
+   "SF": {
+    "burst": 1.25,
+    "collapse": 13.38,
+    "axial": 8.16,
+    "triaxial": 1.56
+   }
+  },
+  {
+   "name": "Intermediate",
+   "od": "7",
+   "wt": 26,
+   "grade": "K-55",
+   "hole": 8.75,
+   "top": 0,
+   "shoe": 5180,
+   "toc": 0,
+   "mw": 9.0,
+   "nextTD": 9079,
+   "lead": 12.3,
+   "tail": 13.5,
+   "tailLen": 1459,
+   "test": 3984,
+   "SF": {
+    "burst": 1.25,
+    "collapse": 1.5,
+    "axial": 1.68,
+    "triaxial": 1.34
+   }
+  },
+  {
+   "name": "Production",
+   "od": "4.5",
+   "wt": 11.6,
+   "grade": "P-110",
+   "hole": 6.125,
+   "top": 4901,
+   "shoe": 9079,
+   "toc": 4901,
+   "mw": 9.2,
+   "nextTD": 9079,
+   "lead": 13.3,
+   "inj": 8000,
+   "SF": {
+    "burst": 1.37,
+    "collapse": 3.68,
+    "axial": 1.88,
+    "triaxial": 1.69
+   }
+  }
+ ],
+ "assumed": "**First run**: pore pressure as printed (8.3 ppg, falling to 6.6 ppg in the Mancos–Gallup) and BASIRA's default options. **Adjusted**: two inputs were changed after seeing that result, so the adjusted columns are not an independent test. Pore pressure outside was set to 8.3 ppg throughout, because a published burst factor of exactly 1.25 for an 80 % test requires an external fluid about as heavy as the 8.33 ppg inside; and temperature deration was switched off. External pressure behind the liner is 9.2 ppg mud. Burst wall in triaxial is off in both.",
+ "notCompared": "Axial factors: running speed and coupling ratings are not printed. Collapse of the 7 in.: the published 1.50 needs about 2,880 psi outside, which none of the pressures printed in the plan gives.",
+ "printedPore": [
+  [
+   0,
+   8.3
+  ],
+  [
+   3778,
+   8.3
+  ],
+  [
+   4055,
+   6.6
+  ],
+  [
+   5000,
+   6.6
+  ]
+ ]
+}

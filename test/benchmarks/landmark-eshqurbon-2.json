@@ -138,7 +138,32 @@
    9.22,
    9.73,
    11.21
-  ]
+  ],
+  "topDown": {
+   "option": "#40t (top-down), Appendix A fig. 8",
+   "shoesMD": [
+    574.0,
+    1041.0,
+    2921.7,
+    10533.0,
+    15651.8
+   ],
+   "mudAtShoePpg": [
+    8.62,
+    9.03,
+    9.36,
+    10.66,
+    11.21
+   ],
+   "holes": [
+    22,
+    17.5,
+    12.25,
+    8.5
+   ],
+   "influxBbl": 25,
+   "note": "Option #40t of the same report, Appendix A fig. 8. From each CasingSeat shoe, with its bit size, BASIRA looks for the deepest hole that still tolerates the kick. The influx is taken as 25 bbl, the value of the option printed beside it."
+  }
  },
  "stressCheck": {
   "option": "#12b well summary (absolute SF), fig. 11",
@@ -273,6 +298,14 @@
    }
   ],
   "plotNote": "Differential burst pressures read from Appendix A figs. 12-14; reading accuracy about 10-15 psi.",
-  "assumed": "Not printed in the report, inferred from its plots: mix-water 8.33 ppg below TOC, gas gradient 0.10 psi/ft, liner packer fluid 8.6 ppg, packer/perforations at 14,890 ft MD."
+  "assumed": "Not printed in the report, inferred from its plots: mix-water 8.33 ppg below TOC, gas gradient 0.10 psi/ft, liner packer fluid 8.6 ppg, packer/perforations at 14,890 ft MD.",
+  "burstWall": [
+   false,
+   true,
+   true,
+   true
+  ],
+  "burstWallNote": "Burst-wall setting: the 20\" dialog in the report shows it off. For the others it is read from the triaxial design-limit plots (Appendix A figs. 19-22): at zero differential pressure the 1.25 ellipse crosses near 860,000, 750,000, 665,000 and 480,000 lbf. Yield × steel area / 1.25 gives 861,000, 856,000, 754,000 and 544,000 lbf on nominal wall and 756,000, 752,000, 663,000 and 479,000 lbf on 87.5 % wall.",
+  "residualNote": "9-5/8\": StressCheck's plot puts the evacuation load at about −20,000 lbf at the shoe, BASIRA at −117,000 lbf. With the plotted force the BASIRA formula gives about 2.5, the published value. The gap corresponds to a cooling of about 37 °F at the shoe, and the plotted lost-returns case is also far more tensile, so StressCheck appears to give each load case its own temperature profile. The report does not print those temperatures and BASIRA has one temperature change per string, so this is not modelled. The same effect would explain the axial factor of this string: published 3.12 corresponds to the 300,000 lbf plotted for lost returns with water. 13-3/8\": running in hole governs in BASIRA and its force agrees with the plot (about 390,000 lbf with bending); the rest of the difference is not explained."
  }
 }

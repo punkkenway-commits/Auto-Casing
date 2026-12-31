@@ -288,11 +288,12 @@ function apiCollapseRef(D, d, yp, sa = 0) {
     well.survey = []; PATH = null; seedDefaultStrings(); well.strings.forEach(normalizeString); syncChain();
     const prod = well.strings.find(s => s.role === "Production"), inter = well.strings.find(s => s.role === "Intermediate");
     const e = evaluateString(prod), ei = evaluateString(inter);
+    prod.lc.tDerate = false; const cold = evaluateString(prod); prod.lc.tDerate = true;
     const pick = (arr, name) => arr.find(c => c.name === name);
     const zi = z => e.zArr.indexOf(z);
     return {
       testP: prod.lc.testP, S: prod.shoe, mw: prod.mw, toc: prod.toc, cmtW: prod.lc.cmtW,
-      evacShoe: pick(e.res.collapse, "Full evacuation").load[e.zArr.length - 1], evacMin: pick(e.res.collapse, "Full evacuation").min,
+      evacShoe: pick(e.res.collapse, "Full evacuation").load[e.zArr.length - 1], evacMin: pick(e.res.collapse, "Full evacuation").min, evacMinCold: pick(cold.res.collapse, "Full evacuation").min,
       testTop: pick(e.res.burst, "Pressure test").load[0], rih0: pick(e.res.axial, "Running in hole").load[0],
       post0: pick(e.res.axial, "Post-cement static").load[0], cRateShoe: e.cRate[e.zArr.length - 1], axInstShoe: e.axSvc[e.zArr.length - 1],
       leakTop: pick(e.res.burst, "Tubing leak").load[0], leak: { P: prod.lc.leakResP, D: prod.lc.leakResDepth, g: prod.lc.leakGasGrad, pk: prod.lc.leakPkrMW },
@@ -306,8 +307,11 @@ function apiCollapseRef(D, d, yp, sa = 0) {
     // full evacuation of 7" 32# P-110 at the shoe: external = 1.61 sg mud, internal empty
     const evac = P(1.61) * S, cr = apiCollapseRef(7, 6.094, 110000, 0);
     check(G, "Full evacuation load at the shoe = mud hydrostatic (1.61 sg × 3,800 m)", rel(sc.evacShoe, evac) < 1e-6, `${fmt(sc.evacShoe)} vs ${fmt(evac)} psi`);
-    check(G, "Full-evacuation collapse SF = API rating / load (shoe in axial compression → no derating)", rel(sc.evacMin, cr / evac) < 2e-3,
-          `SF ${sc.evacMin.toFixed(4)} vs ${(cr / evac).toFixed(4)}`);
+    check(G, "Full-evacuation collapse SF, no temperature deration = API rating / load (shoe in axial compression)", rel(sc.evacMinCold, cr / evac) < 2e-3,
+          `SF ${sc.evacMinCold.toFixed(4)} vs ${(cr / evac).toFixed(4)}`);
+    const Tf = (27 + 2.7 * 38) * 1.8 + 32, yT = 110000 * (1 - 0.0003 * (Tf - 70)), crT = apiCollapseRef(7, 6.094, yT, 0);
+    check(G, "Same with temperature deration: yield less 0.03 %/°F above 70 °F at 3,800 m", rel(sc.evacMin, crT / evac) < 2e-3,
+          `SF ${sc.evacMin.toFixed(4)} vs ${(crT / evac).toFixed(4)} at ${fmt(Tf)} °F, yield ${fmt(yT)} psi`);
     check(G, "Pressure test at surface = test pressure (pp_sw backup is 0 at surface)", near(sc.testTop, sc.testP, 1e-6), `${fmt(sc.testTop)} psi`);
     // MASP default: min(frac@shoe − gas column, pore@next TD − gas column), rounded up to 100 psi
     // Running in hole at surface: buoyed weight + shock 0.9161·V·As·√(E·ρ)
@@ -329,6 +333,33 @@ function apiCollapseRef(D, d, yp, sa = 0) {
     check(G, "Buckling, vertical well: Fsin = 2.55·(E·I·w²)^⅓ for 9-5/8\" 47# in 1.34 sg", rel(b.Fsin, Fsin) < 1e-9, `${fmt(b.Fsin)} vs ${fmt(Fsin)} lbf`);
     check(G, "Buckling: pressure test drives the free 9-5/8\" above TOC into helical buckling", b.state === "helical" && b.Feff < -b.Fhel,
           `Feff ${fmt(b.Feff)} lbf vs Fhel ${fmt(b.Fhel)} lbf at ${fmt(b.z)} m`);
+  }
+
+  /* ================= F2. v4.1 StressCheck method, against published StressCheck / COMPASS values ================= */
+  {
+    const G = "F2. Landmark method (v4.1)", rd = f => JSON.parse(fs.readFileSync(path.join(__dirname, "benchmarks", f), "utf8"));
+    const O = rd("stresscheck-oxy-blanket.json"), RM = rd("compass-remuda-103h.json");
+    // von Mises on 87.5 % wall written out here from Lamé's equations, checked against the engine for arbitrary loads
+    const ref = (od, id, pi, pe, F, sb, wall) => { const ro = od / 2, ri = ro - (od - id) / 2 * wall, d = ro * ro - ri * ri; let w = 0;
+      for (const r of [ri, ro]) for (const q of [1, -1]) { const h = (pi * ri * ri - pe * ro * ro + (pi - pe) * ri * ri * ro * ro / (r * r)) / d, s = (pi * ri * ri - pe * ro * ro - (pi - pe) * ri * ri * ro * ro / (r * r)) / d, z = F / (Math.PI * d) + q * sb * r / ro;
+        w = Math.max(w, Math.sqrt(((z - h) ** 2 + (h - s) ** 2 + (s - z) ** 2) / 2)); } return w; };
+    const cases = [[7.625, 6.875, 9000, 3000, -5e4, 16000], [9.625, 8.681, 500, 6000, 3e5, 0], [7, 6.094, 12000, 0, 1e5, 4000]];
+    const eng = await E(cs => cs.map(c => [triaxialParts(...c, false).vme, triaxialParts(...c, true).vme]), cases);
+    check(G, "Triaxial stress = Lamé at both walls + bending at each radius, nominal and 87.5 % wall", cases.every((c, i) => rel(eng[i][0], ref(...c, 1)) < 1e-9 && rel(eng[i][1], ref(...c, 0.875)) < 1e-9), `${cases.length} load sets`);
+    // miss distances of the published COMPASS target table
+    const miss = await E(({ rows, T, vs }) => { const k = 3.28084; well.targets = []; well.vsAzi = vs; setSurvey(rows.map(r => [r[0] / k, r[1], r[2]]));
+      const o = T.map(t => targetMiss({ tvd: t.tvd / k, n: t.n / k, e: t.e / k, radius: 0 }).miss * k); well.survey = []; PATH = null; well.vsAzi = null; return o; }, { rows: RM.rows, T: RM.targets, vs: RM.vsAzimuth });
+    check(G, "Target miss = COMPASS 'misses target center by' (4 targets, horizontal well)", miss.every((m, i) => near(m, RM.targets[i].compassMiss, 0.05)), miss.map((m, i) => `${m.toFixed(2)}/${RM.targets[i].compassMiss.toFixed(2)}`).join(", ") + " ft");
+    // projects from before v4.1 keep their results: load a v4.0 file through the real file input
+    const legacy = await E(fm => { well.formations = fm.map(r => r.slice()); well.survey = []; PATH = null; seedDefaultStrings(); well.strings.forEach(normalizeString); syncChain(); well.appVersion = "4.0"; well.strings.forEach(s => { for (const k of ["svcAx", "tDerate", "burstWall", "collProfile", "extWH"]) delete s.lc[k]; }); delete well.interp; delete well.geo; const o = { ...well, seatParams: { csTD: "3800", csKI: "0.06" } }; return JSON.stringify(o); }, BASRAH_FORMATIONS);
+    await page.setInputFiles("input[type=file]", { name: "old.json", mimeType: "application/json", buffer: Buffer.from(legacy) });
+    await page.waitForFunction(() => well.interp === "emw", null, { timeout: 5000 });
+    const lg = await E(() => ({ off: well.strings.every(s => !s.lc.svcAx && !s.lc.tDerate && !s.lc.burstWall && s.lc.collProfile === "fluid"), p: seatParams(), sf: evaluateWell().map(e => ["burst", "collapse", "axial", "vme"].map(k => governing(e.sc, k).min)) }));
+    // values given by BASIRA v4.0 (commit fe21980) for the seeded four-string well
+    const V40 = [[4.16473, 2.94522, 8.49245, 4.43835], [2.52487, 1.59014, 5.77365, 2.54487], [1.27223, 1.18778, 2.10068, 1.39559], [1.65742, 1.23891, 2.04204, 1.64744]];
+    check(G, "A v4.0 project opens with the v4.0 method and seat criteria", lg.off && lg.p.kiBase === "mud" && lg.p.kickBasis === "emw", `kick intensity over ${lg.p.kiBase}, basis ${lg.p.kickBasis}`);
+    check(G, "… and gives the v4.0 safety factors", lg.sf.every((r, i) => r.every((v, j) => near(v, V40[i][j], 2e-5))), lg.sf.map(r => r.map(v => v.toFixed(3)).join("/")).join("  "));
+    await E(() => { well.strings.forEach(s => Object.assign(s.lc, { svcAx: true, tDerate: true })); well.interp = "psi"; document.getElementById("csKIBase").value = "pore"; });
   }
 
   /* ================= G. Real-data workflow: Basrah well, deviated, end to end ================= */
