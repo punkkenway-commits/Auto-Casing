@@ -22,6 +22,16 @@ if they are not already installed).
 | G | Basrah well end to end: seats → strings → auto-select → deviated re-plan | Every DF met; target hit; shoe TVD preserved |
 | H | All tabs render, save/load round trip, report with all figures | — |
 
+## Published-software benchmark
+
+```
+npm run benchmark
+```
+
+`benchmark-published.js` runs published cases through the app and writes `BENCHMARK-REPORT.md`. The data
+files in `benchmarks/` hold the published numbers with a link to each source. It measures agreement and does
+not pass or fail on it.
+
 ## Adding your own StressCheck benchmark
 
 To compare against a StressCheck run of a real well, save the project from BASIRA (💾 Save), then add a

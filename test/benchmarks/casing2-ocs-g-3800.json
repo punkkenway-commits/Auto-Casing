@@ -1,0 +1,49 @@
+{
+ "well": "OCS-G-3800 Well A-11, Gulf of Mexico (sample report)",
+ "software": "Casing2, Maurer Engineering (DEA-67 Phase II manual TR96-29, October 1996)",
+ "source": "https://www.bsee.gov/sites/bsee.gov/files/tap-technical-assessment-program//300ag.pdf",
+ "page": "Appendix 4, A-4-4 (PDF page 116)",
+ "inputs": {
+  "mudPpg": 15.9,
+  "annulusPpg": 9.0,
+  "packerFluidPpg": 9.0,
+  "maspPsi": 8527,
+  "gasGradient": 0.12,
+  "shoeTVD": 12079
+ },
+ "columns": [
+  "wt lb/ft",
+  "bottom TVD ft",
+  "collapse load psi",
+  "burst load psi",
+  "burst strength psi",
+  "tension load at top kips"
+ ],
+ "rows": [
+  [
+   26,
+   8843,
+   7304,
+   8527,
+   8600,
+   249.8
+  ],
+  [
+   29,
+   10411,
+   8599,
+   8527,
+   9690,
+   19.9
+  ],
+  [
+   32,
+   12079,
+   9977,
+   null,
+   10760,
+   -25.5
+  ]
+ ],
+ "note": "S-95 is a Lone Star high-collapse grade with 95 ksi yield: burst and body data compare with BASIRA T-95, its collapse strength is proprietary and is not compared. Casing2 lists 4,330 psi burst load for the bottom run (the value at the shoe, below the packer), BASIRA carries the packer-fluid load to the shoe, so it is left out."
+}

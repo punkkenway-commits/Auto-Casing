@@ -32,3 +32,7 @@ free pipe above TOC (Lubinski / Paslay–Dawson), API coupling-OD clearance chec
 `npm test` (or `node test/run-tests.js`) runs 129 checks against published API casing ratings, API 5C3
 Table 1, exact directional geometry and independent hand calculations. Latest results:
 [`test/TEST-REPORT.md`](test/TEST-REPORT.md).
+
+`npm run benchmark` compares BASIRA with published results of Landmark COMPASS, CasingSeat and StressCheck
+and of Maurer Casing2. Results, sources and the known differences:
+[`test/BENCHMARK-REPORT.md`](test/BENCHMARK-REPORT.md).

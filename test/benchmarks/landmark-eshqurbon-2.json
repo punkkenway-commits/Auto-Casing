@@ -1,0 +1,278 @@
+{
+ "well": "Eshqurbon-2 (field data, names changed), UTP final-year project",
+ "software": "Landmark CasingSeat and StressCheck",
+ "source": "https://utpedia.utp.edu.my/id/eprint/3483/1/Complete_Report.pdf",
+ "poreFracPsi": [
+  [
+   338.9,
+   132.04,
+   167.25
+  ],
+  [
+   2473,
+   1132,
+   1427
+  ],
+  [
+   3000,
+   1404,
+   1771
+  ],
+  [
+   3500,
+   1674,
+   2071
+  ],
+  [
+   4028,
+   1937,
+   2524
+  ],
+  [
+   4226,
+   2088,
+   2659
+  ],
+  [
+   4321,
+   2294,
+   2809
+  ],
+  [
+   4360,
+   2347,
+   2857
+  ],
+  [
+   4400,
+   2393,
+   2906
+  ],
+  [
+   4764,
+   2651,
+   3146
+  ],
+  [
+   5017,
+   2752,
+   3261
+  ],
+  [
+   5099,
+   2789,
+   3341
+  ],
+  [
+   5118,
+   2795,
+   3353
+  ]
+ ],
+ "wellpath": {
+  "note": "CasingSeat Wellpath Editor rows 12-17 (Appendix A fig. 1). Below that: 3 deg per 98.4 ft to the hold angle that puts TD 15,651.8 ft MD at 5,404 ft TVD (77.7 deg).",
+  "rows": [
+   [
+    984.0,
+    0,
+    984.0,
+    0.0
+   ],
+   [
+    1082.4,
+    3,
+    1082.4,
+    2.6
+   ],
+   [
+    1180.8,
+    6,
+    1180.4,
+    10.3
+   ],
+   [
+    1279.2,
+    9,
+    1278.0,
+    23.1
+   ],
+   [
+    1377.6,
+    12,
+    1374.7,
+    41.1
+   ],
+   [
+    1476.0,
+    15,
+    1470.4,
+    64.0
+   ]
+  ],
+  "dls": 3.05,
+  "azimuth": 61.02,
+  "kopMD": 984,
+  "tdMD": 15651.8,
+  "tdTVD": 5404
+ },
+ "casingSeat": {
+  "inputs": {
+   "overbalanceMarginPpg": 0.5,
+   "fracMarginPpg": 0.5,
+   "kickIntensityPpg": 0.5,
+   "influxBbl": 20,
+   "stickingLimitPsi": 2000,
+   "firstShoeFt": 574
+  },
+  "option": "#9b (bottom-up, no stability minimum mud weight) - Appendix A figs. 9 and 10",
+  "shoesMD": [
+   574.0,
+   871.8,
+   1769.4,
+   7820.0,
+   15651.8
+  ],
+  "mudAtShoePpg": [
+   8.62,
+   8.93,
+   9.22,
+   9.73,
+   11.21
+  ]
+ },
+ "stressCheck": {
+  "option": "#12b well summary (absolute SF), fig. 11",
+  "strings": [
+   {
+    "name": "Surface",
+    "od": "20",
+    "wt": 94,
+    "grade": "H-40",
+    "hole": 22,
+    "top": 30,
+    "shoe": 747.2,
+    "toc": 574,
+    "mw": 9.0,
+    "nextMud": 10.0,
+    "nextTD": 1762.7,
+    "lead": 15.8,
+    "rih": 4,
+    "overpull": false,
+    "SF": {
+     "burst": 1.52,
+     "collapse": 1.26,
+     "axial": 3.08,
+     "triaxial": 1.92
+    }
+   },
+   {
+    "name": "Intermediate",
+    "od": "13.375",
+    "wt": 68,
+    "grade": "J-55",
+    "hole": 17.5,
+    "top": 30,
+    "shoe": 1762.7,
+    "toc": 700,
+    "mw": 10.0,
+    "nextMud": 10.5,
+    "nextTD": 7820,
+    "lead": 15.6,
+    "rih": 3.5,
+    "overpull": true,
+    "SF": {
+     "burst": 3.13,
+     "collapse": 1.62,
+     "axial": 2.74,
+     "triaxial": 2.35
+    }
+   },
+   {
+    "name": "Intermediate",
+    "od": "9.625",
+    "wt": 43.5,
+    "grade": "C-75",
+    "hole": 12.25,
+    "top": 30,
+    "shoe": 7820,
+    "toc": 1720,
+    "mw": 10.5,
+    "nextMud": 11.21,
+    "nextTD": 15651.8,
+    "lead": 12.4,
+    "tail": 15.8,
+    "tailLen": 1100,
+    "rih": 3,
+    "overpull": true,
+    "SF": {
+     "burst": 3.1,
+     "collapse": 1.62,
+     "axial": 3.12,
+     "triaxial": 2.5
+    }
+   },
+   {
+    "name": "Production",
+    "od": "7",
+    "wt": 26,
+    "grade": "C-90",
+    "hole": 8.5,
+    "top": 7520,
+    "shoe": 15651.8,
+    "toc": 7560,
+    "mw": 11.21,
+    "nextMud": 11.21,
+    "nextTD": 15651.8,
+    "lead": 15.2,
+    "rih": 2,
+    "overpull": true,
+    "SF": {
+     "burst": 4.1,
+     "collapse": 1.59,
+     "axial": 4.3,
+     "triaxial": 2.35
+    }
+   }
+  ],
+  "plottedBurstLoads": [
+   {
+    "string": 1,
+    "case": "Pressure test",
+    "at": "shoe",
+    "psi": 1090
+   },
+   {
+    "string": 2,
+    "case": "Displacement to gas",
+    "at": "top",
+    "psi": 1890
+   },
+   {
+    "string": 2,
+    "case": "Displacement to gas",
+    "at": "shoe",
+    "psi": 470
+   },
+   {
+    "string": 2,
+    "case": "Pressure test",
+    "at": "shoe",
+    "psi": 1230
+   },
+   {
+    "string": 2,
+    "case": "Lost returns w/ water",
+    "at": "shoe",
+    "psi": 465
+   },
+   {
+    "string": 3,
+    "case": "Green cement test",
+    "at": "top",
+    "psi": 1000
+   }
+  ],
+  "plotNote": "Differential burst pressures read from Appendix A figs. 12-14; reading accuracy about 10-15 psi.",
+  "assumed": "Not printed in the report, inferred from its plots: mix-water 8.33 ppg below TOC, gas gradient 0.10 psi/ft, liner packer fluid 8.6 ppg, packer/perforations at 14,890 ft MD."
+ }
+}
