@@ -19,6 +19,8 @@ if they are not already installed).
 | D | Minimum-curvature path, interpolation, DLS / build / turn / toolface, plan to target | Exact arc geometry; numerical integration |
 | E | Seat selection (kick, sticking, kick volume), kick tolerance | Criterion boundaries; field-unit hand calculation |
 | F | Load-case spot values (evacuation, pressure test, RIH, post-cement, tubing leak, buckling) | Hand formulas |
+| F2 | v4.1 method: triaxial, target miss, v4.0 projects unchanged | Lamé equations; published COMPASS targets; v4.0 results |
+| F3 | v4.2 method: load-case temperatures, running envelope, failed float, v4.1 projects unchanged | Hand formulas; brute force over the well path; v4.1 results |
 | G | Basrah well end to end: seats → strings → auto-select → deviated re-plan | Every DF met; target hit; shoe TVD preserved |
 | H | All tabs render, save/load round trip, report with all figures | — |
 

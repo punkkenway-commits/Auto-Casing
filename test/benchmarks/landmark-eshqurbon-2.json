@@ -3,111 +3,29 @@
  "software": "Landmark CasingSeat and StressCheck",
  "source": "https://utpedia.utp.edu.my/id/eprint/3483/1/Complete_Report.pdf",
  "poreFracPsi": [
-  [
-   338.9,
-   132.04,
-   167.25
-  ],
-  [
-   2473,
-   1132,
-   1427
-  ],
-  [
-   3000,
-   1404,
-   1771
-  ],
-  [
-   3500,
-   1674,
-   2071
-  ],
-  [
-   4028,
-   1937,
-   2524
-  ],
-  [
-   4226,
-   2088,
-   2659
-  ],
-  [
-   4321,
-   2294,
-   2809
-  ],
-  [
-   4360,
-   2347,
-   2857
-  ],
-  [
-   4400,
-   2393,
-   2906
-  ],
-  [
-   4764,
-   2651,
-   3146
-  ],
-  [
-   5017,
-   2752,
-   3261
-  ],
-  [
-   5099,
-   2789,
-   3341
-  ],
-  [
-   5118,
-   2795,
-   3353
-  ]
+  [338.9, 132.04, 167.25],
+  [2473, 1132, 1427],
+  [3000, 1404, 1771],
+  [3500, 1674, 2071],
+  [4028, 1937, 2524],
+  [4226, 2088, 2659],
+  [4321, 2294, 2809],
+  [4360, 2347, 2857],
+  [4400, 2393, 2906],
+  [4764, 2651, 3146],
+  [5017, 2752, 3261],
+  [5099, 2789, 3341],
+  [5118, 2795, 3353]
  ],
  "wellpath": {
   "note": "CasingSeat Wellpath Editor rows 12-17 (Appendix A fig. 1). Below that: 3 deg per 98.4 ft to the hold angle that puts TD 15,651.8 ft MD at 5,404 ft TVD (77.7 deg).",
   "rows": [
-   [
-    984.0,
-    0,
-    984.0,
-    0.0
-   ],
-   [
-    1082.4,
-    3,
-    1082.4,
-    2.6
-   ],
-   [
-    1180.8,
-    6,
-    1180.4,
-    10.3
-   ],
-   [
-    1279.2,
-    9,
-    1278.0,
-    23.1
-   ],
-   [
-    1377.6,
-    12,
-    1374.7,
-    41.1
-   ],
-   [
-    1476.0,
-    15,
-    1470.4,
-    64.0
-   ]
+   [984.0, 0, 984.0, 0.0],
+   [1082.4, 3, 1082.4, 2.6],
+   [1180.8, 6, 1180.4, 10.3],
+   [1279.2, 9, 1278.0, 23.1],
+   [1377.6, 12, 1374.7, 41.1],
+   [1476.0, 15, 1470.4, 64.0]
   ],
   "dls": 3.05,
   "azimuth": 61.02,
@@ -125,187 +43,95 @@
    "firstShoeFt": 574
   },
   "option": "#9b (bottom-up, no stability minimum mud weight) - Appendix A figs. 9 and 10",
-  "shoesMD": [
-   574.0,
-   871.8,
-   1769.4,
-   7820.0,
-   15651.8
-  ],
-  "mudAtShoePpg": [
-   8.62,
-   8.93,
-   9.22,
-   9.73,
-   11.21
-  ],
+  "shoesMD": [574.0, 871.8, 1769.4, 7820.0, 15651.8],
+  "mudAtShoePpg": [8.62, 8.93, 9.22, 9.73, 11.21],
   "topDown": {
    "option": "#40t (top-down), Appendix A fig. 8",
-   "shoesMD": [
-    574.0,
-    1041.0,
-    2921.7,
-    10533.0,
-    15651.8
-   ],
-   "mudAtShoePpg": [
-    8.62,
-    9.03,
-    9.36,
-    10.66,
-    11.21
-   ],
-   "holes": [
-    22,
-    17.5,
-    12.25,
-    8.5
-   ],
+   "shoesMD": [574.0, 1041.0, 2921.7, 10533.0, 15651.8],
+   "mudAtShoePpg": [8.62, 9.03, 9.36, 10.66, 11.21],
+   "holes": [22, 17.5, 12.25, 8.5],
    "influxBbl": 25,
    "note": "Option #40t of the same report, Appendix A fig. 8. From each CasingSeat shoe, with its bit size, BASIRA looks for the deepest hole that still tolerates the kick. The influx is taken as 25 bbl, the value of the option printed beside it."
   }
  },
  "stressCheck": {
   "option": "#12b well summary (absolute SF), fig. 11",
-  "strings": [
-   {
-    "name": "Surface",
-    "od": "20",
-    "wt": 94,
-    "grade": "H-40",
-    "hole": 22,
-    "top": 30,
-    "shoe": 747.2,
-    "toc": 574,
-    "mw": 9.0,
-    "nextMud": 10.0,
-    "nextTD": 1762.7,
-    "lead": 15.8,
-    "rih": 4,
-    "overpull": false,
-    "SF": {
-     "burst": 1.52,
-     "collapse": 1.26,
-     "axial": 3.08,
-     "triaxial": 1.92
-    }
-   },
-   {
-    "name": "Intermediate",
-    "od": "13.375",
-    "wt": 68,
-    "grade": "J-55",
-    "hole": 17.5,
-    "top": 30,
-    "shoe": 1762.7,
-    "toc": 700,
-    "mw": 10.0,
-    "nextMud": 10.5,
-    "nextTD": 7820,
-    "lead": 15.6,
-    "rih": 3.5,
-    "overpull": true,
-    "SF": {
-     "burst": 3.13,
-     "collapse": 1.62,
-     "axial": 2.74,
-     "triaxial": 2.35
-    }
-   },
-   {
-    "name": "Intermediate",
-    "od": "9.625",
-    "wt": 43.5,
-    "grade": "C-75",
-    "hole": 12.25,
-    "top": 30,
-    "shoe": 7820,
-    "toc": 1720,
-    "mw": 10.5,
-    "nextMud": 11.21,
-    "nextTD": 15651.8,
-    "lead": 12.4,
-    "tail": 15.8,
-    "tailLen": 1100,
-    "rih": 3,
-    "overpull": true,
-    "SF": {
-     "burst": 3.1,
-     "collapse": 1.62,
-     "axial": 3.12,
-     "triaxial": 2.5
-    }
-   },
-   {
-    "name": "Production",
-    "od": "7",
-    "wt": 26,
-    "grade": "C-90",
-    "hole": 8.5,
-    "top": 7520,
-    "shoe": 15651.8,
-    "toc": 7560,
-    "mw": 11.21,
-    "nextMud": 11.21,
-    "nextTD": 15651.8,
-    "lead": 15.2,
-    "rih": 2,
-    "overpull": true,
-    "SF": {
-     "burst": 4.1,
-     "collapse": 1.59,
-     "axial": 4.3,
-     "triaxial": 2.35
-    }
-   }
-  ],
-  "plottedBurstLoads": [
-   {
-    "string": 1,
-    "case": "Pressure test",
-    "at": "shoe",
-    "psi": 1090
-   },
-   {
-    "string": 2,
-    "case": "Displacement to gas",
-    "at": "top",
-    "psi": 1890
-   },
-   {
-    "string": 2,
-    "case": "Displacement to gas",
-    "at": "shoe",
-    "psi": 470
-   },
-   {
-    "string": 2,
-    "case": "Pressure test",
-    "at": "shoe",
-    "psi": 1230
-   },
-   {
-    "string": 2,
-    "case": "Lost returns w/ water",
-    "at": "shoe",
-    "psi": 465
-   },
-   {
-    "string": 3,
-    "case": "Green cement test",
-    "at": "top",
-    "psi": 1000
-   }
-  ],
+  "strings": [{ "name": "Surface", "od": "20", "wt": 94, "grade": "H-40", "hole": 22, "top": 30, "shoe": 747.2, "toc": 574, "mw": 9.0, "nextMud": 10.0, "nextTD": 1762.7, "lead": 15.8, "rih": 4, "overpull": false, "SF": { "burst": 1.52, "collapse": 1.26, "axial": 3.08, "triaxial": 1.92 }, "overpullLbf": 0 }, { "name": "Intermediate", "od": "13.375", "wt": 68, "grade": "J-55", "hole": 17.5, "top": 30, "shoe": 1762.7, "toc": 700, "mw": 10.0, "nextMud": 10.5, "nextTD": 7820, "lead": 15.6, "rih": 3.5, "overpull": true, "SF": { "burst": 3.13, "collapse": 1.62, "axial": 2.74, "triaxial": 2.35 }, "overpullLbf": 100000 }, { "name": "Intermediate", "od": "9.625", "wt": 43.5, "grade": "C-75", "hole": 12.25, "top": 30, "shoe": 7820, "toc": 1720, "mw": 10.5, "nextMud": 11.21, "nextTD": 15651.8, "lead": 12.4, "tail": 15.8, "tailLen": 1100, "rih": 3, "overpull": true, "SF": { "burst": 3.1, "collapse": 1.62, "axial": 3.12, "triaxial": 2.5 }, "overpullLbf": 100000 }, { "name": "Production", "od": "7", "wt": 26, "grade": "C-90", "hole": 8.5, "top": 7520, "shoe": 15651.8, "toc": 7560, "mw": 11.21, "nextMud": 11.21, "nextTD": 15651.8, "lead": 15.2, "rih": 2, "overpull": true, "SF": { "burst": 4.1, "collapse": 1.59, "axial": 4.3, "triaxial": 2.35 }, "overpullLbf": 10000 }],
+  "plottedBurstLoads": [{ "string": 1, "case": "Pressure test", "at": "shoe", "psi": 1090 }, { "string": 2, "case": "Displacement to gas", "at": "top", "psi": 1890 }, { "string": 2, "case": "Displacement to gas", "at": "shoe", "psi": 470 }, { "string": 2, "case": "Pressure test", "at": "shoe", "psi": 1230 }, { "string": 2, "case": "Lost returns w/ water", "at": "shoe", "psi": 465 }, { "string": 3, "case": "Green cement test", "at": "top", "psi": 1000 }],
   "plotNote": "Differential burst pressures read from Appendix A figs. 12-14; reading accuracy about 10-15 psi.",
-  "assumed": "Not printed in the report, inferred from its plots: mix-water 8.33 ppg below TOC, gas gradient 0.10 psi/ft, liner packer fluid 8.6 ppg, packer/perforations at 14,890 ft MD.",
-  "burstWall": [
-   false,
-   true,
-   true,
-   true
-  ],
+  "assumed": ["Read from its load plots: mix-water 8.33 ppg below TOC; gas gradient 0.10 psi/ft; liner packer fluid 8.6 ppg; packer and perforations at 14,890 ft MD; water from surface to shoe in lost returns; 0.3 ppg ECD when drilling ahead; float failed for the 9-5/8\" and 7\" strings, with the balancing pressure (242 and 358 psi) held inside.", "Assumed: 80 °F at surface and 40 °F at the mudline (339 ft). The 275 °F at TD is printed.", "The temperature-deration box is off in the 20\" dialog, and the text says the 13-3/8\" uses the same options.", "The liner overpull is 10,000 lbf in the load dialog; table 4 of the report says 100,000. The dialog value is used."],
+  "burstWall": [false, true, true, true],
   "burstWallNote": "Burst-wall setting: the 20\" dialog in the report shows it off. For the others it is read from the triaxial design-limit plots (Appendix A figs. 19-22): at zero differential pressure the 1.25 ellipse crosses near 860,000, 750,000, 665,000 and 480,000 lbf. Yield × steel area / 1.25 gives 861,000, 856,000, 754,000 and 544,000 lbf on nominal wall and 756,000, 752,000, 663,000 and 479,000 lbf on 87.5 % wall.",
-  "residualNote": "9-5/8\": StressCheck's plot puts the evacuation load at about −20,000 lbf at the shoe, BASIRA at −117,000 lbf. With the plotted force the BASIRA formula gives about 2.5, the published value. The gap corresponds to a cooling of about 37 °F at the shoe, and the plotted lost-returns case is also far more tensile, so StressCheck appears to give each load case its own temperature profile. The report does not print those temperatures and BASIRA has one temperature change per string, so this is not modelled. The same effect would explain the axial factor of this string: published 3.12 corresponds to the 300,000 lbf plotted for lost returns with water. 13-3/8\": running in hole governs in BASIRA and its force agrees with the plot (about 390,000 lbf with bending); the rest of the difference is not explained."
+  "residualNote": "7\" axial: the lowest factor comes from the compression of full evacuation just below the hanger. 13-3/8\" triaxial and axial: running in hole governs at the bottom of the vertical section, and the plotted force is about 2 % higher.",
+  "tDerate": [false, false, true, true],
+  "floatFailed": [false, false, true, true],
+  "temperature": {
+   "surfaceF": 80,
+   "mudlineF": 40,
+   "mudlineFt": 338.9,
+   "tdF": 275
+  },
+  "plottedAxial": {
+   "note": "Axial force including bending, read from the triaxial design-limit plots (Appendix A figs. 19-22), klbf. One pixel is about 1.5-3 klbf. The plots carry no depths: each vertex was placed by its differential pressure. bend: +1 / -1 = bending added on that side, 0 = straight hole. free: true = above top of cement.",
+   "columns": ["string", "case", "MD ft", "free", "bend", "klbf"],
+   "rows": [
+    [2, "Full evacuation", 30, true, 0, -52.9],
+    [2, "Full evacuation", 1012, true, 0, -95.6],
+    [2, "Full evacuation", 1720, true, -1, -201.3],
+    [2, "Full evacuation", 1720, false, -1, -157.2],
+    [2, "Full evacuation", 3560.2, false, 0, -43.0],
+    [2, "Full evacuation", 7820, false, 0, -18.8],
+    [2, "Displacement to gas", 30, true, 0, 55.2],
+    [2, "Displacement to gas", 1012, true, 0, -30.2],
+    [2, "Displacement to gas", 1720, true, -1, -135.9],
+    [2, "Displacement to gas", 1720, false, 1, 41.9],
+    [2, "Displacement to gas", 3560.2, false, 1, 129.6],
+    [2, "Displacement to gas", 7820, false, 0, 87.4],
+    [2, "Lost returns w/ water", 30, true, 0, 120.1],
+    [2, "Lost returns w/ water", 1012, true, 0, 79.8],
+    [2, "Lost returns w/ water", 1720, true, 1, 128.6],
+    [2, "Lost returns w/ water", 3560.2, false, 1, 301.6],
+    [2, "Post-cement static", 1012, true, 0, 86.9],
+    [2, "Post-cement static", 3560.2, false, 0, 11.1],
+    [2, "Post-cement static", 7820, false, 0, -29.2],
+    [1, "Full evacuation", 30, true, 0, -135.1],
+    [1, "Full evacuation", 700, true, 0, -179.3],
+    [1, "Full evacuation", 1012, false, 0, -170.7],
+    [1, "Full evacuation", 1762.7, false, -1, -318.8],
+    [1, "Displacement to gas", 30, true, 0, -81.2],
+    [1, "Displacement to gas", 700, true, 0, -129.3],
+    [1, "Displacement to gas", 700, false, 0, -115.8],
+    [1, "Displacement to gas", 1012, false, 0, -93.7],
+    [1, "Displacement to gas", 1762.7, false, -1, -213.5],
+    [1, "Lost returns w/ water", 30, true, 0, -31.2],
+    [1, "Lost returns w/ water", 700, true, 0, -79.8],
+    [1, "Lost returns w/ water", 1012, false, -1, -201.4],
+    [1, "Lost returns w/ water", 1762.7, false, 1, 255.4],
+    [1, "Post-cement static", 30, true, 0, 57.8],
+    [1, "Post-cement static", 1012, false, 0, -5.2],
+    [1, "Post-cement static", 1762.7, false, -1, -232.2],
+    [0, "Full evacuation", 30, true, 0, 30.5],
+    [0, "Full evacuation", 574, true, 0, -18.3],
+    [0, "Full evacuation", 574, false, 0, -106.7],
+    [0, "Full evacuation", 747.2, false, 0, -107.8],
+    [0, "Displacement to gas", 30, true, 0, 93.7],
+    [0, "Displacement to gas", 574, true, 0, 43.7],
+    [0, "Displacement to gas", 574, false, 0, -37.8],
+    [0, "Displacement to gas", 747.2, false, 0, -25.8],
+    [0, "Lost returns w/ water", 30, true, 0, -71.1],
+    [0, "Lost returns w/ water", 574, true, 0, -114.2],
+    [0, "Lost returns w/ water", 574, false, 0, -164.1],
+    [0, "Post-cement static", 30, true, 0, 53.5],
+    [0, "Post-cement static", 574, true, 0, -10.8],
+    [0, "Post-cement static", 747.2, false, 0, -26.9],
+    [3, "Tubing leak", 7520, true, 0, -78.1],
+    [3, "Full evacuation", 15651.8, false, 0, -92.6],
+    [3, "Pressure test", 7520, true, 0, 32.0],
+    [3, "Pressure test", 15651.8, false, 0, 0.1],
+    [3, "Post-cement static", 7520, true, 0, 19.9],
+    [3, "Post-cement static", 15651.8, false, 0, -29.1]
+   ],
+   "remark": "The largest differences are in the 20\" string, which hangs mostly in the water column: the report does not print the sea or air temperature."
+  }
  }
 }

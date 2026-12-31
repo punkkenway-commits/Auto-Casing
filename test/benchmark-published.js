@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Benchmark: BASIRA EDM against published results of commercial software.
    Data and source links are in test/benchmarks/*.json. Every BASIRA value is read from the running app
-   (headless Chromium); "v4.0" columns use the app with the v4.1 options switched off. Writes
+   (headless Chromium); "v4.0" and "v4.1" columns use the app with the later options switched off. Writes
    test/BENCHMARK-REPORT.md. It measures agreement; it does not gate on it (run-tests.js does).
    Run:  npm run benchmark */
 const fs = require("fs"), path = require("path");
@@ -16,10 +16,10 @@ const sgn = (v, d = 1) => { const t = v.toFixed(d); return +t === 0 ? (0).toFixe
 const stat = a => ({ n: a.length, mean: a.reduce((s, x) => s + x, 0) / a.length, max: a.reduce((m, x) => Math.abs(x) > Math.abs(m) ? x : m, 0) });
 const table = (head, rows) => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map(r => `| ${r.join(" | ")} |`)].join("\n");
 const range = a => { const lo = sgn(Math.min(...a), 0), hi = sgn(Math.max(...a), 0); return lo === hi ? `${lo} %` : `${lo} to ${hi} %`; };
-const summary = [];                                            // [what, compared with, points, v4.0, v4.1]
+const summary = [];                                            // [what, compared with, points, v4.0, v4.1, v4.2]; the last value is repeated when v4.2 changed nothing
 let md = "";
 const SF = [["burst", "Burst"], ["collapse", "Collapse"], ["axial", "Axial"], ["triaxial", "Triaxial"]];
-const V40 = { svcAx: false, tDerate: false, burstWall: false };
+const V40 = { svcAx: false, tDerate: false, burstWall: false }, V41 = { caseTemp: false, floatFail: false };
 
 (async () => {
   const { browser, page, errors } = await openApp();
@@ -130,7 +130,7 @@ const V40 = { svcAx: false, tDerate: false, burstWall: false };
   summary.push(["Top-down hole lengths", "CasingSeat", stepD.length, "—", `${range(stepD)} in depth`]);
 
   /* ================= 4 and 5. Whole strings ================= */
-  const designs = async (S, cfg) => E(({ S, cfg, V40 }) => {
+  const designs = async (S, cfg) => E(({ S, cfg, V40, V41 }) => {
     const k = 3.28084, m = v => v / k, s = p => p / 8.3454; well.survey = cfg.survey; well.formations = cfg.formations; well.interp = "psi"; well.seats = null; well.manualShoes = null; well.targets = []; well.geo = cfg.geo;
     document.getElementById("csGasGrad").value = 0.1;
     well.strings = S.map(x => ({ name: x.name, role: x.name, od: x.od, top: m(x.top), shoe: m(x.shoe), toc: m(x.toc), mw: s(x.mw), nextTD: m(x.nextTD), sections: [{ to: m(x.shoe), od: x.od, wt: x.wt, grade: x.grade, hole: x.hole }] }));
@@ -141,38 +141,48 @@ const V40 = { svcAx: false, tDerate: false, burstWall: false };
       const c = x.lc; for (const q in c) { lc[q] = c[q]; delete lc._auto[q]; } });
     const run = opt => well.strings.map((st, i) => { Object.assign(st.lc, S[i].opt, opt); const e = evaluateString(st), r = e.res; const g = q => { const w = governing(e, q); return `${w.name} @ ${Math.round(w.z * k).toLocaleString("en-US")} ft`; };
       return { burst: r.mins.burst, collapse: r.mins.collapse, axial: r.mins.axial, triaxial: r.mins.vme, g: { burst: g("burst"), collapse: g("collapse"), axial: g("axial"), triaxial: g("vme") }, top: Object.fromEntries(r.burst.map(c => [c.name, c.load[0]])), shoe: Object.fromEntries(r.burst.map(c => [c.name, c.load[c.load.length - 1]])) }; });
-    const old = run({ ...V40, collProfile: "fluid" }), now = run({}), nw = run({ burstWall: false });
-    return { old, now, nw };
-  }, { S, cfg, V40 });
+    const old = run({ ...V40, collProfile: "fluid" }), v41 = run({ ...V41 }), now = run({}), nw = run({ burstWall: false });
+    // axial force of single load cases at given depths, bending added on the plotted side, klbf
+    const force = opt => (cfg.plotted || []).map(([i, name, md, free, bend]) => { const st = well.strings[i]; Object.assign(st.lc, S[i].opt, opt); const e = force.c[i + JSON.stringify(opt)] ||= evaluateString(st);
+      const toc = Math.min(st.toc, st.shoe), z = e.zArr, ok = z.map((v, j) => j).filter(j => (z[j] < toc - 1e-6) === free), j = ok.reduce((b, q) => Math.abs(z[q] - md / k) < Math.abs(z[b] - md / k) ? q : b, ok[0]);
+      const c = [...e.res.burst, ...e.res.collapse, ...e.res.axial].find(x => x.name === name).c, p = pipeAt(st, z[j]), As = Math.PI / 4 * (p.od * p.od - p.id * p.id), dz = (z[j] - md / k) * k;
+      const F = (c.ax ? c.ax[j] : c.f(z[j])) + p.wt * (tvdAt(z[j]) - tvdAt(Math.min(md / k, st.shoe))) * k;      // to the exact depth along the weight line
+      return (F + bend * bendingStress(p.od, Math.min(z[j], well.survey[well.survey.length - 2][0] - 0.3)) * As) / 1000; }); force.c = {};
+    const ax = { v41: force({ ...V41 }), now: force({}) };
+    return { old, v41, now, nw, ax };
+  }, { S, cfg, V40, V41 });
 
   const sc = W.stressCheck, sg = p => p / PPG;
   const esh = sc.strings.map((x, i) => { const drill = x.name !== "Production"; return { ...x,
-    lc: { disp: drill, dispFracMOE: 0, dispGasGrad: 0.1, dispInterface: 0, lostH2O: drill, lostH2OMOE: 0, lostH2OInterface: 0, test: true, testP: 1000, greenCmt: i > 0, greenP: 1000, greenLead: sg(x.lead), leak: !drill, daB: drill, daMW: sg(x.nextMud), daECD: 0, drillAhead: drill, cmt: true,
-      rih: true, rihSpeed: x.rih, op: x.overpull, opF: 100000, postCmt: true, greenAx: i > 0, greenAxP: 1000, extProfile: "mud_mix", extMixW: sg(8.33),
+    lc: { disp: drill, dispFracMOE: 0, dispGasGrad: 0.1, dispInterface: 0, lostH2O: drill, lostH2OMOE: 0, lostH2OInterface: x.shoe / FT, test: true, testP: 1000, greenCmt: i > 0, greenP: 1000, greenLead: sg(x.lead), leak: !drill, daB: drill, daMW: sg(x.nextMud), daECD: sg(0.3), drillAhead: drill, cmt: true,
+      rih: true, rihSpeed: x.rih, op: x.overpull, opF: x.overpullLbf, postCmt: true, greenAx: i > 0, greenAxP: 1000, extProfile: "mud_mix", extMixW: sg(8.33),
       ...(drill ? {} : { leakResDepth: 14890 / FT, leakGasGrad: 0.1, leakPkrMW: sg(8.6), leakResP: 10.51 * G_PPG * 5239.6 }) },
-    opt: { svcAx: true, tDerate: i > 0, burstWall: sc.burstWall[i], collProfile: "mud_slurry" } }; });
-  const ed = await designs(esh, { survey, formations: typed, geo: { surfC: (24.3 - 32) / 1.8, gradC: 0.0464 / 1.8 * 100 * FT } });
-  const acc = { old: {}, now: {} }; SF.forEach(([k]) => { acc.old[k] = []; acc.now[k] = []; });
-  const best = i => ed.now[i];
-  const tblE = sc.strings.map((x, i) => [`${x.od}" ${x.wt}# ${x.grade}`, ...SF.flatMap(([k]) => { acc.old[k].push(pct(ed.old[i][k], x.SF[k])); acc.now[k].push(pct(best(i)[k], x.SF[k])); return [x.SF[k].toFixed(2), ed.old[i][k].toFixed(2), best(i)[k].toFixed(2)]; })]);
-  md += `## 4. Complete strings — Landmark StressCheck well summary\n\n**${W.well}**, ${sc.option}. Load cases, muds, slurries, tops of cement, running speeds, 1,000 psi tests and overpull as given in the report. External profiles: mud and cement mix-water for burst, mud and cement slurry for collapse. ${sc.assumed} Temperature runs from 40 °F at the mudline to the printed 275 °F at TD; the report turns deration off for the 20" string.\n\n` +
-    table(["String", ...SF.flatMap(([, n]) => [n + " SC", "v4.0", "v4.1"])], tblE) + "\n\n" +
-    table(["Triaxial", ...sc.strings.map(x => x.od + '"')], [["StressCheck", ...sc.strings.map(x => x.SF.triaxial.toFixed(2))], ["Burst wall in StressCheck", ...sc.burstWall.map(b => b ? "on" : "off")], ["v4.1, same setting", ...ed.now.map(r => r.triaxial.toFixed(2))], ["v4.1, nominal wall", ...ed.nw.map(r => r.triaxial.toFixed(2))]]) +
-    `\n\n${sc.burstWallNote}\n\n**What still differs.** ${sc.residualNote}\n\nGoverning cases in v4.1: ${sc.strings.map((x, i) => `${x.od}" ${ed.now[i].g.triaxial}`).join("; ")}. Liner axial factor: the published 4.30 corresponds to the compression of about 160,000 lbf plotted for full evacuation; BASIRA's lowest is ${ed.now[3].g.axial}, in tension.\n\n`;
+    opt: { svcAx: true, caseTemp: true, floatFail: sc.floatFailed[i], tDerate: sc.tDerate[i], burstWall: sc.burstWall[i], collProfile: "mud_slurry" } }; });
+  const ed = await designs(esh, { survey, formations: typed, geo: { surfC: (sc.temperature.surfaceF - 32) / 1.8, mudZ: sc.temperature.mudlineFt / FT, mudC: (sc.temperature.mudlineF - 32) / 1.8, gradC: (sc.temperature.tdF - sc.temperature.mudlineF) / (wp.tdTVD - sc.temperature.mudlineFt) / 1.8 * 100 * FT }, plotted: sc.plottedAxial.rows });
+  const acc = { old: {}, v41: {}, now: {} }; SF.forEach(([k]) => { for (const v in acc) acc[v][k] = []; });
+  const tblE = sc.strings.map((x, i) => [`${x.od}" ${x.wt}# ${x.grade}`, ...SF.flatMap(([k]) => { for (const v in acc) acc[v][k].push(pct(ed[v][i][k], x.SF[k])); return [x.SF[k].toFixed(2), ed.v41[i][k].toFixed(2), ed.now[i][k].toFixed(2)]; })]);
+  md += `## 4. Complete strings — Landmark StressCheck well summary\n\n**${W.well}**, ${sc.option}. Load cases, muds, slurries, tops of cement, running speeds, 1,000 psi tests and overpull as given in the report. External profiles: mud and cement mix-water for burst, mud and cement slurry for collapse.\n\n**This is a fit, not a prediction.** The v4.2 rules for load-case temperature, running in hole and the failed float were worked out from the load plots of these same four strings, so the table shows how well they reproduce StressCheck here. Section 5 is the only check on data that played no part.\n\nNot printed in the report:\n\n${sc.assumed.map(x => "- " + x).join("\n")}\n\nThe v4.1 and v4.2 columns use the same inputs. SC = StressCheck.\n\n` +
+    table(["String", ...SF.flatMap(([, n]) => [n + " SC", "v4.1", "v4.2"])], tblE) + "\n\n" +
+    table(["Triaxial", ...sc.strings.map(x => x.od + '"')], [["StressCheck", ...sc.strings.map(x => x.SF.triaxial.toFixed(2))], ["Burst wall in StressCheck", ...sc.burstWall.map(b => b ? "on" : "off")], ["v4.2, same setting", ...ed.now.map(r => r.triaxial.toFixed(2))], ["v4.2, nominal wall", ...ed.nw.map(r => r.triaxial.toFixed(2))]]) +
+    `\n\n${sc.burstWallNote}\n\n**What still differs.** ${sc.residualNote}\n\nGoverning triaxial cases in v4.2: ${sc.strings.map((x, i) => `${x.od}" ${ed.now[i].g.triaxial}`).join("; ")}.\n\n`;
+  const pa = sc.plottedAxial, dA = v => pa.rows.map((r, i) => ed.ax[v][i] - r[5]), rms = a => Math.sqrt(a.reduce((q, x) => q + x * x, 0) / a.length), near = (a, t) => a.filter(x => Math.abs(x) <= t).length;
+  md += `### Axial force of each load case\n\n${pa.note}\n\n` + table(["String", "Case", "MD ft", "Pipe", "StressCheck plot klbf", "v4.1", "v4.2"], pa.rows.map((r, i) => [`${sc.strings[r[0]].od}"`, r[1], f(r[2]), r[3] ? "free" : "cemented", r[5].toFixed(0), ed.ax.v41[i].toFixed(0), ed.ax.now[i].toFixed(0)])) +
+    `\n\nRoot-mean-square difference ${rms(dA("v41")).toFixed(0)} klbf in v4.1 and ${rms(dA("now")).toFixed(0)} klbf in v4.2; ${near(dA("now"), 10)} of ${pa.rows.length} points are within 10 klbf, the largest difference is ${sgn(stat(dA("now")).max, 0)} klbf. ${pa.remark}\n\n`;
+  summary.push(["Axial force of single load cases, Eshqurbon-2 (used to derive the rules)", "StressCheck", pa.rows.length, "—", `RMS ${rms(dA("v41")).toFixed(0)} klbf`, `RMS ${rms(dA("now")).toFixed(0)} klbf`]);
   const lr = sc.plottedBurstLoads.map(p => [`${sc.strings[p.string].od}"`, p.case, p.at, f(p.psi), f(ed.now[p.string][p.at][p.case])]), ld = sc.plottedBurstLoads.map(p => ed.now[p.string][p.at][p.case] - p.psi);
   md += `### Burst load lines\n\n` + table(["String", "Case", "At", "StressCheck plot psi", "BASIRA psi"], lr) + `\n\n${sc.plotNote}\n\n`;
-  SF.forEach(([k, n]) => summary.push([`${n} SF, Eshqurbon-2 strings`, "StressCheck", 4, range(acc.old[k]), range(acc.now[k])]));
+  SF.forEach(([k, n]) => summary.push([`${n} SF, Eshqurbon-2 strings (used to derive the v4.2 rules)`, "StressCheck", 4, range(acc.old[k]), range(acc.v41[k]), range(acc.now[k])]));
   summary.push(["Burst load lines", "StressCheck", ld.length, `within ${f(Math.abs(stat(ld).max))} psi`, `within ${f(Math.abs(stat(ld).max))} psi`]);
 
   const DJ = load("djr-508h.json");
-  const dj = DJ.strings.map((x, i) => ({ ...x, lc: { test: i < 2, testP: x.test, testMW: sg(8.33), inj: i === 2, injP: 8000, injFluid: sg(8.3), rih: true, rihSpeed: 2, postCmt: true, op: true, opF: i ? 100000 : 20000, extProfile: i < 2 ? "fluid_pp" : "fixed", backup: 9.2 * G_PPG, extMixW: sg(8.33) }, opt: { svcAx: true, tDerate: false, burstWall: false, collProfile: "fluid_pp" } }));
+  const dj = DJ.strings.map((x, i) => ({ ...x, lc: { test: i < 2, testP: x.test, testMW: sg(8.33), inj: i === 2, injP: 8000, injFluid: sg(8.3), rih: true, rihSpeed: 2, postCmt: true, op: true, opF: i ? 100000 : 20000, extProfile: i < 2 ? "pore" : "fixed", backup: 9.2 * G_PPG, extMixW: sg(8.33) }, opt: { svcAx: true, tDerate: false, burstWall: false, collProfile: "pore" } }));
   const dd = await designs(dj, { survey: DJ.plan.map(r => [r[0] / FT, r[1], r[2]]), formations: [[0, sg(8.3), sg(12.5)], [2000, sg(8.3), sg(12.5)]], geo: null });
   const first = await designs(dj.map(x => ({ ...x, opt: { ...x.opt, tDerate: true } })), { survey: DJ.plan.map(r => [r[0] / FT, r[1], r[2]]), formations: DJ.printedPore.map(r => [r[0] / FT, sg(r[1]), sg(12.5)]), geo: { surfC: 15.6, gradC: (57.2 - 15.6) / (4851 / FT) * 100 } });
   const cell = (i, k) => [DJ.strings[i].SF[k].toFixed(2), first.now[i][k].toFixed(2), dd.now[i][k].toFixed(2)];
   md += `## 5. A well not used in development — ${DJ.well}\n\n${DJ.role} ${DJ.software}. [Source](${DJ.source})\n\n${DJ.assumed}\n\n` +
     table(["String", "Burst published", "first run", "adjusted", "Triaxial published", "first run", "adjusted", "Collapse published", "first run", "adjusted"], DJ.strings.map((x, i) => [`${x.od}" ${x.wt}# ${x.grade}`, ...cell(i, "burst"), ...cell(i, "triaxial"), ...cell(i, "collapse")])) + `\n\n${DJ.notCompared}\n\n`;
   for (const [k, n] of [["triaxial", "Triaxial"], ["burst", "Burst"], ["collapse", "Collapse"]]) { const q = a => range(DJ.strings.map((x, i) => pct(a[i][k], x.SF[k])));
-    summary.push([`${n} SF, DJR well (new data), first run`, "published plan", 3, q(first.old), q(first.now)], [`${n} SF, DJR well, inputs adjusted afterwards`, "published plan", 3, q(dd.old), q(dd.now)]); }
+    summary.push([`${n} SF, DJR well (new data), first run`, "published plan", 3, q(first.old), q(first.v41), q(first.now)], [`${n} SF, DJR well, inputs adjusted afterwards`, "published plan", 3, q(dd.old), q(dd.v41), q(dd.now)]); }
 
   /* ================= 6. Casing2 ================= */
   const C = load("casing2-ocs-g-3800.json");
@@ -191,8 +201,8 @@ const V40 = { svcAx: false, tDerate: false, burstWall: false };
   summary.push(["Loads and burst strength, 3-weight string", "Casing2 (Maurer)", cd.length, `within ${Math.abs(stat(cd).max).toFixed(2)} %`, `within ${Math.abs(stat(cd).max).toFixed(2)} %`]);
 
   const version = await E(() => APP_VERSION); await browser.close();
-  const out = `# BASIRA EDM v${version} against published software results\n\nGenerated by \`npm run benchmark\` on ${new Date().toISOString().slice(0, 10)}. All BASIRA values come from the running app. The v4.0 columns are the same app with the v4.1 options switched off. Published values and sources are in \`test/benchmarks/\`. A plus sign means BASIRA shows more margin than the published result.\n\n` +
-    `## Summary\n\n${table(["What", "Compared with", "Points", "v4.0", "v4.1"], summary)}\n\n${md}`;
+  const out = `# BASIRA EDM v${version} against published software results\n\nGenerated by \`npm run benchmark\` on ${new Date().toISOString().slice(0, 10)}. All BASIRA values come from the running app. The v4.0 and v4.1 columns are the same app with the later options switched off, on the same inputs. Published values and sources are in \`test/benchmarks/\`. A plus sign means BASIRA shows more margin than the published result.\n\n` +
+    `## Summary\n\n${table(["What", "Compared with", "Points", "v4.0", "v4.1", "v4.2"], summary.map(x => x.length < 6 ? [...x, x[4]] : x))}\n\n${md}`;
   fs.writeFileSync(path.join(__dirname, "BENCHMARK-REPORT.md"), out);
   summary.forEach(r => console.log(r.map(x => String(x).replace(/\*\*/g, "")).join("  |  ")));
   console.log("\npage errors:", errors.length ? errors : "none", "\nReport: test/BENCHMARK-REPORT.md");

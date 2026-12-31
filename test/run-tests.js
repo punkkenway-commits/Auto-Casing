@@ -362,6 +362,59 @@ function apiCollapseRef(D, d, yp, sa = 0) {
     await E(() => { well.strings.forEach(s => Object.assign(s.lc, { svcAx: true, tDerate: true })); well.interp = "psi"; document.getElementById("csKIBase").value = "pore"; });
   }
 
+  /* ================= F3. v4.2 load-case temperatures, running envelope, failed float ================= */
+  {
+    const G = "F3. Load-case temperature and running method (v4.2)", R = await E(fm => {
+      const seed = survey => { well.formations = fm.map(r => r.slice()); well.survey = survey; PATH = null; well.interp = "psi"; well.geo = { surfC: 25, gradC: 3 }; seedDefaultStrings(); well.strings.forEach(normalizeString); syncChain(); };
+      const at = (e, z, free) => e.zArr.reduce((b, v, i) => (free ? v < e.zArr.length && v < free - 1e-6 : true) && Math.abs(v - z) < Math.abs(e.zArr[b] - z) ? i : b, 0);
+      const out = {}; seed([]);
+      const st = well.strings.find(x => x.role === "Intermediate"), pr = well.strings.find(x => x.role === "Production"); Object.assign(st.lc, { evac: true, lostH2O: true, test: true, svc: true, tDerate: true });
+      out.t = ["Pressure test", "Full evacuation", "Lost returns w/ water"].map(n => [0, 1000, st.shoe].map(z => caseTempC(st, n, z))); out.tp = [0, 2000].map(z => caseTempC(pr, "Full evacuation", z)); out.next = st.nextTD; out.shoe = st.shoe; out.tdp = Math.max(pr.nextTD || 0, pr.shoe);
+      st.lc.circTop = 40; st.lc.circBot = 70; out.own = [0, st.nextTD].map(z => caseTempC(st, "Full evacuation", z)); st.lc.circTop = st.lc.circBot = null;
+      const e = evaluateString(st), c = e.res.collapse.find(x => x.name === "Full evacuation"), n = e.zArr.length - 1, pz = e.pipes[n]; out.toc = st.toc;
+      const one = on => { st.lc.caseTemp = on; const q = evaluateString(st).res.collapse.find(x => x.name === "Full evacuation").c.ax; return [q[0], q[n]]; };
+      out.dF = (([a, b]) => { const [c0, c1] = one(false); return [a - c0, b - c1]; })(one(true)); st.lc.caseTemp = true; out.pipe = [pz.od, pz.id, e.pipes.every(p => p.od === pz.od && p.id === pz.id)];
+      out.k = [c.c.k[n], yieldFactor(st, st.shoe)];
+      // failed float
+      const pc = f => { st.lc.floatFail = f; const q = evaluateString(st).res.axial.find(x => x.name === "Post-cement static").c; return [q.f(st.shoe), q.pi(st.shoe), q.pe(st.shoe)]; }; st.lc.postCmt = true; out.ff = [pc(false), pc(true)]; st.lc.floatFail = false;
+      // shoe depth converted from feet: the test pressure must reach the last node
+      const old = st.shoe; out.pt = [7820, 15651.8 / 3, 5180, 6001.3].map(ft => { st.shoe = ft / 3.28084; st.lc.testPlug = null; if (st.lc._auto) st.lc._auto.testPlug = true; fillLCDefaults(st); const q = evaluateString(st).res.burst.find(x => x.name === "Pressure test").c; return q.pi(st.shoe) - PSI(st.lc.testMW, st.shoe) - st.lc.testP; }); st.shoe = old;
+      well.geo = { surfC: 27, gradC: 3, mudZ: 100, mudC: 5 }; out.sea = [0, 50, 100, 1100].map(tempCAt);
+      // running envelope: vertical to 1,000 m, build 3°/30 m to 60°, hold
+      const sv = [[0, 0, 0], [1000, 0, 0]]; for (let a = 3; a <= 60; a += 3) sv.push([1000 + a * 10, a, 45]); sv.push([4000, 60, 45]); seed(sv);
+      const s9 = well.strings.find(x => x.role === "Intermediate"); s9.shoe = 3000; s9.top = 0; s9.sections.forEach((q, i) => q.to = 3000); s9.sections.length = 1; Object.assign(s9.lc, { rih: true, op: true, opF: 50000, rihSpeed: 0.5 }); const ev = evaluateString(s9), P = ev.pipes[0];
+      out.run = { od: P.od, id: P.id, wt: P.wt, mw: s9.mw, v: [0, 1500, 2990].map(z => { const i = ev.zArr.reduce((b, v, j) => Math.abs(v - z) < Math.abs(ev.zArr[b] - z) ? j : b, 0); return [ev.zArr[i], ev.res.axial.find(a => a.name === "Overpull").load[i]]; }) };
+      return out; }, BASRAH_FORMATIONS);
+    const geo = z => 25 + 0.03 * z, D = R.next, circ = z => geo(D / 2) + 0.25 * 0.03 * (z - D / 2), S = R.shoe;
+    check(G, "Pressure test keeps formation temperature; drilling loads a quarter gradient crossing it at half next TD; lost returns surface temperature",
+      [0, 1000, S].every((z, i) => near(R.t[0][i], geo(z), 1e-9) && near(R.t[1][i], circ(z), 1e-9) && near(R.t[2][i], 25, 1e-9)), `next TD ${fmt(D)} m: circulating ${circ(0).toFixed(1)}–${circ(S).toFixed(1)} °C`);
+    check(G, "Production evacuation at bottom-hole temperature; typed circulating temperatures are used", R.tp.every(t => near(t, geo(R.tdp), 1e-9)) && near(R.own[0], 40, 1e-9) && near(R.own[1], 70, 1e-9), `${R.tp[0].toFixed(1)} °C; ${R.own.join(" → ")} °C`);
+    const As = Math.PI / 4 * (R.pipe[0] ** 2 - R.pipe[1] ** 2), aEA = 6.9e-6 * 30e6 * As * 1.8, dFree = (circ(R.toc / 2) - geo(R.toc / 2)), dShoe = circ(S) - geo(S);
+    check(G, "Evacuation force changes by −αEA·ΔT: average over free pipe, local at the shoe", R.pipe[2] && rel(R.dF[0], -aEA * dFree) < 2e-3 && rel(R.dF[1], -aEA * dShoe) < 2e-3, `free ${fmt(R.dF[0])} / ${fmt(-aEA * dFree)} lbf, shoe ${fmt(R.dF[1])} / ${fmt(-aEA * dShoe)} lbf`);
+    const yk = c => 1 - 0.0003 * Math.max(0, c * 1.8 + 32 - 70);
+    check(G, "Yield is de-rated at the temperature of the load case", near(R.k[0], yk(circ(S)) / yk(geo(S)), 1e-9) && near(R.k[1], yk(geo(S)), 1e-9), `${(100 * yk(circ(S))).toFixed(2)} % in evacuation, ${(100 * yk(geo(S))).toFixed(2)} % at formation temperature`);
+    const [f0, f1] = R.ff, hold = f0[2] - f0[1];
+    check(G, "Float failed: inside pressure balances the slurry at the shoe, post-cement force + Δp·Ai", hold > 0 && near(f1[1], f1[2], 0.01) && rel(f1[0] - f0[0], hold * 0.7854 * R.pipe[1] ** 2) < 1e-4, `Δp ${hold.toFixed(0)} psi, +${fmt(f1[0] - f0[0])} lbf`);
+    check(G, "Pressure test holds down to the shoe when the depth was converted from feet", R.pt.every(v => near(v, 0, 0.01)), "4 depths");
+    check(G, "Offshore: water column, then gradient below mudline", [27, 16, 5, 35].every((v, i) => near(R.sea[i], v, 1e-9)), R.sea.join(" / ") + " °C");
+    // brute force: every joint pulled through the hole, own well path, 1 m steps
+    const r = R.run, Rb = 30 / 3 / DEG, tv = m => m <= 1000 ? m : m <= 1600 ? 1000 + Rb * Math.sin((m - 1000) / Rb) : 1000 + Rb * Math.sin(60 * DEG) + (m - 1600) * 0.5, aS = 0.7854 * (r.od ** 2 - r.id ** 2);
+    const sbF = m => m > 1000 && m <= 1600 ? 30e6 * r.od / 2 * (3 * 30.48 / 30) * DEG / 1200 * aS : 0, BF = 1 - r.mw / 7.84;
+    const brute = z => { let w = -1e9; for (let y = 0; y <= z + 1e-6; y += 1) { const q = Math.min(y, z); w = Math.max(w, r.wt * (tv(3000 - z + q) - tv(q)) * FT * BF + 5e4 - G_REF * r.mw * tv(q) * FT * aS + sbF(q)); } return w; };
+    const bf = r.v.map(([z, F]) => [F, brute(z)]);
+    check(G, "Overpull = worst position of the joint on its way in (brute force over the well path)", bf.every(([a, b]) => rel(a, b) < 0.01), bf.map(([a, b]) => `${fmt(a / 1000, 1)}/${fmt(b / 1000, 1)}`).join(", ") + " klbf");
+    // a project saved by v4.1
+    const f41 = await E(fm => { well.formations = fm.map(r => r.slice()); well.survey = [[0, 0, 0], [1000, 0, 0], [1600, 30, 45], [4100, 30, 45]]; PATH = null; well.interp = "psi"; delete well.geo; seedDefaultStrings(); well.strings.forEach(normalizeString); syncChain();
+      well.strings.forEach(s => { for (const k of ["caseTemp", "floatFail", "circTop", "circBot"]) delete s.lc[k]; }); const o = JSON.stringify({ ...well, appVersion: "4.1" }); well.strings = []; seedDefaultStrings(); return o; }, BASRAH_FORMATIONS);
+    await page.setInputFiles("input[type=file]", { name: "v41.json", mimeType: "application/json", buffer: Buffer.from(f41) });
+    await page.waitForFunction(() => well.strings.length === 4 && well.strings.every(s => s.lc && s.lc.caseTemp === false), null, { timeout: 5000 });
+    const o41 = await E(() => evaluateWell().map(e => ["burst", "collapse", "axial", "vme"].map(k => governing(e.sc, k).min)));
+    // values given by BASIRA v4.1 (commit b533328) for the same deviated well
+    const V41 = [[4.14451, 2.94522, 8.46545, 5.16025], [2.48681, 1.58297, 5.75529, 3.02363], [1.27416, 1.22458, 2.80164, 1.56154], [1.70756, 1.30369, 2.67252, 1.80451]];
+    check(G, "A v4.1 project keeps the v4.1 safety factors", o41.every((q, i) => q.every((v, j) => near(v, V41[i][j], 2e-5))), o41.map(q => q.map(v => v.toFixed(3)).join("/")).join("  "));
+    await E(() => { well.survey = []; PATH = null; delete well.geo; seedDefaultStrings(); well.strings.forEach(normalizeString); syncChain(); });
+  }
+
   /* ================= G. Real-data workflow: Basrah well, deviated, end to end ================= */
   const wf = await E(fm => {
     well.formations = fm.map(r => r.slice()); well.survey = []; PATH = null; well.manualShoes = null; well.targets = [];

@@ -4,9 +4,26 @@ Single-file HTML applications; open them in a browser, no install needed.
 
 | File | What it is |
 |---|---|
-| `BASIRA-EDM.html` | **BASIRA EDM v4.1** — well path (COMPASS-style), casing seat selection (CasingSeat-style) and casing stress design (StressCheck-style), metric, API TR 5C3 / 5CT / ISO 10400 / NACE MR0175 |
+| `BASIRA-EDM.html` | **BASIRA EDM v4.2** — well path (COMPASS-style), casing seat selection (CasingSeat-style) and casing stress design (StressCheck-style), metric, API TR 5C3 / 5CT / ISO 10400 / NACE MR0175 |
 | `basira.html` | BASIRA autonomous casing architecture generator |
 | `CBL_VDL_Tool_v2_with_Fracture_Pressure.html` | CBL/VDL cement-bond analysis with fracture-pressure module |
+
+## BASIRA EDM v4.2 — load-case temperatures
+
+Worked out from the load plots StressCheck printed for one published well (four strings), so the rules reproduce that
+well closely and still need a check on another one:
+
+- **Temperature per load case**, used for the axial force and for the yield: circulating mud for drilling loads (or
+  your own surface and next-TD temperatures), surface temperature for lost returns with water, bottom-hole temperature
+  for production loads, undisturbed for pressure tests and cementing.
+- **Running and overpull** are taken at the worst position of each joint on its way in, not only at final depth.
+- **Float failed** initial condition, and an offshore mudline depth and temperature on the Formation Data tab.
+- **Pore pressure, full length** external profile for burst and collapse.
+- Fixes: a pressure test now reaches the shoe when its depth was converted from feet; *fluid gradients with pore
+  pressure* finds the open hole of a liner that ends above 90° inclination.
+
+On that well burst, collapse and triaxial factors are within 0 to +1 % of StressCheck and axial within −3 to +1 %
+(v4.1: triaxial up to +9 %). Projects saved by v4.1 or earlier keep the method and safety factors they were saved with.
 
 ## BASIRA EDM v4.1 — Landmark calculation methods
 
@@ -24,8 +41,7 @@ Worked out from published COMPASS, CasingSeat and StressCheck output (not from L
 - **Targets**: miss is the distance to the closest point of the path. v4.0 was wrong for horizontal wells.
 
 Projects saved before v4.1 open with the v4.0 load and seat methods, so their safety factors and automatic seats
-do not change. Known gap: StressCheck gives each load case its own temperature profile; BASIRA uses one
-temperature change per string.
+do not change.
 
 ## BASIRA EDM v4.0 — changes from v3.26
 
@@ -48,7 +64,7 @@ free pipe above TOC (Lubinski / Paslay–Dawson), API coupling-OD clearance chec
 
 ## Verification
 
-`npm test` (or `node test/run-tests.js`) runs 134 checks against published API casing ratings, API 5C3
+`npm test` (or `node test/run-tests.js`) runs 143 checks against published API casing ratings, API 5C3
 Table 1, exact directional geometry and independent hand calculations. Latest results:
 [`test/TEST-REPORT.md`](test/TEST-REPORT.md).
 
