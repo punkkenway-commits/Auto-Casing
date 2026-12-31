@@ -362,6 +362,23 @@ function apiCollapseRef(D, d, yp, sa = 0) {
     await E(() => { well.strings.forEach(s => Object.assign(s.lc, { svcAx: true, tDerate: true })); well.interp = "psi"; document.getElementById("csKIBase").value = "pore"; });
   }
 
+  /* ================= F4. a published Landmark well, not used to derive any rule ================= */
+  {
+    const G = "F4. Published Landmark well X-01 (IJRTE 2023)", X = JSON.parse(fs.readFileSync(path.join(__dirname, "benchmarks", "landmark-x01.json"), "utf8"));
+    const got = await E(X => { const k = 3.28084, p = X.path, keep = { survey: well.survey, strings: well.strings, geo: well.geo, targets: well.targets, formations: well.formations, interp: well.interp };
+      const L = p.rows[0][1] / p.buildTable * 100, sv = [[0, 0, 0]]; for (let i = 0; i <= 16; i++) sv.push([p.kopFt + L * i / 16, p.rows[0][1] * i / 16, p.rows[0][2]]);
+      well.survey = [...sv, ...p.rows].map(r => [r[0] / k, r[1], r[2]]); PATH = null; well.targets = []; well.interp = "psi"; well.geo = { surfC: 26.67, gradC: 2.734 }; well.formations = X.poreFracPpg.map(r => [r[0] / k, r[1] / 8.3454, r[2] / 8.3454]);
+      well.strings = X.strings.map(x => ({ name: x.name, role: x.name, od: x.od, top: x.top / k, shoe: x.shoe / k, toc: x.toc / k, mw: x.sg, nextTD: x.nextTD / k, sections: [{ to: x.shoe / k, od: x.od, wt: x.wt, grade: x.grade, hole: x.hole }] })); well.strings.forEach(normalizeString);
+      const out = well.strings.map((st, i) => { const x = X.strings[i], w = X.slurrySg[i]; st.nextTD = x.nextTD / k; fillLCDefaults(st);
+        Object.assign(st.lc, { kick: false, disp: false, lost: false, leak: false, svc: true, svcDT: 0, test: true, testP: x.test, testMW: x.sg, testPlug: st.shoe, evac: !!x.mudLevel, evacLevel: (x.mudLevel || 0) / k, evacMW: x.sg, cmt: true, cmtW: w, cmtDispl: x.sg, greenCmt: true, greenP: x.test, greenLead: w, greenDispl: x.sg, greenAx: true, greenAxP: x.test,
+          rih: true, rihSpeed: 1, op: true, opF: 100000, postCmt: true, extProfile: "mud_mix", extMixW: 8.33 / 8.3454, collProfile: "fluid", collExtMW: x.sg, svcAx: true, caseTemp: true, floatFail: false, tDerate: false, burstWall: false, _auto: {} });
+        const m = evaluateString(st).res.mins; return [m.burst, m.collapse, m.axial, m.vme]; });
+      Object.assign(well, keep); PATH = null; return out; }, X);
+    const K = ["burst", "collapse", "axial", "triaxial"], d = X.strings.map((x, i) => K.map((q, j) => got[i][j] / x.SF[q] - 1));
+    check(G, "Conductor to 9-5/8\" string: all four factors within 1.5 % of Landmark (two slurries solved from collapse)", d.slice(0, 4).every(r => r.every(v => Math.abs(v) < 0.015)), got.slice(0, 4).map(r => r.map(v => v.toFixed(2)).join("/")).join("  "));
+    check(G, "7\" liner: burst within 1 %, other factors 0–8 % on the safe side", Math.abs(d[4][0]) < 0.01 && d[4].slice(1).every(v => v < 0 && v > -0.08), got[4].map(v => v.toFixed(2)).join("/") + " against " + K.map(q => X.strings[4].SF[q].toFixed(2)).join("/"));
+  }
+
   /* ================= F3. v4.2 load-case temperatures, running envelope, failed float ================= */
   {
     const G = "F3. Load-case temperature and running method (v4.2)", R = await E(fm => {

@@ -36,7 +36,8 @@ Worked out from published COMPASS, CasingSeat and StressCheck output (not from L
 - **Temperature deration** of yield, with surface temperature and gradient on the Formation Data tab.
 - **External pressure profiles**: mud and cement slurry, and fluid gradients with pore pressure, for burst and
   collapse. The collapse default is still a single fluid gradient; pick the slurry profile to match StressCheck
-  runs made with it (the single gradient gave collapse factors 13–29 % higher in the benchmark).
+  runs made with it (the single gradient gave collapse factors 13–29 % higher for Eshqurbon-2, but is what matches
+  the X-01 well: use whichever the StressCheck run used).
 - **CasingSeat**: kick intensity is added to pore pressure (option: mud weight, as in v4.0), pore and fracture are
   interpolated in pressure, and the kick-volume check is on by default. New automatic seats differ from v4.0.
 - **Targets**: miss is the distance to the closest point of the path. v4.0 was wrong for horizontal wells.
@@ -65,10 +66,12 @@ free pipe above TOC (Lubinski / Paslay–Dawson), API coupling-OD clearance chec
 
 ## Verification
 
-`npm test` (or `node test/run-tests.js`) runs 144 checks against published API casing ratings, API 5C3
+`npm test` (or `node test/run-tests.js`) runs 146 checks against published API casing ratings, API 5C3
 Table 1, exact directional geometry and independent hand calculations. Latest results:
 [`test/TEST-REPORT.md`](test/TEST-REPORT.md).
 
 `npm run benchmark` compares BASIRA with published results of Landmark COMPASS, CasingSeat and StressCheck
 and of Maurer Casing2. Results, sources and the known differences:
-[`test/BENCHMARK-REPORT.md`](test/BENCHMARK-REPORT.md).
+[`test/BENCHMARK-REPORT.md`](test/BENCHMARK-REPORT.md). The strongest check is well X-01, a published Landmark design that
+no BASIRA rule was fitted to: once its unprinted inputs were settled (deration off, plain mud outside in collapse, two
+slurry densities), 15 of the 18 remaining safety factors agree within 1.5 %; the 7" liner reads 3–7 % low.
