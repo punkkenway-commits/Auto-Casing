@@ -10,12 +10,13 @@ Single-file HTML applications; open them in a browser, no install needed.
 
 ## BASIRA EDM v4.2 — load-case temperatures
 
-Worked out from the load plots StressCheck printed for one published well (four strings), so the rules reproduce that
-well closely and still need a check on another one:
+Worked out from the load plots StressCheck printed for one published well (four strings), then tried on the plot of a
+Marathon Oil string: with one temperature fitted, the force at surface is within 3,000 lbf of StressCheck in pressure
+test, injection and displacement to gas:
 
 - **Temperature per load case**, used for the axial force and for the yield: circulating mud for drilling loads (or
-  your own surface and next-TD temperatures), surface temperature for lost returns with water, bottom-hole temperature
-  for production loads, undisturbed for pressure tests and cementing.
+  your own surface and next-TD temperatures), surface temperature for lost returns with water and injection,
+  bottom-hole temperature for production loads, undisturbed for pressure tests and cementing.
 - **Running and overpull** are taken at the worst position of each joint on its way in, not only at final depth.
 - **Float failed** initial condition, and an offshore mudline depth and temperature on the Formation Data tab.
 - **Pore pressure, full length** external profile for burst and collapse.
@@ -64,7 +65,7 @@ free pipe above TOC (Lubinski / Paslay–Dawson), API coupling-OD clearance chec
 
 ## Verification
 
-`npm test` (or `node test/run-tests.js`) runs 143 checks against published API casing ratings, API 5C3
+`npm test` (or `node test/run-tests.js`) runs 144 checks against published API casing ratings, API 5C3
 Table 1, exact directional geometry and independent hand calculations. Latest results:
 [`test/TEST-REPORT.md`](test/TEST-REPORT.md).
 

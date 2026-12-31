@@ -369,7 +369,7 @@ function apiCollapseRef(D, d, yp, sa = 0) {
       const at = (e, z, free) => e.zArr.reduce((b, v, i) => (free ? v < e.zArr.length && v < free - 1e-6 : true) && Math.abs(v - z) < Math.abs(e.zArr[b] - z) ? i : b, 0);
       const out = {}; seed([]);
       const st = well.strings.find(x => x.role === "Intermediate"), pr = well.strings.find(x => x.role === "Production"); Object.assign(st.lc, { evac: true, lostH2O: true, test: true, svc: true, tDerate: true });
-      out.t = ["Pressure test", "Full evacuation", "Lost returns w/ water"].map(n => [0, 1000, st.shoe].map(z => caseTempC(st, n, z))); out.tp = [0, 2000].map(z => caseTempC(pr, "Full evacuation", z)); out.next = st.nextTD; out.shoe = st.shoe; out.tdp = Math.max(pr.nextTD || 0, pr.shoe);
+      out.t = ["Pressure test", "Full evacuation", "Lost returns w/ water"].map(n => [0, 1000, st.shoe].map(z => caseTempC(st, n, z))); out.tp = [0, 2000].map(z => caseTempC(pr, "Full evacuation", z)); out.next = st.nextTD; out.shoe = st.shoe; out.tdp = Math.max(pr.nextTD || 0, pr.shoe); { const n0 = pr.nextTD; pr.nextTD = pr.shoe + 500; out.lin = [caseTempC(pr, "Full evacuation", 0), caseTempC(pr, "Stimulation surface leak", 0)]; out.linD = pr.nextTD; pr.nextTD = n0; }
       st.lc.circTop = 40; st.lc.circBot = 70; out.own = [0, st.nextTD].map(z => caseTempC(st, "Full evacuation", z)); st.lc.circTop = st.lc.circBot = null;
       const e = evaluateString(st), c = e.res.collapse.find(x => x.name === "Full evacuation"), n = e.zArr.length - 1, pz = e.pipes[n]; out.toc = st.toc;
       const one = on => { st.lc.caseTemp = on; const q = evaluateString(st).res.collapse.find(x => x.name === "Full evacuation").c.ax; return [q[0], q[n]]; };
@@ -389,6 +389,7 @@ function apiCollapseRef(D, d, yp, sa = 0) {
     check(G, "Pressure test keeps formation temperature; drilling loads a quarter gradient crossing it at half next TD; lost returns surface temperature",
       [0, 1000, S].every((z, i) => near(R.t[0][i], geo(z), 1e-9) && near(R.t[1][i], circ(z), 1e-9) && near(R.t[2][i], 25, 1e-9)), `next TD ${fmt(D)} m: circulating ${circ(0).toFixed(1)}–${circ(S).toFixed(1)} °C`);
     check(G, "Production evacuation at bottom-hole temperature; typed circulating temperatures are used", R.tp.every(t => near(t, geo(R.tdp), 1e-9)) && near(R.own[0], 40, 1e-9) && near(R.own[1], 70, 1e-9), `${R.tp[0].toFixed(1)} °C; ${R.own.join(" → ")} °C`);
+    check(G, "Production string with a liner below: evacuation is a drilling load, stimulation leak stays at bottom-hole temperature (Marathon plot)", near(R.lin[0], geo(R.linD / 2) - 0.25 * 0.03 * R.linD / 2, 1e-9) && near(R.lin[1], geo(R.linD), 1e-9), `${R.lin.map(v => v.toFixed(1)).join(" / ")} °C at surface`);
     const As = Math.PI / 4 * (R.pipe[0] ** 2 - R.pipe[1] ** 2), aEA = 6.9e-6 * 30e6 * As * 1.8, dFree = (circ(R.toc / 2) - geo(R.toc / 2)), dShoe = circ(S) - geo(S);
     check(G, "Evacuation force changes by −αEA·ΔT: average over free pipe, local at the shoe", R.pipe[2] && rel(R.dF[0], -aEA * dFree) < 2e-3 && rel(R.dF[1], -aEA * dShoe) < 2e-3, `free ${fmt(R.dF[0])} / ${fmt(-aEA * dFree)} lbf, shoe ${fmt(R.dF[1])} / ${fmt(-aEA * dShoe)} lbf`);
     const yk = c => 1 - 0.0003 * Math.max(0, c * 1.8 + 32 - 70);
