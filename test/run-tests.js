@@ -362,6 +362,46 @@ function apiCollapseRef(D, d, yp, sa = 0) {
     await E(() => { well.strings.forEach(s => Object.assign(s.lc, { svcAx: true, tDerate: true })); well.interp = "psi"; document.getElementById("csKIBase").value = "pore"; });
   }
 
+  /* ================= F5. v4.3 connections, wear, buckling bending, drag, design readiness ================= */
+  {
+    const G = "F5. Connections, wear, drag and design readiness (v4.3)";
+    const R = await E(fm => { const k0 = JSON.stringify(well); const out = {}; well.formations = fm.map(r => r.slice()); well.survey = []; PATH = null; well.targets = []; seedDefaultStrings(); well.strings.forEach(normalizeString); syncChain(); well.strings.forEach(fillLCDefaults);
+      out.conn = [["STC", "8.625", 24, "J-55"], ["LTC", "5.5", 17, "L-80"], ["LTC", "7", 29, "P-110"], ["LTC", "9.625", 43.5, "L-80"]].map(c => apiConnection(...c).ten / 1000);
+      out.none = apiConnection("LTC", "13.375", 68, "L-80");
+      const st = well.strings[2], sec = st.sections[0]; Object.assign(st.lc, { op: true, opF: 100000, tDerate: false });
+      const ten = () => evaluateString(st).res.axial.find(a => a.name === "Overpull").min, T0 = ten(); sec.conn = "STC"; const T1 = ten(); sec.connTen = 2e5; const T2 = ten(); sec.connTen = null; sec.conn = ""; const P = pipeAt(st, 100);
+      out.ten = [T1 / T0, apiConnection("STC", sec.od, sec.wt, sec.grade).ten / bodyYield(P.od, P.id, P.yp), T2 / T0, 2e5 / bodyYield(P.od, P.id, P.yp)];
+      // wear: set the allowance to the allowable wear and the factor must fall to the design factor
+      const w = allowableWear(evaluateString(st)), df = DF(); st.lc.wear = w.burst; const b = evaluateString(st).res.mins.burst; st.lc.wear = w.collapse; const c = evaluateString(st).res.mins.collapse; st.lc.wear = 0; out.wear = [b / df.burst, c / df.collapse, w.burst, w.collapse];
+      // buckling bending
+      const pr = well.strings[3], lk = { ...pr.lc }; for (const k of ["kick", "disp", "test", "greenCmt", "evac", "lost", "cmt", "rih", "op", "postCmt", "greenAx"]) pr.lc[k] = false; pr.lc.buckVME = false; const v0 = evaluateString(pr); pr.lc.buckVME = true; const v1 = evaluateString(pr);
+      const leak = v1.res.burst.find(x => x.name === "Tubing leak").c, i = leak.sbk.reduce((m, v, j, a) => v > a[m] ? j : m, 0), q = v1.pipes[i], z = v1.zArr[i];
+      out.buck = [triaxialParts(q.od, q.id, leak.pi(z), leak.pe(z), leak.ax[i], leak.sbk[i], false).vme, v1.res.vme.stress[i], v1.res.vme.names[i], v0.res.vme.stress[i], leak.sbk[i]]; pr.lc = lk;
+      // drag in a straight 50° hold and over a build
+      const seed = sv => { well.survey = sv; PATH = null; }, s9 = well.strings.find(x => x.role === "Production"); Object.assign(s9.lc, { ffCased: 0.2, ffOpen: 0.35, op: false });
+      seed([[0, 50, 30], [3800, 50, 30]]); const d = dragCheck(evaluateString(s9)), p9 = pipeAt(s9, 10), W = p9.wt * 3.28084 * (1 - s9.mw / 7.84), th = 50 * Math.PI / 180, prior = well.strings[2].shoe;
+      const f = sg => W * ((3800 - prior) * (Math.cos(th) + sg * 0.35 * Math.sin(th)) + prior * (Math.cos(th) + sg * 0.2 * Math.sin(th)));
+      out.hold = [d.up, f(1), d.dn, f(-1)];
+      const sv = [[0, 0, 0], [800, 0, 0]]; for (let a = 2; a <= 70; a += 2) sv.push([800 + a * 15, a, 60 + a / 2]); sv.push([3800, 70, 95]); seed(sv);
+      const g = dragCheck(evaluateString(s9)); let up = 0, dn = 0; const ta = m => pathAt(m).t, dz = 0.5;     // independent: 0.5 m steps, inclination / azimuth form
+      for (let m = 3800; m > 0; m -= dz) { const A = pathAt(m - dz), B = pathAt(m), az = x => Math.atan2(x.t[1], x.t[0]), im = (A.inc + B.inc) / 2 * Math.PI / 180, di = (A.inc - B.inc) * Math.PI / 180, da = A.inc > 0.01 && B.inc > 0.01 ? az(A) - az(B) : 0, mu = m <= prior ? 0.2 : 0.35;
+        const N = F => Math.hypot(F * da * Math.sin(im), F * di + W * dz * Math.sin(im)); const nu = N(up), nd = N(dn); up += W * dz * Math.cos(im) + mu * nu; dn += W * dz * Math.cos(im) - mu * nd; }
+      out.build = [g.up, up, g.dn, dn];
+      // readiness
+      well.survey = []; PATH = null; well.confirm = null; well.indep = null; recalcAll(false); renderWellSummary(); out.r0 = [lastWell.ready.status, lastWell.ready.items.filter(x => /Connection not stated/.test(x.msg)).length];
+      well.strings.forEach(x => x.sections.forEach(y => y.conn = "BTC")); CONFIRMS.forEach(x => setConfirm(x[0], true)); out.r1 = [lastWell.ready.status, lastWell.ready.items.filter(x => x.level === "open").map(x => x.area + ": " + x.msg)];
+      document.getElementById("rdBy").value = "<img src=x onerror=window.__x=1>"; document.getElementById("rdTool").value = "StressCheck"; setIndependent(); out.r2 = [lastWell.ready.status, document.getElementById("wsArea").querySelectorAll("img").length];
+      well.formations[1][1] += 0.01; renderWellSummary(); out.r3 = [lastWell.ready.status, confirmed("formation"), lastWell.ready.indOK];
+      Object.assign(well, JSON.parse(k0)); delete well.confirm; delete well.indep; PATH = null; recalcAll(false); return out; }, BASRAH_FORMATIONS);
+    check(G, "API joint strength = published 244 / 338 / 797 / 813 klbf (8-5/8 24 J-55 STC, 5-1/2 17 L-80, 7 29 P-110 and 9-5/8 43.5 L-80 LTC)", [244, 338, 797, 813].every((v, i) => Math.round(R.conn[i]) === v) && R.none === null, R.conn.map(v => v.toFixed(1)).join(" / "));
+    check(G, "Tension factor follows the thread; a typed rating wins", near(R.ten[0], R.ten[1], 1e-9) && near(R.ten[2], R.ten[3], 1e-9), R.ten.map(v => v.toFixed(3)).join(" / "));
+    check(G, "Wear allowance set to the allowable wear brings burst and collapse to the design factor", near(R.wear[0], 1, 2e-3) && near(R.wear[1], 1, 2e-3), `${R.wear[2].toFixed(1)} % / ${R.wear[3].toFixed(1)} %`);
+    check(G, "Helical-buckling bending enters the triaxial stress of its own case", R.buck[2] === "Tubing leak" && near(R.buck[0], R.buck[1], 1e-6) && R.buck[1] > R.buck[3], `${fmt(R.buck[3], 0)} → ${fmt(R.buck[1], 0)} psi with ${fmt(R.buck[4], 0)} psi bending`);
+    check(G, "Drag in a straight hold = W·(cosθ ± μ·sinθ)", near(R.hold[0] / R.hold[1], 1, 1e-6) && near(R.hold[2] / R.hold[3], 1, 1e-6), R.hold.map(v => fmt(v / 1000, 1)).join(" / ") + " klbf");
+    check(G, "Drag over a turning build = Johancsik in inclination / azimuth form, 0.5 m steps", near(R.build[0] / R.build[1], 1, 0.01) && near(R.build[2] / R.build[3], 1, 0.01), R.build.map(v => fmt(v / 1000, 1)).join(" / ") + " klbf");
+    check(G, "Readiness: open on defaults, ready when stated and confirmed, checked when recorded, lapses on a data change", R.r0[0] === "open" && R.r0[1] === 4 && R.r1[0] === "ready" && R.r2[0] === "checked" && R.r2[1] === 0 && R.r3[0] === "open" && R.r3[1] === "changed" && !R.r3[2], [R.r0[0], R.r1[0], R.r2[0], R.r3[0]].join(" → ") + (R.r1[1].length ? " " + R.r1[1].join(" | ") : ""));
+  }
+
   /* ================= F4. a published Landmark well, not used to derive any rule ================= */
   {
     const G = "F4. Published Landmark well X-01 (IJRTE 2023)", X = JSON.parse(fs.readFileSync(path.join(__dirname, "benchmarks", "landmark-x01.json"), "utf8"));

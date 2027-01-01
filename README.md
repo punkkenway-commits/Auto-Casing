@@ -4,9 +4,25 @@ Single-file HTML applications; open them in a browser, no install needed.
 
 | File | What it is |
 |---|---|
-| `BASIRA-EDM.html` | **BASIRA EDM v4.2** — well path (COMPASS-style), casing seat selection (CasingSeat-style) and casing stress design (StressCheck-style), metric, API TR 5C3 / 5CT / ISO 10400 / NACE MR0175 |
+| `BASIRA-EDM.html` | **BASIRA EDM v4.3** — well path (COMPASS-style), casing seat selection (CasingSeat-style) and casing stress design (StressCheck-style), metric, API TR 5C3 / 5CT / ISO 10400 / NACE MR0175 |
 | `basira.html` | BASIRA autonomous casing architecture generator |
 | `CBL_VDL_Tool_v2_with_Fracture_Pressure.html` | CBL/VDL cement-bond analysis with fracture-pressure module |
+
+## BASIRA EDM v4.3 — connections, wear, drag and design readiness
+
+- **Connections**: choose STC, LTC or BTC per section and the joint strength, coupling yield and leak resistance are
+  calculated (API 5C3) and limit the tension and burst factors. A typed rating always wins. A blank connection is no
+  longer silent: it is listed as an open item, because the pipe body strength is then assumed.
+- **Casing wear** allowance (% of wall) in burst, collapse and triaxial, and the wear each string can take.
+- **Helical-buckling bending stress** is added to the triaxial check of its load case (option, on for new projects).
+- **Drag** (soft-string model) for deviated wells: hook load pulling and running, tension factor while pulling.
+- **Design readiness** on the Well Summary tab and in the report: open items (connections, missing load cases, collapse
+  that passes only with one assumption about the fluid behind the pipe), inputs the engineer has to confirm, and a
+  record of the independent check. Confirmations lapse when the data they cover changes.
+
+The StressCheck comparisons below are unchanged by v4.3, and projects saved by v4.2 or earlier keep their safety factors.
+The program is not certified software: the final design of a well still needs an independent check and the approval of
+the responsible engineer.
 
 ## BASIRA EDM v4.2 — load-case temperatures
 
@@ -66,7 +82,7 @@ free pipe above TOC (Lubinski / Paslay–Dawson), API coupling-OD clearance chec
 
 ## Verification
 
-`npm test` (or `node test/run-tests.js`) runs 146 checks against published API casing ratings, API 5C3
+`npm test` (or `node test/run-tests.js`) runs 153 checks against published API casing ratings, API 5C3
 Table 1, exact directional geometry and independent hand calculations. Latest results:
 [`test/TEST-REPORT.md`](test/TEST-REPORT.md).
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BASIRA EDM v4.2 — Well Path, CasingSeat™ &amp; StressCheck™ Engine</title>
+<title>BASIRA EDM v4.3 — Well Path, CasingSeat™ &amp; StressCheck™ Engine</title>
 <!-- v3.24: Chart.js bundled with the app (was loaded from a CDN — the page could not draw at all
      until that download finished, and never offline) -->
 <script id="chartjs">/* Chart.js 4.4.1 (MIT) — inlined */
@@ -128,7 +128,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
   <div class="title-bar">
     <div class="flex gap2" style="align-items:center">
       <span>▦</span>
-      <span><strong>BASIRA EDM</strong> — Well Path · CasingSeat™ &amp; StressCheck™ Engine&nbsp; <span style="opacity:.8;font-weight:400">v4.2 · metric · API TR 5C3 / 5CT / ISO 10400 / NACE MR0175</span></span>
+      <span><strong>BASIRA EDM</strong> — Well Path · CasingSeat™ &amp; StressCheck™ Engine&nbsp; <span style="opacity:.8;font-weight:400">v4.3 · metric · API TR 5C3 / 5CT / ISO 10400 / NACE MR0175</span></span>
     </div>
     <div class="flex gap1" style="align-items:center;font-size:10px">
       <span>Well: <strong id="tbWellName">Well-1</strong></span>
@@ -318,7 +318,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
               <span>Sections (tapered string)</span>
               <button class="btn small" onclick="addSection()">+ Section</button>
             </div>
-            <div style="overflow-x:auto"><table class="grid" id="secTable" style="min-width:100%;table-layout:auto"><thead><tr><th>From m MD</th><th>To m MD</th><th>OD in</th><th>Wt lb/ft</th><th>Hole in</th><th>Grade</th><th title="Connection internal-pressure (leak/burst) rating, psi. Blank = connection at least as strong as the pipe body.">Conn burst psi</th><th title="Connection tensile (joint/jump-out) rating, klbf. Blank = connection at least as strong as the pipe body.">Conn ten klbf</th><th></th></tr></thead><tbody id="secBody"></tbody></table></div>
+            <div style="overflow-x:auto"><table class="grid" id="secTable" style="min-width:100%;table-layout:auto"><thead><tr><th>From m MD</th><th>To m MD</th><th>OD in</th><th>Wt lb/ft</th><th>Hole in</th><th>Grade</th><th></th></tr></thead><tbody id="secBody"></tbody></table></div>
             <div id="pipeProps" class="note mono" style="background:#faf9f6;border:1px solid #d5d0c3;padding:5px"></div>
             <button class="btn" onclick="autoSelectPipe()" title="Picks the lightest/cheapest pipe meeting all design factors, section by section (NACE-filtered when sour service is on)">🏆 Auto-select minimum pipe</button>
           </div>
@@ -824,17 +824,29 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
       <div class="note">NACE MR0175 / ISO 15156-2 grade acceptability, applied as a temperature-dependent
         filter on the grade list when H<sub>2</sub>S service is enabled.</div>
 
+      <h4 style="font-size:11.5px;color:#6b3a12;margin:10px 0 3px">Connections, wear, drag and design readiness (v4.3)</h4>
+      <div>
+        <b>API connections</b>: round-thread joint strength is the lower of fracture 0.95·Ajp·Up and pull-out
+        0.95·Ajp·L·[0.74·D<sup>−0.59</sup>·Up/(0.5L + 0.14D) + Yp/(L + 0.14D)], with Ajp = 0.7854·[(D − 0.1425)² − d²] and L = L4 − M;
+        buttress is the lower of pipe thread 0.95·Ap·Up·[1.008 − 0.0396·(1.083 − Yp/Up)·D] and coupling 0.95·Ac·Uc (API 5C3). Pressure is limited by coupling yield and
+        leak resistance E·T·N·p·(W² − E<sub>s</sub>²)/(2·E<sub>s</sub>·W²). Couplings are regular, of the pipe grade. A rating you type always wins.<br>
+        <b>Casing wear</b>: burst, collapse and triaxial use the wall left after the wear allowance, taken as lost all round.<br>
+        <b>Drag</b>: soft-string model (Johancsik), F ← F + W·cosθ ± μ·N from the shoe up, at setting depth, without landing string.<br>
+        <b>Buckling bending</b>: the helical bending stress of free pipe above TOC is added to the dogleg bending of that load case in the triaxial check.<br>
+        <b>Design readiness</b> (Well Summary): lists what was never stated, what depends on a choice, and the inputs only the engineer can confirm.
+        A confirmation lapses when its data changes. The design is shown as checked only after an independent check is recorded.
+      </div>
       <h4 style="font-size:11.5px;color:#a00;margin:10px 0 3px">Known limitations</h4>
       <ul class="note" style="margin:0 0 0 16px;padding:0">
         <li>Gas kick uses a static envelope of the Driller's-Method bottom-hole pressure, not a full
             bubble-migration circulation with a Redlich-Kwong gas EOS.</li>
-        <li>Buckling is a check on the free pipe above TOC (v4.0); its helical bending stress is reported but not added to the
-            triaxial safety factor. Landing pick-up / slack-off is not yet an input.</li>
+        <li>Buckling is checked on the free pipe above TOC; only helical buckling adds bending stress to the
+            triaxial check. Landing pick-up / slack-off is not yet an input.</li>
         <li>Load-case temperatures are simple straight-line profiles, not a wellbore thermal simulation (WELLCAT-type). The rule for BOP, gas over mud and
             above/below packer was assumed by analogy; no published plot covers them. Lost circulation plots 3–5 °F cooler in StressCheck than the other
             drilling loads; that is not modelled.</li>
         <li>Temperature deration assumes a linear geothermal gradient and the generic 0.03 %/°F loss of yield, not mill data.</li>
-        <li>Deviated wells: axial loads are frictionless (no drag while running or pulling), and bending
+        <li>Deviated wells: the load cases are frictionless; drag is a separate check at setting depth (Design readiness), and bending
             uses the survey dogleg without a stress-magnification (connection/wall-contact) factor.</li>
         <li>Kick tolerance assumes a single gas bubble at constant bottom-hole pressure (Driller's method), Z = 1 and
             automatic BHA/drill-pipe sizes per hole; it is a planning screen, not a substitute for the rig's KT sheet.</li>
@@ -936,7 +948,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
 
 "use strict";
 
-const APP_VERSION = "4.2";
+const APP_VERSION = "4.3";
 const FT = 3.28084;                       // ft per meter
 /* v4.0: exact hydrostatic gradient of 1 sg — 9.80665 kPa/m = 1.422334 psi/m = 0.433527 psi/ft.
    It was the rounded 0.433, which under-stated every pressure by 0.12 % (≈ 15 psi at 3,800 m). */
@@ -988,6 +1000,50 @@ const GRADES = {
   "X-52":  {yp: 52000,  naceMinT: null, cost: 0.90, linePipe: true},
   "X-56":  {yp: 56000,  naceMinT: null, cost: 0.95, linePipe: true}
 };
+/* ================= v4.3 API connections (API 5C3 joint strength, coupling yield and leak resistance) =================
+   Minimum ultimate strength of pipe and coupling, psi (API 5CT; line pipe API 5L). */
+const UTS = {"H-40": 60000, "J-55": 75000, "K-55": 95000, "M-65": 85000, "C-75": 95000, "L-80": 95000, "C-90": 100000, "T-95": 105000,
+             "N-80Q": 100000, "R-95": 105000, "C-110": 115000, "N-80": 100000, "P-110": 125000, "Q-125": 135000,
+             "B": 60000, "X-42": 60000, "X-52": 66000, "X-56": 71000};
+/* API 5B thread data, in. S / L = L4 of short and long round thread (S2: [max weight, L4] of the light weights cut shorter),
+   M = make-up loss, E1 = hand-tight pitch diameter, A = hand-tight standoff turns; E7, L7, I = buttress pitch diameter,
+   perfect-thread length and stand-off; AB = buttress standoff turns, TB = buttress taper in/in. */
+const THREADS = {
+  "4.5":    {S: 2.625, S2: [9.5, 2.000],   L: 3.000, M: 0.704, E1: 4.40337,  A: 3,   E7: 4.454,  L7: 1.6535, I: 0.4, AB: 0.5},
+  "5":      {S: 2.750, S2: [11.5, 2.500],  L: 3.375, M: 0.704, E1: 4.90337,  A: 3,   E7: 4.954,  L7: 1.7785, I: 0.5, AB: 1},
+  "5.5":    {S: 2.875, L: 3.500, M: 0.704, E1: 5.40337,  A: 3,   E7: 5.454,  L7: 1.8410, I: 0.5, AB: 1},
+  "6.625":  {S: 3.125, L: 3.875, M: 0.704, E1: 6.52837,  A: 3,   E7: 6.579,  L7: 2.0285, I: 0.5, AB: 1},
+  "7":      {S: 3.125, S2: [17, 2.375],    L: 4.000, M: 0.704, E1: 6.90337,  A: 3,   E7: 6.954,  L7: 2.2160, I: 0.5, AB: 1},
+  "7.625":  {S: 3.250, L: 4.125, M: 0.709, E1: 7.52418,  A: 3.5, E7: 7.579,  L7: 2.4035, I: 0.5, AB: 1},
+  "8.625":  {S: 3.375, S2: [24, 3.000],    L: 4.500, M: 0.709, E1: 8.52418,  A: 3.5, E7: 8.579,  L7: 2.5285, I: 0.5, AB: 1},
+  "9.625":  {S: 3.375, L: 4.750, M: 0.709, E1: 9.52418,  A: 3.5, E7: 9.579,  L7: 2.5285, I: 0.5, AB: 1},
+  "10.75":  {S: 3.500, S2: [32.75, 2.750], M: 0.709, E1: 10.64918, A: 3.5, E7: 10.704, L7: 2.5285, I: 0.5, AB: 1},
+  "11.75":  {S: 3.500, M: 0.709, E1: 11.64918, A: 3.5, E7: 11.704, L7: 2.5285, I: 0.5, AB: 1},
+  "13.375": {S: 3.500, M: 0.709, E1: 13.27418, A: 3.5, E7: 13.329, L7: 2.5285, I: 0.5, AB: 1},
+  "16":     {S: 4.000, M: 0.709, E1: 15.89918, A: 3.5, E7: 15.938, L7: 3.1245, I: 0.375, AB: 0.875, TB: 0.0833},
+  "18.625": {S: 4.000, M: 0.709, E1: 18.52418, A: 3.5, E7: 18.563, L7: 3.1245, I: 0.375, AB: 0.875, TB: 0.0833},
+  "20":     {S: 4.000, L: 5.250, M: 0.709, E1: 19.89918, A: 3.5, E7: 19.938, L7: 3.1245, I: 0.375, AB: 0.875, TB: 0.0833}
+};
+const CONN_NAMES = {"": "not set", STC: "STC", LTC: "LTC", BTC: "BTC", body: "≥ body"};
+/* Ratings of an API connection: ten = joint strength lbf, burst = lower of coupling yield and leak resistance, psi.
+   null when the size is not made with that thread. */
+function apiConnection(type, od, wt, grade){
+  const q = THREADS[od], W = COUPLING_OD[od], g = GRADES[grade]; if (!q || !W || !g) return null;
+  const D = +od, d = pipeOf(od, wt).id, Yp = g.yp, Up = UTS[grade] || 1.1*g.yp, E = 30e6;
+  if (type === "STC" || type === "LTC"){
+    const L4 = type === "LTC" ? q.L : (q.S2 && wt <= q.S2[0] + 0.01 ? q.S2[1] : q.S); if (!L4) return null;
+    const L = L4 - q.M, Ajp = 0.7854*((D - 0.1425)**2 - d*d);
+    const ten = Math.min(0.95*Ajp*Up, 0.95*Ajp*L*(0.74*Math.pow(D, -0.59)*Up/(0.5*L + 0.14*D) + Yp/(L + 0.14*D)));
+    return {ten, burst: E*0.0625*q.A*0.125*(W*W - q.E1*q.E1)/(2*q.E1*W*W)};
+  }
+  if (type === "BTC"){
+    const T = q.TB || 0.0625, big = D >= 16, d1 = q.E7 - (q.L7 + q.I)*T + (big ? 0.060 : 0.062), Ap = 0.7854*(D*D - d*d), Ac = 0.7854*(W*W - d1*d1);
+    const pin = 0.95*Ap*Up*(1.008 - 0.0396*(1.083 - Yp/Up)*D), box = 0.95*Ac*Up;
+    const N = q.AB + (big ? 1 : 1.5), leak = E*T*N*0.2*(W*W - q.E7*q.E7)/(2*q.E7*W*W), yld = Yp*(W - d1)/W;
+    return {ten: Math.min(pin, box), burst: Math.min(leak, yld)};
+  }
+  return null;
+}
 const GRADE_ORDER = Object.keys(GRADES).sort((a,b)=> GRADES[a].yp - GRADES[b].yp || a.localeCompare(b));
 
 function serviceTemp(){ return numOr("scTempC", 100); }
@@ -1373,16 +1429,16 @@ const closureOf = (n, e) => ({dist: Math.hypot(n, e), azi: Math.hypot(n, e) > 1e
 /* position, inclination and dogleg severity (°/30 m) at a measured depth */
 function pathAt(md){
   const P = getPath();
-  if (P.vertical) return {md, tvd: md, n: 0, e: 0, inc: 0, dls: 0};
+  if (P.vertical) return {md, tvd: md, n: 0, e: 0, inc: 0, dls: 0, t: [0, 0, 1]};
   const hit = P.cache.get(md); if (hit) return hit;
   const s = P.st;
   let lo = 0, hi = s.length - 1;
-  if (md <= 0) return {md, tvd: md, n: 0, e: 0, inc: s[0].inc, dls: 0};
+  if (md <= 0) return {md, tvd: md, n: 0, e: 0, inc: s[0].inc, dls: 0, t: s[0].t};
   while (lo < hi){ const m = (lo + hi + 1) >> 1; if (s[m].md <= md) lo = m; else hi = m - 1; }
   const a = s[lo], dm = md - a.md;
   let out;
   if (lo === s.length - 1){                          // below the last station: straight on
-    out = {md, tvd: a.tvd + dm*a.t[2], n: a.n + dm*a.t[0], e: a.e + dm*a.t[1], inc: a.inc, dls: 0};
+    out = {md, tvd: a.tvd + dm*a.t[2], n: a.n + dm*a.t[0], e: a.e + dm*a.t[1], inc: a.inc, dls: 0, t: a.t};
   } else {
     const b = s[lo+1], L = b.md - a.md, f = L > 0 ? dm/L : 0, beta = a.beta;
     let t = a.t;
@@ -1391,7 +1447,7 @@ function pathAt(md){
       t = [k1*a.t[0] + k2*b.t[0], k1*a.t[1] + k2*b.t[1], k1*a.t[2] + k2*b.t[2]];
     }
     const d = mcStep(a.t, t, dm, beta*f);
-    out = {md, tvd: a.tvd + d[2], n: a.n + d[0], e: a.e + d[1], inc: Math.acos(Math.max(-1, Math.min(1, t[2])))/DEG, dls: a.dls};
+    out = {md, tvd: a.tvd + d[2], n: a.n + d[0], e: a.e + d[1], inc: Math.acos(Math.max(-1, Math.min(1, t[2])))/DEG, dls: a.dls, t};
   }
   if (P.cache.size > 50000) P.cache.clear();
   P.cache.set(md, out);
@@ -2009,6 +2065,9 @@ function defaultLC(){
     burstWall:false,   // Use Burst Wall Thickness in Triaxial
     caseTemp:true,     // v4.2 load-case temperatures as StressCheck; false = v4.1 (one ΔT for every case)
     circTop:null, circBot:null,   // measured / simulated circulating temperatures °C: surface, next-hole TD (blank = StressCheck rule)
+    buckVME:true,      // v4.3 helical-buckling bending stress enters the triaxial check; false = separate check only
+    wear:0,            // v4.3 casing wear allowance, % of wall lost: burst, collapse and triaxial
+    ffCased:0.25, ffOpen:0.30,                  // v4.3 friction factors for the drag check of a deviated well
     floatFail:false    // v4.2 Initial Conditions > Float Failed: inside pressure balances the slurry at the shoe
   };
 }
@@ -2220,6 +2279,8 @@ function renderLCPanel(){
         return `<div style="margin:1px 0 3px 18px;font-size:9px;color:#555">${Object.keys(seen).map(k=> `<div title="${seen[k].join(", ")}">${TEMP_LABEL[k]}: ${t(seen[k][0], 0)} °C at surface, ${t(seen[k][0], zs)} °C at shoe (${seen[k].length} case${seen[k].length > 1 ? "s" : ""})</div>`).join("")}
           ${seen.drilling ? `<div style="display:flex;gap:4px;margin-top:2px">${inp("circTop", "Circulating, surface", (tempCAt(D/2) - 0.125*geoTherm().gradC*D/100).toFixed(0))}${inp("circBot", "at next TD", (tempCAt(D/2) + 0.125*geoTherm().gradC*D/100).toFixed(0))}</div>` : ""}</div>`; })() : ""}
       ${chk("floatFail","Float failed (initial condition)","The inside pressure balances the cement column at the shoe while the cement sets, as in StressCheck Initial Conditions.")}
+      ${chk("buckVME","Buckling bending in triaxial","Adds the bending stress of helically buckled free pipe above TOC to the triaxial check of that load case. Needs Load-case axial force.")}
+      <div style="display:flex;gap:4px;margin:2px 0">${[["wear","Casing wear","% wall","Wall lost to drill-string wear. Burst, collapse and triaxial are checked on the remaining wall. The Design Readiness table shows the wear each string can take."],["ffCased","Friction, cased","–","Friction factor inside casing for the pick-up / slack-off check of deviated wells."],["ffOpen","Friction, open hole","–","Friction factor in open hole for the pick-up / slack-off check of deviated wells."]].map(([k, cap, u, tip])=> `<label class="fld" style="font-size:9px;flex:1" title="${tip}">${cap} <span style="color:#999">(${u})</span><input class="inp" style="width:100%" type="text" inputmode="decimal" value="${lc[k] ?? 0}" onchange="lcParam('${k}',this.value)"></label>`).join("")}</div>
       ${chk("burstWall","Use burst wall thickness in triaxial","Triaxial stress on 87.5 % wall. Off is the usual pairing with a 1.25 triaxial design factor, which already allows for it (1.10 × 8/7).")}
     </div>`;
   for (const c of LC_SPEC){
@@ -2350,6 +2411,7 @@ function normalizeString(st){
     if (!s.od) s.od = st.od;                         // migrate sections saved before per-section OD
     if (!PIPES[s.od]) s.od = st.od;
     if (s.hole == null || s.hole <= parseFloat(s.od)) s.hole = defaultHole(s.od);
+    if (s.conn && s.conn !== "body" && !(THREADS[s.od] && (s.conn !== "LTC" || THREADS[s.od].L))) s.conn = "";   // v4.3: thread not made in this size
     // weight must exist in that section's own OD
     if (!PIPES[s.od].some(r=> Math.abs(r[0]-s.wt) < 0.01)) s.wt = PIPES[s.od][0][0];
   });
@@ -2367,7 +2429,7 @@ function maxOD(st){ return st.sections.reduce((m,s)=> parseFloat(s.od) > parseFl
 function sectionSpans(st){
   const out = []; let from = st.top;
   for (const s of st.sections){ out.push({from, to: s.to, od: s.od, hole: s.hole, wt: s.wt, grade: s.grade,
-                                          connBurst: s.connBurst, connTen: s.connTen}); from = s.to; }
+                                          conn: s.conn, connBurst: s.connBurst, connTen: s.connTen}); from = s.to; }
   return out;
 }
 function sectionAt(st, z){
@@ -2384,10 +2446,12 @@ function pipeAt(st, z){
   const s = sectionAt(st, z);
   const p = pipeOf(s.od, s.wt);
   // v3.24: optional connection ratings (blank = connection at least as strong as the body)
-  const cb = +s.connBurst, ct = +s.connTen;
+  // v4.3: an API thread supplies its own ratings; a typed rating always wins
+  const cb = +s.connBurst, ct = +s.connTen, okB = Number.isFinite(cb) && cb > 0, okT = Number.isFinite(ct) && ct > 0;
+  const api = s.conn && !(okB && okT) ? apiConnection(s.conn, s.od, s.wt, s.grade) : null;
   return {...p, grade: s.grade, yp: GRADES[s.grade].yp,
-          connBurst: Number.isFinite(cb) && cb > 0 ? cb : null,
-          connTen:   Number.isFinite(ct) && ct > 0 ? ct : null};
+          connBurst: okB ? cb : api ? api.burst : null, connApiB: !okB && !!api,
+          connTen:   okT ? ct : api ? api.ten : null,   connApiT: !okT && !!api};
 }
 /* buoyed weight of everything below z (MD), honouring per-section weights.
    v3.26: axial component in a deviated hole = w·cos(inc)·dMD = w·ΔTVD (frictionless). */
@@ -2899,14 +2963,16 @@ function runStressCheck(quiet){
 function evaluateString(st){
   normalizeString(st);
   const {zArr, cases, axPost, sb, init, greenF} = buildProfiles(st);
-  const df = DF(), lc = st.lc, svcAx = !!lc.svcAx;
+  const df = DF(), lc = st.lc, svcAx = !!lc.svcAx, wear = Math.min(0.9, Math.max(0, (+lc.wear || 0)/100));
 
   // per-depth pipe properties (tapered strings: these are step profiles, not constants)
   // v4.1: yp is the yield at formation temperature (StressCheck "Temperature Deration"), so burst, collapse,
   // body yield and triaxial are all de-rated together; ypNom keeps the catalogue value
-  const pipes  = zArr.map(z => { const p = pipeAt(st, z), k = yieldFactor(st, z); return {...p, ypNom: p.yp, yp: p.yp*k}; });
+  const pipes  = zArr.map(z => { const p = pipeAt(st, z), k = yieldFactor(st, z);
+    // v4.3: idw = bore with the wear allowance; API connection ratings lose strength with temperature like the pipe
+    return {...p, ypNom: p.yp, yp: p.yp*k, idw: p.od - (p.od - p.id)*(1 - wear), connBurst: p.connApiB ? p.connBurst*k : p.connBurst, connTen: p.connApiT ? p.connTen*k : p.connTen}; });
   // v3.24: a connection rating, when entered, caps the body rating (StressCheck "L"/"J" flags)
-  const brBody = pipes.map(p => burstRating(p.od, p.id, p.yp));
+  const brBody = pipes.map(p => burstRating(p.od, p.idw, p.yp));
   const pyBody = pipes.map(p => bodyYield(p.od, p.id, p.yp));
   const brate  = pipes.map((p,i) => p.connBurst ? Math.min(brBody[i], p.connBurst) : brBody[i]);
   const pyArr  = pipes.map((p,i) => p.connTen   ? Math.min(pyBody[i], p.connTen)   : pyBody[i]);
@@ -2932,18 +2998,18 @@ function evaluateString(st){
      formation temperature (1 when the option is off). */
   const byCase = svcAx && lc.caseTemp && lc.tDerate;
   [...cases.burst, ...cases.collapse].forEach(c=> c.k = zArr.map(z=>{ if (!byCase) return 1; const v = tvdAt(z); return derateK(caseTempC(st, c.name, v))/derateK(tempCAt(v)); }));
-  const atK = (body, conn, k)=> body.map((r,i)=> conn(pipes[i]) ? Math.min(r*k[i], conn(pipes[i])) : r*k[i]);
+  const atK = (body, conn, k, api)=> body.map((r,i)=> conn(pipes[i]) ? Math.min(r*k[i], conn(pipes[i])*(pipes[i][api] ? k[i] : 1)) : r*k[i]);
 
   const res = {burst:[], collapse:[], axial:[], vme:[], mins:{}};
   cases.burst.forEach(c=>{
     const load = zArr.map(z=> Math.max(0, c.pi(z) - c.pe(z)));
-    const rate = atK(brBody, p=> p.connBurst, c.k);
+    const rate = atK(brBody, p=> p.connBurst, c.k, "connApiB");
     const sf = load.map((L,i)=> L > 1 ? rate[i]/L : 99);
     res.burst.push({name:c.name, load, sf, min: Math.min(...sf), c, rate});
   });
 
   // collapse rating at each depth, reduced by the local axial stress
-  const cRate = zArr.map((z,i)=> collapseRating(pipes[i].od, pipes[i].id, pipes[i].yp,
+  const cRate = zArr.map((z,i)=> collapseRating(pipes[i].od, pipes[i].idw, pipes[i].yp,
                                    Math.max(0, axColl[i]/AsArr[i])).p);
   const useVector = collapseMethod() === "vector";
   /* v4.0 collapse load basis. "dp": Δp = pe − pi with the tension-reduced yield (API 5C3 1994
@@ -2953,18 +3019,18 @@ function evaluateString(st){
   const apiBasis = collapseBasis() === "api";
   cases.collapse.forEach(c=>{
     const piArr = zArr.map(z=> c.pi(z));                       // internal pressure for Feff
-    const k = pipes.map(p=> apiBasis ? 1 - 2*((p.od - p.id)/2)/p.od : 1);
+    const k = pipes.map(p=> apiBasis ? 1 - 2*((p.od - p.idw)/2)/p.od : 1);
     const load = zArr.map((z,i)=> Math.max(0, c.pe(z) - k[i]*piArr[i]));
     // v4.1: de-rate with the axial force of this very case, without bending (API 5C3 / ISO 10400 define σa as
     // the axial stress not due to bending); the v4.0 method uses the post-cement force plus bending
     const axC = svcAx ? c.ax : axColl;
     const rate = (svcAx || apiBasis)
-      ? zArr.map((z,i)=> collapseRating(pipes[i].od, pipes[i].id, pipes[i].yp*c.k[i], Math.max(0, axC[i]/AsArr[i] + (apiBasis ? Math.max(0, piArr[i]) : 0))).p)
+      ? zArr.map((z,i)=> collapseRating(pipes[i].od, pipes[i].idw, pipes[i].yp*c.k[i], Math.max(0, axC[i]/AsArr[i] + (apiBasis ? Math.max(0, piArr[i]) : 0))).p)
       : cRate;
     const sf = load.map((L,i)=> {
       if (L <= 1) return 99;
       return useVector
-        ? vectorCollapseSF(pipes[i].od, pipes[i].id, pipes[i].yp*c.k[i], L, axC[i], AsArr[i], piArr[i])
+        ? vectorCollapseSF(pipes[i].od, pipes[i].idw, pipes[i].yp*c.k[i], L, axC[i], AsArr[i], piArr[i])
         : rate[i]/L;
     });
     res.collapse.push({name:c.name, load, sf, min: Math.min(...sf), c, rate});
@@ -2980,7 +3046,7 @@ function evaluateString(st){
     let w = null;
     for (const c of [...cases.burst, ...cases.collapse]){
       const load = c.ax.map((F,i)=> F >= 0 ? F + FbArr[i] : F - FbArr[i]);
-      const rate = atK(pyBody, p=> p.connTen, c.k);
+      const rate = atK(pyBody, p=> p.connTen, c.k, "connApiT");
       const sf = load.map((F,i)=> Math.abs(F) > 1 ? rate[i]/Math.abs(F) : 99), min = Math.min(...sf);
       if (!w || min < w.min) w = {rate, name: "Service loads — " + c.name.charAt(0).toLowerCase() + c.name.slice(1), load, sf, min, c: {...c, f: z=> c.ax[zArr.indexOf(z)]}};
     }
@@ -3006,17 +3072,18 @@ function evaluateString(st){
      post-cement was off, which matched some cases only by coincidence.) */
   const axFor = (c, i) => axSvc[i];
   const vmeB = (p, pi, po, fa, fb) => fb > 0
-    ? Math.max(vmeStress(p.od, p.id, pi, po, fa + fb), vmeStress(p.od, p.id, pi, po, fa - fb))
-    : vmeStress(p.od, p.id, pi, po, fa);
+    ? Math.max(vmeStress(p.od, p.idw, pi, po, fa + fb), vmeStress(p.od, p.idw, pi, po, fa - fb))
+    : vmeStress(p.od, p.idw, pi, po, fa);
   const vmeName = zArr.map(()=> "von Mises");
   /* v4.1: every burst, collapse and axial case with its own pressures and force, both walls. Hydrostatic
      running cases store the buoyed weight, so p·As is taken off to get the true force. */
   const vmeK = zArr.map(()=> 1);
+  const buck = bucklingCheck(st, {zArr, pipes, axInst, cases, svcAx});       // v4.3: before the triaxial check, which uses its bending stress
   const vme = svcAx ? zArr.map((z,i)=>{
     const p = pipes[i], sbz = AsArr[i] > 0 ? FbArr[i]/AsArr[i] : 0;
     let worst = 0;
-    const chk = (name, pi, pe, fa, k = 1, sb = sbz) => { const t = triaxialParts(p.od, p.id, pi, pe, fa, sb, lc.burstWall).vme; if (t/k > worst/vmeK[i]){ worst = t; vmeK[i] = k; vmeName[i] = name; } };
-    [...cases.burst, ...cases.collapse].forEach(c=> chk(c.name, c.pi(z), c.pe(z), c.ax[i], c.k[i]));
+    const chk = (name, pi, pe, fa, k = 1, sb = sbz) => { const t = triaxialParts(p.od, p.idw, pi, pe, fa, sb, lc.burstWall).vme; if (t/k > worst/vmeK[i]){ worst = t; vmeK[i] = k; vmeName[i] = name; } };
+    [...cases.burst, ...cases.collapse].forEach(c=> chk(c.name, c.pi(z), c.pe(z), c.ax[i], c.k[i], sbz + (lc.buckVME && c.sbk ? c.sbk[i] : 0)));
     cases.axial.forEach(c=>{ if (!c.pi) return;
       if (c.run){ const w = c.run(z); chk(c.name, w.p, w.p, w.F, 1, 0); return; }      // v4.2: bending is already in the running force
       const pi = c.pi(z); chk(c.name, pi, c.pe(z), c.f(z) - (c.eff ? pi*AsArr[i] : 0)); });
@@ -3039,7 +3106,6 @@ function evaluateString(st){
     axial: res.axial.length ? Math.min(...res.axial.map(x=>x.min)) : 99,
     vme: res.vme.min
   };
-  const buck = bucklingCheck(st, {zArr, pipes, axInst, cases, svcAx});
   return {st, zArr, res, brate, cRate, py: pyArr, df, pipes, axMax, axSvc, As: AsArr, Fb: FbArr, useVector, connGovB, connGovT, buck};
 }
 
@@ -3056,7 +3122,7 @@ function evaluateString(st){
      helical     Fhel = max( 2√2·√(E·I·we·sinθ / rc), 5.55·(E·I·we²)^⅓ )
    we = buoyed weight per inch, rc = radial clearance to the confining casing / hole, θ = inclination.
    Helical buckling bending stress (Lubinski): σbh = OD·rc·|Feff| / (4·I). Below TOC the cement
-   prevents buckling. The result is a check, as in StressCheck — it does not alter the safety factors. */
+   prevents buckling. v4.3: with "Buckling bending in triaxial" on, σbh is added to the dogleg bending of that case. */
 const POISSON = 0.3, ALPHA_F = 6.9e-6, E_STEEL = 30e6;
 function confiningID(st, md, own){
   let d = null;
@@ -3105,6 +3171,7 @@ function bucklingCheck(st, ctx){
       if (prevFeff !== null && np === null && prevFeff >= 0 && Feff < 0) np = g.z;     // neutral point
       prevFeff = Feff;
       const sbh = state === "helical" ? g.od*g.rc*comp/(4*g.I) : 0;
+      if (sbh) (c.sbk || (c.sbk = zArr.map(()=> 0)))[g.i] = sbh;              // v4.3: to the triaxial check
       if (!worst || comp/g.Fsin > worst.comp/worst.Fsin) worst = {z: g.z, Feff, comp, Fsin: g.Fsin, Fhel: g.Fhel, state, sbh, dF};
     });
     const rank = {helical: 3, sinusoidal: 2, compressed: 1, tension: 0};
@@ -3115,6 +3182,128 @@ function bucklingCheck(st, ctx){
   return out;
 }
 const fmtSF = v => v > 20 ? "—" : v.toFixed(2);
+
+/* ================= v4.3 Drag of the string in a deviated hole (soft string, Johancsik) =================
+   Sum from the shoe up, string at setting depth in its own mud:  F ← F + W·cosθ ± μ·N, where N is the side force
+   |F·(t₂ − t₁) + W·(z − (z·t)t)| (t = hole tangent, z = vertical). Pulling adds the friction, running subtracts it.
+   Returns hook load of the casing itself (no landing string), frictionless weight, and the tension safety factor while
+   pulling with the overpull of the load-case panel: true force F − p·As + σb·As against the weaker of body and connection. */
+function dragCheck(sc){
+  const st = sc.st, lc = st.lc;
+  if (!isDeviated() || baseRole(st.role) === "Conductor") return null;
+  const top = st.top || 0, S = st.shoe, n = Math.max(40, Math.ceil((S - top)/15)), h = (S - top)/n, BF = 1 - st.mw/7.84;
+  const prior = well.strings.filter(x=> x !== st && x.shoe < S - 0.5).reduce((m, x)=> Math.max(m, x.shoe), 0);
+  const muC = Math.max(0, +lc.ffCased || 0), muO = Math.max(0, +lc.ffOpen || 0), OP = lc.op ? (lc.opF || 0) : 0;
+  let up = 0, dn = 0, free = 0, dnMin = 0, dnAt = S, sf = 99, sfAt = S;
+  for (let k = n - 1; k >= 0; k--){
+    const a = top + k*h, b = a + h, mid = a + h/2, ta = pathAt(a).t, tb = pathAt(b).t, tm = pathAt(mid).t, p = pipeAt(st, mid);
+    const W = p.wt*h*FT*BF, mu = muO + (muC - muO)*Math.max(0, Math.min(1, (prior - a)/h));   // the element across the prior shoe is shared
+    const N = F => Math.hypot(F*(tb[0]-ta[0]) - W*tm[2]*tm[0], F*(tb[1]-ta[1]) - W*tm[2]*tm[1], F*(tb[2]-ta[2]) + W*(1 - tm[2]*tm[2]));
+    const nu = N(up), nd = N(dn);
+    up += W*tm[2] + mu*nu; dn += W*tm[2] - mu*nd; free += W*tm[2];
+    if (dn < dnMin){ dnMin = dn; dnAt = a; }
+    const As = 0.7854*(p.od*p.od - p.id*p.id), k1 = yieldFactor(st, a), body = bodyYield(p.od, p.id, p.yp*k1), rate = p.connTen ? Math.min(body, p.connTen*(p.connApiT ? k1 : 1)) : body;
+    const T = up + OP - PSI(st.mw, tvdAt(a))*As + bendingStress(p.od, a + 1e-6)*As;
+    if (T > 1 && rate/T < sf){ sf = rate/T; sfAt = a; }
+  }
+  return {up, dn, free, dnMin, dnAt, sf, sfAt, OP, muC, muO};
+}
+/* v4.3 wear each string can take before burst or collapse falls to its design factor, % of wall (pipe body) */
+function allowableWear(sc){
+  const df = sc.df, out = {burst: 100, collapse: 100};
+  const w0 = (+sc.st.lc.wear || 0)/100;
+  sc.res.burst.forEach(b=> b.load.forEach((L, i)=>{ if (L <= 1) return; const p = sc.pipes[i], full = burstRating(p.od, p.id, p.yp)*(b.c.k ? b.c.k[i] : 1);
+    out.burst = Math.min(out.burst, 100*(1 - df.burst*L/full)); }));
+  sc.res.collapse.forEach(c=> c.load.forEach((L, i)=>{ if (L <= 1 || c.sf[i] >= 99) return; const p = sc.pipes[i];
+    // the ratio of worn to unworn rating at the yield of the case; the axial reduction is kept at its present ratio
+    const yp = p.yp*(c.c.k ? c.c.k[i] : 1), R = w => collapseRating(p.od, p.od - (p.od - p.id)*(1 - w), yp, 0).p, sf1 = c.sf[i]*R(0)/R(w0);
+    if (sf1*R(out.collapse/100*0.999)/R(0) >= df.collapse) return;
+    let lo = 0, hi = out.collapse/100; if (sf1 < df.collapse){ out.collapse = 0; return; }
+    for (let q = 0; q < 24; q++){ const m = (lo + hi)/2; if (sf1*R(m)/R(0) >= df.collapse) lo = m; else hi = m; }
+    out.collapse = 100*lo; }));
+  out.burst = Math.max(0, out.burst); return out;
+}
+
+/* ================= v4.3 Design Readiness =================
+   The safety factors are only as good as what was typed in. This list keeps a design from being issued on defaults:
+   it finds what was never stated (connections, missing load cases), what fails or depends on a choice, and asks the
+   engineer to confirm the inputs the program cannot judge. A confirmation belongs to the data it was given for and
+   lapses when that data changes. The last step is an independent check, recorded with who did it and with what. */
+const escTxt = t => String(t ?? "").replace(/[&<>"']/g, c=> ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function sigOf(o){ const t = JSON.stringify(o) || ""; let a = 5381, b = 52711; for (let i = 0; i < t.length; i++){ const c = t.charCodeAt(i); a = (a*33 ^ c) >>> 0; b = (b*31 + c) >>> 0; } return a.toString(36) + "-" + b.toString(36) + "-" + t.length; }
+const CONFIRMS = [
+  ["formation", "Formation data", "Pore and fracture profile is from this field (logs, offsets, LOT / FIT), not the example data.", ()=> [well.formations, well.interp]],
+  ["path", "Well path", "The survey or plan is the one to be drilled (or the well is vertical).", ()=> well.survey || []],
+  ["cement", "Cement and mud", "Mud weights, slurry densities, tail lengths and tops of cement are from the programme.", ()=> well.strings.map(s=> [s.mw, s.toc, s.lc.cmtW, s.lc.cmtTailW, s.lc.cmtTailLen, s.lc.cmtDispl, s.lc.collExtMW])],
+  ["temp", "Temperature", "Surface temperature and gradient are from this field.", ()=> [well.geo || null, well.strings.map(s=> [s.lc.circTop, s.lc.circBot])]],
+  ["factors", "Design factors", "Design factors are those of the company or the regulator.", ()=> DF()],
+  ["collapse", "Collapse basis", "", ()=> well.strings.map(s=> [s.role, s.shoe, s.mw, s.toc, s.sections, s.lc.collProfile, s.lc.collExtMW, s.lc.cmtW])],
+  ["loads", "Load cases", "Load cases, test pressures, kick volume and intensity were reviewed string by string.", ()=> well.strings.map(s=> { const {_auto, ...q} = s.lc; return q; })]
+];
+const designSig = ()=> sigOf([well.formations, well.interp, well.survey, well.geo, DF(), collapseMethod(), collapseBasis(), well.bending,
+  well.strings.map(s=> { const {_auto, ...q} = s.lc; return [s.role, s.top, s.shoe, s.toc, s.mw, s.nextTD, s.sections, q]; })]);
+function confirmed(key){ const c = CONFIRMS.find(x=> x[0] === key), v = (well.confirm || {})[key]; return !v ? "no" : v === sigOf(c[3]()) ? "yes" : "changed"; }
+function setConfirm(key, on){ (well.confirm || (well.confirm = {}))[key] = on ? sigOf(CONFIRMS.find(x=> x[0] === key)[3]()) : null; renderWellSummary(); }
+function setIndependent(){
+  const v = id => (document.getElementById(id) || {}).value || "", by = v("rdBy").trim(), tool = v("rdTool").trim();
+  if (!by || !tool){ setStatus("Type who made the independent check and the software or method used."); return; }
+  well.indep = {by, tool, date: new Date().toISOString().slice(0, 10), sig: designSig()}; renderWellSummary();
+}
+/* collapse with the other usual assumption behind the pipe: mud only, or mud and wet cement */
+function collapseOther(st){
+  const lc = st.lc, keep = lc.collProfile, other = keep === "mud_slurry" ? "fluid" : "mud_slurry";
+  try { lc.collProfile = other; const r = evaluateString(st).res; return {other, sf: r.mins.collapse}; } finally { lc.collProfile = keep; }
+}
+const COLL_NAMES = {fluid: "single fluid gradient", mud_slurry: "mud and cement slurry", mud_mix: "mud and mix-water", fluid_pp: "fluid gradients with pore pressure", pore: "pore pressure"};
+function designReadiness(evals, checks){
+  const items = [], add = (level, area, msg, key)=> items.push({level, area, msg, key}), df = DF(), R = z => Math.round(z).toLocaleString(), rows = [], coll = [];
+  const nBad = checks.filter(c=> c.level === "bad").length;
+  if (nBad) add("open", "Design checks", `${nBad} design check${nBad > 1 ? "s" : ""} above fail.`);
+  checks.filter(c=> c.area === "Kick tolerance").forEach(c=> add("open", "Kick tolerance", c.msg));
+  evals.slice().sort((a,b)=> a.st.shoe - b.st.shoe).forEach(e=>{
+    const st = e.st, lc = st.lc, name = roleLabel(st), role = baseRole(st.role), deeper = (st.nextTD || st.shoe) > st.shoe + 1, res = e.sc.res;
+    const un = sectionSpans(st).filter(connOpen);
+    if (un.length) add("open", name, `Connection not stated for ${un.map(s=> `${fmtOD(s.od)} ${s.wt}# ${s.grade}`).join(", ")}: the strength of the pipe body is assumed. STC and LTC are weaker. Choose the thread under Sections on the StressCheck tab.`);
+    if (role !== "Conductor"){
+      const need = [];
+      if (deeper && !(lc.disp || lc.kick || lc.fracGas || lc.gasMud || lc.bop)) need.push("a burst case for a kick in the next hole");
+      if (!deeper && (role === "Production" || role === "Tieback" || role === "Liner") && !(lc.leak || lc.stim || lc.inj || lc.disp || lc.kick)) need.push("a production burst case (tubing leak, stimulation or injection)");
+      if (!lc.test) need.push("the pressure test");
+      if (!(lc.evac || lc.lost || (lc.abPkr && !deeper))) need.push("evacuation or lost circulation");
+      if (!lc.cmt) need.push("collapse while cementing");
+      if (!(lc.rih || lc.op)) need.push("running or overpull");
+      if (need.length) add("open", name, `Load cases missing: ${need.join("; ")}.`);
+      if (res.collapse.length && (lc.collProfile === "fluid" || lc.collProfile === "mud_slurry")){
+        const o = collapseOther(st), now = sfText(res.mins.collapse, df.collapse), alt = sfText(o.sf, df.collapse);
+        if (now.ok && !alt.ok) coll.push(`${name}: ${now.t} with ${COLL_NAMES[lc.collProfile]} outside, ${alt.t} (&lt; ${alt.thr.toFixed(2)}) with ${COLL_NAMES[o.other]}`);
+      }
+    }
+    const d = dragCheck(e.sc), w = allowableWear(e.sc);
+    if (d){
+      const q = sfText(d.sf, df.tension);
+      if (!q.ok) add("open", name, `Pulling with friction ${d.muC} / ${d.muO}${d.OP ? ` and ${R(d.OP)} lbf overpull` : ""}: tension SF ${q.t} < ${q.thr.toFixed(2)} at ${R(d.sfAt)} m.`);
+      if (d.dn <= 0) add("open", name, `With friction ${d.muC} / ${d.muO} the casing does not go down under its own weight (slack-off ${R(d.dn)} lbf without landing string). Plan for push weight, flotation or rotation.`);
+    }
+    rows.push({name, conn: sectionSpans(st).map(s=> +s.connTen > 0 || +s.connBurst > 0 ? "typed" : parseFloat(s.od) >= 24 && !s.conn ? "welded" : CONN_NAMES[s.conn || ""]).filter((v, i, a)=> a.indexOf(v) === i).join(" / "), d, w, wear: +lc.wear || 0, role, deeper});
+  });
+  CONFIRMS.forEach(([k, area, msg])=>{ const c = confirmed(k);
+    if (k === "collapse"){ if (!coll.length) return; msg = `The result depends on the fluid assumed behind the pipe. ${coll.join("; ")}. Strengthen the pipe, or tick to accept the selected profile as the company's basis.`; } add(c === "yes" ? "ok" : "open", area, msg + (c === "changed" ? " <b>Changed since it was confirmed.</b>" : ""), k); });
+  const open = items.filter(i=> i.level === "open").length, ind = well.indep, indOK = !!ind && ind.sig === designSig();
+  return {items, rows, open, ind, indOK, status: open ? "open" : indOK ? "checked" : "ready"};
+}
+function readinessHTML(rd, forReport){
+  const R = v => Math.round(v).toLocaleString(), cls = {open: "bad", ready: "warn", checked: "ok"}[rd.status];
+  const label = {open: `NOT READY TO ISSUE — ${rd.open} open item${rd.open > 1 ? "s" : ""}`, ready: "READY FOR INDEPENDENT CHECK", checked: "INDEPENDENTLY CHECKED"}[rd.status];
+  const mark = {open: '<span class="sf-bad">✖</span>', ok: '<span class="sf-ok">✓</span>'};
+  let h = `<h4 style="font-size:11.5px;margin:14px 0 4px">Design readiness</h4><div style="margin:2px 0 6px"><span class="badge ${cls}" id="rdBadge" style="font-size:11px;padding:3px 10px">${label}</span></div><table class="grid"><tbody>` +
+    rd.items.map(i=> `<tr><td style="width:18px">${i.key && !forReport ? `<input type="checkbox" aria-label="Confirm ${i.area}" ${i.level === "ok" ? "checked" : ""} onchange="setConfirm('${i.key}',this.checked)">` : mark[i.level]}</td><td class="l" style="width:130px"><b>${i.area}</b></td><td class="l">${i.msg}</td></tr>`).join("") + `</tbody></table>`;
+  const ind = rd.ind;
+  h += `<div style="font-size:11px;margin:6px 0">` + (ind ? `Independent check: <b>${escTxt(ind.by)}</b>, ${escTxt(ind.tool)}, ${escTxt(ind.date)}.${rd.indOK ? "" : ' <span class="sf-bad">The design changed after this check.</span>'}` : "Independent check: none recorded.") + `</div>`;
+  if (!forReport) h += `<div style="display:flex;gap:6px;align-items:end;flex-wrap:wrap;margin-bottom:6px"><label class="fld" style="display:flex;flex-direction:column;gap:2px">Checked by<input id="rdBy" class="inp" type="text" style="width:160px"></label><label class="fld" style="display:flex;flex-direction:column;gap:2px">Software or method<input id="rdTool" class="inp" type="text" style="width:200px" placeholder="e.g. StressCheck 5000.17"></label><button class="btn" onclick="setIndependent()">Record independent check</button></div>`;
+  h += `<table class="grid"><thead><tr><th>String</th><th>Connection</th><th title="Wear that brings burst / collapse down to the design factor, pipe body">Allowable wear, burst / collapse</th><th title="Casing string at setting depth in its own mud, without landing string">Hook load: pulling / no friction / running, klbf</th><th>SF pulling</th></tr></thead><tbody>` +
+    rd.rows.map(x=> `<tr><td class="l"><b>${x.name}</b></td><td>${x.conn}</td><td>${x.w.burst.toFixed(0)} % / ${x.w.collapse.toFixed(0)} %${x.wear ? ` (allowance ${x.wear} %)` : ""}</td><td>${x.d ? `${R(x.d.up/1000)} / ${R(x.d.free/1000)} / ${R(x.d.dn/1000)}` : "—"}</td><td>${x.d ? sfText(x.d.sf, DF().tension).t : "—"}</td></tr>`).join("") + `</tbody></table>`;
+  return h;
+}
 
 function autoSelectPipe(){
   const st = curString(); if (!st) return;
@@ -3462,14 +3651,16 @@ function wellSummaryHTML(evals, checks, forReport){
 }
 function renderWellSummary(){
   const evals = evaluateWell();
-  lastWell = {evals, checks: designChecks(evals)};
+  const checks = designChecks(evals);
+  lastWell = {evals, checks, ready: designReadiness(evals, checks)};
   const el = document.getElementById("wsArea");
-  if (el) el.innerHTML = wellSummaryHTML(lastWell.evals, lastWell.checks, false);
+  if (el) el.innerHTML = wellSummaryHTML(lastWell.evals, lastWell.checks, false) + readinessHTML(lastWell.ready, false);
   const tag = document.getElementById("tbEngine");
   if (tag){
     const nBad = lastWell.checks.filter(c=> c.level === "bad").length;
-    tag.className = "badge " + (nBad ? "bad" : "ok");
-    tag.textContent = nBad ? `WELL: ${nBad} ISSUE${nBad>1?"S":""}` : "WELL: PASS";
+    const rs = lastWell.ready.status;                        // v4.3: a pass on unconfirmed inputs is not shown as a plain pass
+    tag.className = "badge " + (nBad ? "bad" : rs === "checked" ? "ok" : "warn");
+    tag.textContent = nBad ? `WELL: ${nBad} ISSUE${nBad>1?"S":""}` : rs === "open" ? `FACTORS PASS · ${lastWell.ready.open} OPEN` : rs === "ready" ? "READY FOR CHECK" : "WELL: CHECKED";
     tag.style.cursor = "pointer"; tag.onclick = ()=> switchTab("summary");
   }
 }
@@ -4003,6 +4194,12 @@ function gradeOptions(sel){
   return GRADE_ORDER.filter(gn=> !sour || naceOK(gn) || gn === sel)
     .map(gn=>`<option value="${gn}" ${gn===sel?"selected":""}>${gn}${sour && !naceOK(gn) ? " ⚠" : ""}</option>`).join("");
 }
+/* v4.3: a section whose connection strength nobody has stated — the pipe body is assumed */
+const connOpen = s => !s.conn && !(+s.connTen > 0) && parseFloat(s.od) < 24;
+function connOptions(s){
+  return Object.keys(CONN_NAMES).filter(k=> !["STC", "LTC", "BTC"].includes(k) || apiConnection(k, s.od, s.wt, s.grade))
+    .map(k=> `<option value="${k}" ${k === (s.conn || "") ? "selected" : ""}>${CONN_NAMES[k]}</option>`).join("");
+}
 function renderSections(){
   const st = curString(); if (!st) return;
   const b = document.getElementById("secBody"); if (!b) return;
@@ -4012,7 +4209,7 @@ function renderSections(){
     const last = i === st.sections.length - 1;
     const wtOpts = PIPES[s.od].map(([w])=>`<option value="${w}" ${Math.abs(w-s.wt)<0.01?"selected":""}>${w}</option>`).join("");
     const bad = sour && !naceOK(s.grade);
-    const p = pipeOf(s.od, s.wt);
+    const p = pipeOf(s.od, s.wt), ca = apiConnection(s.conn, s.od, s.wt, s.grade);
     b.insertAdjacentHTML("beforeend",
       `<tr><td class="mono">${Math.round(s.from).toLocaleString()}</td>
        <td>${last ? `<span class="mono" title="bottom section always reaches the shoe">${Math.round(s.to).toLocaleString()}</span>`
@@ -4021,9 +4218,11 @@ function renderSections(){
        <td><select class="inp" style="width:58px" onchange="secEdit(${i},'wt',this.value)">${wtOpts}</select></td>
        <td><select class="inp" style="width:64px" title="Bit size for this section · annular clearance ${((s.hole-parseFloat(s.od))/2).toFixed(3)} in per side" onchange="secEdit(${i},'hole',this.value)">${holeOptions(s.od, s.hole)}</select></td>
        <td><select class="inp" style="width:66px${bad?';color:var(--bad)':''}" onchange="secEdit(${i},'grade',this.value)">${gradeOptions(s.grade)}</select></td>
-       <td><input class="inp" style="width:52px" type="text" inputmode="decimal" placeholder="body" value="${s.connBurst>0?fmtDepth(s.connBurst):""}" title="Connection leak/burst rating, psi (blank = body)" onchange="secEdit(${i},'connBurst',this.value)"></td>
-       <td><input class="inp" style="width:52px" type="text" inputmode="decimal" placeholder="body" value="${s.connTen>0?fmtDepth(s.connTen/1000):""}" title="Connection tensile rating, klbf (blank = body)" onchange="secEdit(${i},'connTen',this.value)"></td>
-       <td><button class="btn small" onclick="secDel(${i})" ${st.sections.length<=1?"disabled":""}>✕</button></td></tr>`);
+       <td><button class="btn small" onclick="secDel(${i})" ${st.sections.length<=1?"disabled":""}>✕</button></td></tr>
+       <tr><td colspan="7" class="l"><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:9.5px">
+         <label title="API thread: joint strength, coupling yield and leak resistance are calculated (API 5C3). “≥ body” is for a premium connection whose data sheet shows it is at least as strong as the pipe in tension, compression and pressure; otherwise type its ratings.">Connection <select class="inp" style="width:66px${connOpen(s) ? ";color:#b45309" : ""}" onchange="secEdit(${i},'conn',this.value)">${connOptions(s)}</select></label>
+         <label title="Joint strength / jump-out, klbf. Blank: calculated for an API thread, else the pipe body. A typed value wins.">tension <input class="inp" style="width:52px" type="text" inputmode="decimal" placeholder="${ca ? Math.round(ca.ten/1000).toLocaleString() : "body"}" value="${s.connTen>0?fmtDepth(s.connTen/1000):""}" onchange="secEdit(${i},'connTen',this.value)"> klbf</label>
+         <label title="Coupling yield or leak resistance, psi, whichever is lower. Blank: calculated for an API thread, else the pipe body. A typed value wins.">pressure <input class="inp" style="width:52px" type="text" inputmode="decimal" placeholder="${ca ? Math.round(ca.burst).toLocaleString() : "body"}" value="${s.connBurst>0?fmtDepth(s.connBurst):""}" onchange="secEdit(${i},'connBurst',this.value)"> psi</label></span></td></tr>`);
   });
 }
 function secEdit(i, key, val){
@@ -4031,6 +4230,7 @@ function secEdit(i, key, val){
   if (key === "wt") st.sections[i].wt = +val;
   else if (key === "grade") st.sections[i].grade = val;
   else if (key === "hole") st.sections[i].hole = +val;
+  else if (key === "conn") st.sections[i].conn = val;
   else if (key === "connBurst" || key === "connTen"){      // v3.24 connection ratings; blank clears
     const v = parseNum(val);
     st.sections[i][key] = Number.isFinite(v) && v > 0 ? (key === "connTen" ? v*1000 : v) : null;
@@ -4061,7 +4261,7 @@ function addSection(){
   spans.forEach((s,i)=>{ if (s.to - s.from > big){ big = s.to - s.from; bi = i; } });
   if (big < 20){ setStatus("Section too short to split further."); return; }
   const mid = Math.round((spans[bi].from + spans[bi].to)/2);
-  st.sections.splice(bi, 0, {to: mid, od: st.sections[bi].od, hole: st.sections[bi].hole, wt: st.sections[bi].wt, grade: st.sections[bi].grade});
+  st.sections.splice(bi, 0, {to: mid, od: st.sections[bi].od, hole: st.sections[bi].hole, wt: st.sections[bi].wt, grade: st.sections[bi].grade, conn: st.sections[bi].conn, connBurst: st.sections[bi].connBurst, connTen: st.sections[bi].connTen});
   normalizeString(st);
   populateStringSelect(); recalcAll(false);
   setStatus("Section boundary added at " + mid.toLocaleString() + " m — set its weight and grade.");
@@ -4298,7 +4498,7 @@ function buildReport(){
   // the string that happened to be selected in StressCheck.
   if (!lastWell) renderWellSummary();
   h += `<h3 style="font-size:12px">2 — Well summary and design checks (all strings)</h3>` +
-       wellSummaryHTML(lastWell.evals, lastWell.checks, true);
+       wellSummaryHTML(lastWell.evals, lastWell.checks, true) + readinessHTML(lastWell.ready, true);
   h += `<h3 style="font-size:12px">3 — Load case results by string</h3>`;
   lastWell.evals.slice().sort((a,b)=> a.st.shoe - b.st.shoe).forEach(e=>{
     h += `<h4 style="font-size:11px;margin:8px 0 3px">${roleLabel(e.st)} — ${stringTag(e.st)} @ ${e.st.shoe.toLocaleString()} m</h4>` +
@@ -4492,6 +4692,7 @@ function loadProject(ev){
       /* v4.1: a project saved by an earlier version keeps the method it was designed with — its safety
          factors do not move until the engineer turns the new options on. */
       const ver = parseFloat(w.appVersion) || 0, oldMethod = ver < 4.1;
+      if (ver < 4.3) (w.strings||[]).forEach(st=>{ if (st.lc) Object.assign(st.lc, {buckVME: false}); });
       if (ver < 4.2) (w.strings||[]).forEach(st=>{ if (st.lc) Object.assign(st.lc, {caseTemp: false, floatFail: false}); });
       if (oldMethod){
         w.interp = "emw";
@@ -4520,6 +4721,7 @@ function newProject(){
   well.name = prompt("Well name:", "New Well-1") || "New Well-1";
   well.survey = [];                                   // v3.26: a new project starts vertical
   well.targets = []; well.vsAzi = null;               // v4.0
+  well.confirm = null; well.indep = null;             // v4.3
   well.interp = "psi"; well.geo = null;               // v4.1
   for (const [id, v] of [["csKIBase", "pore"], ["csKickBasis", "volume"]]){ const e = document.getElementById(id); if (e) e.value = v; }
   seedDefaultStrings(); well.seats = null; initAll();
