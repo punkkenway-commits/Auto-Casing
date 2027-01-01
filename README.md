@@ -23,6 +23,7 @@ not an independent test. Open `examples/MP4-12C-published-example.json` in the a
 - **Connection compression rating** can be typed per section. Leave it blank only if the connection equals the pipe body.
 - **Tubing leak**: packer depth; the casing sees pore pressure below it.
 - **Design factors** (v4.4.1): new projects start with burst 1.10, collapse 1.125, tension 1.60 and triaxial 1.25. Saved projects keep theirs.
+- **Fluid gradients w/ pore pressure** (v4.4.3): "Pore pressure in open hole" can be switched off for burst and for collapse, as in StressCheck, and collapse has its own gradient below TOC. The collapse basis note on Well Summary now covers every external profile.
 - **Well path table** (v4.4.2): the turn rate of a section that starts or ends vertical is 0.00, as COMPASS prints it, and a straight section shows no toolface. Positions and safety factors are unchanged.
 - 7" 41# is added to the catalogue. A project whose pipe weight is not in the catalogue now gets the nearest weight and a message (before, the lightest one without a message).
 
@@ -118,7 +119,7 @@ free pipe above TOC (Lubinski / Paslay–Dawson), API coupling-OD clearance chec
 
 ## Verification
 
-`npm test` (or `node test/run-tests.js`) runs 173 checks against published API casing ratings, API 5C3
+`npm test` (or `node test/run-tests.js`) runs 176 checks against published API casing ratings, API 5C3
 Table 1, exact directional geometry and independent hand calculations. Latest results:
 [`test/TEST-REPORT.md`](test/TEST-REPORT.md).
 

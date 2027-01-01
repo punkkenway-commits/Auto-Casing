@@ -950,7 +950,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
 
 "use strict";
 
-const APP_VERSION = "4.4.2";
+const APP_VERSION = "4.4.3";
 const FT = 3.28084;                       // ft per meter
 /* v4.0: exact hydrostatic gradient of 1 sg — 9.80665 kPa/m = 1.422334 psi/m = 0.433527 psi/ft.
    It was the rounded 0.433, which under-stated every pressure by 0.12 % (≈ 15 psi at 3,800 m). */
@@ -964,7 +964,7 @@ const toSG = v => (Number.isFinite(v) && v > 5) ? +(v/8.345).toFixed(3) : v;
 /* Load-case parameter keys that hold densities (auto-convert on entry). */
 const LC_DENSITY_KEYS = new Set(["dispMW","kickMaxMW","lostH2OMW","testMW","greenLead",
   "greenDispl","gasMudMW","evacMW","lostMW","cmtW","cmtDispl","fgAbove","fgBelow",
-  "pkr","extMixW",
+  "pkr","extMixW","collMixW",
   /* v3.24 load-case densities */
   "collExtMW","cmtTailW","daMW","stimFluid","injFluid","abPkrFluid","leakPkrMW",
   /* EMW-type margins are also sg; >5 means the user typed ppg */
@@ -2074,6 +2074,9 @@ function defaultLC(){
     // 'mud_slurry' = Mud and Cement Slurry, 'mud_mix' = Mud and Cement Mix-Water, 'fluid_pp' = Fluid
     // Gradients w/ Pore Pressure (names as in StressCheck Collapse Loads > Select)
     collProfile:"fluid",
+    // v4.4.3 "Pore Pressure in Open Hole" of Fluid Gradients w/ Pore Pressure, burst and collapse: false = the gradient
+    // below TOC carries on to the shoe. collMixW = gradient below TOC for collapse (blank = the mix-water density)
+    extOH:true, collOH:true, collMixW:null,
     // v4.1 StressCheck "Analysis Options", per string
     svcAx:true,        // each load case gets its own axial force (ballooning + ΔT); false = v4.0 method
     tDerate:true,      // Temperature Deration
@@ -2235,7 +2238,7 @@ const LC_SPEC = [
   {flag:"cmt", group:"COLLAPSE", label:"Cementing", params:[
     {k:"cmtW", cap:"Lead slurry density", unit:"sg"}, {k:"cmtDispl", cap:"Displacement fluid", unit:"sg"},
     {k:"cmtTailW", cap:"Tail slurry density (0 = none)", unit:"sg"}, {k:"cmtTailLen", cap:"Tail length above shoe", unit:"m"} ]},
-  {flag:"fluidGrad", group:"COLLAPSE", label:"Fluid gradients w/ pore pressure", params:[
+  {flag:"fluidGrad", group:"COLLAPSE", label:"Fluid gradients outside, string mud inside", params:[
     {k:"fgAbove", cap:"Fluid gradient above TOC", unit:"sg"}, {k:"fgBelow", cap:"Fluid gradient below TOC", unit:"sg"},
     {k:"fgWellhead", cap:"Wellhead pressure", unit:"psi"} ]},
   {flag:"drillAhead", group:"COLLAPSE", label:"Drill ahead (lighter next-hole mud)", params:[
@@ -2266,6 +2269,8 @@ function renderLCPanel(){
   let html = "", lastGroup = "";
   // External burst backup profile — mirrors StressCheck Burst Loads > Select tab
   const sel = v => lc.extProfile===v ? "selected" : "";
+  const chk = (k, lab, tip)=> `<label class="chk" title="${tip}"><input type="checkbox" ${lc[k]?"checked":""} onchange="lcToggle('${k}',this.checked)"> ${lab}</label>`;
+  const ohTip = "StressCheck option of Fluid Gradients w/ Pore Pressure. On: pore pressure outside the pipe below the previous shoe. Off: the fluid gradient below TOC carries on to the shoe.";
   html += `<div style="font-size:9.5px;font-weight:700;color:#6b3a12;margin-top:2px">EXTERNAL PROFILE (burst backup)</div>
     <div style="margin:1px 0 4px 0;padding:4px 6px;background:#faf8f2;border:1px solid #e5ddc9;border-radius:3px;display:grid;grid-template-columns:1fr 1fr;gap:3px 8px">
     <label class="fld" style="font-size:9px;display:flex;flex-direction:column;gap:1px">Profile
@@ -2281,9 +2286,10 @@ function renderLCPanel(){
       <input class="inp" style="width:100%" type="text" inputmode="decimal" value="${lc.extMixW??1.00}" onchange="lcParam('extMixW',this.value)"></label>
     ${lc.extProfile === "fluid_pp" || lc.collProfile === "fluid_pp" ? `<label class="fld" style="font-size:9px;display:flex;flex-direction:column;gap:1px" title="Pressure on the annulus at the wellhead, added above TOC and down to the prior shoe">Wellhead annulus pressure <span style="color:#999">(psi)</span>
       <input class="inp" style="width:100%" type="text" inputmode="decimal" value="${lc.extWH||0}" onchange="lcParam('extWH',this.value)"></label>` : ""}
+    ${lc.extProfile === "fluid_pp" ? chk("extOH", "Pore pressure in open hole", ohTip) : ""}
     </div>`;
   // v4.1 collapse external profile and StressCheck "Analysis Options"
-  const selC = v => lc.collProfile===v ? "selected" : "", chk = (k, lab, tip)=> `<label class="chk" title="${tip}"><input type="checkbox" ${lc[k]?"checked":""} onchange="lcToggle('${k}',this.checked)"> ${lab}</label>`;
+  const selC = v => lc.collProfile===v ? "selected" : "";
   html += `<div style="font-size:9.5px;font-weight:700;color:#123f6b;margin-top:2px">EXTERNAL PROFILE (collapse)</div>
     <div style="margin:1px 0 4px 0;padding:4px 6px;background:#faf8f2;border:1px solid #e5ddc9;border-radius:3px">
       <select class="inp" style="width:100%" title="Pressure behind the pipe for evacuation, lost returns, above/below packer and drill ahead. Wet cement is heavier than mud: choosing the single fluid gradient over the slurry can overstate the collapse safety factor by 15–30 %." onchange="lcParamStr('collProfile',this.value)">
@@ -2292,7 +2298,10 @@ function renderLCPanel(){
         <option value="mud_mix" ${selC('mud_mix')}>Mud &amp; cement mix-water</option>
         <option value="fluid_pp" ${selC('fluid_pp')}>Fluid gradients w/ pore pressure</option>
         <option value="pore" ${selC('pore')}>Pore pressure, full length</option>
-      </select></div>
+      </select>
+      ${lc.collProfile === "fluid_pp" || lc.collProfile === "mud_mix" ? `<label class="fld" style="font-size:9px;display:flex;flex-direction:column;gap:1px;margin-top:3px" title="Mud weight ${st.mw} sg is used above TOC. Blank: the mix-water density above.">Fluid gradient below TOC <span style="color:#999">(sg)</span>
+      <input class="inp" style="width:100%" type="text" inputmode="decimal" placeholder="${lc.extMixW || 1}" value="${lc.collMixW > 0 ? lc.collMixW : ""}" onchange="lcParam('collMixW',this.value)"></label>` : ""}
+      ${lc.collProfile === "fluid_pp" ? chk("collOH", "Pore pressure in open hole", ohTip + " Pore pressure is usually below the mud weight, so turning it on raises the collapse safety factor.") : ""}</div>
     <div style="font-size:9.5px;font-weight:700;color:#3a3a3a;margin-top:2px">ANALYSIS OPTIONS (as StressCheck)</div>
     <div style="margin:1px 0 4px 0;padding:3px 6px;background:#faf8f2;border:1px solid #e5ddc9;border-radius:3px">
       ${chk("svcAx","Load-case axial force (ballooning, ΔT)","Each burst and collapse case gets its own axial force in the triaxial, axial and collapse checks, and the axial cases enter the triaxial check. Untick for the BASIRA v4.0 method.")}
@@ -2391,7 +2400,7 @@ const LC_AUTO_KEYS = new Set(["dispInflux","dispMW","kickInflux","kickMaxMW","lo
   "testP","testMW","testPlug","greenP","greenLead","greenAxP","greenDispl","greenFloat","kickHole","leakResDepth","leakResP",
   "leakGasGrad","leakPkrMW","daMW","stimP","injP","stimFluid","collExtMW","abResDepth","abResP","abPkrDepth",
   "abPkrFluid","gasMudInflux","gasMudMW","evacMW","evacLevel","lostDepth","lostMW","lostPore","rihSpeed",
-  "preCmtF","svcDT","cmtDispl","fgAbove","fgBelow","circTop","circBot"]);
+  "preCmtF","svcDT","cmtDispl","fgAbove","fgBelow","collMixW","circTop","circBot"]);
 /* Redraw the case panel (auto/user styling, dependent defaults) after the change event, then
    put focus back on the field the user tabbed to — a synchronous redraw would destroy it. */
 function rerenderLCKeepFocus(){
@@ -2622,11 +2631,12 @@ function buildProfiles(st){
        mud_slurry : mud to TOC, wet cement (lead + tail) below */
   const prior = well.strings.filter(x=> x !== st && x.shoe < Smd - 0.5).reduce((m, x)=> Math.max(m, V(x.shoe)), 0);
   const priorMD = well.strings.filter(x=> x !== st && x.shoe < Smd - 0.5).reduce((m, x)=> Math.max(m, x.shoe), 0);
-  const profile = name => {
-    const mix = lc.extMixW || 1.00, wh = lc.extWH || 0;
+  const profile = (name, openHole, below) => {
+    const mix = below > 0 ? below : lc.extMixW || 1.00, wh = lc.extWH || 0;
     const mudMix = z => z <= tocB ? PSI(st.mw, z) : PSI(st.mw, tocB) + PSI(mix, z - tocB);
     if (name === "mud_mix") return mudMix;
     // v4.2: "open hole" is decided on MD — past 90° inclination a liner is shallower in TVD than the prior shoe
+    if (name === "fluid_pp" && openHole === false) return z => wh + mudMix(z);   // v4.4.3
     if (name === "fluid_pp") return (z, md) => (md == null ? z > prior + 1e-6 : md > priorMD + 1e-6) && z > tocB - 1e-6 ? PSI(pore(z), z) : wh + mudMix(z);
     if (name === "pore") return z => PSI(pore(z), z);                         // v4.2 "pore pressure outside", full length
     if (name === "mud_slurry") return slurryExt(lc.cmtW || st.mw);
@@ -2638,7 +2648,7 @@ function buildProfiles(st){
   const peB = (lc.extProfile === "pp_sw")
       ? (lc.svcAx ? (z => Math.max(0, z / Math.max(S, 1e-6)) * pPoreShoe)
                   : (z => Math.max(0, (z - T) / Math.max(S - T, 1e-6)) * pPoreShoe))
-      : ((z, md) => (peNamed || (peNamed = profile(lc.extProfile) || (y => backup * y * FT)))(z, md));
+      : ((z, md) => (peNamed || (peNamed = profile(lc.extProfile, lc.extOH) || (y => backup * y * FT)))(z, md));
 
   /* v3.24: cement column behind the pipe, used by Green Cement, Cementing and Post-Cement:
      mud hanger→TOC, lead slurry TOC→tail top, optional tail slurry over the bottom tailLen m. */
@@ -2653,7 +2663,7 @@ function buildProfiles(st){
   /* v3.24: external fluid behind pipe for evacuation / lost returns / above-below packer.
      Was hard-wired to the INTERNAL mud of each case, which over-loaded lost returns ~15%. */
   const collExt = lc.collExtMW || st.mw;
-  const peC = profile(lc.collProfile) || (z => PSI(collExt, z));       // v4.1 collapse external profile
+  const peC = profile(lc.collProfile, lc.collOH, lc.collMixW) || (z => PSI(collExt, z));       // v4.1 collapse external profile
 
   if (lc.disp){
     // Displacement to Gas — StressCheck doc (Load Case Overview pp.19-21):
@@ -3311,7 +3321,7 @@ function allowableWear(sc){
    lapses when that data changes. The last step is an independent check, recorded with who did it and with what. */
 const escTxt = t => String(t ?? "").replace(/[&<>"']/g, c=> ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function sigOf(o){ const t = JSON.stringify(o) || ""; let a = 5381, b = 52711; for (let i = 0; i < t.length; i++){ const c = t.charCodeAt(i); a = (a*33 ^ c) >>> 0; b = (b*31 + c) >>> 0; } return a.toString(36) + "-" + b.toString(36) + "-" + t.length; }
-const LC_V44_OFF = {tempOf:null, greenHold:false, pickF:0, kickGas:"boyle", kickLimit:true, fineSta:false, runP:false, leakPkrDepth:null};
+const LC_V44_OFF = {tempOf:null, greenHold:false, pickF:0, kickGas:"boyle", kickLimit:true, fineSta:false, runP:false, leakPkrDepth:null, extOH:true, collOH:true, collMixW:null};
 const lcSig = lc => Object.fromEntries(Object.entries(lc).filter(([k, v])=> k !== "_auto" && !(k in LC_V44_OFF && v === LC_V44_OFF[k])));
 const CONFIRMS = [
   ["formation", "Formation data", "Pore and fracture profile is from this field (logs, offsets, LOT / FIT), not the example data.", ()=> [well.formations, well.interp]],
@@ -3319,7 +3329,7 @@ const CONFIRMS = [
   ["cement", "Cement and mud", "Mud weights, slurry densities, tail lengths and tops of cement are from the programme.", ()=> well.strings.map(s=> [s.mw, s.toc, s.lc.cmtW, s.lc.cmtTailW, s.lc.cmtTailLen, s.lc.cmtDispl, s.lc.collExtMW])],
   ["temp", "Temperature", "Surface temperature and gradient are from this field.", ()=> [well.geo || null, well.strings.map(s=> [s.lc.circTop, s.lc.circBot, ...(s.lc.tempOf ? [s.lc.tempOf] : [])])]],
   ["factors", "Design factors", "Design factors are those of the company or the regulator.", ()=> DF()],
-  ["collapse", "Collapse basis", "", ()=> well.strings.map(s=> [s.role, s.shoe, s.mw, s.toc, s.sections, s.lc.collProfile, s.lc.collExtMW, s.lc.cmtW])],
+  ["collapse", "Collapse basis", "", ()=> well.strings.map(s=> [s.role, s.shoe, s.mw, s.toc, s.sections, s.lc.collProfile, s.lc.collExtMW, s.lc.cmtW, ...(s.lc.collOH === false || s.lc.collMixW ? [s.lc.collOH, s.lc.collMixW] : [])])],
   ["loads", "Load cases", "Load cases, test pressures, kick volume and intensity were reviewed string by string.", ()=> well.strings.map(s=> lcSig(s.lc))]
 ];
 const designSig = ()=> sigOf([well.formations, well.interp, well.survey, well.geo, DF(), collapseMethod(), collapseBasis(), well.bending,
@@ -3355,7 +3365,7 @@ function designReadiness(evals, checks){
       if (!lc.cmt) need.push("collapse while cementing");
       if (!(lc.rih || lc.op)) need.push("running or overpull");
       if (need.length) add("open", name, `Load cases missing: ${need.join("; ")}.`);
-      if (res.collapse.length && (lc.collProfile === "fluid" || lc.collProfile === "mud_slurry")){
+      if (res.collapse.length){
         const o = collapseOther(st), now = sfText(res.mins.collapse, df.collapse), alt = sfText(o.sf, df.collapse);
         if (now.ok && !alt.ok) coll.push(`${name}: ${now.t} with ${COLL_NAMES[lc.collProfile]} outside, ${alt.t} (&lt; ${alt.thr.toFixed(2)}) with ${COLL_NAMES[o.other]}`);
       }
