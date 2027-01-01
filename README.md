@@ -4,9 +4,16 @@ Single-file HTML applications; open them in a browser, no install needed.
 
 | File | What it is |
 |---|---|
-| `BASIRA-EDM.html` | **BASIRA EDM v4.3.1** — well path (COMPASS-style), casing seat selection (CasingSeat-style) and casing stress design (StressCheck-style), metric, API TR 5C3 / 5CT / ISO 10400 / NACE MR0175 |
+| `BASIRA-EDM.html` | **BASIRA EDM v4.3.2** — well path (COMPASS-style), casing seat selection (CasingSeat-style) and casing stress design (StressCheck-style), metric, API TR 5C3 / 5CT / ISO 10400 / NACE MR0175 |
 | `basira.html` | BASIRA autonomous casing architecture generator |
 | `CBL_VDL_Tool_v2_with_Fracture_Pressure.html` | CBL/VDL cement-bond analysis with fracture-pressure module |
+
+## BASIRA EDM v4.3.2 — pore and fracture table in psi
+
+- Paste the table as sg, ppg or **pressure in psi** (depth in metres): the unit is recognised and converted. Values that
+  would give impossible gradients, such as a table in bar, are refused.
+- **Fix**: charts took their axis range from the first and last point of a curve, so a curve that peaks at mid-depth
+  could be cut off. The calculations were not affected.
 
 ## BASIRA EDM v4.3.1 — green cement test fix, factors by section
 
@@ -91,7 +98,7 @@ free pipe above TOC (Lubinski / Paslay–Dawson), API coupling-OD clearance chec
 
 ## Verification
 
-`npm test` (or `node test/run-tests.js`) runs 159 checks against published API casing ratings, API 5C3
+`npm test` (or `node test/run-tests.js`) runs 162 checks against published API casing ratings, API 5C3
 Table 1, exact directional geometry and independent hand calculations. Latest results:
 [`test/TEST-REPORT.md`](test/TEST-REPORT.md).
 

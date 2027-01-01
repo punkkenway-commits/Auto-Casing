@@ -408,6 +408,23 @@ function apiCollapseRef(D, d, yp, sa = 0) {
     check(G, "Readiness: open on defaults, ready when stated and confirmed, checked when recorded, lapses on a data change", R.r0[0] === "open" && R.r0[1] === 4 && R.r1[0] === "ready" && R.r2[0] === "checked" && R.r2[1] === 0 && R.r3[0] === "open" && R.r3[1] === "changed" && !R.r3[2], [R.r0[0], R.r1[0], R.r2[0], R.r3[0]].join(" → ") + (R.r1[1].length ? " " + R.r1[1].join(" | ") : ""));
   }
 
+  {
+    const G = "F7. Pore and fracture table pasted in psi, ppg or sg (v4.3.2)";
+    const R = await E(() => { const k0 = JSON.stringify(well); const P = (txt) => { document.getElementById("fmPaste").value = txt; pasteFm("replace"); return [well.formations.map(r => r.slice()), document.getElementById("fmPasteInfo").textContent]; };
+      const z = [500, 1000, 2000, 3000], sgP = [1.05, 1.1, 1.2, 1.5], sgF = [1.6, 1.7, 1.9, 2.1];
+      const out = { psi: P("m\tpore psi\tfrac psi\n0\t0\t0\n" + z.map((d, i) => [d, 0.4335275 * 3.28084 * d * sgP[i], 0.4335275 * 3.28084 * d * sgF[i]].join("\t")).join("\n")), ppg: P(z.map((d, i) => [d, sgP[i] * 8.345, sgF[i] * 8.345].join("\t")).join("\n")), sg: P(z.map((d, i) => [d, sgP[i], sgF[i]].join("\t")).join("\n")) };
+      const before = JSON.stringify(well.formations); out.bar = P(z.map((d, i) => [d, 0.0980665 * d * sgP[i], 0.0980665 * d * sgF[i]].join("\t")).join("\n"))[1]; out.kept = JSON.stringify(well.formations) === before;
+      Object.assign(well, JSON.parse(k0)); recalcAll(false); return out; });
+    const ok = t => t.length === 4 && t.every((r, i) => near(r[1], [1.05, 1.1, 1.2, 1.5][i], 1e-3) && near(r[2], [1.6, 1.7, 1.9, 2.1][i], 1e-3));
+    check(G, "The same profile in psi (with header and surface row), ppg and sg gives the same table", ok(R.psi[0]) && ok(R.ppg[0]) && ok(R.sg[0]) && /psi/.test(R.psi[1]) && /ppg/.test(R.ppg[1]) && !/converted/.test(R.sg[1]), R.psi[0].map(r => r[1]).join(" / "));
+    check(G, "A table in bar is refused and the table in use is kept", /Not imported/.test(R.bar) && R.kept, R.bar);
+    const C = await E(() => { const k0 = JSON.stringify(well); well.formations = [[0, 1.0, 1.5], [1000, 1.1, 1.7], [2500, 1.5, 2.3], [3500, 1.2, 1.9]]; PATH = null; recalcAll(false); switchTab("formation"); drawFmChart(); drawMudChart();
+      const out = ["fmChart", "mudChart", "burstChart", "collapseChart", "axialChart", "vmeChart"].map(id => { const c = charts[id]; if (!c) return [id, -1]; const X = c.scales.x, Y = c.scales.y; let n = 0;
+        c.data.datasets.forEach(d => d.data.forEach(p => { if (p && Number.isFinite(p.x) && Number.isFinite(p.y) && (p.x < X.min - 1e-6 || p.x > X.max + 1e-6 || p.y < Y.min - 1e-6 || p.y > Y.max + 1e-6)) n++; })); return [id, n]; });
+      Object.assign(well, JSON.parse(k0)); PATH = null; recalcAll(false); return out; });
+    check(G, "Every point of every chart lies inside its axes when the profile peaks at mid-depth", C.every(c => c[1] === 0), C.map(c => c.join(" ")).join(" / "));
+  }
+
   /* ================= F6. v4.3.1 green-cement slurry default, factors by section ================= */
   {
     const G = "F6. Green cement slurry default and factors by section (v4.3.1)";

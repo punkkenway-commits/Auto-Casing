@@ -23,6 +23,7 @@ if they are not already installed).
 | F3 | v4.2 method: load-case temperatures, running envelope, failed float, v4.1 projects unchanged | Hand formulas; brute force over the well path; v4.1 results |
 | F5 | v4.3: API connections, wear, buckling bending, drag, design readiness | Published joint strengths; hand formulas; an independent drag integration |
 | F6 | v4.3.1: green cement slurry default, factors by section | Hand formula; the string factor is the lowest section factor |
+| F7 | v4.3.2: pore and fracture table pasted in psi, ppg or sg | One profile written in each unit; a table in bar is refused |
 | G | Basrah well end to end: seats → strings → auto-select → deviated re-plan | Every DF met; target hit; shoe TVD preserved |
 | H | All tabs render, save/load round trip, report with all figures | — |
 

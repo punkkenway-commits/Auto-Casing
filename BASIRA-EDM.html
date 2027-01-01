@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BASIRA EDM v4.3.1 — Well Path, CasingSeat™ &amp; StressCheck™ Engine</title>
+<title>BASIRA EDM v4.3.2 — Well Path, CasingSeat™ &amp; StressCheck™ Engine</title>
 <!-- v3.24: Chart.js bundled with the app (was loaded from a CDN — the page could not draw at all
      until that download finished, and never offline) -->
 <script id="chartjs">/* Chart.js 4.4.1 (MIT) — inlined */
@@ -128,7 +128,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
   <div class="title-bar">
     <div class="flex gap2" style="align-items:center">
       <span>▦</span>
-      <span><strong>BASIRA EDM</strong> — Well Path · CasingSeat™ &amp; StressCheck™ Engine&nbsp; <span style="opacity:.8;font-weight:400">v4.3.1 · metric · API TR 5C3 / 5CT / ISO 10400 / NACE MR0175</span></span>
+      <span><strong>BASIRA EDM</strong> — Well Path · CasingSeat™ &amp; StressCheck™ Engine&nbsp; <span style="opacity:.8;font-weight:400">v4.3.2 · metric · API TR 5C3 / 5CT / ISO 10400 / NACE MR0175</span></span>
     </div>
     <div class="flex gap1" style="align-items:center;font-size:10px">
       <span>Well: <strong id="tbWellName">Well-1</strong></span>
@@ -399,7 +399,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
           <div class="note" style="margin-top:5px">Linear interpolation between rows. These curves drive both CasingSeat and every StressCheck load case. Enter LOT/FIT-calibrated frac values where available.</div>
           <div class="hr"></div>
           <div class="sec-h" style="margin:0 -6px 6px"><span>📋 Paste pore &amp; frac data</span></div>
-          <div class="note" style="margin-bottom:4px">Copy three columns from Excel — <b>TVD&nbsp;(m) · Pore&nbsp;(sg) · Frac&nbsp;(sg)</b> — and paste below. Tabs, commas, semicolons or spaces all work. Header lines are ignored.</div>
+          <div class="note" style="margin-bottom:4px">Copy three columns from Excel — <b>TVD&nbsp;(m) · Pore · Frac</b> — and paste below. Pore and frac can be sg, ppg or pressure in psi; the unit is recognised and converted. Tabs, commas, semicolons or spaces all work. Header lines are ignored.</div>
           <textarea id="fmPaste" class="inp" style="width:100%;height:120px;font-family:Consolas,monospace;resize:vertical" placeholder="0	1.03	1.44&#10;450	1.04	1.58&#10;900	1.08	1.73&#10;..."></textarea>
           <div class="flex gap1" style="margin-top:5px">
             <button class="btn primary" onclick="pasteFm('replace')">↺ Replace table</button>
@@ -948,7 +948,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
 
 "use strict";
 
-const APP_VERSION = "4.3.1";
+const APP_VERSION = "4.3.2";
 const FT = 3.28084;                       // ft per meter
 /* v4.0: exact hydrostatic gradient of 1 sg — 9.80665 kPa/m = 1.422334 psi/m = 0.433527 psi/ft.
    It was the rounded 0.433, which under-stated every pressure by 0.12 % (≈ 15 psi at 3,800 m). */
@@ -3700,7 +3700,8 @@ const depthOpts = (xTitle, yTitle)=>({
   scales:{ y:{type:"linear", reverse:true, min:0, title:{display:true,text:yTitle||"TVD (m)",font:{size:9}}, ticks:{font:{size:9}}},
            x:{type:"linear", title:{display:true,text:xTitle,font:{size:9}}, ticks:{font:{size:9}}}},
   plugins:{legend:{position:"top",labels:{font:{size:9},boxWidth:14}}},
-  parsing:false, elements:{point:{radius:0}}, spanGaps:true
+  // v4.3.2: no parsing:false here. With it Chart.js takes the axis range from the first and last point only and clips the rest.
+  elements:{point:{radius:0}}, spanGaps:true
 });
 const xy = (xs,zs)=> xs.map((x,i)=>({x, y: zs[i]}));
 const PALETTE = ["#b91c1c","#b45309","#7c3aed","#0e7490","#3f6212"];
@@ -3800,7 +3801,7 @@ function drawVMEEnvelope(){
   });
 
   mkChart("vmeChart", {type:"scatter", data:{datasets:ds}, options:{
-    responsive:true, maintainAspectRatio:false, animation:false, parsing:false,
+    responsive:true, maintainAspectRatio:false, animation:false,
     scales:{ x:{type:"linear", title:{display:true,text:"Axial force of the load case (klbf)",font:{size:9}}, ticks:{font:{size:9}}},
              y:{type:"linear", title:{display:true,text:"Δp  (+burst / −collapse, psi)",font:{size:9}}, ticks:{font:{size:9}}}},
     plugins:{legend:{position:"top",labels:{font:{size:9},boxWidth:12,
@@ -3815,8 +3816,8 @@ function renderFm(){
   well.formations.forEach((r,i)=>{
     b.insertAdjacentHTML("beforeend",
       `<tr><td><input class="inp" style="width:78px" type="number" value="${r[0]}" onchange="fmEdit(${i},0,this.value)"></td>
-       <td><input class="inp" style="width:64px" type="number" step="0.1" value="${r[1]}" onchange="fmEdit(${i},1,this.value)"></td>
-       <td><input class="inp" style="width:64px" type="number" step="0.1" value="${r[2]}" onchange="fmEdit(${i},2,this.value)"></td>
+       <td><input class="inp" style="width:76px" type="number" step="0.01" value="${r[1]}" onchange="fmEdit(${i},1,this.value)"></td>
+       <td><input class="inp" style="width:76px" type="number" step="0.01" value="${r[2]}" onchange="fmEdit(${i},2,this.value)"></td>
        <td><button class="btn small" onclick="fmDel(${i})">✕</button></td></tr>`);
   });
   drawFmChart(); renderFmWarning();
@@ -3837,10 +3838,13 @@ function parsePastedFm(){
   // ppg auto-detect: if the median pore value is > 5 the table was pasted in ppg
   if (rows.length){
     const med = rows.map(r=>r[1]).sort((a,b)=>a-b)[Math.floor(rows.length/2)];
+    if (med > 30){                                         // v4.3.2: pressures in psi (no EMW is that high in ppg or sg)
+      const psi = rows.filter(r=> r[0] > 0).map(r=> [r[0], +(r[1]/PSI(1, r[0])).toFixed(4), +(r[2]/PSI(1, r[0])).toFixed(4)]);
+      psi.unit = "psi"; return psi;
+    }
     if (med > 5){
       rows.forEach(r=>{ r[1] = +(r[1]/8.345).toFixed(3); r[2] = +(r[2]/8.345).toFixed(3); });
-      const el = document.getElementById("fmPasteInfo");
-      if (el) el.innerHTML = '<span class="sf-ok">ppg detected — values auto-converted to sg (÷8.345).</span>';
+      rows.unit = "ppg";
     }
   }
   return rows;
@@ -3848,14 +3852,18 @@ function parsePastedFm(){
 function pasteFm(mode){
   const rows = parsePastedFm();
   const info = document.getElementById("fmPasteInfo");
-  if (!rows.length){ info.innerHTML = '<span class="sf-bad">No numeric rows found — expected 3 columns: TVD(m), pore(sg), frac(sg).</span>'; return; }
+  if (!rows.length){ info.innerHTML = '<span class="sf-bad">No numeric rows found — expected 3 columns: TVD (m), pore, frac (sg, ppg or psi).</span>'; return; }
+  // v4.3.2: bar, kPa or psi against feet would pass as psi and give impossible gradients: stop instead of importing them
+  const mid = rows.map(r=> r[1]).sort((a,b)=> a-b)[Math.floor(rows.length/2)];
+  if (rows.unit === "psi" && (mid < 0.7 || mid > 3)){ info.innerHTML = `<span class="sf-bad">Not imported: read as psi at depths in metres, the pore pressure would be ${mid.toFixed(2)} sg. Use sg, ppg or psi, with depth in metres.</span>`; return; }
   if (mode === "replace") well.formations = rows;
   else well.formations = well.formations.concat(rows);
   // dedupe by depth, sort
   const seen = new Map();
   well.formations.forEach(r=> seen.set(Math.round(r[0]), r));
   well.formations = [...seen.values()].sort((a,b)=>a[0]-b[0]);
-  info.innerHTML = `<span class="sf-ok">${rows.length} rows imported (${mode}). Table now has ${well.formations.length} points.</span>`;
+  info.innerHTML = `<span class="sf-ok">${rows.length} rows imported (${mode}). Table now has ${well.formations.length} points.` +
+    (rows.unit ? ` Read as ${rows.unit}, converted to sg.` : "") + `</span>`;
   document.getElementById("fmPaste").value = "";
   recalcAll();
 }
@@ -4145,7 +4153,7 @@ function drawPathChart(){
   const lim = (c, w)=> [Math.floor((c - w/2)/step)*step, Math.ceil((c + w/2)/step)*step];
   const [x0, x1] = lim(cx, sx), [y0, y1] = lim(cy, sy);
   mkChart("planChart", {type: "line", data: {datasets: ps}, options: {
-    responsive: true, maintainAspectRatio: false, animation: false, parsing: false, elements: {point: {radius: 0}},
+    responsive: true, maintainAspectRatio: false, animation: false, elements: {point: {radius: 0}},
     scales: {x: {type: "linear", min: x0, max: x1, title: {display: true, text: "East (m)  ← West", font: {size: 9}}, ticks: {font: {size: 9}, stepSize: step}},
              y: {type: "linear", min: y0, max: y1, title: {display: true, text: "North (m)", font: {size: 9}}, ticks: {font: {size: 9}, stepSize: step}}},
     plugins: hideCentre}});
