@@ -180,6 +180,15 @@ function apiCollapseRef(D, d, yp, sa = 0) {
     check("D. Directional (minimum curvature)", "Toolface of a build-and-turn-right arc lies between 0° and 90°", dir3.tf && dir3.tf.deg > 0 && dir3.tf.deg < 90 && !dir3.tf.mag,
           `${dir3.tf && dir3.tf.deg.toFixed(2)}°`);
   }
+  // kick-off from vertical and straight sections: published COMPASS rows (ft, °/100 ft). XTO Remuda North 103H survey
+  // (benchmarks/compass-remuda-103h.json) and the plan sections of OXY Regal Lager 31_19 Fed Com 13H (COMPASS 5000.17)
+  // https://ocdimage.emnrd.nm.gov/imaging/filestore/SantaFe/WF/20250731/30025548970000_07_31_2025_11_21_15.pdf
+  const ko = await E(() => { const k = 3.28084, q = 100 / (30 * k), run = rows => { well.survey = rows.map(r => [r[0] / k, r[1], r[2]]); PATH = null; return getPath().st.map(s => ({ tvd: s.tvd * k, n: s.n * k, e: s.e * k, dls: s.dls * q, build: s.build * q, turn: s.turn * q, tf: s.tf })); };
+    return { rem: run([[0, 0, 0], [172, 0.6, 137], [259, 0.9, 220]]), oxy: run([[0, 0, 0], [2770, 0, 0], [4570, 18, 42.75], [8905.64, 18, 42.75], [9678.84, 90.36, 359.63]]), tan: run([[0, 0, 0], [984, 10, 37.3], [2953, 10, 37.3], [4921, 10, 37.3]]), s: run([[0, 0, 0], [1000, 20, 120], [2000, 0, 0]]) }; });
+  check("D. Directional (minimum curvature)", "COMPASS rows that start from vertical: build and turn rate (turn 0.00, not the azimuth change)", near(ko.rem[0].build, 0.35, 0.005) && near(ko.rem[0].turn, 0, 1e-9) && near(ko.rem[1].turn, 95.4, 0.01) && near(ko.oxy[1].build, 1, 0.005) && near(ko.oxy[1].turn, 0, 1e-9) && near(ko.oxy[3].build, 9.36, 0.005) && near(ko.oxy[3].turn, -5.58, 0.005) && near(ko.s[1].turn, 0, 1e-9),
+        `turn ${ko.rem[0].turn.toFixed(2)} / ${ko.rem[1].turn.toFixed(2)} / ${ko.oxy[1].turn.toFixed(2)} / ${ko.oxy[3].turn.toFixed(2)} °/100 ft`);
+  check("D. Directional (minimum curvature)", "COMPASS toolface: 42.75° at kick-off, −44.48° into the curve, none on a straight section", ko.oxy[1].tf.mag && near(ko.oxy[1].tf.deg, 42.75, 0.005) && near(ko.oxy[3].tf.deg, 360 - 44.48, 0.02) && !ko.oxy[2].tf && !ko.tan[1].tf && !ko.tan[2].tf,
+        `${ko.oxy[1].tf.deg.toFixed(2)}° / ${(ko.oxy[3].tf.deg - 360).toFixed(2)}° / ${ko.tan[1].tf ? ko.tan[1].tf.deg.toFixed(1) : "—"}`);
   const tfs = await E(() => {
     const seg = rows => { well.survey = rows; PATH = null; return getPath().st[1].tf; };
     return { drop: seg([[0, 0, 0], [1000, 30, 90], [1100, 20, 90]]), right: seg([[0, 0, 0], [1000, 30, 90], [1100, 30, 110]]),

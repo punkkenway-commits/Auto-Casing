@@ -950,7 +950,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
 
 "use strict";
 
-const APP_VERSION = "4.4.1";
+const APP_VERSION = "4.4.2";
 const FT = 3.28084;                       // ft per meter
 /* v4.0: exact hydrostatic gradient of 1 sg — 9.80665 kPa/m = 1.422334 psi/m = 0.433527 psi/ft.
    It was the rounded 0.433, which under-stated every pressure by 0.12 % (≈ 15 psi at 3,800 m). */
@@ -1406,7 +1406,7 @@ function getPath(){
       // v4.0 COMPASS columns for the same segment: build and turn rate (°/30 m) and toolface
       p.build = dm > 0 ? (r[1] - p.inc)/dm*30 : 0;
       const dA = ((r[2] - p.azi + 540) % 360) - 180;                 // shortest azimuth change
-      p.turn = dm > 0 && (p.inc > 1e-6 || r[1] > 1e-6) ? dA/dm*30 : 0;
+      p.turn = dm > 0 && (p.inc > 1e-6 && r[1] > 1e-6) ? dA/dm*30 : 0;   // v4.4.2: a vertical station has no azimuth to turn from (COMPASS prints 0.00)
       p.tf = toolface(p.t, t, b, p.inc, p.azi);
     }
     st.push({md: r[0], inc: r[1], azi: r[2], t, n: pos[0], e: pos[1], tvd: pos[2], beta: 0, dls: 0, build: 0, turn: 0, tf: null});
@@ -1420,7 +1420,7 @@ function isDeviated(){ return !getPath().vertical; }
    0° = build, 90° = turn right, 180° = drop; when the start is vertical the high side is undefined
    and the magnetic toolface (azimuth of n) is returned instead, flagged mag. */
 function toolface(t1, t2, beta, inc1, azi1){
-  if (!(beta > 1e-9)) return null;
+  if (!(beta > 1e-6)) return null;                 // v4.4.2: acos rounding gives β ≈ 1.5e-8 on a straight section
   const sb = Math.sin(beta), cb = Math.cos(beta);
   const n = [(t2[0] - t1[0]*cb)/sb, (t2[1] - t1[1]*cb)/sb, (t2[2] - t1[2]*cb)/sb];
   if (inc1 < 1e-6) return {deg: (Math.atan2(n[1], n[0])/DEG + 360) % 360, mag: true};
