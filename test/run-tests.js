@@ -408,6 +408,24 @@ function apiCollapseRef(D, d, yp, sa = 0) {
     check(G, "Readiness: open on defaults, ready when stated and confirmed, checked when recorded, lapses on a data change", R.r0[0] === "open" && R.r0[1] === 4 && R.r1[0] === "ready" && R.r2[0] === "checked" && R.r2[1] === 0 && R.r3[0] === "open" && R.r3[1] === "changed" && !R.r3[2], [R.r0[0], R.r1[0], R.r2[0], R.r3[0]].join(" → ") + (R.r1[1].length ? " " + R.r1[1].join(" | ") : ""));
   }
 
+  /* ================= F6. v4.3.1 green-cement slurry default, factors by section ================= */
+  {
+    const G = "F6. Green cement slurry default and factors by section (v4.3.1)";
+    const R = await E(fm => { const k0 = JSON.stringify(well); const out = {}; well.formations = fm.map(r => r.slice()); well.survey = []; PATH = null; well.targets = []; seedDefaultStrings();
+      const st = well.strings[2]; st.top = 8; st.toc = 8; st.sections = [{ to: 1250, od: "9.625", hole: 12.25, wt: 47, grade: "L-80" }, { to: 2100, od: "9.625", hole: 12.25, wt: 40, grade: "L-80" }];
+      well.strings.forEach(normalizeString); syncChain(); document.getElementById("scString").value = "2"; onStringChange(); lcToggle("greenCmt", true);
+      Object.assign(st.lc, { tDerate: false, greenP: 3600, cmtW: 1.85, kick: false, disp: false, test: false, lost: false }); if (st.lc._auto) delete st.lc._auto.greenP;
+      const e = evaluateString(st), f = sectionFactors(e); out.lead = st.lc.greenLead;
+      out.sec = f.map(x => [x.burst.min, x.burst.z]); out.rate = [47, 40].map(w => burstRating(9.625, pipeOf("9.625", w).id, 80000)); out.load = [3600, 3600 + PSI(st.mw, 1250) - PSI(st.mw, 8) - PSI(1.85, 1242)];
+      out.same = ["burst", "collapse", "axial", "vme"].map(k => Math.min(...f.map(x => x[k].min)) - governing(e, k).min);
+      st.lc.greenLead = 15.69; delete st.lc._auto.greenLead; evaluateString(st); out.stored = st.lc.greenLead; st.lc.greenLead = 15.8; delete st.lc._auto.greenLead; evaluateString(st); out.ppg = st.lc.greenLead;
+      renderWellSummary(); out.rows = [...document.querySelectorAll("#wsArea table")][0].rows.length;
+      Object.assign(well, JSON.parse(k0)); PATH = null; recalcAll(false); return out; }, BASRAH_FORMATIONS);
+    check(G, "Ticking the green cement test uses the cementing slurry (was 15.69 read as sg)", R.lead === 1.85 && R.stored === 1.85 && near(R.ppg, 15.8 / 8.345, 1e-3), `${R.lead} sg; stored 15.69 → ${R.stored}; typed 15.8 → ${R.ppg}`);
+    check(G, "Burst factor of each section = its own rating ÷ (test pressure + mud − slurry)", R.sec.every((v, i) => near(v[0], R.rate[i] / R.load[i], 2e-3)), R.sec.map(v => `${v[0].toFixed(3)} @ ${v[1]} m`).join(" / "));
+    check(G, "The lowest section factor is the string factor in all four modes, and both sections are listed", R.same.every(v => near(v, 0, 1e-9)) && R.rows === 1 + 4 + 2, R.same.join(" / "));
+  }
+
   /* ================= F4. a published Landmark well, not used to derive any rule ================= */
   {
     const G = "F4. Published Landmark well X-01 (IJRTE 2023)", X = JSON.parse(fs.readFileSync(path.join(__dirname, "benchmarks", "landmark-x01.json"), "utf8"));

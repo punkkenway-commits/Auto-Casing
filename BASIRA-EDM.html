@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BASIRA EDM v4.3 — Well Path, CasingSeat™ &amp; StressCheck™ Engine</title>
+<title>BASIRA EDM v4.3.1 — Well Path, CasingSeat™ &amp; StressCheck™ Engine</title>
 <!-- v3.24: Chart.js bundled with the app (was loaded from a CDN — the page could not draw at all
      until that download finished, and never offline) -->
 <script id="chartjs">/* Chart.js 4.4.1 (MIT) — inlined */
@@ -128,7 +128,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
   <div class="title-bar">
     <div class="flex gap2" style="align-items:center">
       <span>▦</span>
-      <span><strong>BASIRA EDM</strong> — Well Path · CasingSeat™ &amp; StressCheck™ Engine&nbsp; <span style="opacity:.8;font-weight:400">v4.3 · metric · API TR 5C3 / 5CT / ISO 10400 / NACE MR0175</span></span>
+      <span><strong>BASIRA EDM</strong> — Well Path · CasingSeat™ &amp; StressCheck™ Engine&nbsp; <span style="opacity:.8;font-weight:400">v4.3.1 · metric · API TR 5C3 / 5CT / ISO 10400 / NACE MR0175</span></span>
     </div>
     <div class="flex gap1" style="align-items:center;font-size:10px">
       <span>Well: <strong id="tbWellName">Well-1</strong></span>
@@ -948,7 +948,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
 
 "use strict";
 
-const APP_VERSION = "4.3";
+const APP_VERSION = "4.3.1";
 const FT = 3.28084;                       // ft per meter
 /* v4.0: exact hydrostatic gradient of 1 sg — 9.80665 kPa/m = 1.422334 psi/m = 0.433527 psi/ft.
    It was the rounded 0.433, which under-stated every pressure by 0.12 % (≈ 15 psi at 3,800 m). */
@@ -2016,7 +2016,7 @@ function defaultLC(){
     // Pressure Test
     test:true,    testP:null, testMW:null, testPlug:null,   // v3.25: null → MASP default (defaultTestP)
     // Green Cement Pressure Test
-    greenCmt:false, greenP:null, greenLead:15.69, greenDispl:null, greenFloat:null,
+    greenCmt:false, greenP:null, greenLead:null, greenDispl:null, greenFloat:null,
     // Gas over Mud Ratio
     gasMud:false, gasMudInflux:null, gasMudGrad:0.10, gasMudMOE:0.06, gasMudMW:null, gasMudPctGas:50,
     // Tubing Leak (production) — v3.24: explicit reservoir pressure/depth, gas gradient, packer fluid
@@ -2120,6 +2120,9 @@ function fillLCDefaults(st){
   // v3.24: default to THIS string's test pressure (was the shared UI field → leaked across strings)
   setNull('greenP', Number.isFinite(lc.testP) ? lc.testP : 5000);
   setNull('greenAxP', lc.greenP);
+  // v4.3.1: the default was 15.69, a ppg figure read as sg (8 times too heavy). Blank = the slurry of the cementing case.
+  if (lc.greenLead > 5) lc.greenLead = lc.greenLead === 15.69 ? null : toSG(lc.greenLead);
+  setNull('greenLead', lc.cmtW || 1.90);
   setNull('greenDispl', st.mw);    setNull('greenFloat', Math.max(0,S-13));
   // v3.24 defaults for the new parameters
   setNull('kickHole', nextHoleSize(st));
@@ -2352,7 +2355,7 @@ function lcParam(key, val){
 }
 /* Parameters fillLCDefaults derives — the only ones a blank field may hand back to "automatic". */
 const LC_AUTO_KEYS = new Set(["dispInflux","dispMW","kickInflux","kickMaxMW","lostH2OInterface","lostH2OMW",
-  "testP","testMW","testPlug","greenP","greenAxP","greenDispl","greenFloat","kickHole","leakResDepth","leakResP",
+  "testP","testMW","testPlug","greenP","greenLead","greenAxP","greenDispl","greenFloat","kickHole","leakResDepth","leakResP",
   "leakGasGrad","leakPkrMW","daMW","stimP","injP","stimFluid","collExtMW","abResDepth","abResP","abPkrDepth",
   "abPkrFluid","gasMudInflux","gasMudMW","evacMW","evacLevel","lostDepth","lostMW","lostPore","rihSpeed",
   "preCmtF","svcDT","cmtDispl","fgAbove","fgBelow","circTop","circBot"]);
@@ -2713,7 +2716,7 @@ function buildProfiles(st){
     //   external (hanger→TOC):           P = g·rho_mud·TVD
     //   external (TOC→shoe):             P = P_toc + g·rho_lead_slurry·(TVD − TVD_toc)
     const displ = lc.greenDispl || st.mw, tp = lc.greenP || lc.testP;
-    const lead = lc.greenLead || 15.69;
+    const lead = lc.greenLead || lc.cmtW || 1.90;
     const flo = V(lc.greenFloat != null ? lc.greenFloat : Math.max(0, Smd - 13));
     // doc p.47: below the float collar the internal profile is anchored at the external
     // slurry pressure at the shoe and follows the slurry gradient upward:
@@ -3044,11 +3047,12 @@ function evaluateString(st){
     res.axial.push({name:c.name, load, sf, min: Math.min(...sf), c});
   });
   if (svcAx && lc.svc && (cases.burst.length || cases.collapse.length)){      // v4.1 Service loads: worst load-case axial
-    let w = null;
+    let w = null; res.service = [];                                          // v4.3.1: every case kept for the factors by section
     for (const c of [...cases.burst, ...cases.collapse]){
       const load = c.ax.map((F,i)=> F >= 0 ? F + FbArr[i] : F - FbArr[i]);
       const rate = atK(pyBody, p=> p.connTen, c.k, "connApiT");
       const sf = load.map((F,i)=> Math.abs(F) > 1 ? rate[i]/Math.abs(F) : 99), min = Math.min(...sf);
+      res.service.push({name: c.name, sf});
       if (!w || min < w.min) w = {rate, name: "Service loads — " + c.name.charAt(0).toLowerCase() + c.name.slice(1), load, sf, min, c: {...c, f: z=> c.ax[zArr.indexOf(z)]}};
     }
     res.axial.push(w);
@@ -3499,6 +3503,19 @@ function governing(sc, key){
   for (const c of sc.res[key]) if (!g || c.min < g.min) g = c;
   return g ? {name: g.name, min: g.min, z: sc.zArr[g.sf.indexOf(g.min)]} : {name: "—", min: 99, z: null};
 }
+/* v4.3.1: minimum factors of each section of a tapered string, as the Well Summary of StressCheck lists them */
+function sectionFactors(sc){
+  const st = sc.st, out = [];
+  sectionSpans(st).forEach(sp=>{
+    // a boundary depth is a station of both sections; the pipe evaluated there belongs to one of them
+    const ix = sc.zArr.map((z, i)=> i).filter(i=> sc.zArr[i] >= sp.from - 1e-6 && sc.zArr[i] <= sp.to + 1e-6 && sc.pipes[i].od === parseFloat(sp.od) && Math.abs(sc.pipes[i].wt - sp.wt) < 0.01 && sc.pipes[i].grade === sp.grade);
+    const min = list => { let g = {name: "—", min: 99, z: null}; list.forEach(c=> ix.forEach(i=>{ if (c.sf[i] < g.min) g = {name: c.name, min: c.sf[i], z: sc.zArr[i]}; })); return g; };
+    const v = sc.res.vme, t = min([{name: "", sf: v.sf}]); if (t.z != null) t.name = (v.names || [])[sc.zArr.indexOf(t.z)] || "von Mises";
+    out.push({sp, burst: min(sc.res.burst), collapse: min(sc.res.collapse), vme: t,
+      axial: min([...sc.res.axial.filter(c=> !(sc.res.service && c.name.startsWith("Service loads"))), ...(sc.res.service || [])])});
+  });
+  return out;
+}
 function evaluateWell(){
   well.strings.forEach(normalizeString);
   return well.strings.map((st, i)=> ({i, st, sc: evaluateString(st)}));
@@ -3631,16 +3648,20 @@ function wellSummaryHTML(evals, checks, forReport){
        SF_MODES.map(m=> `<th>${m[1]}</th>`).join("") + `<th>Result</th></tr></thead><tbody>`;
   evals.slice().sort((a,b)=> a.st.shoe - b.st.shoe).forEach(e=>{
     const st = e.st; let pass = true;
-    const cells = SF_MODES.map(([key, , dk])=>{
-      const g = governing(e.sc, key), s = sfText(g.min, df[dk]);
+    const row = pick => SF_MODES.map(([key, , dk])=>{
+      const g = pick(key), s = sfText(g.min, df[dk]);
       if (!s.ok) pass = false;
       const tip = g.z == null ? "" : `${g.name} @ ${Math.round(g.z).toLocaleString()} m`;
       return `<td class="${s.ok ? "sf-ok" : "sf-bad"}" title="${tip}">${s.t}${forReport && g.z != null ? `<div style="font-size:8px;color:#666;font-weight:400;font-family:Segoe UI,sans-serif">${tip}</div>` : ""}</td>`;
     }).join("");
+    const cells = row(key=> governing(e.sc, key));
     h += `<tr${forReport ? "" : ` style="cursor:pointer" onclick="selString(${e.i})" title="Open in StressCheck"`}>` +
          `<td class="l"><b>${roleLabel(st)}</b></td><td class="l">${stringTag(st)}</td>` +
          `<td>${Math.round(st.top || 0).toLocaleString()}–${Math.round(st.shoe).toLocaleString()}</td><td>${st.mw}</td>` +
          cells + `<td><span class="badge ${pass ? "ok" : "bad"}">${pass ? "PASS" : "FAIL"}</span></td></tr>`;
+    if (st.sections.length > 1) sectionFactors(e.sc).forEach(f=>{                                  // v4.3.1
+      h += `<tr style="background:#faf8f2"><td></td><td class="l" style="padding-left:14px;color:#555">${fmtOD(f.sp.od)} ${f.sp.wt}# ${f.sp.grade}</td>` +
+           `<td>${(+f.sp.from.toFixed(2)).toLocaleString()}–${(+f.sp.to.toFixed(2)).toLocaleString()}</td><td></td>${row(key=> f[key])}<td></td></tr>`; });
   });
   h += `</tbody></table>`;
   const icon = {bad: '<span class="sf-bad">✖</span>', warn: '<span class="sf-warn">⚠</span>'};
@@ -4709,10 +4730,12 @@ function loadProject(ev){
         const cm = document.getElementById("scCollMethod"); if (cm && w.df.collapseMethod) cm.value = w.df.collapseMethod;
         const cb = document.getElementById("scCollBasis"); if (cb && w.df.collapseBasis) cb.value = w.df.collapseBasis;
       }
+      const slurryFixed = (w.strings||[]).filter(st=> st.lc && st.lc.greenCmt && st.lc.greenLead === 15.69).length;   // v4.3.1
       if (w.seatParams) restoreSeatParams(w.seatParams);
       well = w; initAll(); setStatus("Project loaded: " + well.name + (w.df ? " (design factors restored)" : "") +
         (ver >= 4.1 && ver < 4.2 ? " — saved with v4.1, so it keeps the v4.1 method. Tick Load-case temperatures in each string's load-case panel for v4.2." : "") +
-        (oldMethod ? " — saved before v4.1, so it keeps the v4.0 method. StressCheck options are in each string's load-case panel." : ""));
+        (oldMethod ? " — saved before v4.1, so it keeps the v4.0 method. StressCheck options are in each string's load-case panel." : "") +
+        (slurryFixed ? ` — green cement test corrected in ${slurryFixed} string(s): its default slurry was 15.69 sg and now follows the cementing slurry, so those results change.` : ""));
     }catch(e){ setStatus("Could not read project file — expected BASIRA EDM JSON."); } };
   r.readAsText(f);
   ev.target.value = "";

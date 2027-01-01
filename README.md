@@ -4,9 +4,17 @@ Single-file HTML applications; open them in a browser, no install needed.
 
 | File | What it is |
 |---|---|
-| `BASIRA-EDM.html` | **BASIRA EDM v4.3** — well path (COMPASS-style), casing seat selection (CasingSeat-style) and casing stress design (StressCheck-style), metric, API TR 5C3 / 5CT / ISO 10400 / NACE MR0175 |
+| `BASIRA-EDM.html` | **BASIRA EDM v4.3.1** — well path (COMPASS-style), casing seat selection (CasingSeat-style) and casing stress design (StressCheck-style), metric, API TR 5C3 / 5CT / ISO 10400 / NACE MR0175 |
 | `basira.html` | BASIRA autonomous casing architecture generator |
 | `CBL_VDL_Tool_v2_with_Fracture_Pressure.html` | CBL/VDL cement-bond analysis with fracture-pressure module |
+
+## BASIRA EDM v4.3.1 — green cement test fix, factors by section
+
+- **Fix**: the default slurry of the green cement pressure test was 15.69, a ppg figure read as sg (8 times too heavy),
+  in every version since v3.26. It gave false triaxial failures and hid the burst load below the top of cement. It now
+  follows the slurry of the cementing case. A saved project that used the old default changes and says so when opened;
+  a value you typed is kept.
+- **Well Summary** lists each section of a tapered string, as the StressCheck well summary does.
 
 ## BASIRA EDM v4.3 — connections, wear, drag and design readiness
 
@@ -20,7 +28,8 @@ Single-file HTML applications; open them in a browser, no install needed.
   that passes only with one assumption about the fluid behind the pipe), inputs the engineer has to confirm, and a
   record of the independent check. Confirmations lapse when the data they cover changes.
 
-The StressCheck comparisons below are unchanged by v4.3, and projects saved by v4.2 or earlier keep their safety factors.
+The StressCheck comparisons below are unchanged by v4.3, and projects saved by v4.2 or earlier keep their safety factors
+(except for the green cement test fix above).
 The program is not certified software: the final design of a well still needs an independent check and the approval of
 the responsible engineer.
 
@@ -82,7 +91,7 @@ free pipe above TOC (Lubinski / Paslay–Dawson), API coupling-OD clearance chec
 
 ## Verification
 
-`npm test` (or `node test/run-tests.js`) runs 156 checks against published API casing ratings, API 5C3
+`npm test` (or `node test/run-tests.js`) runs 159 checks against published API casing ratings, API 5C3
 Table 1, exact directional geometry and independent hand calculations. Latest results:
 [`test/TEST-REPORT.md`](test/TEST-REPORT.md).
 
