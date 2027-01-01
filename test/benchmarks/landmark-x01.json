@@ -1,0 +1,21 @@
+{
+ "well": "Well X-01, Field S, Prabumulih, South Sumatra (Pertamina; J-type well to 5,638 ft MD)",
+ "software": "Landmark casing-design software (the article's running title says Landmark, its text says 'Drilling Software')",
+ "source": "https://www.ijrte.org/wp-content/uploads/papers/v12i3/C78690912323.pdf",
+ "printed": "Casing sizes, weights, grades, shoes, tops of cement, muds, test pressures, mud levels, 1 ft/s running speed, 100,000 lbf overpull, kick volumes and the four safety factors of each string are printed. The survey is the software's summary table; the build is taken at its 0.95°/100 ft (the text says 3°/100 ft, which would lower the 13-3/8\" axial factor by 14 % and move no other factor by more than 5 %). Pore and fracture gradients are read from figure 2 and do not govern.",
+ "firstRun": "**First run**: the options already used for the Eshqurbon-2 strings (mud and mix-water outside in burst, mud and slurry outside in collapse, temperature deration on), a 15.8 ppg slurry behind every string and the 80 °F, 1.5 °F/100 ft geothermal line, none of which the article prints.",
+ "adjusted": "**Adjusted**, after seeing the published factors: temperature deration off (the five burst factors are only met without it); plain mud outside in collapse (3.56 on the 9-5/8\" is its mud head at 1,312 ft); and lighter slurries, 1.672 sg on the 20\" and 1.555 sg on the 13-3/8\", each solved from that string's own collapse factor. Those two collapse factors are therefore inputs, not results. 1.555 sg is also used behind the 9-5/8\" and 7\"; 1.40 to 1.70 sg there moves no factor by more than 1.5 %.",
+ "residual": "The 7\" liner is the one string that still differs: collapse, axial and triaxial are 3 to 7 % lower than published, on the safe side. Its axial factor comes from pulling the liner through the 3.77°/100 ft kink at 4,371 ft.",
+ "slurrySg": [1.893, 1.672, 1.555, 1.555, 1.555],
+ "solvedCollapse": [1, 2],
+ "path": { "kopFt": 1574.8, "buildTable": 0.95, "buildText": 3, "rows": [[4344, 14.71, 311.61], [4371, 13.87, 309.33], [4773, 14.69, 310.92], [5145, 13.53, 306.36], [5638.5, 12.63, 308.52]] },
+ "poreFracPpg": [[0, 8.3, 13], [800, 7.6, 13], [1476, 8.2, 12.9], [2500, 8.4, 12.3], [4070, 11.0, 12.4], [4300, 11.0, 12.4], [4400, 8.2, 12.4], [4690, 8.2, 12.4], [4820, 10.7, 12.4], [5000, 10.3, 12.3], [5638, 9.1, 10.9]],
+ "poreFracNote": "Read from figure 2, ppg.",
+ "strings": [
+  { "name": "Conductor", "od": "30", "wt": 157.5, "grade": "X-52", "hole": 36, "top": 0, "shoe": 157.5, "toc": 0, "sg": 1.05, "nextTD": 1476, "test": 1200, "SF": { "burst": 1.26, "collapse": 3.89, "axial": 3.12, "triaxial": 1.59 } },
+  { "name": "Surface", "od": "20", "wt": 94, "grade": "K-55", "hole": 26, "top": 0, "shoe": 1473.1, "toc": 0, "sg": 1.15, "nextTD": 4373.35, "test": 1500, "kickBbl": 27.04, "SF": { "burst": 1.32, "collapse": 1.56, "axial": 3.32, "triaxial": 1.65 } },
+  { "name": "Intermediate", "od": "13.375", "wt": 54.5, "grade": "K-55", "hole": 17.5, "top": 0, "shoe": 4370.1, "toc": 0, "sg": 1.2, "nextTD": 4829.39, "test": 1300, "kickBbl": 37.17, "SF": { "burst": 1.63, "collapse": 1.7, "axial": 2.83, "triaxial": 1.72 } },
+  { "name": "Intermediate", "od": "9.625", "wt": 40, "grade": "K-55", "hole": 12.25, "top": 0, "shoe": 4826.1, "toc": 984.3, "sg": 1.27, "nextTD": 5638.45, "test": 1700, "mudLevel": 1312, "kickBbl": 72.15, "SF": { "burst": 1.84, "collapse": 3.56, "axial": 2.43, "triaxial": 2.12 } },
+  { "name": "Production", "od": "7", "wt": 23, "grade": "K-55", "hole": 8.5, "top": 4593.2, "shoe": 5636.5, "toc": 4593.2, "sg": 1.27, "nextTD": 5638.45, "test": 1500, "mudLevel": 1804.46, "SF": { "burst": 2.69, "collapse": 3.4, "axial": 2.76, "triaxial": 2.45 } }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "well": "Ranger TB & WC - 3 String + Liner, Marathon Oil Permian (Lea County NM), 7 in 29# P-110 production casing",
+ "software": "Landmark StressCheck 5000.1.13.1, Design Limits plot dated 5 March 2018 in the Frizzle Fry F C 22-32-15 2H permit file, page 31",
+ "source": "https://ocdimage.emnrd.nm.gov/imaging/filestore/Hobbs/WF/318334/30025458900000_1_WF.pdf",
+ "string": {
+  "od": "7",
+  "wt": 29,
+  "grade": "P-110",
+  "hole": 8.75,
+  "shoeFt": 12540,
+  "kopFt": 11639,
+  "tocFt": 3890,
+  "mudPpg": 8.5,
+  "slurryPpg": 15.3,
+  "tdMD": 22132,
+  "tdTVD": 12213,
+  "mudLevelFt": 8170
+ },
+ "fromPlot": "The plot prints forces and pressures but no inputs. Read from its own lines: 29 lb/ft, 8.5 ppg mud, 15.3 ppg slurry and top of cement at 3,890 ft (cementing line), 10°/100 ft build to horizontal (its 129,000 lbf of bending), the pressure at the top of each case, and a mud level at 8,170 ft in the evacuation case (the permit keeps the string one-third full). TVD 12,213 ft and the 12,550 ft setting depth are in the permit.",
+ "temperature": {
+  "surfaceF": 80,
+  "tdF": 157.5,
+  "note": "80 °F at surface is assumed as in the other wells. The 157.5 °F at TD is the one temperature fitted, to the stimulation line; the permit expects 170 °F."
+ },
+ "topPsi": {
+  "Pressure test": 9558,
+  "Stimulation surface leak": 9291,
+  "Injection down casing": 9065,
+  "Displacement to gas": 6806
+ },
+ "rows": [
+  ["Post-cement static", 0, 195.3, "input"],
+  ["Post-cement static", 11639, -148.1, ""],
+  ["Pressure test", 0, 364.5, "undisturbed"],
+  ["Stimulation surface leak", 0, 248.9, "bottom-hole (used to fit)"],
+  ["Injection down casing", 0, 378.7, "surface"],
+  ["Displacement to gas", 0, 269.9, "circulating"],
+  ["Partial evacuation", 0, 145.0, "circulating (assigned from this plot)"],
+  ["Partial evacuation", 11639, -109.0, "circulating (assigned from this plot)"]
+ ],
+ "others": [
+  {
+   "name": "Ranger SB-TB, 9-5/8 in 40# J-55 to about 4,900 ft (page 30)",
+   "topF": 37.4,
+   "shoeF": 5.6,
+   "shoeFt": 4900
+  },
+  {
+   "name": "Red Hills 3 csg + liner, 9-5/8 in 40# J-55 to about 5,525 ft (page 29)",
+   "topF": 25.6,
+   "shoeF": 1.1,
+   "shoeFt": 5525
+  }
+ ]
+}
