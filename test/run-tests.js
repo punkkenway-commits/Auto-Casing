@@ -425,6 +425,38 @@ function apiCollapseRef(D, d, yp, sa = 0) {
     check(G, "Every point of every chart lies inside its axes when the profile peaks at mid-depth", C.every(c => c[1] === 0), C.map(c => c.join(" ")).join(" / "));
   }
 
+  /* ================= F8. v4.4 initial conditions, temperature table, gas law, and the MP4-12C design ================= */
+  {
+    const G = "F8. Initial conditions, temperature table, gas kick and the MP4-12C design (v4.4)";
+    const R = await E(fm => { const k0 = JSON.stringify(well), out = {}; well.formations = fm.map(r => r.slice()); well.survey = []; PATH = null; RUN_T = null; well.targets = []; well.geo = { surfC: 25, gradC: 3 }; seedDefaultStrings(); well.strings.forEach(normalizeString); syncChain();
+      geoPtsEdit("2000, 90\n0 30\n3000, 150"); out.t = [0, 1000, 2000, 2500, 3500].map(tempCAt); geoPtsEdit("12 abc"); out.kept = well.geo.pts.length; geoPtsEdit(""); out.back = tempCAt(1000);
+      const st = well.strings[2], lc = st.lc; Object.assign(lc, { svcAx: true, caseTemp: false, svcDT: 0, greenCmt: true, greenP: 2000, evac: true, kick: true, op: true, opF: 60000, tDerate: false, burstWall: false, greenHold: false, pickF: 0 }); delete (lc._auto || {}).greenP;
+      const P = pipeAt(st, 100), Ai = Math.PI / 4 * P.id ** 2, tocT = st.toc, iOf = (e, z) => e.zArr.reduce((b, v, i) => Math.abs(v - z) < Math.abs(e.zArr[b] - z) ? i : b, 0), ax = z => { const e = evaluateString(st), i = iOf(e, z); return e.res.collapse.find(c => c.name === "Full evacuation").c.ax[i]; };
+      const zs = [tocT / 2, tocT + 150], b = zs.map(ax); lc.pickF = 70000; out.pick = zs.map((z, i) => ax(z) - b[i]); lc.pickF = 0; lc.greenHold = true; const h = evaluateString(st), i1 = iOf(h, zs[1]), i0 = iOf(h, zs[0]); const H = h.res.collapse.find(c => c.name === "Full evacuation").c.ax;
+      out.hold = [H[i0] - b[0], H[i1] - b[1]]; out.PA = 2000 * Ai; out.track = (PSI(lc.greenLead || lc.cmtW, 1) - PSI(lc.greenDispl || st.mw, 1)) * (tvdAt(st.shoe) - tvdAt(lc.greenFloat ?? st.shoe)) * Ai; out.toc = tocT; lc.greenHold = false;
+      // overpull governs nothing else: compare its own triaxial stress with the hand formula at setting-depth mud pressure
+      const ev = evaluateString(st), c = ev.res.axial.find(a => a.name === "Overpull"), z = 300, q = pipeAt(st, z), F = c.load[iOf(ev, z)], z1 = ev.zArr[iOf(ev, z)]; Object.assign(lc, { evac: false, kick: false, greenCmt: false, test: false, lost: false, disp: false, lostH2O: false, cmt: false, leak: false, rih: false, postCmt: false, opF: 200000, caseTemp: true });
+      ["bop", "fracGas", "gasMud", "stim", "inj", "abPkr", "daB", "drillAhead", "preCmt", "greenAx", "svc"].forEach(k => lc[k] = false); const e2 = evaluateString(st), j = iOf(e2, z), F2 = e2.res.axial.find(a => a.name === "Overpull").load[j];
+      out.op = { z: e2.zArr[j], sf: e2.res.vme.sf[j], name: e2.res.vme.names[j], F: F2, od: q.od, id: q.id, p: PSI(st.mw, tvdAt(e2.zArr[j])), y: q.yp, df: DF().vme };
+      out.Z = [[2000, 540], [5000, 620], [9000, 700], [14000, 760]].map(([p, T]) => [p, T, gasZ(p, T, 0.7)]); out.w41 = pipeOf("7", 41); WT_SWAPS.length = 0; const w = { ...JSON.parse(JSON.stringify(st)), od: "7", sections: [{ to: st.shoe, od: "7", wt: 40.9, grade: "P-110", hole: 8.5 }] }; normalizeString(w); out.swap = [w.sections[0].wt, WT_SWAPS.slice()]; WT_SWAPS.length = 0;
+      Object.assign(well, JSON.parse(k0)); PATH = null; RUN_T = null; recalcAll(false); return out; }, BASRAH_FORMATIONS);
+    check(G, "Temperature table: straight lines between rows, last slope below, bad text refused, blank returns to the gradient", [30, 60, 90, 120, 180].every((v, i) => near(R.t[i], v, 1e-9)) && R.kept === 3 && near(R.back, 55, 1e-9), R.t.join(" / ") + " °C");
+    check(G, "Pick-up after the cement sets pulls the free pipe and not the cemented pipe", near(R.pick[0], 70000, 1) && near(R.pick[1], 0, 1), R.pick.map(v => fmt(v)).join(" / ") + " lbf");
+    // held pressure: F0 + P·Ai, and the later case loses the same pressure. Cemented: −2ν·P·Ai. Free, ends fixed: the mean of the same change, so equal here
+    check(G, "Test pressure held while the cement sets: + P·Ai locked in, − 2ν·P·Ai when it is released", R.hold.every(v => rel(v, R.PA * (1 - 0.6) + R.track) < 0.002), `${R.hold.map(v => fmt(v)).join(" / ")} against ${fmt(R.PA * 0.4 + R.track)} lbf, of which ${fmt(R.track)} is the wet cement in the shoe track`);
+    { const o = R.op, As = Math.PI / 4 * (o.od ** 2 - o.id ** 2), sf = o.y / (o.F / As + o.p); check(G, "Overpull triaxial: worst force with the mud pressure of the setting depth (σz + p by hand)", /Overpull/.test(o.name) && rel(o.sf, sf) < 0.002, `${o.sf.toFixed(3)} against ${sf.toFixed(3)}, ${fmt(o.F)} lbf, ${fmt(o.p)} psi`); }
+    { // Dranchuk–Abou-Kassem, a different equation of state from the app's Hall–Yarborough; same Sutton pseudo-criticals
+      const A = [0.3265, -1.07, -0.5339, 0.01569, -0.05165, 0.5475, -0.7361, 0.1844, 0.1056, 0.6134, 0.721], g = 0.7, pc = 756.8 - 131 * g - 3.6 * g * g, Tc = 169.2 + 349.5 * g - 74 * g * g;
+      const dak = (p, T) => { const P = p / pc, t = T / Tc; let lo = 0.2, hi = 3.5; const h = z => { const r = 0.27 * P / (z * t); return 1 + (A[0] + A[1] / t + A[2] / t ** 3 + A[3] / t ** 4 + A[4] / t ** 5) * r + (A[5] + A[6] / t + A[7] / t ** 2) * r * r - A[8] * (A[6] / t + A[7] / t ** 2) * r ** 5 + A[9] * (1 + A[10] * r * r) * r * r / t ** 3 * Math.exp(-A[10] * r * r) - z; }; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; h(m) > 0 ? lo = m : hi = m; } return (lo + hi) / 2; };
+      check(G, "Gas deviation factor agrees with a second equation of state (Dranchuk–Abou-Kassem)", R.Z.every(([p, T, z]) => rel(z, dak(p, T)) < 0.02), R.Z.map(([p, T, z]) => `${z.toFixed(3)}/${dak(p, T).toFixed(3)}`).join(", ")); }
+    check(G, '7" 41# is in the catalogue (wall 0.590 in); a weight that is not there becomes the nearest one and is reported', R.w41 && near(R.w41.id, 5.82, 1e-9) && R.swap[0] === 41 && R.swap[1].length === 1, `ID ${R.w41.id}; ${R.swap[1].join()}`);
+    const MP = JSON.parse(fs.readFileSync(path.join(__dirname, "benchmarks", "stresscheck-mp4-12c.json"), "utf8")), depth = require("./depth-compare");
+    const all = depth.compare(MP.normal, await depth.run(page, MP, MP.normal)), d = [0, 1, 2, 3].map(j => [].concat(...all.map(o => o.d[j]))), flat = [].concat(...d), w = (a, q) => a.filter(v => Math.abs(v) <= q).length;
+    check(G, "MP4-12C against StressCheck, every printed depth: burst and triaxial within 2 %, collapse within 3.5 %", w(d[0], 2) === d[0].length && w(d[3], 2) === d[3].length && w(d[1], 3.5) === d[1].length, `${d[0].length + d[1].length + d[3].length} values`);
+    check(G, "MP4-12C against StressCheck: at least 90 % of the values within 1 % and 98 % within 2 %", w(flat, 1) >= 0.9 * flat.length && w(flat, 2) >= 0.98 * flat.length, `${w(flat, 1)} and ${w(flat, 2)} of ${flat.length}`);
+    await page.reload(); await page.waitForFunction(() => typeof well !== "undefined");
+  }
+
   /* ================= F6. v4.3.1 green-cement slurry default, factors by section ================= */
   {
     const G = "F6. Green cement slurry default and factors by section (v4.3.1)";

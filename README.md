@@ -4,9 +4,27 @@ Single-file HTML applications; open them in a browser, no install needed.
 
 | File | What it is |
 |---|---|
-| `BASIRA-EDM.html` | **BASIRA EDM v4.3.2** — well path (COMPASS-style), casing seat selection (CasingSeat-style) and casing stress design (StressCheck-style), metric, API TR 5C3 / 5CT / ISO 10400 / NACE MR0175 |
+| `BASIRA-EDM.html` | **BASIRA EDM v4.4** — well path (COMPASS-style), casing seat selection (CasingSeat-style) and casing stress design (StressCheck-style), metric, API TR 5C3 / 5CT / ISO 10400 / NACE MR0175 |
 | `basira.html` | BASIRA autonomous casing architecture generator |
 | `CBL_VDL_Tool_v2_with_Fracture_Pressure.html` | CBL/VDL cement-bond analysis with fracture-pressure module |
+
+## BASIRA EDM v4.4 — initial conditions, temperature table, a published well checked depth by depth
+
+Well MP4-12C (Universiti Teknologi PETRONAS, 2013) is published with its pore and fracture profile and the StressCheck safety
+factors of every string depth by depth. Entered in BASIRA, 365 of 398 factors are within 1 % and 393 within 2 %. Several inputs
+were read from its plots or worked out from its results, and the rules below were learned from it, so this is a reproduction,
+not an independent test. Open `examples/MP4-12C-published-example.json` in the app to see it. Details and the remaining differences are in `test/BENCHMARK-REPORT.md`, section 8.
+
+- **Test pressure held while the cement sets** (StressCheck "applied surface pressure"): off by default. Turn it on only when the procedure holds it.
+- **Pick-up / slack-off** after the cement sets, on the free pipe.
+- **Temperature table** (TVD, °C) instead of one gradient, and a temperature profile for each load case.
+- **Gas kick** expands as a real gas; the limit to fracture at the shoe can be switched off.
+- **Running and overpull** are checked triaxially with the mud pressure of the setting depth, which lowers that factor a little.
+- **Connection compression rating** can be typed per section. Leave it blank only if the connection equals the pipe body.
+- **Tubing leak**: packer depth; the casing sees pore pressure below it.
+- 7" 41# is added to the catalogue. A project whose pipe weight is not in the catalogue now gets the nearest weight and a message (before, the lightest one without a message).
+
+Projects saved by v4.3.2 or earlier keep their safety factors.
 
 ## BASIRA EDM v4.3.2 — pore and fracture table in psi
 
@@ -98,7 +116,7 @@ free pipe above TOC (Lubinski / Paslay–Dawson), API coupling-OD clearance chec
 
 ## Verification
 
-`npm test` (or `node test/run-tests.js`) runs 162 checks against published API casing ratings, API 5C3
+`npm test` (or `node test/run-tests.js`) runs 170 checks against published API casing ratings, API 5C3
 Table 1, exact directional geometry and independent hand calculations. Latest results:
 [`test/TEST-REPORT.md`](test/TEST-REPORT.md).
 
