@@ -82,7 +82,7 @@ free pipe above TOC (Lubinski / Paslay–Dawson), API coupling-OD clearance chec
 
 ## Verification
 
-`npm test` (or `node test/run-tests.js`) runs 153 checks against published API casing ratings, API 5C3
+`npm test` (or `node test/run-tests.js`) runs 156 checks against published API casing ratings, API 5C3
 Table 1, exact directional geometry and independent hand calculations. Latest results:
 [`test/TEST-REPORT.md`](test/TEST-REPORT.md).
 

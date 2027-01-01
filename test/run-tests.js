@@ -368,6 +368,9 @@ function apiCollapseRef(D, d, yp, sa = 0) {
     const R = await E(fm => { const k0 = JSON.stringify(well); const out = {}; well.formations = fm.map(r => r.slice()); well.survey = []; PATH = null; well.targets = []; seedDefaultStrings(); well.strings.forEach(normalizeString); syncChain(); well.strings.forEach(fillLCDefaults);
       out.conn = [["STC", "8.625", 24, "J-55"], ["LTC", "5.5", 17, "L-80"], ["LTC", "7", 29, "P-110"], ["LTC", "9.625", 43.5, "L-80"]].map(c => apiConnection(...c).ten / 1000);
       out.none = apiConnection("LTC", "13.375", 68, "L-80");
+      out.btc = [["BTC", "13.375", 54.5, "J-55"], ["BTC", "13.375", 61, "J-55"], ["BTC", "13.375", 68, "J-55"], ["BTC", "10.75", 45.5, "J-55"]].map(c => apiConnection(...c).ten / 1000);
+      out.sf = [["BTC", "20", 94, "J-55", 122824, 11.41], ["LTC", "9.625", 43.5, "N-80", 329169, 2.51], ["BTC", "9.625", 43.5, "N-80", 329169, 3.26]].map(c => [apiConnection(...c).ten / c[4], c[5]]);
+      out.press = [apiConnection("LTC", "7", 38, "P-110").burst, apiConnection("BTC", "5.5", 20, "P-110").burst];
       const st = well.strings[2], sec = st.sections[0]; Object.assign(st.lc, { op: true, opF: 100000, tDerate: false });
       const ten = () => evaluateString(st).res.axial.find(a => a.name === "Overpull").min, T0 = ten(); sec.conn = "STC"; const T1 = ten(); sec.connTen = 2e5; const T2 = ten(); sec.connTen = null; sec.conn = ""; const P = pipeAt(st, 100);
       out.ten = [T1 / T0, apiConnection("STC", sec.od, sec.wt, sec.grade).ten / bodyYield(P.od, P.id, P.yp), T2 / T0, 2e5 / bodyYield(P.od, P.id, P.yp)];
@@ -394,6 +397,9 @@ function apiCollapseRef(D, d, yp, sa = 0) {
       well.formations[1][1] += 0.01; renderWellSummary(); out.r3 = [lastWell.ready.status, confirmed("formation"), lastWell.ready.indOK];
       Object.assign(well, JSON.parse(k0)); delete well.confirm; delete well.indep; PATH = null; recalcAll(false); return out; }, BASRAH_FORMATIONS);
     check(G, "API joint strength = published 244 / 338 / 797 / 813 klbf (8-5/8 24 J-55 STC, 5-1/2 17 L-80, 7 29 P-110 and 9-5/8 43.5 L-80 LTC)", [244, 338, 797, 813].every((v, i) => Math.round(R.conn[i]) === v) && R.none === null, R.conn.map(v => v.toFixed(1)).join(" / "));
+    check(G, "Buttress joint strength = published 909 / 1,025 / 1,140 / 796 klbf (13-3/8 54.5, 61, 68 and 10-3/4 45.5 J-55)", [909, 1025, 1140, 796].every((v, i) => Math.abs(R.btc[i] - v) < 1), R.btc.map(v => v.toFixed(1)).join(" / "));
+    check(G, "Connection tension factors of a published plan: 20 94 J-55 BTC, 9-5/8 43.5 N-80 LTC and BTC", R.sf.every(v => Math.abs(v[0] - v[1]) < 0.011), R.sf.map(v => `${v[0].toFixed(2)} (published ${v[1]})`).join(", "));
+    check(G, "Connection pressure = published 9,520 psi (7 38 P-110 LTC, leak) and 12,360 psi (5-1/2 20 P-110 BTC, coupling yield)", near(R.press[0], 9520, 5) && near(R.press[1], 12360, 5), R.press.map(v => fmt(v, 0)).join(" / "));
     check(G, "Tension factor follows the thread; a typed rating wins", near(R.ten[0], R.ten[1], 1e-9) && near(R.ten[2], R.ten[3], 1e-9), R.ten.map(v => v.toFixed(3)).join(" / "));
     check(G, "Wear allowance set to the allowable wear brings burst and collapse to the design factor", near(R.wear[0], 1, 2e-3) && near(R.wear[1], 1, 2e-3), `${R.wear[2].toFixed(1)} % / ${R.wear[3].toFixed(1)} %`);
     check(G, "Helical-buckling bending enters the triaxial stress of its own case", R.buck[2] === "Tubing leak" && near(R.buck[0], R.buck[1], 1e-6) && R.buck[1] > R.buck[3], `${fmt(R.buck[3], 0)} → ${fmt(R.buck[1], 0)} psi with ${fmt(R.buck[4], 0)} psi bending`);

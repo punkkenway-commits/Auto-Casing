@@ -41,3 +41,15 @@ To compare against a StressCheck run of a real well, save the project from BASIR
 check to `run-tests.js` that loads it (`well = JSON.parse(...)`, `initAll()`) and compares
 `evaluateWell()` minima with the StressCheck Well Summary. Use the same display mode (normalized vs
 absolute SF), the same external profile and the same collapse load basis in both programs.
+
+## Sources of the connection ratings (group F5)
+
+- Joint strength 244 and 338 klbf: [ConocoPhillips drilling plan](https://ocdimage.emnrd.nm.gov/imaging/filestore/hobbs/WF/255500/30025405970000_11_WF.pdf).
+- Joint strength 813 klbf: [Tenaris LTC data sheet in a Hobbs permit](https://ocdimage.emnrd.nm.gov/imaging/filestore/Hobbs/WF/310727/30025440890000_2_WF.pdf).
+- Buttress 909 and 796 klbf: [Tenaris API BTC data sheets in a permit](https://ocdimage.emnrd.nm.gov/imaging/filestore/SantaFe/WF/20240724/30025524230000_07_24_2024_02_15_02.pdf).
+  The 10-3/4" sheet is for a special-clearance coupling; the pipe thread governs, so the strength is the same.
+- Buttress 1,025 and 1,140 klbf, connection tension factors and 12,360 psi:
+  [casing design tables of a permit](https://ocdimage.emnrd.nm.gov/Imaging/FileStore/SantaFe/WF/20231011/30039314320000_10_11_2023_07_50_07.pdf).
+- Leak resistance 9,520 psi: [Oil & Gas Journal, Mallenhalli](https://www.ogj.com/home/article/17219619/method-determines-leak-resistance-of-8-round-thread).
+- 797 klbf (7" 29# P-110 LTC) is from a search excerpt of an API table, not from a page that was opened.
+- Not compared with a published value: round-thread coupling yield, and buttress pressure at 16" and larger.

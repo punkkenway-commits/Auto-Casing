@@ -1034,10 +1034,11 @@ function apiConnection(type, od, wt, grade){
     const L4 = type === "LTC" ? q.L : (q.S2 && wt <= q.S2[0] + 0.01 ? q.S2[1] : q.S); if (!L4) return null;
     const L = L4 - q.M, Ajp = 0.7854*((D - 0.1425)**2 - d*d);
     const ten = Math.min(0.95*Ajp*Up, 0.95*Ajp*L*(0.74*Math.pow(D, -0.59)*Up/(0.5*L + 0.14*D) + Yp/(L + 0.14*D)));
-    return {ten, burst: E*0.0625*q.A*0.125*(W*W - q.E1*q.E1)/(2*q.E1*W*W)};
+    const d1 = +(q.E1 - (L + 0.125*q.A)*0.0625 + 0.10825 - 0.028).toFixed(3);      // thread root at the end of the pipe, power tight
+    return {ten, burst: Math.min(E*0.0625*q.A*0.125*(W*W - q.E1*q.E1)/(2*q.E1*W*W), Yp*(W - d1)/W)};
   }
   if (type === "BTC"){
-    const T = q.TB || 0.0625, big = D >= 16, d1 = q.E7 - (q.L7 + q.I)*T + (big ? 0.060 : 0.062), Ap = 0.7854*(D*D - d*d), Ac = 0.7854*(W*W - d1*d1);
+    const T = q.TB || 0.0625, big = D >= 16, d1 = +(q.E7 - (q.L7 + q.I)*T + (big ? 0.060 : 0.062)).toFixed(3), Ap = 0.7854*(D*D - d*d), Ac = 0.7854*(W*W - d1*d1);
     const pin = 0.95*Ap*Up*(1.008 - 0.0396*(1.083 - Yp/Up)*D), box = 0.95*Ac*Up;
     const N = q.AB + (big ? 1 : 1.5), leak = E*T*N*0.2*(W*W - q.E7*q.E7)/(2*q.E7*W*W), yld = Yp*(W - d1)/W;
     return {ten: Math.min(pin, box), burst: Math.min(leak, yld)};
