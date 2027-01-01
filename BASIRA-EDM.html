@@ -545,13 +545,13 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
         <div class="grow"><label class="fld">Burst DF</label><input id="dfBurst" class="inp" type="text" inputmode="decimal" value="1.10"></div>
           <div class="grow" style="align-self:end"><label class="chk" title="StressCheck-style normalized display: SF is divided by its design factor, so 1.00 = exactly meeting the DF. Uncheck for absolute SF = rating / load.">
             <input type="checkbox" id="sfNorm" checked onchange="runStressCheck()"> Normalized SF (÷DF)</label></div>
-        <div class="grow"><label class="fld">Collapse DF</label><input id="dfCollapse" class="inp" type="text" inputmode="decimal" value="1.00"></div>
+        <div class="grow"><label class="fld">Collapse DF</label><input id="dfCollapse" class="inp" type="text" inputmode="decimal" value="1.125"></div>
       </div>
       <div class="flex gap1">
-        <div class="grow"><label class="fld" title="Applies to the tensile axial cases: running weight and overpull">Tension DF</label><input id="dfTension" class="inp" type="text" inputmode="decimal" value="1.30"></div>
+        <div class="grow"><label class="fld" title="Applies to the tensile axial cases: running weight and overpull">Tension DF</label><input id="dfTension" class="inp" type="text" inputmode="decimal" value="1.60"></div>
         <div class="grow"><label class="fld">Triaxial DF</label><input id="dfVME" class="inp" type="text" inputmode="decimal" value="1.25"></div>
       </div>
-      <div class="note">StressCheck defaults: burst 1.10, collapse 1.00, axial 1.30–1.60, triaxial 1.25. A design passes when the minimum safety factor of every enabled load case ≥ its DF.</div>
+      <div class="note">New projects start with burst 1.10, collapse 1.125, tension 1.60, triaxial 1.25. A saved project keeps its own factors. (StressCheck defaults: burst 1.10, collapse 1.00, axial 1.30–1.60, triaxial 1.25.) A design passes when the minimum safety factor of every enabled load case ≥ its DF.</div>
       <div class="flex" style="justify-content:flex-end;gap:6px">
         <button class="btn" onclick="closeDF()">Cancel</button>
         <button class="btn primary" onclick="closeDF();runStressCheck()">Apply &amp; Recalculate</button>
@@ -950,7 +950,7 @@ table.grid tr:nth-child(even) td{background:#faf9f6}
 
 "use strict";
 
-const APP_VERSION = "4.4.0";
+const APP_VERSION = "4.4.1";
 const FT = 3.28084;                       // ft per meter
 /* v4.0: exact hydrostatic gradient of 1 sg — 9.80665 kPa/m = 1.422334 psi/m = 0.433527 psi/ft.
    It was the rounded 0.433, which under-stated every pressure by 0.12 % (≈ 15 psi at 3,800 m). */
@@ -1996,8 +1996,8 @@ function recalcAll(reseat){
 /* ---------- StressCheck ---------- */
 function DF(){ return {
   burst: numOr("dfBurst", 1.10),
-  collapse: numOr("dfCollapse", 1.00),
-  tension: numOr("dfTension", 1.30),
+  collapse: numOr("dfCollapse", 1.125),
+  tension: numOr("dfTension", 1.60),
   vme: numOr("dfVME", 1.25) };
 }
 function curString(){

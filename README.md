@@ -22,6 +22,7 @@ not an independent test. Open `examples/MP4-12C-published-example.json` in the a
 - **Running and overpull** are checked triaxially with the mud pressure of the setting depth, which lowers that factor a little.
 - **Connection compression rating** can be typed per section. Leave it blank only if the connection equals the pipe body.
 - **Tubing leak**: packer depth; the casing sees pore pressure below it.
+- **Design factors** (v4.4.1): new projects start with burst 1.10, collapse 1.125, tension 1.60 and triaxial 1.25. Saved projects keep theirs.
 - 7" 41# is added to the catalogue. A project whose pipe weight is not in the catalogue now gets the nearest weight and a message (before, the lightest one without a message).
 
 Projects saved by v4.3.2 or earlier keep their safety factors.
@@ -116,7 +117,7 @@ free pipe above TOC (Lubinski / Paslay–Dawson), API coupling-OD clearance chec
 
 ## Verification
 
-`npm test` (or `node test/run-tests.js`) runs 170 checks against published API casing ratings, API 5C3
+`npm test` (or `node test/run-tests.js`) runs 171 checks against published API casing ratings, API 5C3
 Table 1, exact directional geometry and independent hand calculations. Latest results:
 [`test/TEST-REPORT.md`](test/TEST-REPORT.md).
 
